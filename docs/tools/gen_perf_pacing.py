@@ -25,8 +25,6 @@ hand-place):
                                                rhythm; the reveal's
                                                band tick it preceded
                                                2026-11-14)
-  UI_MOON_REPLAY_FPS (Kconfig default 8)       components/ui/Kconfig
-                                               -> 1000/fps pacing floor
   lv_timer_create(moon_tilt_monitor_cb, 1000)  components/ui/moon_ui.c
   lv_timer_create(seconds_increment_timer_cb, 1000) components/ui/actions.c
   CLOCK_IDLE_CHECK_INTERVAL_MS (Kconfig 1000)  components/clock/Kconfig
@@ -34,8 +32,9 @@ hand-place):
 
 Right panel: the same rows as EVENTS PER SECOND — the user-perceptible
 rate, derived (1000/ms), nothing new measured. Hatched bars mark the
-Kconfig-paced rows (replay floor); their budget-side
-consequences live in perf_boot.png / perf_hourly.png.
+Kconfig-paced rows (the idle check). (The boot-movie pacing floor
+retired 2026-11-28 with the movie — the boot's bounded waits live on
+perf_guards.png / perf_boot.png.)
 
 Run:  docs/.venv/bin/python docs/tools/gen_perf_pacing.py
 """
@@ -51,7 +50,6 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
-UI_KCONFIG = os.path.join(ROOT, "components", "ui", "Kconfig")
 CLOCK_KCONFIG = os.path.join(ROOT, "components", "clock", "Kconfig")
 MOON_UI = os.path.join(ROOT, "components", "ui", "moon_ui.c")
 ACTIONS = os.path.join(ROOT, "components", "ui", "actions.c")
@@ -145,8 +143,6 @@ def main() -> None:
     adapter = c_field(BSP, "task_min_delay_ms")
     uitick = c_timer_period(ACTIONS, "ui_tick_timer_cb")
     moon_tick = c_define(MOON_UI, "MOON_TICK_MS")
-    replay_fps, replay_prov = kconfig_default(UI_KCONFIG, "UI_MOON_REPLAY_FPS",
-                                              "ui/Kconfig")
     tilt = c_timer_period(MOON_UI, "moon_tilt_monitor_cb")
     seconds = c_timer_period(ACTIONS, "seconds_increment_timer_cb")
     idle_check, _ = kconfig_default(CLOCK_KCONFIG, "CLOCK_IDLE_CHECK_INTERVAL_MS",
@@ -161,8 +157,6 @@ def main() -> None:
          BLUE, False, "actions.c:939"),
         (f"moon tick (compute strip loop)\nMOON_TICK_MS", moon_tick, VIOLET,
          False, "moon_ui.c:186"),
-        (f"replay frame floor\n1000 / UI_MOON_REPLAY_FPS", 1000 / replay_fps,
-         VIOLET, True, replay_prov),
         (f"idle check\nCLOCK_IDLE_CHECK_INTERVAL_MS", idle_check, AMBER, True,
          "clock/Kconfig"),
         (f"tilt monitor\nlv_timer_create(moon_tilt_monitor_cb)", tilt, AMBER,
@@ -221,8 +215,7 @@ def main() -> None:
                 pad_inches=0.08)
     print(f"wrote {os.path.relpath(OUT, HERE)}  "
           f"(adapter={adapter} tick={uitick} moon={moon_tick} "
-          f"replay={1000/replay_fps:g} idle={idle_check} "
-          f"tilt={tilt} sec={seconds} rtc={rtc})")
+          f"idle={idle_check} tilt={tilt} sec={seconds} rtc={rtc})")
 
 
 if __name__ == "__main__":

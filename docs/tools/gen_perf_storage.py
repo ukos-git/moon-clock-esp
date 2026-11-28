@@ -20,15 +20,13 @@ Left panel — what each data row actually holds (fraction used):
                  .bin, both parsed, both asserted equal
   storage        the spiffs/ payload the image bakes (the CSV comment's
                  own "holds ~1KB", re-counted from the files)
-  moon_movie     the S3's, the P4's AND the knob's LAST row: the
-                 boot-movie blob — the on-disk .bin vs the manifest's
-                 total_bytes, both parsed, both asserted equal (the
-                 root CMake's movie guard #2 prices the same pair at
-                 configure — the knob builds through this same file,
-                 so there is no knob-side copy)
   coredump       the knob's 64 K ring — drawn italic, no bytes until a
                  crash (the *no such leg* precedent, honest: the space
-                 is RESERVED, not filled)
+                 is RESERVED, not filled). (The moon_movie row —
+                 all three tables' LAST row while it lived — retired
+                 2026-11-28 with the boot movie; the rows now leave the
+                 chip's headroom unallocated, re-derived here as
+                 chip − (64K prefix + rows).)
 
 Right panel — the moon_assets row, the product's tightest budget:
 
@@ -51,17 +49,11 @@ Right panel — the moon_assets row, the product's tightest budget:
 
 Parsed at figure time (SystemExit-failing parsers, the house pattern):
 
-  nvs/phy/factory/storage/moon_assets/moon_movie/coredump rows
-      partitions.csv, partitions_p4.csv, partitions_knob.csv (sizes K or
-      hex; ALL THREE tables' comment totals — "Total = 16384K" (S3 and
-      knob)/"Total = 32768K" (P4), the tables fully allocated — are
-      parsed and re-derived)
-  the S3 + P4 + knob boot-movie blobs
-      assets/images/moon/out/{s3,p4,knob}/
-      moon_movie.bin (on-disk size) + moon_movie_manifest.json
-      (total_bytes — asserted equal; the blob must fit its board's
-      moon_movie row, the root CMake's movie guard #2 asserted the
-      same way for all three builds)
+  nvs/phy/factory/storage/moon_assets/coredump rows
+      partitions.csv, partitions_p4.csv, partitions_knob.csv (sizes K
+      or hex; the tables now leave the chip's headroom unallocated —
+      the allocated total, 64K prefix + every row, is re-derived and
+      must fit the chip: 16384K (S3 and knob) / 32768K (P4))
   alb_w/h, dem_w/h, *_bytes, combined_bytes, partition_kib
       assets/images/moon/out/{s3,p4,knob}/moon_assets_manifest.json —
       each asserted u8-albedo / i8-DEM product, file size, sum, and
@@ -223,20 +215,19 @@ coredump_bytes = rows["knob"].get("coredump")
 if coredump_bytes != 64 * 1024:
     raise SystemExit("knob coredump row is no longer 64K — re-read task #27")
 
-# comment totals: "Total = 16384K" (S3 and knob) / "Total = 32768K"
-# (P4) — ALL THREE tables fully allocated (the moon_movie LAST row owns
-# each chip's leftover; the knob's coredump ring moved AFTER the movie,
-# so every byte of the 16 MB chip is spoken for, like the clocks'), the
-# CSV's own arithmetic, re-derived from the rows (64K fixed prefix +
-# every row but nvs/phy, which sit inside that prefix)
+# chip fit: the tables now leave the chip's headroom UNALLOCATED (the
+# moon_movie row — the LAST row on all three while it lived — retired
+# 2026-11-28 with the boot movie), so the allocated total (64K fixed
+# prefix + every row but nvs/phy, which sit inside that prefix) must
+# FIT the chip: 16384K (S3, knob) / 32768K (P4), re-derived from the
+# rows.
+CHIP_K = {"s3": 16384, "p4": 32768, "knob": 16384}
 for t in TARGETS:
-    m = must(r"Total = (\d+)K", CSV[t], f"{t} comment total")
     want = 64 + sum(v // 1024 for k, v in rows[t].items()
                     if k not in ("nvs", "phy_init"))
-    if int(m.group(1)) != want:
-        raise SystemExit(f"{os.path.relpath(CSV[t], ROOT)}: comment total "
-                         f"{m.group(1)}K != computed {want}K — the comment "
-                         f"and the rows disagree")
+    if want > CHIP_K[t]:
+        raise SystemExit(f"{os.path.relpath(CSV[t], ROOT)}: the rows "
+                         f"allocate {want}K > the {CHIP_K[t]}K chip")
 
 # ------------------------------------------------------- manifests/blobs/consts
 mani = {}
@@ -392,36 +383,6 @@ if _n(m.group(1)) != mani["s3"]["dem_bytes"]:
                      f"{m.group(1)} B; the S3 manifest says "
                      f"{mani['s3']['dem_bytes']} B — fix the comment")
 
-# the moon_movie rows (LAST, all three tables): the boot-movie blobs —
-# the on-disk .bin sizes and the manifests' total_bytes, both parsed,
-# both asserted equal (the root CMake's movie guard #2 prices the same
-# pair at configure for all three builds — the knob builds through this
-# same file; guard #1 keeps the whole table inside the chip, the
-# figure's own total re-derivation above is that arithmetic). The P4's
-# row starts past the old 16 MB mark — the 32 MB bump prices it; the
-# knob's row fills the leftover after the 64 K coredump ring moved
-# after it.
-movies = {}
-for _t in TARGETS:
-    _d = os.path.join(ROOT, "assets", "images", "moon", "out", _t)
-    _m = json.loads(_read(os.path.join(_d, "moon_movie_manifest.json")))
-    _b = os.path.getsize(os.path.join(_d, "moon_movie.bin"))
-    if _m.get("target") != _t:
-        raise SystemExit(f"{_d}/moon_movie_manifest.json names target "
-                         f"{_m.get('target')!r} — regenerate for {_t}")
-    if _m.get("total_bytes") != _b:
-        raise SystemExit(f"{_t} moon_movie.bin on disk is {_b} B, the "
-                         f"manifest says {_m.get('total_bytes')} — "
-                         f"regenerate the movie")
-    if _b > rows[_t]["moon_movie"]:
-        raise SystemExit(f"{_t} moon_movie.bin {_b} B overflows the "
-                         f"{_t.upper()}'s {rows[_t]['moon_movie']} B "
-                         f"moon_movie row — exactly what the root "
-                         f"CMake's movie guard #2 FATAL_ERRORs")
-    movies[_t] = {"mani": _m, "bytes": _b}
-movie_bytes = movies["s3"]["bytes"]
-mmani = movies["s3"]["mani"]
-
 # knob: "2560K is sized for the proven 2048x1024-DEM bake too" — the DEM
 # size parsed FROM THE COMMENT, the projection computed from the layout.
 m = must_t(r"albedo (\d+)x(\d+) u8 then relief DEM (\d+)x(\d+) i8 = "
@@ -447,10 +408,6 @@ for t in TARGETS:
           f"blob {mani[t]['combined_bytes']:>9,} / {rows[t]['moon_assets']:>9,} "
           f"(albedo {mani[t]['alb_bytes']:>9,} + dem {mani[t]['dem_bytes']:>9,}) | "
           f"spiffs {spiffs_bytes:>4} / {rows[t]['storage']:>6,}")
-for _t in TARGETS:
-    print(f"  {_t}: movie {movies[_t]['bytes']:>9,} / {rows[_t]['moon_movie']:>9,} "
-          f"({movies[_t]['mani'].get('frame_count')} frames @ "
-          f"{movies[_t]['mani'].get('hours_per_frame')} h)")
 print(f"claim: S3 headroom {s3_head:,} B == 864->{s3_next} albedo cost; "
       f"P4 2560-wide needs {p2_want[3]}K vs {rows['p4']['moon_assets']//1024}K; "
       f"knob pre-sized {knob_whatif:,} B == S3's shipped {mani['s3']['combined_bytes']:,} B")
@@ -467,11 +424,9 @@ COLOR = {"s3": BLUE, "p4": VERM, "knob": VIOLET}
 
 # ---- left: what each data row actually holds (fraction used)
 bar_rows = [("s3", "factory"), ("s3", "moon_assets"), ("s3", "storage"),
-            ("s3", "moon_movie"),
             ("p4", "factory"), ("p4", "moon_assets"), ("p4", "storage"),
-            ("p4", "moon_movie"),
             ("knob", "factory"), ("knob", "moon_assets"), ("knob", "storage"),
-            ("knob", "moon_movie"), ("knob", "coredump")]
+            ("knob", "coredump")]
 used = {}
 for (t, r), y in zip(bar_rows, range(len(bar_rows))):
     if r == "factory":
@@ -479,8 +434,6 @@ for (t, r), y in zip(bar_rows, range(len(bar_rows))):
     elif r == "moon_assets":
         used[(t, r)] = [(mani[t]["alb_bytes"], AMBER, "albedo"),
                         (mani[t]["dem_bytes"], ORANGE, "int8 DEM")]
-    elif r == "moon_movie":
-        used[(t, r)] = [(movies[t]["bytes"], COLOR[t], "boot movie (q90 JPEG)")]
     elif r == "storage":
         used[(t, r)] = [(spiffs_bytes, STEEL, "spiffs payload")]
     else:

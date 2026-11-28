@@ -8,18 +8,18 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,734,304 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
-The P4 binary is 1,900,672 B against 9216 K (80 % free), and the knob's is 1,572,752 B against 4096 K (63 % free).
+Today the S3 binary is 1,728,000 B against a 2,097,152 B (2048 K) ceiling, which leaves 18 % headroom.
+The P4 binary is 1,895,664 B against 9216 K (80 % free), and the knob's is 1,493,856 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
 --------------------
 
-The sizes below come from the bench build trees measured on 2026-11-25.
-The S3 and P4 trees were configured at the ``0.2.0`` commitizen checkpoint, with the compute progress (:doc:`the compute progress <../implementation/compute-progress>`) and the flash-resident boot movie (:doc:`the boot movie <../implementation/moon-movie>`) in the tree.
-The boot movie's ``moon_movie`` reader links ``esp_new_jpeg`` into the app.
+The sizes below come from the bench build trees measured on 2026-11-28, after the boot-movie retirement: the ``moon_movie`` partition row, the flash-resident reader and the black-and-white quick phase disc are gone, and the boot now shows the newest stored TF hour — or boot black — while the now-frame bakes (:doc:`the compute progress <../implementation/compute-progress>`).
+The three trees are configured at the ``0.2.0`` commitizen checkpoint.
+``esp_new_jpeg`` stays linked into the app: it is the TF hour cache's gray-JPEG decode.
 
-Each binary embeds the calcver ``0.2.0``: the root ``CMakeLists`` reads the commitizen ``version`` line from ``.cz.toml`` and stamps it into the compile options of every board's build — including the knob's (it runs the same file, ``-D KNOB_BOARD=ON``), so the reader's boot-time calcver check, which accepts a movie only when the firmware carries the same version, is satisfied.
+Each binary embeds the calcver ``0.2.0``: the root ``CMakeLists`` reads the commitizen ``version`` line from ``.cz.toml`` and stamps it into the compile options of every board's build — including the knob's (it runs the same file, ``-D KNOB_BOARD=ON``) — where it is the TF-cache folder prefix.
 ``strings`` on any of the three binaries confirms it.
 The knob has no TF card, so its ``moon_tfcache.c`` is inert.
 Docs-only commits after these builds do not change a size.
@@ -38,27 +38,27 @@ is ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,734,304 B (0x1a76a0)
+     - 1,728,000 B (0x1a5e00)
      - 2,097,152 B (2048 K)
-     - 362,848 B (17 %)
+     - 369,152 B (18 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,900,672 B (0x1d0080)
+     - 1,895,664 B (0x1cecf0)
      - 9,437,184 B (9216 K)
-     - 7,536,512 B (80 %)
+     - 7,541,520 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,572,752 B (0x17ff90)
+     - 1,493,856 B (0x16cb60)
      - 4,194,304 B (4096 K)
-     - 2,621,552 B (63 %)
+     - 2,700,448 B (64 %)
 
-The S3's 17 % is the number that matters.
+The S3's 18 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_), and the project rule is to check the binary size after every build and keep the S3 well under its ceiling.
 The S3 is below the old 30 % comfort mark because of the family build: the shared hub, the sky events and the settings stack.
 The next large feature will probably need the partition widening in rule 3 of `The headroom policy`_.
 
 The P4's 9216 K ``factory`` partition is generous by design: the chip has 32 MB, and the DSI stack and LVGL 9 have never brought the P4 app near a wall.
-Its binary header matches the hardware's 32 MB (:ref:`see below <p4-header-32mb>`).
+Its binary header is the family's 16 MB — smaller than the hardware's 32 MB, and the size-mismatch warning is expected (:ref:`see below <p4-header-32mb>`).
 The knob's 4096 K ceiling is twice the S3's, for a board that links the same components minus the codecs and sensors, and its binary has never come close to it.
 
 .. figure:: ../_static/figs/binary_budget.png
@@ -67,7 +67,7 @@ The knob's 4096 K ceiling is twice the S3's, for a board that links the same com
 
    The flash budget.
    **Left:** each current binary against its ``factory`` partition (gray is the partition, the filled bar is the app).
-   The S3 at 82 % is the live constraint; the P4 at 20 % and the knob at 39 % have headroom by design.
+   The S3 at 82 % is the live constraint; the P4 at 20 % and the knob at 36 % have headroom by design.
    **Right:** the S3 chronology as a step history: the production build breaking through the original 1392 KiB ceiling, the widening to 2048 K, and the family build growing to 82 % under it.
 
 ``docs/tools/gen_binary_figs.py`` draws the left panel from the table above, which it parses from this page.
@@ -114,18 +114,15 @@ The data side (every row's occupancy against its reservation, the shipped blobs,
 
 .. _p4-header-32mb:
 
-The P4's 32 MB header
+The P4's 16 MB header
 ---------------------
 
-The P4 binary's header declares 32 MB of flash, which matches the hardware.
-The flash-size setting lives in the per-target defaults files: ``sdkconfig.defaults.esp32s3`` keeps 16 MB for the S3's chip, and ``sdkconfig.defaults.esp32p4`` sets 32 MB.
-
-``partitions_p4.csv`` ends with the ``moon_movie`` row (18304 K).
-The table fills the whole 32 MB chip (32768 K including the 64 K prefix), and the movie row starts at 14464 K, above the 16 MB mark.
-A data partition above 16 MB reads back correctly on the real 32 MB chip (bench-verified).
+The P4 binary's header declares 16 MB of flash, though the chip is really 32 MB — esptool's size-mismatch warning on this board is **expected and harmless**.
+The flash-size setting lives in the per-target defaults files: both ``sdkconfig.defaults.esp32s3`` and ``sdkconfig.defaults.esp32p4`` set 16 MB.
+The 2026-11-25 bump to 32 MB existed only for the ``moon_movie`` row (which started at 14464 K, above the 16 MB mark, and read back correctly on the real chip — bench-verified); the row retired with the boot movie on 2026-11-28, the table now ends at 0xE30000 (14464 K), and the header followed it back down.
 The knob needs no such note: its chip has 16 MB, and header and hardware agree.
 
-The P4 header declared 16 MB until :commit:`1703e278`; see :doc:`/project/history`.
+The P4 header declared 16 MB until :commit:`1703e278`, was bumped to 32 MB for the movie, and returned to 16 MB with the retirement; see :doc:`/project/history`.
 
 The S3 ceiling's chronology
 ---------------------------
@@ -244,9 +241,8 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               ladder/loop logic against the
                                               single-task replay); 18%
                                               under the ceiling
-   binary    1,734,304 B  (0x1a76a0)  current (measured 2026-11-25) —
-                                              the sleep-timer kill
-                                              switches: the two
+   binary    1,734,304 B  (0x1a76a0)  the 2026-11-25 take — the sleep-timer
+                                              kill switches: the two
                                               ``*_enable`` store keys, the
                                               live rung gates (``clock_idle.c``
                                               idle check, the countdown arm,
@@ -258,12 +254,27 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               (+7,392 B net — the glyph's
                                               three raster tiers dominate);
                                               17% under the ceiling
+   binary    1,728,000 B  (0x1a5e00)  current (measured 2026-11-28) — the
+                                              boot-movie retirement: the
+                                              ``moon_movie`` reader module,
+                                              the flash-resident movie's
+                                              source ladder and the
+                                              black-and-white quick phase
+                                              disc deleted; the boot's one
+                                              core-1 producer replaces the
+                                              two-task presentation (newest
+                                              stored hour as the old frame,
+                                              the now-bake in parallel, ONE
+                                              atomic flush); −6,304 B net
+                                              — the reader + ladder + disc
+                                              against the single producer;
+                                              18% under the ceiling
 
 The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.
 The fix was not to shrink the app, because the coredump/trace facility could not shrink.
 The fix was to widen the partition, which the 16 MB chip made free.
-The other partitions (``moon_assets`` 2560 K, ``storage`` 64 K, and the fixed 64 K prefix) left about 11 MB of the chip unused; the ``moon_movie`` row owns that space today.
+The other partitions (``moon_assets`` 2560 K, ``storage`` 64 K, and the fixed 64 K prefix) leave about 11 MB of the chip unallocated — the ``moon_movie`` row that used to own it retired with the boot movie on 2026-11-28.
 
 The invariant in CLAUDE.md records the ceiling (S3 factory 2,097,152 B / 2048 K) and the rule to check the binary size after every build.
 The ceiling is a recorded number, not a hardware limit, and the check after every build is what keeps it honest.
@@ -283,8 +294,8 @@ The S3 is the binding budget, and the project follows four rules for it:
    That feature might be a new screen, a new font subset or a new animation; :ref:`the glyph ladder <glyph-ladder-perf>` prices the fonts glyph by glyph.
    Rule 3 is the answer then, not a reluctant code shrink.
 3. Widen the partition, not the chip.
-   The ``moon_movie`` row (11648 K, the boot movie's synodic cycle) uses the 16 MB chip's leftover space, so the ``factory`` ceiling is a configuration choice.
-   If the app outgrows it again, edit ``partitions.csv`` in a reviewed commit: widen ``factory``, shrink ``moon_movie``, and re-run the movie generator (it lands on a coarser frame step).
+   The S3 table leaves about 11 MB of the chip unallocated (the ``moon_movie`` row that used to own it retired 2026-11-28), so the ``factory`` ceiling is a configuration choice.
+   If the app outgrows it again, edit ``partitions.csv`` in a reviewed commit and widen ``factory`` — the unallocated space above ``moon_assets`` is the room it grows into.
    Shrinking code is the last resort; the coredump/trace facility, the font subsets and the animation code are not optional.
 4. The P4 and the knob are not the budget.
    The P4's 9216 K ceiling is generous by design, and the knob has had a 4096 K ceiling from the start.

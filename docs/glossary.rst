@@ -114,19 +114,13 @@ Putting frames on the screen
 - **Compute progress**: while a new Moon is being computed, the seconds ring shows how far the work has got, and the old picture stays on screen.
   The producer bakes in strip chunks and publishes a rows-completed watermark.
   The home and Wi-Fi **seconds arc** reads it as a progress bar (``progress * 60 / 100``; a plain LVGL invalidate that snaps back to real seconds on the next tick).
-  Where the panel would otherwise be dark, the phase disc stands in.
+  Where the panel would otherwise be dark, the last known frame stands in (the boot's newest stored hour, the knob's saved frame — or the honest pre-frame caption on the knob's very first boot; boot black on a card-less clock).
   Every image that lands is one atomic whole-panel flush, and the partial bounce buffer is never displayed, so there is no heal path (:doc:`the compute progress <implementation/compute-progress>`).
-- **Phase disc**: a quick, plain stand-in picture of the current phase, shown while the first real Moon is still being computed.
-  ``moon_bake_phase_dummy`` (core, shared verbatim with host and knob) projects the phase as a flat sphere: the real bake's geometry with no albedo, no relief and no events.
-  The lit side goes through the tone LUT (a full moon is a uniform bright disc with a Lambert limb falloff); the dark side is plain black.
-  It takes tens of ms against about 1.3 s for the full bake.
-  It shows at boot (before the current frame) and at the knob's first boot with no saved frame, and never when a computed frame is present (:doc:`the compute progress <implementation/compute-progress>`).
-- **Boot replay** (``UI_MOON_BOOT_REPLAY``): at start-up the clock plays back the Moon pictures it saved over the past hours, then shows the current one.
-  On the boards with a card, a core-1 task plays all stored TF hour frames in ascending order and stops on the newest; then the live-computed current phase lands as the final frame.
-  Each frame is one drain-witnessed atomic whole-panel flush with no fade, and the idle→sleep ladder is held until the end leg.
-  While the final bake computes, the seconds arc shows its rows watermark (see *Compute progress*).
-  While the first frames prepare, the panel shows the phase disc instead of black; with no usable cache there is no replay and the disc holds until the final bake lands.
-  The knob (no SD socket) computes at every boot. With no saved last frame on glass it publishes the disc first; with ``KNOB_UI_LAST_FRAME`` it shows the persisted ``/spiffs/moon_frame.bin`` first. In both cases the fresh bake swaps over it (:doc:`the animation pipelines <implementation/animations>` and :doc:`the knob display <implementation/knob-display>`).
+- **Boot first frame**: what the clock shows before the first live frame lands — the last known Moon, not a placeholder.
+  On the clocks (the boards with a card) a core-1 producer publishes the NEWEST stored TF hour as the old frame (a q90 decode, no bake — boot black when the card has none or the hour cache is off), bakes the live now-frame in parallel, and lands the finished frame as ONE atomic whole-panel flush.
+  The idle→sleep ladder is held until it lands; a screen switch or sleep entry aborts the presentation, and the day-tick re-bakes later (:doc:`the compute progress <implementation/compute-progress>`).
+  The knob (no SD socket) keeps its saved frame (``KNOB_UI_LAST_FRAME``, the persisted ``/spiffs/moon_frame.bin``) up — or, on the very first boot after a fresh flash, the disk hidden under the honest pre-frame caption — and the fresh opening bake swaps over it (:doc:`the animation pipelines <implementation/animations>` and :doc:`the knob display <implementation/knob-display>`).
+  (The black-and-white flat phase disc that used to stand in while the first real Moon computed retired 2026-11-28 with the flash-resident boot movie — the old frame now stays up instead.)
 - **Observer view** (``UI_MOON_OBSERVER_ENABLE``): the Moon on screen is turned to match how it looks from the city of your time zone.
   Every gray→RGB565 build leg gathers the north-up baked frame through the Q15.15 in-plane rotation at the Moon's parallactic angle for the active zone's reference city.
   So the crescent lies down at dusk and stands up at midnight, and the tilt follows the zone's local time.

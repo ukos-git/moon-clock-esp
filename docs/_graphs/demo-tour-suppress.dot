@@ -4,7 +4,7 @@
 // action_demo_active():
 //   idle lifecycle belongs to the tour — the monitor is switched off
 //   at ARM, the idle timer is held every second, and monitors do not
-//   re-arm (the boot replay shares that gate), so no sleep countdown
+//   re-arm (the boot producer shares that gate), so no sleep countdown
 //   ever expires mid-take;
 //   the deep-sleep transition returns early AND disarms the source
 //   countdown while action_demo_active();
@@ -35,7 +35,7 @@ digraph demo_tour_suppress {
 
     gate [label="actions.c gates\neverything below on\naction_demo_active()",
           fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08", penwidth=1.6];
-    idle [label="the idle lifecycle belongs to\nthe tour — monitor off at ARM,\nidle timer held every second;\nboot replay shares that gate"];
+    idle [label="the idle lifecycle belongs to\nthe tour — monitor off at ARM,\nidle timer held every second;\nboot producer shares that gate"];
     deep [label="the deep-sleep transition\nreturns early — and disarms\nthe source countdown"];
     alarmgate [label="scheduled alarms dropped in\naction_alarm_triggered; the\nalarm phase rings deliberately\nvia action_demo_allow_alarm(true)"];
     handoff [label="sync-done airplane hand-off\nskipped — the flag stays\nunclaimed until\naction_sync_demo_done claims it"];

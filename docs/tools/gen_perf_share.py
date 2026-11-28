@@ -21,17 +21,17 @@ stops being shared verbatim between the device component and the host tools:
       sides. "shared verbatim" (CLAUDE.md) becomes a machine-checked set
       equality: the day someone forks the core for the host, the figure dies.
   the moon component's 19 = 17 core + 2 device glue
-      esp/moon_esp_assets.c (albedo from the moon_assets raw partition) +
-      esp/moon_esp_movie.c (the boot movie's flash reader) are the only
-      non-core SRCS entries; the host side
-      carries host/moon_host_assets.c + the generated per-target asset table
-  the twelve images                     exactly two add_executable targets in
+      esp/moon_esp_assets.c (albedo from the moon_assets raw partition) is
+      the only non-core SRCS entry (the boot movie's flash reader,
+      esp/moon_esp_movie.c, retired 2026-11-28 with the boot movie); the
+      host side carries host/moon_host_assets.c + the generated
+      per-target asset table
+  the images                           exactly two add_executable targets in
       host_sim/CMakeLists.txt (moon_sim, moon_bench — dark_test.c,
-      newmoon_test.c, viewport_test.c and phase_dummy_test.c are asserted
-      present and ABSENT from the build file: throwaway probes, drawn at
-      zero, each rides its own wave's commit — viewport_test the tz wave's,
-      phase_dummy_test the compute-progress wave's — and the zero row must
-      stay tracked in git), configured once per
+      newmoon_test.c and viewport_test.c are asserted present and ABSENT
+      from the build file: throwaway probes, drawn at zero, each rides its
+      own wave's commit — viewport_test the tz wave's — and the zero row
+      must stay tracked in git), configured once per
       target build dir so each executable exists three times; host_sim/
       pole_test is asserted to be a stale gitignored ELF with no source
       behind it
@@ -124,9 +124,10 @@ if sorted(os.path.basename(s) for s in core_dev) != sorted(CORE_MATH):
                      f"math TUs are the figure's top bar")
 if sorted(os.path.basename(s) for s in erfa_dev) != sorted(ERFA):
     raise SystemExit(f"components/moon ERFA set drifted {erfa_dev}")
-if glue_dev != ["esp/moon_esp_assets.c", "esp/moon_esp_movie.c"]:
+if glue_dev != ["esp/moon_esp_assets.c"]:
     raise SystemExit(f"components/moon device glue drifted {glue_dev} — the "
-                     f"esp/ entries are the only non-core SRCS")
+                     f"esp/ entries are the only non-core SRCS (the movie "
+                     f"reader, esp/moon_esp_movie.c, retired 2026-11-28)")
 
 host_cm = _read(os.path.join("host_sim", "CMakeLists.txt"))
 m = re.search(r'set\(MOON_CORE_SRCS(.*?)\)\s*\n', host_cm, re.S)
@@ -145,7 +146,10 @@ exes = re.findall(r'add_executable\((\w+)', host_cm)
 if sorted(exes) != ["moon_bench", "moon_sim"]:
     raise SystemExit(f"host_sim links {exes} — the figure models exactly two "
                      f"linked executables (moon_sim, moon_bench)")
-for probe in ("dark_test", "newmoon_test", "viewport_test", "phase_dummy_test"):
+# phase_dummy_test.c retired 2026-11-28 with the B/W boot disc it
+# probed (its last caller, the dummy disc, is gone) — the zero row now
+# carries the three surviving probes.
+for probe in ("dark_test", "newmoon_test", "viewport_test"):
     if probe in host_cm:
         raise SystemExit(f"{probe} is now linked by CMakeLists — it is no longer "
                          f"a throwaway probe; move it off the zero row")
@@ -155,11 +159,10 @@ for probe in ("dark_test", "newmoon_test", "viewport_test", "phase_dummy_test"):
 tracked = subprocess.run(["git", "-C", ROOT, "ls-files", "host_sim"],
                          capture_output=True, text=True).stdout.splitlines()
 # dark/newmoon are the proven probes; viewport_test joined the zero row
-# with the 2026-11-17 tz wave and phase_dummy_test with the 2026-11-24
-# compute-progress wave (each rides its own wave's commit; their
+# with the 2026-11-17 tz wave (each rides its own wave's commit; their
 # existence and absence from CMakeLists are asserted above either way)
 for probe in ("host_sim/dark_test.c", "host_sim/newmoon_test.c",
-              "host_sim/viewport_test.c", "host_sim/phase_dummy_test.c"):
+              "host_sim/viewport_test.c"):
     if probe not in tracked:
         raise SystemExit(f"{probe} is untracked — 'tracked, never linked' would "
                          f"be wrong; the row's claim is git ls-files")
@@ -351,7 +354,6 @@ add("imu_stub.c — the knob's no-IMU answer", 1, (KN,), VIOLET,
     "the shared imu component's KNOB_BOARD row")
 add("ui.c + actions.c + vars.c", 3, DEV, STEEL)
 add("esp/moon_esp_assets.c — device backend", 1, DEV, SLATE)
-add("esp/moon_esp_movie.c — the boot movie's flash reader", 1, DEV, SLATE)
 add("uisim stubs.c + main.c + stb_impl.c", 3, UIS, TEAL)
 add("sim main.c (one source, three sim builds)", 1, SIM, TEAL)
 add("UI_BOARD_SRCS — the four the knob drops", 4, (S3, P4), AMBER,
@@ -365,8 +367,8 @@ add("bench.c (one source, three bench builds)", 1, BENCHES, TEAL,
     "moon_bench is linked into every target build dir")
 add("knob main + native 12 (six components)", 13, (KN,), VIOLET,
     "every knob-owned TU compiles ONCE")
-add("throwaway probes dark_test.c / newmoon_test.c / viewport_test.c / "
-    "phase_dummy_test.c", 4, (), GHOST,
+add("throwaway probes dark_test.c / newmoon_test.c / viewport_test.c", 3,
+    (), GHOST,
     "tracked by git, called in code, linked by nobody"
     + (" — a stale pole_test ELF is all that remains of an even earlier probe" if STALE_ELF else ""),
     dashed=True)
@@ -378,7 +380,7 @@ for r in rows:
         continue  # vendored + never-linked live on their own axis
     for i in r["imgs"]:
         per_image[i] += r["n"]
-EXPECTED = {S3: 51, P4: 51, KN: 59, "sim_s3": 20, "sim_p4": 20, "sim_knob": 20,
+EXPECTED = {S3: 50, P4: 50, KN: 58, "sim_s3": 20, "sim_p4": 20, "sim_knob": 20,
             "bench_s3": 20, "bench_p4": 20, "bench_knob": 20,
             "uisim466": 32, "uisim720": 32, "uisim360": 32}
 for i, want in EXPECTED.items():

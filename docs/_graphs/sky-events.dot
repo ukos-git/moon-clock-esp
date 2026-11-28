@@ -7,9 +7,9 @@
 // Every edge verified in components/moon/core/moon_event.c
 // (full_moments :138, se_argmax :101, classify :221, the
 // CONFIG_BOARD_KNOB yield budget :21-32) and components/ui/moon_ui.c
-// (moon_event_task :1103, spawn :2614, moon_event_classify_here
-// :1122, moon_ev_scan_allowed :1097, the minute day-tick probe
-// :2707+). The classification RULES (the ±18 h moment test, the
+// (moon_event_task :1244, spawn :2747, moon_event_classify_here
+// :1263, moon_ev_scan_allowed :1238, the minute day-tick probe
+// :2904). The classification RULES (the ±18 h moment test, the
 // census-pinned super/micro bounds, the eclipse cone) are
 // single-sourced in reference/c-api.rst and only named here.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

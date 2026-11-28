@@ -43,8 +43,8 @@ Turn on the demo mode
 One cycle of the clock tour takes about seven minutes.
 The tour arms on a schedule after the boot bake; it does not wait for a boot animation.
 
-Demo mode boots without the TF boot replay: ``UI_MOON_BOOT_REPLAY`` is compiled out of the boot path while ``UI_DEMO_MODE`` is on.
-The scripted tour owns the display, so the moon starts static, as it does with the replay turned off.
+Demo mode boots without the boot producer: ``moon_boot`` is compiled out (``#if !CONFIG_UI_DEMO_MODE``) while ``UI_DEMO_MODE`` is on.
+The scripted tour owns the display, so the moon starts static on ``moon_ui_start``'s inline boot bake.
 
 The clock tour
 --------------
@@ -162,7 +162,7 @@ The action layer (``components/ui/actions.c``) refuses anything that would take 
 
 .. graphviz:: ../_graphs/demo-tour-suppress.dot
    :alt: The six refusals actions.c applies while the demo is active.
-   :caption: The six refusals while ``action_demo_active()`` is true, the same list as below. The boot replay shares the idle gate. The alarm phase re-arms the ring it needs with ``action_demo_allow_alarm(true)``.
+   :caption: The six refusals while ``action_demo_active()`` is true, the same list as below. The boot producer shares the idle gate. The alarm phase re-arms the ring it needs with ``action_demo_allow_alarm(true)``.
    :align: center
 
 * The deep-sleep transition returns early and disarms the source countdown.

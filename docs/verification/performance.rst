@@ -454,76 +454,60 @@ The boot-path ladder
 
 The ladder above is the *steady state* — what the most frequent refresh
 costs once the device is running. The boot ladder is what the user
-waits for first. Since the :commit:`7693bffa` boot re-source
-(:doc:`the boot movie <../implementation/moon-movie>`), the boot
-presentation (``UI_MOON_BOOT_REPLAY``) has a **source ladder**: the
-flash-resident movie loops (unbounded — the bake is its stopper) while
-the live now-bake runs in parallel, the catch-up leg plays forward to
-the current phase (budget-bounded), and the card's stored hours play
-only as the fallback source (budget-bounded; the SD bus is touched on
-that leg only). Its pacing constants are the device's own — the
-generator *parses the live* ``components/ui/Kconfig`` and the knob's
-``components/knob_ui/Kconfig`` (plus the baked manifests, the same
-sources the storage ladder re-derives), so figure and Kconfig cannot
+waits for first. Since the 2026-11-28 boot-bake re-source (the
+flash-resident boot movie of :commit:`7693bffa` and the black-and-white
+quick phase disc both retired with it), the clocks' first frame is
+taken by ONE core-1 producer: it publishes the **newest stored hour**
+as the old frame (a q90 DECODE, no bake — the only boot path that
+touches the SD bus), the live now-frame bakes in parallel (the
+rows-completed watermark drives the seconds arc), and the finished
+frame lands as ONE atomic whole-panel flush. With no card the panel
+rests on boot black; the knob (no SD socket) keeps its saved frame
+(``KNOB_UI_LAST_FRAME``) up — or the disk hidden under the honest
+pre-frame caption — until the fresh bake lands. The wait's bound is
+the device's own — the generator *parses the live* sources (``moon_ui.c``
+and the knob's ``knob_time/Kconfig``), so figure and source cannot
 drift apart:
 
-- The producer paces at a floor of
-  ``1000 / UI_MOON_REPLAY_FPS`` = **125 ms/frame** (the default 8 fps);
-  the panel actually drains at the documented **~6 fps** (~167 ms/frame,
-  S3 — the sweep-era TF-replay throughput the Kconfig itself quotes).
-  The movie loop has **no budget** — the loop IS the animation and the
-  bake ends it (a 355-frame cycle is ~44 s of loop at the floor); the
-  catch-up leg is bounded by ``UI_MOON_REPLAY_BUDGET_MS`` (default
-  **240 s**): its worst case is the near path playing at most
-  ``n/4`` frames (~89 of the S3's 355 — ~**15 s** at the observed
-  rate; a far target is one settle frame + the reveal, so the reveal
-  lands at ~the plain **1300 ms** bake + one frame).
-- The **card fallback** (no valid movie: no partition, calcver
-  mismatch, zero-frame) is the :commit:`dabbf475` card replay — the cache
-  holds at most one synodic month of hourly keys (**709 files**), so a
-  full warm playthrough is **89 s** at the floor and **~118 s** at the
-  observed rate: both well inside the budget, which bounds that leg
-  (plus the ~**1 s** SD mount probe this leg alone pays — the movie
-  path never touches the bus at boot; a fresh flash by design,
-  :ref:`per-version keying <calcver-keying>`). An overrun cuts the
-  *animation*, never the moon — the final leg still lands the current
-  phase. The 2009–2615 ms reveal window measured 2026-11-14 is dated
-  history (the strip reveal was retired by the :commit:`ee4e3efd` repurpose).
-- ``UI_MOON_BOOT_REPLAY=n`` (and demo mode) never touch the SD bus and
-  boot to the single static bake (**1300 ms**, the same accepted
-  capture as the per-variant table above) — the quick phase disc shows
-  while it runs.
-- The knob has no SD socket — **flash is its ONLY movie source** — so
-  it plays the movie loop at its own ``KNOB_UI_MOVIE_FPS`` floor
-  (default 8 → 125 ms; 355 frames ≈ **44 s** for the no-clock exit's
-  one full cycle) and reveals the opening bake (the plain **991 ms**
-  capture; the 2028–2059 ms reveal window is dated) over the last
-  movie frame. Its catch-up leg is bounded by its own 120 s
-  ``MOVIE_CATCHUP_BUDGET_MS``.
+- The producer's wait for a trustworthy clock is bounded by
+  ``BOOT_CLOCK_WAIT_MS`` (**30 s**, ``#define`` in ``moon_ui.c``): it
+  polls at 500 ms, and past the budget the producer exits **degraded**
+  (``s_frame_stale``) — the day-tick re-bake is the backstop, so a
+  slow fix costs one extra bake, never a black panel past the minute.
+- The old-frame leg costs the ~**1 s** SD mount probe (card-less boot,
+  paid once) plus the stored-hour decode (**~200 ms**, a q90 decode
+  instead of a bake — the TF hour cache's Kconfig quote) — a fresh
+  flash by design, :ref:`per-version keying <calcver-keying>`.
+- The now-bake is the plain bake itself: **1300 ms** on the S3
+  (native 400 px floor, the same accepted capture as the per-variant
+  table above — the 2009–2615 ms reveal window measured 2026-11-14 is
+  dated history, retired by the :commit:`ee4e3efd` compute repurpose),
+  **991 ms** on the knob (its plain baseline; the 2028–2059 ms
+  revealed window is dated).
+- Demo mode boots without the producer (``#if !CONFIG_UI_DEMO_MODE``)
+  and never touches the SD bus.
 
 .. figure:: ../_static/figs/perf_boot.png
-   :alt: boot-path ladder — pacing and boot outcomes vs the 240 s budget
+   :alt: boot-path ladder — the old-frame leg and the now-bake vs the producer's own clock wait
    :figclass: align-center
 
-   The boot ladder, post re-source. **Left:** the pacing arithmetic —
-   the floor the Kconfig sets (1000/8 = 125 ms, light) against the
-   observed drain rate the Kconfig quotes (~6 fps ≈ 167 ms, solid).
-   **Right:** the boot paths on one log millisecond axis against the 240 s
-   ``UI_MOON_REPLAY_BUDGET_MS`` line (dashed red) — the probe (the
-   card-fallback leg alone), the static bake (``BOOT_REPLAY=n``), the
-   parallel now-bake (the loop's stopper), the movie catch-up worst
-   case (``n/4`` frames at the observed rate), the card-fallback
-   full-cache play at both paces (709 files × the panel's own
-   per-frame cost), and the knob's movie cycle + bake pair (violet) —
-   plus the DATED 2026-11-14 reveal windows (dotted, accepted
-   min–max). The movie loop itself is unbounded and so has no bar —
-   the bake is its stopper. Solid = live, dotted = dated. The
-   generator is ``docs/tools/gen_perf_boot.py`` (the pacing/budget
-   constants parsed from ``components/ui/Kconfig`` +
-   ``components/knob_ui/Kconfig``, the frame counts from the baked
-   ``moon_movie_manifest.json`` files — the same sources the storage
-   ladder re-derives — at figure time; the capture windows quoted
-   beside it).
+   The boot ladder, post re-source. **Left:** what the user sees
+   WHILE the now-frame bakes — the S3's old frame (newest stored hour,
+   q90 decode, no bake), the S3 card-less boot (probe timeout, then
+   boot black), the knob's saved frame and its honest pre-frame caption
+   (disk hidden) — priced at the cost of each landing path.
+   **Right:** the boot paths on one log millisecond axis against the
+   producer's own ``BOOT_CLOCK_WAIT_MS`` line (dashed red) — the card
+   mount probe (the only boot path that touches the SD bus), the S3
+   now-bake, the knob opening bake, the knob's clock-fix window
+   (``KNOB_TIME_BOOT_SYNC_MS``, Kconfig) — plus the DATED 2026-11-14
+   reveal windows (hatched, accepted min–max). The wait's bound
+   (30 s) and the knob's fix window (20 s) both dwarf the bake, so a
+   trustworthy clock is the rare critical path. Solid = live, hatched
+   = dated. The generator is ``docs/tools/gen_perf_boot.py`` (the wait
+   constants parsed from ``components/ui/moon_ui.c`` +
+   ``components/knob_time/Kconfig`` at figure time; the capture windows
+   quoted beside it).
 
 .. _cache-footprint-perf:
 
@@ -591,20 +575,22 @@ The interactive pacing ladder
 -----------------------------
 
 **The short version.** The other performance axis is not how long an
-event costs but how often the device wakes *itself*. Eight timers
+event costs but how often the device wakes *itself*. Seven timers
 carry the product: the 10 ms LVGL adapter park and UI tick, the 50 ms
 moon tick (the compute strip loop's rhythm — its rows-completed
 watermark drives the seconds-arc progress bar; the 240 ms hourly fade
-legs it once paced are retired with the strip reveal), the 125 ms
-Kconfig-paced replay floor, the 1 Hz idle trio (idle check, tilt
-monitor, seconds increment) and the 1300 ms RTC interrupt poll. The
+legs it once paced are retired with the strip reveal), the 1 Hz idle
+trio (idle check, tilt monitor, seconds increment) and the 1300 ms
+RTC interrupt poll. The
 two shared rhythms are deliberate — the adapter park *is* the UI
 tick's floor, and the sleep ladder beats at one heart — everything
 else holds its own slot, spanning two orders of magnitude from 10 ms
 to 1300 ms. Every value is **parsed from the live sources** at figure
-time — the replay floor as the Kconfig's own ``UI_MOON_REPLAY_FPS``
-divided, the rest from their call sites — so the ladder cannot drift
-from the firmware.
+time — the Kconfig-paced rows from their Kconfig, the rest from their
+call sites — so the ladder cannot drift from the firmware. (The
+boot-movie pacing floor retired 2026-11-28 with the movie; the boot's
+bounded waits live on :ref:`the patience ladder <patience-ladder-perf>`
+and in the boot-path figure.)
 
 .. figure:: ../_static/figs/perf_pacing.png
    :alt: the device's self-wake periods on one log axis, and the same rows as events per second
@@ -636,10 +622,11 @@ hold's tail (**4 s**) behind its cap (**15 s**), the deliberate
 orientation press (**2 s**), the scan-retry gap (**1 s × 4
 attempts**), the two NTP fix windows (**10 s** clock, **20 s** knob),
 the knob's join wait (**15 s**) — and the two budgets the hourly and
-boot ladders measure against (**5 s**, **240 s**). Every value is
-**parsed from the live sources** at figure time; nothing is measured
-on the bench, because none of these needs to be — they are the
-firmware's own promises.
+boot ladders measure against (``HOURLY_BUDGET_MS`` **5 s**,
+``BOOT_CLOCK_WAIT_MS`` **30 s**). Every value is **parsed from the
+live sources** at figure time; nothing is measured on the bench,
+because none of these needs to be — they are the firmware's own
+promises.
 
 The figure's real content is the *pairing*: the drain-witness gate
 and the orientation press are both 2 s with opposite intent — one is
@@ -851,12 +838,11 @@ The comparison the ladder makes visible is the render-path inversion
 between the two families:
 
 - **The clocks put the producers above the renderer.** The core-1
-  producers (re-bake, hourly, the parallel boot bake, the boot
-  presentation's producer) sit at
+  producers (re-bake, hourly, the boot producer) sit at
   ``configMAX_PRIORITIES − 3`` = 22, pinned to core 1 — sixteen levels
   above the LVGL worker's 6 — because the old-frame-then-atomic
   hand-off lets the renderer wait: the producer rebuilds the frame
-  off-panel (the old frame or the boot disc stays up) and the
+  off-panel (the old frame or the boot black stays up) and the
   finished frame lands as one atomic flush
   (:doc:`the animation pipelines <../implementation/animations>`). A
   bake that an LVGL redraw could starve is the bug class this band
@@ -1194,11 +1180,12 @@ Three counting facts the app-side budget cannot show:
 
 The chip reservations close the ledger: S3 16384 K of 16 MB, P4
 32768 K of 32 MB, and knob 16384 K of 16 MB — all three comment
-totals, re-derived from the rows. The ``moon_movie`` row owns each
-chip's leftover (S3 and P4's LAST row; the knob's LAST-but-one, with
-the 64 K ``coredump`` ring after it), so nothing is unused anymore on
-any board and binary.rst's widening rule runs through the movie row
-on all three. The two amber/orange segments are the same bytes the
+totals, re-derived from the rows. The ``moon_movie`` row that used to
+own each chip's leftover retired 2026-11-28 with the boot movie: the
+rows now leave the headroom unallocated (S3 11648 K, P4 18304 K,
+knob 9088 K — re-derived as chip − 64 K prefix − rows), so
+binary.rst's widening rule has the whole leftover to grow into on
+every board. The two amber/orange segments are the same bytes the
 sharpness funnel samples per pixel and the pixel ladder's relief
 wall unpacks from at boot; the hour cache, by contrast, stores
 *baked output* on the TF card — a derived copy of what these rows
@@ -1514,11 +1501,12 @@ Three counting facts the census's part-view cannot show:
   ``moon_sim``/``moon_bench`` — the image gate's own numbers — link
   no LVGL at all. And the throwaway probes
   (``dark_test.c``, ``newmoon_test.c``, the tz wave's
-  ``viewport_test.c`` and the compute-progress wave's
-  ``phase_dummy_test.c``, plus a stale gitignored ``pole_test`` ELF that
+  ``viewport_test.c``, plus a stale gitignored ``pole_test`` ELF that
   is all an even earlier probe ever left) draw the dashed ghost bar at
   **0**: never linked — each tracked by git and called in code, joining
-  the row with its own wave's commit.
+  the row with its own wave's commit. (The compute-progress wave's
+  fourth probe, ``phase_dummy_test.c``, probed the B/W dummy disc and
+  was removed from the tree with it, 2026-11-28.)
 
 The sharing ladder is the census's transpose and the surface sketch's
 ledger: :ref:`the surface in one picture <c-api-surface>` names who
@@ -2273,11 +2261,12 @@ counts bytes crossing a wire, the patience ladder counts allowed
 waits. None of them has counted the **contention machinery** — the
 objects that decide which hand goes first. This ladder counts them
 out of the live sources: the app owns exactly **three mutexes, two
-event groups, one task-notify pair and six SEQ_CST fences (the knob's
-five, the boot movie's consumer-side pair included, plus the row
-watermark's) — and zero queues** (``xQueueCreate`` never fires outside
+event groups, one task-notify pair and four SEQ_CST fences (the
+knob's key-free publish hand-off — the boot movie's
+``movie_publish`` producer fence and the disc's retired with them,
+2026-11-28) — and zero queues** (``xQueueCreate`` never fires outside
 the vendored BSP). The
-wait-site bars tell the sharper story: eighteen image-key takes all
+wait-site bars tell the sharper story: sixteen image-key takes all
 say ``portMAX_DELAY`` — a publish block is a memcpy plus a gather,
 never a bus, so there is nothing to time out on — while the panel key
 carries the **entire timeout policy of the app**: the 2 s flush-wait
@@ -2292,11 +2281,11 @@ The graph is not hand-drawn; the generator **parses the whole census
 out of the live sources** — and its parsers are the gate, SystemExit-
 failing when a guard appears, vanishes, or changes its mind:
 
-* exactly **3** mutex-creation sites (``moon_ui.c:2880-2881`` and the
+* exactly **3** mutex-creation sites (``moon_ui.c:2686-2687`` and the
   knob's ``main_knob.c:465``) and ``xQueueCreate`` **zero** in app
   code —
   the zero is an assertion, not an absence of evidence;
-* all **18** ``s_rgb_mtx`` takes are ``portMAX_DELAY``, and the
+* all **16** ``s_rgb_mtx`` takes are ``portMAX_DELAY``, and the
   ``s_panel_mtx`` take-policy **multiset** matches exactly
   ``[6x portMAX_DELAY, 2 s witness, 500 ms quiesce, 3 s probe]`` — a
   new take or a retimed one stops the figure;
@@ -2318,19 +2307,20 @@ failing when a guard appears, vanishes, or changes its mind:
   ``knob_ui.c`` wrapper take behind the holder+depth guard ("NOT
   recursively takable", the non-owner guard) and the shared-UI
   rungs' take in ``knob_power.c`` (the manual-time-entry commit's
-  ``knob_power_set_lvgl_lock``) — with the wrapper's **16 entries**
-  recounted across four files (8 internal — the boot movie added the
-  movie arm's stage — knob main_knob.c's five: the park loop, the
+  ``knob_power_set_lvgl_lock``) — with the wrapper's **15 entries**
+  recounted across four files (7 in knob_ui.c — the boot movie's frame-0
+  stage retired 2026-11-28 — knob main_knob.c's five: the park loop, the
   transient-WiFi arm, the two modem-sleep swaps, the alarm wake —
   the dial, the two seam legs), and its seam is asserted
   **mutex-free** — the ``moon_ui_init`` seam carries no lock;
 * the two event groups are pinned to their waits (``WaitBits`` bounded
   ``pdMS_TO_TICKS(timeout_ms)`` with callers passing 10000 from
   ``clock.c`` + ``actions.c``, 20000/2000 on the knob; 8000 ms join);
-  six fences in two files (five in ``knob_ui.c`` — the boot movie
-  added the ``movie_publish`` producer fence at :619 — plus the row
-  watermark's in ``knob_moon.c``); the notify pair at
-  ``moon_ui.c:1269``/``:1295``;
+  four fences in two files (three in ``knob_ui.c`` — the s_pub publish
+  fence :636, the watermark owner-clear :623 and the swap reader's :912;
+  the boot movie's ``movie_publish`` producer fence and the disc's
+  retired 2026-11-28 — plus the row watermark's in ``knob_moon.c``);
+  the notify pair at ``moon_ui.c:1273``/``:1247``;
 * the compiled-out facts come from the build, not the prose: four
   ``UI_BOARD_SRCS`` entries emptied by ``if(KNOB_BOARD)``, the S3
   header carrying ``CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH 1`` where the P4
@@ -2338,7 +2328,7 @@ failing when a guard appears, vanishes, or changes its mind:
   ``sdkconfig.h`` files (the ghost leg stays a ghost).
 
 What the bars say: **the clocks hold two keys, the knob holds one,
-and nobody holds a queue**. The image key is the wide bar — eighteen
+and nobody holds a queue**. The image key is the wide bar — sixteen
 sites, all forever — because the family's invariant (one atomic
 whole-panel ``lv_refr_now``) *requires* a publish block that cannot
 half-fail. The panel key is where every bounded wait in the firmware

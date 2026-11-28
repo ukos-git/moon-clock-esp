@@ -38,10 +38,9 @@ part you want to change.
        hourly refresh and the screen fades, plus the animations that
        were removed.
    * - :doc:`compute-progress`
-     - What the screen shows while a new Moon is being computed.
-   * - :doc:`moon-movie`
-     - The precomputed month of Moon phases stored in flash for the
-       boot sequence.
+     - What the screen shows while a new Moon is being computed, and
+       the boot first frame (the newest stored hour or the knob's
+       saved frame) that lands before it.
    * - :doc:`observer-view`
      - Tilting the Moon to match the view from the chosen time zone's
        city.
@@ -62,7 +61,6 @@ part you want to change.
    display
    animations
    compute-progress
-   moon-movie
    observer-view
    clock-sleep
    p4-port

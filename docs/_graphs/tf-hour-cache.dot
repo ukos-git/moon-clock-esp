@@ -8,7 +8,7 @@
 //                            the lazy mount and the ready posture
 // Every edge verified in components/moon/tfcache/moon_tfcache.c and
 // the core-1 producers in components/ui/moon_ui.c (hourly producer,
-// boot replay producer, tfcache_set_new_moon_floor). The prose on
+// boot producer, tfcache_set_new_moon_floor). The prose on
 // implementation/animations.rst owns the cache POLICY details (the
 // commitizen-set calcver, the two bounded-window rules, the lazy
 // decode buffer from task #38); this sketch draws the SHAPE.

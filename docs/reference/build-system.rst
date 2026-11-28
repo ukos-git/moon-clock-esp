@@ -707,15 +707,14 @@ gate/quarter frames via LFS, ``mooninfo_2025.json``) ships with the
 repo, so the job only crops the answer key with
 ``get_assets.py --refs`` (the committed copies re-verify against their
 sha256/size pins; the Internet Archive fallback covers a ``--force``).
-The perf figs read the moon-movie manifests too
-(``gen_perf_boot``/``gen_perf_storage``/``gen_perf_movie``), so the job
-runs the SECOND bake as well — ``python -m moon.movie --target s3 p4
-knob`` (the asset step bakes ``moon.assets`` only; the device builds
-tolerate the movie's absence, the figs do not) — and the movie bake
-plus the gate each drive the per-board host sim, so the job builds all
-three first (``host_sim/build``, ``host_sim/build-p4``,
-``host_sim/build-knob``, each configured with its board's
-``MOON_ASSETS_TARGET``). One
+The perf figs parse the live sources (``BOOT_CLOCK_WAIT_MS``, the
+Kconfig wait constants, the partition tables — the moon-movie
+manifests they once read retired with the movie, 2026-11-28), so no
+second bake is needed; the asset step's ``moon.assets`` bake of all
+three boards drives the gate and the per-board host sim, so the job
+builds all three sims first (``host_sim/build``,
+``host_sim/build-p4``, ``host_sim/build-knob``, each configured with
+its board's ``MOON_ASSETS_TARGET``). One
 first-time
 setting on the repo: Pages → Source → **GitHub Actions** — after
 that, each green ``main`` push republishes the site, and every

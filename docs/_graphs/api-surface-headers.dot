@@ -14,7 +14,7 @@
 //     moon_deinit :32.
 //   Definition sites: moon_geometry = moon_astro.c:80 (eraEpv00 +
 //     eraMoon98); the bake family = moon_bake.c (bake_rows :538, bake
-//     :572 delegating to rows at :574, relief_row :267, relief_build
+//     :572 delegating to rows at :575, relief_row :267, relief_build
 //     :317 calling it per row at :322, shade_map_rows :676,
 //     shade_map_build :773 wrapping rows at :776, reproject_rows :872,
 //     reproject :903 wrapping rows at :905, the blood occlusion via
@@ -29,7 +29,7 @@
 //     (only their whole-frame wrappers :776/:905 and moon_rotate_range);
 //     the dusk pair's only callers anywhere are bench.c:125/:129; the
 //     rotation returned to device duty 2026-11-17 — the observer-view
-//     gather (moon_ui.c:1426) — and is solid again;
+//     gather (moon_ui.c:1384) — and is solid again;
 //     moon_deinit is defined TWICE (esp :138, host :44 — "the cache
 //     lives for the simulator's process") and called nowhere.
 // The sealed version is api-surface.dot (this page); blue callers are

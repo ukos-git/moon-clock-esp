@@ -50,7 +50,7 @@ Read the diagram top to bottom; each state links to the section that explains it
    <pre class="mermaid">
    stateDiagram-v2
      [*] --> WarmArm: power-on, or EXT0 / EXT1 / TIMER wake
-     WarmArm: warm arm in app_main (saved frame, else movie frame 0, else phase disc)
+     WarmArm: warm arm in app_main (saved frame, else hidden disk under the pre-frame caption)
      WarmArm --> SyncWindow: ui_init, boot_arm_task holds the ladder
      SyncWindow: WiFi screen - join + NTP (20 s window)
      SyncWindow --> Home: SNTP fix, or NVS snapshot arm, or "no time"
@@ -89,7 +89,7 @@ The same physics, verified the same way
 ---------------------------------------
 
 The physics is the clock's, compiled once.
-The shared ``components/moon`` is the single provider of the six core and eleven vendored ERFA TUs, plus the two ESP device backends (``moon_esp_assets.c`` and ``moon_esp_movie.c``).
+The shared ``components/moon`` is the single provider of the six core and eleven vendored ERFA TUs, plus the ESP device backend (``moon_esp_assets.c``).
 Its CMakeLists selects ``generated/knob`` under a ``CONFIG_BOARD_KNOB`` branch.
 That branch comes first-match ahead of the P4/s3 branches, and the clock projects never define the symbol, so their TUs compile exactly as before.
 ``knob_moon`` is glue only.
@@ -118,7 +118,7 @@ So ``sdkconfig.defaults.knob`` keeps ``CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1`
 A wall-clock budget caps every stretch at about 20 ms plus one evaluation.
 ``full_moments`` logs its cost (``N evals in M ms``), once per calendar day through the cache.
 The classify scan measures 463 ephemeris evaluations in 24.6 s (about 53 ms each at ``-Og``).
-With this posture a boot runs the full scan and 110 s of presentation with 0 task-WDT and 0 resets.
+With this posture a boot runs the full scan and the first bake with 0 task-WDT and 0 resets.
 
 The producer's stack lives in internal RAM, not PSRAM.
 The same ``xTaskCreatePinnedToCoreWithCaps`` call passes ``MALLOC_CAP_INTERNAL`` and asks for 12 KiB.
@@ -139,7 +139,7 @@ A purple wash on glass would mean that swap is misconfigured.
 The F1 fallback (one continuous window write against QSPI seam lines) was specified in the plan and not built, because the partial drain never showed seam lines on this panel.
 
 Measured on the S3R8: relief build 727 ms, the boot bake 991 ms, about 6.8 MB PSRAM free after assets and buffers, 0 TWDT.
-When no saved frame is on glass, the first ink is the quick phase disc (``disc_publish``, tens of ms, :doc:`the compute progress <compute-progress>`).
+When no saved frame is on glass, the disk stays hidden under the honest pre-frame caption until the finished bake unhides it (the B/W dummy disc that used to fill the window retired 2026-11-28; :doc:`the compute progress <compute-progress>`).
 The seconds arc sweeps the per-row watermark while the roughly 1 s bake runs behind it.
 The earlier bench figures (the boot sweep and the band-display reveal) are in :doc:`/project/history`.
 
@@ -252,12 +252,9 @@ The caption is seeded from the saved instant.
 (The shared home's gated row hides a plain time caption; the legacy own-screen view rolls it with the minute like any day-tick frame.)
 The fresh bake then swaps over it as one atomic flush, with the seconds arc sweeping the re-bake's per-row watermark.
 
-With no usable saved frame (the first boot after a fresh flash, which wipes the file with the spiffs image), the boot movie stages its frame 0 instead when ``KNOB_UI_MOVIE_ENABLE`` is on (:doc:`the boot movie <moon-movie>`).
-The disc path (:doc:`the compute progress <compute-progress>`) is the floor under both.
-There ``disc_publish`` bakes the quick phase disc (``knob_moon_bake_phase_dummy``, tens of ms) and publishes it through the ordinary ``s_pub``/swap machinery.
-The swap unhides the disk with the disc on glass, and ``wait_ack()`` runs before the real bake reuses the other slot.
-The fresh bake swaps over it old-frame-then-atomic, the arc sweeping its per-row watermark.
-``maybe_persist_frame`` skips the disc, so ``/spiffs/moon_frame.bin`` always holds the last real bake.
+With no usable saved frame (the first boot after a fresh flash, which wipes the file with the spiffs image), the disk stays **hidden** under the honest pre-frame caption (``no time`` / ``moon unavailable`` staging) until the finished bake unhides it — the B/W dummy disc and the boot movie that used to fill the window retired 2026-11-28.
+The fresh bake lands over it old-frame-then-atomic, the arc sweeping its per-row watermark.
+``maybe_persist_frame`` writes only real bakes, so ``/spiffs/moon_frame.bin`` always holds the last real bake.
 Wake and day-tick re-bakes keep the old-frame-then-atomic posture.
 
 The shared home carries one knob-only affordance through the render seam: a gated caption row attached to the producer's caption staging (``knob_ui_bind_caption``).
@@ -680,6 +677,5 @@ Host-side editing of that file stays available.
 Where to go next
 ----------------
 
-- :doc:`the compute progress <compute-progress>`, for the phase disc and the progress arc the knob shares.
-- :doc:`the boot movie <moon-movie>`, for the knob's movie loop between the warm arm and the first bake.
+- :doc:`the compute progress <compute-progress>`, for the pre-frame caption and the progress arc the knob shares.
 - :doc:`the Knob board <../devices/knob>`, for the wiring, pins and wake-cause legend.

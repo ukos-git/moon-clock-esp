@@ -2,33 +2,34 @@
 // run moon from, and every site they call (blue edges are paths a
 // shipped frame took; amber prices the day-scan guard). Verified in
 // code before drawing (comment-stripped greps):
-//   components/ui/moon_ui.c: geometry six sites (boot bake :1722,
-//     hourly producer :1890, replay final :2226, orbit :2332, plus the
-//     new-moon scan :2066/:2081); whole bake four (:1750 boot, :1913
-//     hourly monolithic under reveal-suppression, :2244/:2248 the replay
-//     final's two branches); bake_rows two (hourly bounce :1493, orbit
-//     rows :2349, both dark_zero 1); the s_rgb build is ONE leg —
-//     moon_fill_rgb_from_frame :1420, internally the plain LUT
-//     (moon_gray565 :1430) or the observer gather (moon_rotate :1426 at
-//     the q from moon_viewport_rot_deg :1406) — and EIGHT legs run
-//     through it: reveal restore :1444, tick backstop heal :1568,
-//     convert :1664, hourly publish :1929, replay mid (own hour centre)
-//     :2198, replay final (now) :2261, orbit publish :2371, tz
-//     re-gather :2999; the one direct convert outside it is the reveal
-//     band :1607; set_event four (producers :1742/:1859/:2222 + the
-//     replay's set_event(NULL) :2148); classify is NEVER called
-//     directly on the LVGL task — the static wrapper
-//     moon_event_classify_here :1280 routes cold day scans to
-//     core 1 (worker :1270, day tick :3073); seam reads :1726/:1731,
-//     eager warmup guard :2863 ("moon assets unavailable").
+//   components/ui/moon_ui.c: geometry six sites (inline/rebake
+//     moon_bake_epoch :1524, hourly producer :1696, boot producer's
+//     now-bake :2055, orbit :2136, plus the new-moon scan's two
+//     :1878/:1893);
+//     whole bake ONE site (:1552, moon_bake_epoch); bake_rows two
+//     (hourly bounce :1420, orbit rows :2153, both dark_zero 1); the
+//     s_rgb build is ONE leg — moon_fill_rgb_from_frame :1378,
+//     internally the plain LUT (moon_gray565) or the observer gather
+//     (moon_rotate :1384 at the q from moon_viewport_rot_deg :1364) —
+//     and FIVE legs run through it: convert :1466, hourly publish
+//     :1737, boot publish (boot_publish, old frame and final now-frame)
+//     :1957, orbit publish :2175, tz re-gather :2800; set_event four
+//     (moon_bake_epoch :1544, hourly producer :1664, the boot
+//     producer's neutral set_event(NULL) :2027, the boot final
+//     re-set :2069); classify is NEVER called directly on the LVGL
+//     task — the static wrapper moon_event_classify_here :1263 routes
+//     cold day scans to core 1 (boot producer :2050, day tick :2917);
+//     seam reads: screens.c arc_seconds_tick :315-16; eager warmup
+//     guard :2664 ("moon assets unavailable").
 //   components/knob_moon/knob_moon.c (the knob's whole moon
-//     caller): geometry :118, bake_rows row-by-row :128/:145
-//     (dark_zero 1), gray565 per row :133/:157, set_event :83,
-//     classify :82/:94, any :119, signature :85/:95, seam :55/:56 —
-//     its header comment :9-13 calls the bake path the identity
-//     moon_rotate "by construction, not hope".
+//     caller): geometry :119, bake_rows row-by-row :129/:146
+//     (dark_zero 1), gray565 per row :134/:158, set_event :83,
+//     classify :82/:94, any :120, signature :85/:95 — its header
+//     comment :9-13 calls the bake path the identity moon_rotate
+//     "by construction, not hope"; the moon_ui_compute seam it serves
+//     forwards at knob_moon_render.c:139/:141.
 //   Only the clock calls moon_rotate + moon_viewport_rot_deg (the
-//     observer-view gather, moon_ui.c:1426/:1406) — the knob keeps its
+//     observer-view gather, moon_ui.c:1384/:1364) — the knob keeps its
 //     fixed north-up viewport. Neither device file calls
 //     moon_gray565_set_warm — warm is the shipped default.
 // The sealed version is api-surface.dot (this page); the host tools
@@ -52,10 +53,10 @@ digraph api_surface_device {
     knob [label="knob_moon.c", fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     guard [label="the classify_here\nguard — never the\nLVGL task", fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
 
-    geom [label="geometry — ×6\non the clock"];
-    bake [label="whole bake — ×3"];
+    geom [label="geometry — ×6\non the clock (incl.\nthe new-moon scan)"];
+    bake [label="whole bake — ×1\n(moon_bake_epoch)"];
     bakerows [label="bake_rows — ×2;\nknob: one row\nper lock"];
-    lut [label="the tone trio —\nfill leg + band,\n×4 event"];
+    lut [label="the tone trio —\nfill ×5 legs,\n×4 set_event"];
     vp [label="viewport — q"];
     rot [label="rotate — the\nobserver gather"];
     evclass [label="classify"];

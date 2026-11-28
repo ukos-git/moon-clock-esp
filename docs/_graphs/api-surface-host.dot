@@ -1,31 +1,31 @@
-// THE HOST TOOLS opened: the three linked tools and the four tracked-
-// but-never-linked probes (teal edges; the gate and the bench link the
-// EXACT core source list — the sharing ladder checks the set
+// THE HOST TOOLS opened: the three linked tools and the three
+// tracked-but-never-linked probes (teal edges; the gate and the bench
+// link the EXACT core source list — the sharing ladder checks the set
 // equality). Verified in code before drawing:
-//   host_sim/main.c (the gate): geometry :146, bake :168 with the
-//     gate's dark_zero 0 / dk_sup 0.0 posture, rotate :97 +
-//     cos15/sin15 :97, set_event :162, classify :161, set_warm(0) :219
-//     (the --neutral gate posture), seam :134/:135.
+//   host_sim/main.c (the gate): geometry :193, bake :228 with the
+//     gate's dark_zero 0 / dk_sup 0.0 posture, rotate :144 +
+//     cos15/sin15 :144, set_event :222, classify :221, set_warm(0) :292
+//     (the --neutral gate posture), seam :181/:182.
 //   host_sim/bench.c (the bench): set_warm(0) :68, geometry :81, seam
-//     :85/:91, bake :111, rotate :119 — and the ONLY external callers
+//     :86/:91, bake :111, rotate :119 — and the ONLY external callers
 //     of the dusk pair: shade_map_build :125, reproject :129 (the A/B
 //     timing).
-//   host_sim/uisim/stubs.c (the sim's home moon): geometry :457, bake
-//     :458 with the seam inline (the file header: "bakes the REAL
+//   host_sim/uisim/stubs.c (the sim's home moon): geometry :473, bake
+//     :474 with the seam inline (the file header: "bakes the REAL
 //     current-phase moon ... dark_zero = 1 like the device static/wake
 //     frame"), then the observer gather mirrored from the device leg —
-//     moon_viewport_rot_deg :466 (behind clock_tz_observer) and
-//     moon_rotate :470, else the plain LUT gray565 :475; boot applies
-//     the stored zone first (clock_tz_apply_stored :454), the sim's
+//     moon_viewport_rot_deg :482 (behind clock_tz_observer) and
+//     moon_rotate :486, else the plain LUT gray565 :491; boot applies
+//     the stored zone first (clock_tz_apply_stored :470), the sim's
 //     table IS the device's (clock_tz.c is linked for real).
 //   host_sim/dark_test.c ("Throwaway ... Not part of the gate",
 //     geometry :45, bake :55), host_sim/newmoon_test.c (geometry
 //     :40), host_sim/viewport_test.c (the observer golden table,
-//     moon_viewport_rot_deg :110 against an astropy table) and
-//     host_sim/phase_dummy_test.c (the compute-progress dummy disc,
-//     moon_bake_phase_dummy :71/:114/:132 against a synthetic basis —
-//     no ephemeris) — headers carry their hand-typed cc lines;
-//     host_sim/CMakeLists.txt links exactly moon_sim + moon_bench.
+//     moon_viewport_rot_deg :110 against an astropy table) — the
+//     compute-progress probe phase_dummy_test.c retired 2026-11-28
+//     with the B/W dummy disc — headers carry their hand-typed cc
+//     lines; host_sim/CMakeLists.txt links exactly moon_sim +
+//     moon_bench.
 // The sealed version is api-surface.dot (this page); the device
 // callers are api-surface-device.dot; the census is
 // api-surface-headers.dot.
@@ -46,7 +46,7 @@ digraph api_surface_host {
     simmain [label="main.c — the\ngate", penwidth=1.6];
     benchc [label="bench.c — the\nbench", penwidth=1.6];
     stubs [label="uisim/stubs.c —\nthe sim's home\nmoon", penwidth=1.6];
-    probes [label="dark_test +\nnewmoon_test +\nviewport_test +\nphase_dummy_test —\nlinked by nobody", style="rounded,filled,dashed", fillcolor="#f2f2f2", color="#6b7280", fontcolor="#374151"];
+    probes [label="dark_test +\nnewmoon_test +\nviewport_test —\nlinked by nobody", style="rounded,filled,dashed", fillcolor="#f2f2f2", color="#6b7280", fontcolor="#374151"];
 
     geom [label="geometry", fillcolor="#f2f2ef", color="#525252", fontcolor="#111827"];
     bake [label="bake — the gate's\n0 / 0.0 posture", fillcolor="#f2f2ef", color="#525252", fontcolor="#111827"];

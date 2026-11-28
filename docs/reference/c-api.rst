@@ -47,24 +47,27 @@ them:
   function has a ``*_rows`` sibling (``moon_bake_rows``,
   ``moon_rotate_rows``, ``moon_shade_map_rows``,
   ``moon_reproject_rows``) so the caller can sweep a finished row band
-  to the display while the rest is still being computed (the orbit
-  bakes rows today; the dusk re-projected rows and the boot sweep was
-  the original user — both retired :commit:`51119200`, :doc:`the animation pipelines <../implementation/animations>`).
+  to the display while the rest is still being computed (the hourly
+  bounce and the orbit bake rows today, and the boot producer's final
+  leg rides the same bounce; the dusk re-projected rows and the
+  synodic boot sweep were the original users — both retired
+  :commit:`51119200`, :doc:`the animation pipelines <../implementation/animations>`).
 
 .. _c-api-surface:
 
 The surface in one picture
 --------------------------
 
-**The short version.** The core exports **23 entries across three
-headers** — and the shipped tree calls 17 of them. The family is the
+**The short version.** The core exports **24 entries across three
+headers** — and the shipped tree calls 18 of them. The family is the
 house pattern: one black-box overview, then one detail sketch per
 sealed box — the contract census, the device callers in blue
 (``moon_ui.c``, ``knob_moon.c``), the host tools in teal — and the six
-entries nobody outside the core ever calls drawn as dashed islands in
-the census: the four internal ``*_rows`` helpers, the dusk pair's
-retired siblings, and ``moon_deinit``, defined in both backends and
-called by no one.
+entries nobody outside the core ever calls: the four internal
+``*_rows`` helpers, ``moon_event_occ`` (header-inline for the bake's
+hot path) and ``moon_deinit`` (defined in both backends and called by
+no one); the dusk pair's dashed box is host-only, not dead —
+``bench.c`` is its only caller.
 
 .. graphviz:: ../_graphs/api-surface.dot
    :align: center
@@ -77,7 +80,7 @@ entries, and where each definition lives:
 .. graphviz:: ../_graphs/api-surface-headers.dot
    :align: center
    :alt: Three amber header nodes (moon.h 17 entries, moon_event.h 4, moon_assets.h 3) fanning grey right to twelve entry boxes — geometry, the bake pair, the relief builder, the tone trio, the viewport, the rotation, the dashed rows siblings, the dashed dusk pair, the event classifier, the dashed deinit, and the two backend boxes.
-   :caption: ``moon.h`` — 17 entries (:60-:277): float32 in, 8-bit out, Q15.15 for the rotation, and every pixel-passing function ships a ``*_rows`` sibling. ``moon_event.h`` — 4 entries (classify :119; ``any``/``signature``/``occ`` are static INLINE at :124/:132/:143 — "the bake hot path and the host tools share it without a link dependency" :100-102). ``moon_assets.h`` — 3 entries (:23/:29/:32): one seam, two backends, and the bake's caller never sees who answers. The definitions sit behind them: geometry at ``moon_astro.c``:80 (the cheap ``eraEpv00`` + ``eraMoon98`` ephemeris); the bake family in ``moon_bake.c`` (``bake`` :572 delegating the full square to ``bake_rows(0,size)`` at :574; ``relief_build`` :317 calling ``relief_row`` per row at :322; ``shade_map_build`` :773 and ``reproject`` :903 wrapping their rows at :776/:905; the blood occlusion via inline ``occ`` at :450/:735); the tone trio + rotation in ``moon_render.c`` (``gray565`` :124, ``set_warm`` :71, ``set_event`` :88 — ``set_warm(0)`` wins over ``set_event`` :29-31; the first rotate call builds the LUT lazily at :167 and delegates to ``moon_rotate_range``); the trig pair at ``moon_fixp.c``:35/:52; the viewport at ``moon_viewport.c``:60 (ERA + ``eraMoon98`` + the topocentric subtraction); classify at ``moon_event.c``:221. The dashed islands are the third claim below.
+   :caption: ``moon.h`` — 17 entries (:60-:277): float32 in, 8-bit out, Q15.15 for the rotation, and every pixel-passing function ships a ``*_rows`` sibling. ``moon_event.h`` — 4 entries (classify :119; ``any``/``signature``/``occ`` are static INLINE at :124/:132/:143 — "the bake hot path and the host tools share it without a link dependency" :100-102). ``moon_assets.h`` — 3 entries (:23/:29/:32): one seam, two backends, and the bake's caller never sees who answers. The definitions sit behind them: geometry at ``moon_astro.c``:80 (the cheap ``eraEpv00`` + ``eraMoon98`` ephemeris); the bake family in ``moon_bake.c`` (``bake`` :572 delegating the full square to ``bake_rows(0,size)`` at :575; ``relief_build`` :317 calling ``relief_row`` per row at :322; ``shade_map_build`` :773 and ``reproject`` :903 wrapping their rows at :776/:905; the blood occlusion via inline ``occ`` at :450/:735); the tone trio + rotation in ``moon_render.c`` (``gray565`` :124, ``set_warm`` :71, ``set_event`` :88 — ``set_warm(0)`` wins over ``set_event`` :29-31; the first rotate call builds the LUT lazily at :167 and delegates to ``moon_rotate_range``); the trig pair at ``moon_fixp.c``:35/:52; the viewport at ``moon_viewport.c``:60 (ERA + ``eraMoon98`` + the topocentric subtraction); classify at ``moon_event.c``:221. The dashed islands are the third claim below.
 
 **The device callers** — blue edges are paths a shipped frame took;
 amber prices the guard:
@@ -85,7 +88,7 @@ amber prices the guard:
 .. graphviz:: ../_graphs/api-surface-device.dot
    :align: center
    :alt: moon_ui.c and knob_moon.c on the left, the amber classify_here guard beside the clock, fanning blue to the entry boxes — geometry, whole bake, bake_rows, the tone trio, the viewport, the rotation, classify, the amber device backend.
-   :caption: The first claim's line numbers beyond the bullets below: ``bake_rows``' two sites are the hourly bounce :1493 and the orbit rows :2349, both ``dark_zero`` 1; ``set_event`` runs four times on the clock (producers :1742/:1859/:2222 plus the replay's ``set_event(NULL)`` :2148); the seam reads sit at :1726/:1731 with the eager warmup at :2863 (the "moon assets unavailable" guard). The knob file is the same shape compressed — its event trio runs ``any`` :119 and ``signature`` :85/:95 alongside classify :82/:94, its seam reads are :55/:56, and its row bakes are ``dark_zero`` 1 like the clock's. Only the clock calls ``moon_rotate`` (the observer gather, :1426) — the knob keeps its fixed north-up viewport; neither device file calls ``moon_gray565_set_warm`` — warm is the shipped default and the knob's identity gather is by construction.
+   :caption: The first claim's line numbers beyond the bullets below: ``bake_rows``' two sites are the hourly bounce :1420 and the orbit rows :2153, both ``dark_zero`` 1 (the boot producer's final leg rides the same :1420 bounce); ``set_event`` runs four times on the clock (``moon_bake_epoch`` :1544, the hourly producer :1664, the boot producer's neutral ``set_event(NULL)`` :2027, the boot final re-set :2069); the asset seam reads ride every producer (:1528/:1533, :1697/:1704, :2048/:2056, :2122/:2123) with the eager warmup at :2663 (the "moon assets unavailable" guard). The knob file is the same shape compressed — its event trio runs ``any`` :120 and ``signature`` :85/:95 alongside classify :82/:94 and ``set_event`` :83, its seam reads are :55/:56, and its row bakes are ``dark_zero`` 1 like the clock's. Only the clock calls ``moon_rotate`` (the observer gather, :1384 at the q from ``moon_viewport_rot_deg`` :1364) — the knob keeps its fixed north-up viewport; neither device file calls ``moon_gray565_set_warm`` — warm is the shipped default and the knob's identity gather is by construction.
 
 **The host tools** — teal edges; the gate and the bench link the EXACT
 core source list (the sharing ladder checks the set equality):
@@ -93,58 +96,65 @@ core source list (the sharing ladder checks the set equality):
 .. graphviz:: ../_graphs/api-surface-host.dot
    :align: center
    :alt: Four host boxes (main.c, bench.c, uisim/stubs.c, the dashed never-linked probes) fanning teal to the entry boxes — geometry, bake, the rotation, the viewport, the tone trio, classify, the dashed dusk pair, the amber host backend.
-   :caption: ``main.c`` drives the gate's posture (``bake`` :168 with ``dark_zero`` 0 / ``dk_sup`` 0.0, ``set_warm(0)`` :219 — the ``--neutral`` stance, classify :161, seam :134/:135); ``bench.c`` runs the A/B timing (``set_warm(0)`` :68, ``bake`` :111, ``rotate`` :119) and is the dusk pair's ONLY caller (:125/:129); ``uisim/stubs.c`` is the sim's whole home moon — geometry :457, bake :458 with the seam inline, then the observer gather mirrored from the device leg (``moon_viewport_rot_deg`` :466 behind ``clock_tz_observer``, ``moon_rotate`` :470, else the plain LUT ``gray565`` :475; boot applies the stored zone first, :454) — the file header calls it "bakes the REAL current-phase moon … ``dark_zero`` = 1 like the device static/wake frame". The third probe, ``viewport_test.c``, drives only ``moon_viewport_rot_deg`` (:110) against its astropy golden table.
+   :caption: ``main.c`` drives the gate's posture (``bake`` :228 with ``dark_zero`` 0 / ``dk_sup`` 0.0, ``set_warm(0)`` :292 — the ``--neutral`` stance, classify :221, seam :181/:182); ``bench.c`` runs the A/B timing (``set_warm(0)`` :68, ``bake`` :111, ``rotate`` :119) and is the dusk pair's ONLY caller (:125/:129); ``uisim/stubs.c`` is the sim's whole home moon — geometry :473, bake :474 with the seam inline, then the observer gather mirrored from the device leg (``moon_viewport_rot_deg`` :482 behind ``clock_tz_observer``, ``moon_rotate`` :486, else the plain LUT ``gray565`` :491; boot applies the stored zone first, :470) — the file header calls it "bakes the REAL current-phase moon … ``dark_zero`` = 1 like the device static/wake frame". The third probe, ``viewport_test.c``, drives only ``moon_viewport_rot_deg`` (:110) against its astropy golden table.
 
 Three claims the picture makes, each checkable at the cited line:
 
 - **The device owns the bake — and, since :commit:`d177a8fb`, the rotation
-  again.** ``moon_ui.c`` drives the geometry at six sites (:1722 boot,
-  :1890 hourly producer, :2226 replay final, :2332 orbit, plus the
-  new-moon scan :2066/:2081), the whole bake at four (:1750 boot,
-  :1913 the hourly monolithic path under reveal-suppression,
-  :2244/:2248 the replay final's two branches), ``moon_bake_rows`` at
-  two (the hourly bounce :1493, the orbit rows :2349) — and the tone
-  dictionary is down to **two** sites: the single ``s_rgb`` build leg
-  ``moon_fill_rgb_from_frame`` (:1420), whose **eight** callers are
-  reveal restore :1444, tick backstop heal :1568, the canonical
-  ``moon_convert_to_rgb`` :1664, the hourly publish :1929, the replay
-  mids at their hour centres :2198, the replay final at ``now`` :2261,
-  the orbit publish :2371 and the tz re-gather :2999 — internally the
-  exact LUT (:1430) or the observer gather (``moon_rotate`` :1426 at
-  the ``moon_viewport_rot_deg`` q, :1406); the one convert outside it
-  is the reveal band (:1607). The knob file is the same shape
-  compressed: geometry :118, ``bake_rows`` row-by-row :128/:145,
-  ``gray565`` per row :133/:157 — no rotation, no viewport (fixed
-  north-up). ``moon_gray565_set_warm`` is never called on a device —
-  warm is the shipped default and the knob's identity gather is "by
+  again.** ``moon_ui.c`` drives the geometry at six sites (:1524
+  ``moon_bake_epoch`` — the boot, inline and re-bake leg — :1696
+  hourly producer, :2055 the boot producer's now-bake, :2136 orbit,
+  plus the new-moon scan :1878/:1893), the whole bake at ONE site
+  (:1552, ``moon_bake_epoch`` — the boot producer's final leg rides
+  the row bounce instead), ``moon_bake_rows`` at two (the hourly
+  bounce :1420, the orbit rows :2153) — and the tone dictionary is
+  down to **two** sites: the single ``s_rgb`` build leg
+  ``moon_fill_rgb_from_frame`` (:1378), whose **five** callers are
+  the canonical ``moon_convert_to_rgb`` :1466, the hourly publish
+  :1737, the boot publish (``boot_publish``, the old frame and the
+  final now-frame) :1957, the orbit publish :2175 and the tz
+  re-gather :2800 — internally the exact LUT (:1388) or the observer
+  gather (``moon_rotate`` :1384 at the ``moon_viewport_rot_deg`` q,
+  :1364). The knob file is the same shape compressed: geometry :119,
+  ``bake_rows`` row-by-row :129/:146, ``gray565`` per row :134/:158
+  — no rotation, no viewport (fixed north-up).
+  ``moon_gray565_set_warm`` is never called on a device — warm is
+  the shipped default and the knob's identity gather is "by
   construction, not hope" (``knob_moon.c``:9-13).
 - **Classify never runs on the LVGL task.** ``moon_event_classify``'s
   only device callers are ``knob_moon.c`` :82/:94 and, on the clock,
-  the static wrapper ``moon_event_classify_here`` (:1280), which
-  routes a cold day's 60-day peak scan to the core-1 worker (:1270,
-  day tick :3073) and takes the cached path inline when the day is
-  warm (:1294) — the freeze this guard prevents is the day-scan story
-  in :doc:`the animation pipelines <../implementation/animations>`
+  the static wrapper ``moon_event_classify_here`` (:1263), which
+  runs the scan in place on a core-1 pipeline task (:1266) and
+  otherwise routes a cold day's 60-day peak scan to the core-1
+  worker (the notify rings :1273, the worker blocks :1247; day tick
+  :2917) and takes the cached path inline when the day is warm
+  (:1277) — the freeze this guard prevents is the day-scan story in
+  :doc:`the animation pipelines <../implementation/animations>`
   ("Who pays for the day scan").
 - **Six entries are exported for a caller that no longer exists (or
-  never did).** ``moon_rotate_rows``, ``moon_shade_map_rows``,
-  ``moon_reproject_rows`` and ``moon_relief_row`` are wrapped by their
-  whole-frame siblings inside the core (:776, :905, :322) and have zero
-  external callers; ``moon_shade_map_build``/``moon_reproject`` survive
-  only as ``bench.c``:125/:129's A/B subjects; ``moon_deinit`` is
-  defined twice (``moon_esp_assets.c``:138, ``moon_host_assets.c``:44
-  — "the cache lives for the simulator's process") and called nowhere.
-  They stay exported because the host tools' build census links the
-  exact core list — :doc:`the sharing ladder
-  <../verification/performance>` prices every file here by how many of
-  the twelve link images compile it.
+  never did).** The four caller-less row siblings (``moon_shade_map_rows``
+  wrapped by ``shade_map_build`` at :776, ``moon_reproject_rows`` by
+  ``reproject`` at :905, ``moon_relief_row`` by ``relief_build`` at
+  :322, ``moon_rotate_rows`` delegating to the shared
+  ``moon_rotate_range`` at :176) have zero external callers;
+  ``moon_event_occ`` is header-inline and the bake's core is its only
+  caller (``moon_bake.c``:450/:735); and ``moon_deinit`` is defined
+  twice (``moon_esp_assets.c``:138, ``moon_host_assets.c``:44 — "the
+  cache lives for the simulator's process") and called nowhere.
+  (``moon_shade_map_build``/``moon_reproject`` are NOT dead — the
+  host-only dusk pair that ``bench.c``:125/:129 exercises.) They stay
+  exported because the host tools' build census links the exact core
+  list — :doc:`the sharing ladder <../verification/performance>`
+  prices every file here by how many of the twelve link images
+  compile it.
 
-The throwaway probes (``dark_test.c``, ``newmoon_test.c``, the tz wave's
-``viewport_test.c`` and the compute-progress wave's ``phase_dummy_test.c``
-— "Throwaway ... Not part of the gate") hang dashed off the sketch too:
-tracked in git, hand-typed ``cc`` lines in their headers, linked by
-nobody — ``host_sim/CMakeLists.txt`` builds exactly ``moon_sim`` +
-``moon_bench``.
+The throwaway probes (``dark_test.c``, ``newmoon_test.c`` and the tz
+wave's ``viewport_test.c`` — "Throwaway ... Not part of the gate")
+hang dashed off the sketch too: tracked in git, hand-typed ``cc``
+lines in their headers, linked by nobody — ``host_sim/CMakeLists.txt``
+builds exactly ``moon_sim`` + ``moon_bench``. (The compute-progress
+wave's fourth probe, ``phase_dummy_test.c``, tested the B/W dummy disc
+and was removed from the tree with it, 2026-11-28.)
 The bake's per-pixel model is :doc:`the core flow sketch
 <../implementation/core-c>`; the gray→RGB565 dictionary and the
 rotation's last mile are :doc:`rotate-lut

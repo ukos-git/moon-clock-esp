@@ -23,12 +23,13 @@ Every number is PARSED at figure time (the house pattern):
       (so the esp_timer daemon lands in the PRODUCER band — drawn as
        the band note the two clusters share)
   configMAX_PRIORITIES - 3 / - 4                       components/ui/moon_ui.c
-      (1509 rebake, 1692 hourly, 2084 orbit (off by default), 2614 the
-       core-1 classify worker at MAX-4 — "below the bake tasks", the
-       producers' 12288/12288 pair, panel_wdg 3/core 0 at 2595)
+      (1607 rebake, 1801 hourly, 2207 orbit (off by default), 2840 the
+       boot producer, 2747 the core-1 classify worker at MAX-4 — "below
+       the bake tasks", the producers' 12288 triple, panel_wdg 3/core 0
+       at 2728)
   ESP_LV_ADAPTER_DEFAULT_TASK_PRIORITY 6 / _STACK_SIZE (8 * 1024) /
   _TASK_CORE_ID (-1)          managed_components/espressif__esp_lvgl_adapter/
-                              include/esp_lv_adapter.h:102-:104
+                              include/esp_lv_adapter.h:44-:46
       (the clocks' "lvgl" worker's affinity is PER BOARD: the S3 BSP
        overrides the adapter default itself — "cfg->lv_adapter_cfg.
        task_core_id = 0;" components/esp32_s3_touch_amoled_1_75/
@@ -40,11 +41,11 @@ Every number is PARSED at figure time (the house pattern):
        task_core_id, so the split is re-read every figure time)
   play_task 4 / wifi_scan 5 / wifi_sync 6144-prio-10   alarm_audio.c:337,
                               wifi.c:551, actions.c:146
-  knob_lvgl 10, boot_arm 6, swap 7, moon 5 (core 1, INTERNAL-RAM,
-  "unregistered from TWDT"), enc 5, dial 5, power 4      main/main_knob.c:653
-                              /:681, knob_ui.c:1044/:1045,
+  knob_lvgl 10, knob_boot 6, swap 7, moon 5 (core 1, INTERNAL-RAM,
+  "unregistered from TWDT"), enc 5, dial 5, power 4      main/main_knob.c:663
+                              /:691, knob_ui.c:992/:993,
                               knob_board_encoder.c:88, knob_dial.c:140,
-                              knob_power.c:283
+                              knob_power.c:389
   CONFIG_ESP_TASK_WDT_TIMEOUT_S 5, CHECK_IDLE_TASK_CPU0 1
                               (build/config/sdkconfig.h) — and the CPU1
                               check ABSENT on the clocks but =y on the
@@ -280,18 +281,18 @@ def main() -> None:
     producers = [task_at(MOON_UI, n, w) for n, w in (
         ("moon_rebake", "deferred re-bake producer"),
         ("moon_hourly", "hourly producer"),
-        ("moon_replay", "boot replay producer"))]
+        ("moon_boot", "boot producer"))]
     pr_prios = {resolve(t["prio_expr"]) for t in producers}
     if len(pr_prios) != 1:
         raise SystemExit(f"producers not one band: {pr_prios}")
-    clocks.append((f"rebake + hourly + replay\nproducers (3 tasks)",
+    clocks.append((f"rebake + hourly + boot\nproducers (3 tasks)",
                    pr_prios.pop(), 12288, 1, VIOLET, "",
-                   "moon_ui.c:1509/:1692/:2673"))
+                   "moon_ui.c:1607/:1801/:2840"))
     ev = task_at(MOON_UI, "moon_event", "sky-event worker")
     clocks.append(("classify worker\nmoon_event", resolve(ev["prio_expr"]),
                    ev["stack"], ev["core"], VIOLET,
                    "SPIRAM stack" if ev["spiram"] else "",
-                   "moon_ui.c:2614"))
+                   "moon_ui.c:2747"))
     sync = task_at(ACTIONS, "wifi_sync", "wifi sync")
     clocks.append(("wifi sync\naction_start_wifi_sync",
                    resolve(sync["prio_expr"]), sync["stack"], None, TEAL, "",
@@ -319,7 +320,7 @@ def main() -> None:
                    "alarm_audio.c:337"))
     wdg = task_at(MOON_UI, "panel_wdg", "panel-io watchdog")
     clocks.append(("panel-io watchdog\n3 s limit", resolve(wdg["prio_expr"]),
-                   wdg["stack"], wdg["core"], RED, "", "moon_ui.c:2595"))
+                   wdg["stack"], wdg["core"], RED, "", "moon_ui.c:2728"))
     enc = task_at(KNOB_ENC, "knob_enc", "dial encoder poller")
     knob.append(("dial encoder\nknob_enc 3 ms", resolve(enc["prio_expr"]),
                  enc["stack"], None, AMBER, "pulse-pair",
@@ -333,18 +334,18 @@ def main() -> None:
                  resolve(km["prio_expr"]), km["stack"], km["core"], VIOLET,
                  "TWDT-unregistered · "
                   + ("SPIRAM stack" if km["spiram"] else "internal-RAM stack"),
-                  "knob_ui.c:1044"))
+                  "knob_ui.c:992"))
     swap = task_at(KNOB_UI, "knob_swap", "knob swap")
     knob.append(("swap publisher\nknob_swap", resolve(swap["prio_expr"]),
                  swap["stack"], None, BLUE, "registered on purpose",
-                 "knob_ui.c:1045"))
+                 "knob_ui.c:993"))
     boot = task_at(KNOB_MAIN, "knob_boot", "boot arm")
     knob.append(("boot arm\nknob_boot (one-shot)", resolve(boot["prio_expr"]),
-                 boot["stack"], None, GRAY, "boot-only", "main/main_knob.c:681"))
+                 boot["stack"], None, GRAY, "boot-only", "main/main_knob.c:691"))
     sup = task_at(KNOB_POWER, "knob_power", "power supervisor")
     knob.append(("power supervisor\nknob_power", resolve(sup["prio_expr"]),
                  sup["stack"], None, GRAY, "ladder rungs",
-                 "knob_power.c:283"))
+                 "knob_power.c:389"))
     # system rows, drawn once spanning both columns
     syst = [
         ("esp_timer daemon", max_prio - esp_timer_off,
@@ -415,7 +416,7 @@ def main() -> None:
             "not drawn: hang_watch (main.cpp:748, #if CONFIG_TEST_HANG_WATCH —\n"
             "test hook, never shipped); the knob's alarm is its silent stub\n"
             "(no play_task). Dotted edge = TWDT-unregistered (the knob's\n"
-            "producer, knob_ui.c:1018 comment). S3 and P4 share the clock\n"
+            "producer, knob_ui.c:966 comment). S3 and P4 share the clock\n"
             "column — its two deltas ride the LVGL row: the P4's 12 KiB\n"
             "stack, and the painter's core (S3 pinned to 0 by the BSP's own\n"
             "line, P4 kept at the adapter default).",

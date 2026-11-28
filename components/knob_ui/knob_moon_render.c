@@ -117,13 +117,14 @@ void moon_ui_panel_traffic_hold_ext(bool hold, int cap_ms, int tail_ms) {
 
 bool moon_ui_panel_repaint_pending(void) { return false; }
 
-/* The boot replay (moon_ui.h, UI_MOON_BOOT_REPLAY) is the AMOLED/P4 clocks'
- * TF-card feature -- the knob has no SD socket and its boot presents the
- * static phase (KNOB_UI_LAST_FRAME's saved frame or the compute
- * section's quick phase disc + the fresh bake; the disk is hidden only
- * before a frame is up), so it is never "replaying": the shared
- * actions.c ladder-re-arm sites (wake / WiFi
- * hand-off) never defer to a presentation that cannot exist. */
+/* The boot producer (moon_ui.h, the boot-bake section) is the clocks'
+ * core-1 first-frame producer: with a TF card it publishes the newest
+ * stored hour as the old frame before the fresh now-bake lands. The knob
+ * has no SD socket and its boot keeps the saved frame (KNOB_UI_LAST_FRAME)
+ * up -- or the disk hidden under the honest pre-frame caption -- until the
+ * fresh bake lands, so it is never "replaying": the shared actions.c
+ * ladder-re-arm sites (wake / WiFi hand-off) never defer to a
+ * presentation that cannot exist. */
 bool moon_ui_replaying(void) { return false; }
 
 /* The compute-progress seam (moon_ui.h, user decision 2026-11-24,

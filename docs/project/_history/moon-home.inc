@@ -1,3 +1,6 @@
+Boot movie and the B/W phase disc retired
+   The flash-resident boot movie (the ``moon_movie`` partition, the ``moon.movie`` bake, the ``esp_new_jpeg``-based flash reader) and the black-and-white flat phase disc (``moon_bake_phase_dummy``) both went, all three boards: the clocks' first frame is now taken by a single core-1 producer — the newest stored TF hour published as the old frame (boot black when the card has none), the live now-frame baked in parallel, the finished frame landing as ONE atomic whole-panel flush; the knob keeps its saved frame (or the honest pre-frame caption) until its fresh bake lands. The ``moon_movie`` partition rows retired with the movie (the knob's coredump ring moved to the offset they left free); the movie's Kconfig knobs (``UI_MOON_BOOT_REPLAY`` / ``UI_MOON_REPLAY_FPS`` / ``UI_MOON_REPLAY_BUDGET_MS`` / ``KNOB_UI_MOVIE_ENABLE`` / ``KNOB_UI_MOVIE_FPS``) are gone.
+
 Compute progress replaces the bake reveal
    The bake reveal (``UI_MOON_BAKE_REVEAL`` / ``KNOB_UI_BAKE_REVEAL``, added :commit:`5008dade`) showed a computing frame as a black canvas plus one atomic strip band per 50 ms tick.
    That was the "atomicity-per-state" second exception to the atomic-frame rule.
@@ -18,7 +21,7 @@ Burn-in accepted
 Boot replay added
    ``UI_MOON_BOOT_REPLAY`` (:commit:`dabbf475`) brought back a boot presentation as pure playback of stored TF hour frames, with no per-frame bake.
    It took the place of the computed boot sweep and set the new-moon cache policy (nothing older than the last new moon survives on the card).
-   On :commit:`7693bffa` the presentation was re-sourced: the stored hours became the fallback for a flash-resident boot movie (:doc:`/implementation/moon-movie`), and the card's role narrowed to the hourly refresh cache.
+   On :commit:`7693bffa` the presentation was re-sourced: the stored hours became the fallback for a flash-resident boot movie (since retired, 2026-11-28 — see the entry above), and the card's role narrowed to the hourly refresh cache.
    See :doc:`/implementation/animations`.
 
 Knob cold-boot sweep retired

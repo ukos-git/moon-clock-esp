@@ -113,7 +113,7 @@ static void pole_geometry(moon_geom_t *g, float phi) {
 }
 
 /* One raw bake frame -> P5 PGM (the exact gray bytes the device stores --
- * pre-LUT, pre-rotation -- e.g. the boot-movie generator's input). */
+ * pre-LUT, pre-rotation -- e.g. the stored-hour cache's input). */
 static int bake_to_pgm(const uint8_t *frame, int size, const char *path) {
     FILE *f = fopen(path, "wb");
     if (!f) {

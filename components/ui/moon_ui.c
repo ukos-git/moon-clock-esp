@@ -11,27 +11,30 @@
  *     its compositing machinery caused the clock-row flicker family
  *     and cost more than the burn-in duty it served.
  *
- * Boot (UI_MOON_BOOT_REPLAY, the replay section): the core-1 replay
- * producer plays ALL stored TF hour frames ascending -- one atomic
- * whole-frame show per tick, no fade -- and ends on the newest stored
- * frame; the live-computed current phase lands as the final frame right
- * after. While that now-frame bakes (and wherever the panel would
- * otherwise sit dark: the boot first frame with no usable cache, the
- * no-replay sync bake), the COMPUTE section (user decision 2026-11-24,
+ * Boot (the boot-bake section): a core-1 producer takes the first
+ * frame. With a TF card that holds stored hours (the hourly refresh's
+ * cache) it publishes the NEWEST stored hour as the old frame -- ONE
+ * atomic whole-frame show -- and then bakes the live current phase in
+ * the same bounce and lands the now-frame as ONE atomic whole-panel
+ * flush over it. With no card / no stored hour the panel sits black
+ * (the honest pre-frame state) while the now-frame bakes; the day-tick
+ * re-bake takes the first frame whenever the clock syncs. While the
+ * now-frame bakes the COMPUTE section (user decision 2026-11-24,
  * docs/implementation/compute-progress) shows the computation INSTEAD
  * of the result: the home/wifi seconds arc doubles as a progress bar
- * driven by the producer's rows-completed watermark, and the panel
- * shows the quick flat phase disc (moon_bake_phase_dummy) -- the
- * current phase as a plain uniform-albedo sphere, tens of ms to bake --
- * until the real frame replaces it atomically. With the replay off,
- * moon_ui_start bakes the current phase synchronously over the disc
- * and the tick displays it whole (the synodic boot sweep of the
- * pre-2026-11-13 era -- the last 29.5 days computed on the fly --
- * stayed removed; the replay is pure playback of the hour cache).
+ * driven by the producer's rows-completed watermark. (The flash-
+ * resident boot movie -- UI_MOON_BOOT_REPLAY, the moon_movie
+ * partition's precomputed synodic loop -- and the black-and-white flat
+ * phase disc (moon_bake_phase_dummy) both retired 2026-11-28; the
+ * synodic boot sweep of the pre-2026-11-13 era -- the last 29.5 days
+ * computed on the fly -- stayed removed with them. Demo mode and a
+ * failed task spawn bake the current phase synchronously in
+ * moon_ui_start; the tick displays it whole.)
  *
  * Display invariant (the "no top-to-bottom" rule): every frame the
  * pipeline produces -- orbit sweep frame, re-bake, the hourly refresh,
- * the boot disc, and even a screen switch -- is displayed as ONE
+ * the boot producer's first frame, and even a screen switch -- is
+ * displayed as ONE
  * atomic whole-frame / whole-panel lv_refr_now under the buffer mutex.
  * A frame must never be left for LVGL's async refresh to drain in
  * 25-row strips (that is the visible top-to-bottom crawl), and no
@@ -153,7 +156,6 @@
 #include "settings_store.h"
 #if CONFIG_UI_MOON_TFCACHE
 #include "freertos/queue.h"
-#include "moon_movie.h"   /* the boot movie's flash-resident synodic cycle */
 #include "moon_tfcache.h" /* the hourly producer's fetch/store (hour keys) */
 #endif
 
@@ -1160,69 +1162,43 @@ static bool s_tf_ready; /* tfcache_init ran once (producer; TF hour leg only) */
 #endif
 static int64_t s_last_hourly_ms; /* esp_timer ms of the last arm (TEST cadence) */
 
-/* Boot presentation (UI_MOON_BOOT_REPLAY, the presentation section below
- * the hourly one): the flash-resident boot movie (the moon_movie
- * partition's precomputed synodic cycle) plays LOOPING during boot while
- * the live phase bakes in parallel; when the bake lands the producer
- * plays forward to the frame matching the current phase (the catch-up
- * leg) and the baked now-frame lands as the final frame (user
- * 2026-11-25; the 2026-11-14 card replay demoted to the movie's
- * fallback source). Same producer/consumer split as the hourly refresh
- * -- the core-1 producer publishes s_frame/s_rgb under s_rgb_mtx and
- * NEVER touches the panel; the tick lands each published frame as ONE
- * atomic whole-panel flush with its drain witness. No fade: the
- * brightness never moves (the presentation's black is the panel's boot
+/* Boot first frame (the boot-bake section below the hourly one, user
+ * decision 2026-11-28 -- the flash-resident boot movie and the B/W flat
+ * phase disc retired): the core-1 producer owns the first frame from
+ * spawn until its now-frame has shown. It publishes the NEWEST stored
+ * TF hour (the old frame, ONE atomic show) when the card has one, bakes
+ * the live current phase in the shared s_hourly_gray bounce, and lands
+ * the now-frame as ONE atomic whole-panel flush over it (no card: the
+ * panel's boot black is the old frame). Same producer/consumer split as
+ * the hourly refresh -- the producer publishes s_frame/s_rgb under
+ * s_rgb_mtx and NEVER touches the panel; the tick lands each published
+ * frame as ONE atomic whole-panel flush with its drain witness. No
+ * fade: the brightness never moves (boot's black is the panel's boot
  * black, not a dim). The flags compile unconditionally (cheap) so the
- * gates and moon_ui_replaying() exist even with the feature off; the
- * tasks + spawn live under the Kconfig guard (and off for demo mode,
- * whose scripted tour owns the display). FLAG OWNERSHIP:
- * s_replay_presenting covers the producer's spawn..exit; s_replay_baking
- * covers the boot-bake task's spawn..exit (that task alone sets and
- * clears it -- a paused tick could otherwise strand "replaying" forever
- * and starve the day tick); s_replay_show/final/end are set by the
- * producer and consumed by the tick (pause/screen-leave may clear them
- * as "will never show"). */
+ * gates and moon_ui_replaying() exist even where the producer is not
+ * spawned (demo mode, whose scripted tour owns the display, and the
+ * sync-bake fallback). FLAG OWNERSHIP: s_replay_presenting covers the
+ * producer's spawn..exit; s_replay_show is set by the producer and
+ * consumed by the tick (pause/screen-leave may clear it as "will never
+ * show"); s_replay_end is set by the producer on exit and consumed by
+ * the tick's ladder re-arm (once the pending show landed). */
 #define REPLAY_FRAME_WAIT_MS                                                                                           \
     2000                                  /* bounded show handshake: a paused tick must                                \
                                            * never wedge the producer (the abort flag or this                          \
-                                           * bound releases it)                                     */
-static volatile bool s_replay_presenting; /* boot presentation owns the buffers + ladder */
-static volatile bool s_replay_baking;     /* the boot-bake task running (it alone sets/clears) */
+                                           * bound releases it)                                    */
+static volatile bool s_replay_presenting; /* the boot producer owns the buffers + ladder */
 static volatile bool s_replay_show;       /* a published frame awaits the tick's atomic show */
 static volatile bool s_replay_final;      /* the pending show is the FINAL (now-bake) frame  */
-static volatile bool s_replay_end;        /* producer exited normally: the tick re-arms the ladder */
-static volatile bool s_replay_abort;      /* pause / screen-left: stop animating, skip the final publish */
-#if CONFIG_UI_MOON_BOOT_REPLAY && !CONFIG_UI_DEMO_MODE
-static volatile int64_t
-    s_replay_deadline_ms; /* esp_timer ms: the catch-up / card-leg budget (the movie loop is unbounded) */
-#endif
-static TaskHandle_t s_replay_task;    /* the producer (movie / card frames + final publish) */
-static TaskHandle_t s_boot_bake_task; /* the parallel final live bake */
-#if CONFIG_UI_MOON_BOOT_REPLAY && !CONFIG_UI_DEMO_MODE
-static volatile bool s_boot_bake_done;       /* the bake finished: the bounce holds the now-frame, the
-                                              * fields below are written (the bake task sets them
-                                              * before done, on the same core) */
-static volatile bool s_boot_bake_failed;     /* no time / no albedo / aborted: nothing usable, the
-                                              * day-tick re-bake (or hourly probe) takes the frame */
-static volatile int64_t s_boot_bake_now;     /* epoch s the now-frame was baked for     */
-static volatile int s_boot_bake_ev_sig;      /* the now-frame's sky-event signature     */
-static volatile moon_event_t s_boot_bake_ev; /* the now-frame's event (the final
-                                              * publish's LUT; the producer, not the
-                                              * bake task, sets the LUT) */
-static uint8_t *s_replay_gray;               /* PSRAM MOON_PX^2: the producer's OWN fetch bounce --
-                                              * the movie frames AND the card-fallback frames land
-                                              * here, never in the shared s_hourly_gray (the parallel
-                                              * bake bakes into THAT while the producer plays) */
-#endif
+static volatile bool s_replay_end;        /* producer exited: the tick re-arms the ladder */
+static volatile bool s_replay_abort;      /* pause / screen-left: stop, skip the final publish */
+static TaskHandle_t s_replay_task;        /* the producer (old frame + now-bake + final publish) */
 
-/* True while the boot presentation owns the buffers and the power ladder:
+/* True while the boot producer owns the buffers and the power ladder:
  * gates the hourly probe/spawn, the day tick, the orbit and every idle
- * re-arm. Includes the pending shows/end so the minute path cannot slip
- * a fade cycle (or strand the ladder re-arm) between the producer's exit
+ * re-arm. Includes the pending show/end so the minute path cannot slip
+ * a refresh (or strand the ladder re-arm) between the producer's exit
  * and the tick's final show. */
-bool moon_ui_replaying(void) {
-    return s_replay_presenting || s_replay_baking || s_replay_show || s_replay_final || s_replay_end;
-}
+bool moon_ui_replaying(void) { return s_replay_presenting || s_replay_show || s_replay_end; }
 
 /* The LVGL task's handle, cached on the first tilt-monitor tick (which
  * runs on the LVGL task). The synchronous atomic displays (a whole
@@ -1260,7 +1236,7 @@ static TaskHandle_t s_event_task;
 static bool moon_ev_scan_allowed(void) {
     const TaskHandle_t me = xTaskGetCurrentTaskHandle();
     return me == s_orbit_task || me == s_event_task || me == s_rebake_task || me == s_hourly_task ||
-           me == s_replay_task || me == s_boot_bake_task;
+           me == s_replay_task; /* s_replay_task: the core-1 boot producer */
 }
 
 static void moon_event_task(void *arg) {
@@ -1308,8 +1284,8 @@ static void moon_invalidate_all(void) {
 /* ---------------- computation progress (user decision 2026-11-24,
  * docs/implementation/compute-progress) --
  *
- * The current-phase bake (the hourly cold-bake leg, the boot replay's
- * final "now" leg: ~1.3 s S3 / ~2.4 s P4) is too slow to yield its
+ * The current-phase bake (the hourly cold-bake leg, the boot producer's
+ * now-frame leg: ~1.3 s S3 / ~2.4 s P4) is too slow to yield its
  * result iteratively, so the computation is shown INSTEAD of the result:
  * the producer bakes the PSRAM bounce strip by strip (moon_bake_rows --
  * the row API the core always exposed for exactly this) and publishes a
@@ -1317,22 +1293,22 @@ static void moon_invalidate_all(void) {
  * 0..60) is driven from that watermark as a progress bar (the seam:
  * moon_ui_compute_active / moon_ui_compute_progress, read by the
  * screens' tick every 10 ms -- plain LVGL invalidates, never the whole-
- * panel flush), and where the panel would otherwise be dark (the boot
- * first frame: no committed frame on glass yet) the fast flat phase disc
- * (moon_bake_phase_dummy) is shown as the dummy moon image. If a
- * computed frame IS up (the hourly cold bake), the old frame stays up
- * for the whole bake and the finished frame lands over it as the done
- * leg's ONE atomic whole-panel flush in the bright panel -- the hourly
- * never fades to black anymore (the 2026-11-14 fade choreography and
- * the strip-by-strip reveal that rode it are retired).
+ * panel flush). If a computed frame IS up (the hourly cold bake, the
+ * boot producer's old frame), it stays up for the whole bake and the
+ * finished frame lands over it as the done leg's ONE atomic whole-panel
+ * flush in the bright panel -- the bake never fades to black (the
+ * 2026-11-14 fade choreography and the strip-by-strip reveal that rode
+ * it are retired; the B/W dummy disc that filled the boot's pre-frame
+ * dark window retired 2026-11-28 -- there the old frame is a stored
+ * hour when one is on the card, and boot black when it is not).
  *
  * s_frame is NEVER the partial side: only the bounce is written strip
  * by strip, so every resting state of the panel is a COMPLETE frame --
- * the old frame, the dummy, or the finished bake (each landed atomically
- * through its existing show path). There is no half-revealed state, so
- * there is nothing to heal. Single owner: the existing probes keep
- * hourly / replay / orbit / re-bake mutually exclusive. The flags
- * compile unconditionally (cheap) so the hang-context dump shows them.
+ * the old frame or the finished bake (each landed atomically through
+ * its existing show path). There is no half-revealed state, so there is
+ * nothing to heal. Single owner: the existing probes keep hourly /
+ * boot-producer / orbit / re-bake mutually exclusive. The flags compile
+ * unconditionally (cheap) so the hang-context dump shows them.
  *
  * Watermark strip height: 40 steps on the S3 400 (40 x 10), 50 on the
  * P4 650 (50 x 13) -- the arc updates ride the strips, so the progress
@@ -1655,14 +1631,15 @@ static void moon_rebake_request(int64_t epoch) {
  * produce, so a cycle that never shows leaves the next hour still due. */
 
 #if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
-/* The last NEW MOON at or before utc_epoch (defined in the replay section
- * together with the cache policy it feeds). Forward-declared for the
- * hourly producer's cache-policy leg below -- both legs (this and the
- * replay's) sit under the same TF guard, so the function exists exactly
- * where it has users. */
+/* The last NEW MOON at or before utc_epoch (defined in the boot-bake
+ * section together with the cache policy it feeds). Forward-declared
+ * for the hourly producer's cache-policy leg below -- both legs (this
+ * and the boot producer's) sit under the same TF guard, so the
+ * function exists exactly where it has users. */
 static int64_t new_moon_epoch(int64_t utc_epoch);
-/* The memoized floor for the cache-policy leg (see the definition by the
- * replay section): both producers ask this, not new_moon_epoch directly. */
+/* The memoized floor for the cache-policy leg (see the definition in
+ * the boot-bake section): both producers ask this, not new_moon_epoch
+ * directly. */
 static int64_t new_moon_epoch_cached(int64_t utc_epoch);
 #endif
 
@@ -1689,8 +1666,9 @@ static void moon_hourly_task(void *arg) {
     bool fetched = false;
 #if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
     if (!s_tf_ready) { /* lazy: the card mounts on the first producer to run
-                        * (the boot replay when enabled; the hourly refresh
-                        * otherwise) -- never on the boot task itself */
+                        * (the boot producer when it runs; the hourly
+                        * refresh otherwise) -- never on the boot task
+                        * itself */
         s_tf_ready = true;
         tfcache_init(MOON_PX, MOON_PX, MOON_ALB_W, moon_relief() != NULL);
         if (tfcache_ready())
@@ -1782,8 +1760,8 @@ static bool moon_hourly_probe(int64_t now) {
     if (!due)
         return false;
     /* Not while idle (light sleep), a moon-less screen is up, another
-     * pipeline owns s_frame/s_rgb (the boot replay presents: its producer
-     * rides the SAME s_hourly_gray bounce and the TF one-shot init -- two
+     * pipeline owns s_frame/s_rgb (the boot producer presents: it rides
+     * the SAME s_hourly_gray bounce and the TF one-shot init -- two
      * producers must never run at once), or a 0x51 ramp / screen-switch
      * fade owns the panel. */
     if (!s_moon_screen || clock_is_idle() || s_orbit_baking || s_orbit_sweeping || s_rebake_baking || s_fade_pending ||
@@ -1841,33 +1819,34 @@ static void moon_hourly_service(void) {
     }
 }
 
-/* ---------------- boot replay of the TF hour cache (UI_MOON_BOOT_REPLAY) --
+/* ---------------- boot first frame (the boot-bake section) --
  *
- * The boot presentation (user 2026-11-14): "on bootup, during
- * re-calculation of the current moon, all displays should show all
- * previously calculated frames as an animation and stop at the last
- * calculated frame that was stored on the TF card... If no cache is
- * available, the display stays black until the current moon phase is
- * calculated. The cache is cleared on each new moon and cannot hold more
- * than one synodic month of hourly frames."
- *
- * The "stays black" leg of the 2026-11-14 brief is the 2026-11-24 flat
- * phase disc (the compute section): before the producer spawns,
- * moon_ui_start bakes moon_bake_phase_dummy into s_frame and paints it
- * (the async boot-task paint), so the pre-animation panel shows the
- * current phase in the cheap form, and the final now-bake's rows
- * watermark drives the seconds arc while it computes.
+ * Boot (user decision 2026-11-28; the 2026-11-25 boot movie and the
+ * 2026-11-24 B/W flat phase disc retired -- "remove everywhere"): the
+ * core-1 producer moon_boot_bake_task owns the first frame. With a TF
+ * card that holds stored hours (the hourly refresh's cache -- one
+ * synodic month of neutral hour frames, cleared on each new moon) the
+ * NEWEST stored hour publishes as the old frame (one atomic whole-
+ * panel show; the 2026-11-14 old-frame-then-atomic posture), and the
+ * live current phase then bakes in the same bounce and lands as the
+ * now-frame over it (one atomic whole-panel flush). With no card / no
+ * stored hour the panel keeps its boot black (the honest pre-frame
+ * state; the day-tick re-bake takes the first frame once the clock
+ * syncs). While the now-frame bakes the compute section shows the
+ * computation instead of the result: the seconds arc sweeps the bake's
+ * rows-completed watermark as the progress bar.
  *
  * Roles (the hourly split, reused): the tick leg in moon_tick_cb shows
  * every published frame as ONE atomic whole-panel flush with its drain
  * witness (no fade -- the brightness never moves) and re-arms the idle
- * ladder on the end leg; the core-1 producer moon_boot_replay_task owns
- * the card and the buffers. The producer and the hourly producer NEVER run at once (the
+ * ladder on the end leg; the core-1 producer owns the card and the
+ * buffers. The producer and the hourly producer NEVER run at once (the
  * probe + spawn gates hold off while moon_ui_replaying()) -- they share
  * the s_hourly_gray bounce, the TF one-shot init, and tfcache's
- * single-caller contract. The whole replay (idle hold included) is
- * boot-only; wakes stay static. Demo mode boots without it (its scripted
- * tour owns the display).
+ * single-caller contract. The whole presentation (idle hold included)
+ * is boot-only; wakes stay static. Demo mode boots without it (its
+ * scripted tour owns the display), and a failed task spawn falls back
+ * to the synchronous boot bake (moon_ui_start).
  */
 
 #if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
@@ -1929,7 +1908,7 @@ static int64_t new_moon_epoch(int64_t utc_epoch) {
  * policy is non-authoritative anyway: tfcache_evict enforces the
  * one-synodic-month cap ephemeris-free). Clock-backwards jumps (query
  * below the cached floor) re-scan. Plain statics are safe: the two
- * callers are the hourly and replay producers, which NEVER run at once
+ * callers are the hourly and boot producers, which NEVER run at once
  * (the probe + spawn gates). */
 static bool s_nm_valid;
 static int64_t s_nm_floor; /* the cached last new moon at or before the query */
@@ -1942,359 +1921,183 @@ static int64_t new_moon_epoch_cached(int64_t utc_epoch) {
 }
 #endif /* TF cache policy users */
 
-/* The tasks compile only where they can be spawned (see moon_ui_start:
- * the same guard) -- with the feature off or in demo mode they are
- * gone. */
-#if CONFIG_UI_MOON_BOOT_REPLAY && !CONFIG_UI_DEMO_MODE
-#define REPLAY_MAX_HOURS 709 /* mirrors tfcache's TF_MAX_HOURS cap */
-/* Catch-up jump threshold: when the bake lands with the current-phase
- * frame less than a quarter cycle ahead of the loop position, play
- * forward (one frame per tick at the pacing floor); further out, settle
- * on the current-phase frame with a hard cut -- a loading screen, and
- * the movie must never stall the now-frame reveal. */
-#define REPLAY_CATCHUP_QUARTER 4
-
-/* Publish the next replay frame from `gray` (a full MOON_PX^2 bounce):
- * the bounded show handshake FIRST (the pacing floor AND the previous
- * frame shown -- single in-flight, so the tick never races a publish
- * with its lv_refr_now; a paused tick, a starved tick and a deadline
- * overrun must never wedge the producer), then ONE guarded block
- * replaces the whole frame (the hourly publish shape). Neutral LUT:
- * the movie and card grays are event-independent; only the final leg
- * tints (it re-sets the LUT from the bake's event). NO s_orbit_epoch
- * here -- replay frames are HISTORIC phases; only the final publish may
- * move it (an orbit peek after an aborted presentation must not re-bake
- * a stored phase). `center` is the hour centre the frame was baked at
- * (the observer gather rides it, so each historic frame tilts the way
- * the city saw it then). Returns false when the handshake stalls, on a
- * deadline overrun, or on abort -- the caller stops animating and the
- * final leg still lands the current phase. deadline_ms of 0 =
- * unbounded (the movie loop). */
-static bool replay_publish(const uint8_t *gray, int64_t center, int64_t *next_due_ms, int64_t deadline_ms) {
-    const int fps = (CONFIG_UI_MOON_REPLAY_FPS > 0 ? CONFIG_UI_MOON_REPLAY_FPS : 8);
-    const int64_t wait_t0 = esp_timer_get_time() / 1000;
-    bool timed_out = false;
-    bool over = false;
-    while (s_replay_show || esp_timer_get_time() / 1000 < *next_due_ms) {
+#if !CONFIG_UI_DEMO_MODE
+/* The producer's single-frame publish (the old frame and the final
+ * now-frame share it): the bounded show handshake FIRST -- wait until
+ * the PREVIOUS published frame has landed on the panel (single
+ * in-flight, so the tick never races a publish with its lv_refr_now)
+ * or the abort flag trips; REPLAY_FRAME_WAIT_MS releases a paused /
+ * starved tick so the producer never wedges (publishing anyway is
+ * atomic and safe: the tick's next show flushes whatever s_rgb holds).
+ * Then ONE guarded block replaces the whole frame (s_frame + the s_rgb
+ * convert), the hourly publish shape. `center` is the instant the
+ * frame was baked for (the observer gather rides it, so a stored hour
+ * tilts the way the city saw it then). The gray565 tint LUT must
+ * already be right -- the caller sets it (neutral for the historic old
+ * frame, the bake's event for the now-frame; the producer is the sole
+ * LUT writer of the presentation). NO orbit epoch / day bookkeeping
+ * here -- the final publish does that, and the historic old frame must
+ * not (an orbit peek after an aborted presentation must not re-bake a
+ * stored phase). Returns false only on abort. */
+static bool boot_publish(int64_t center) {
+    const int64_t t0 = esp_timer_get_time() / 1000;
+    while (s_replay_show) {
         if (s_replay_abort)
-            break;
-        if (deadline_ms > 0 && esp_timer_get_time() / 1000 > deadline_ms) {
-            over = true;
-            break;
-        }
-        if (esp_timer_get_time() / 1000 - wait_t0 > REPLAY_FRAME_WAIT_MS) {
-            timed_out = true;
+            return false;
+        if (esp_timer_get_time() / 1000 - t0 > REPLAY_FRAME_WAIT_MS) {
+            ESP_LOGW(TAG, "boot: show handshake stalled; the next frame lands over what is up");
             break;
         }
         vTaskDelay(pdMS_TO_TICKS(5));
     }
-    if (timed_out) { /* the tick never took the previous frame: stop
-                      * animating, the final leg still lands the
-                      * current phase */
-        ESP_LOGW(TAG, "replay: show handshake stalled; going to the now-frame");
-        return false;
-    }
-    if (over) {
-        ESP_LOGW(TAG, "replay: %d ms budget hit; going straight to the now-frame", CONFIG_UI_MOON_REPLAY_BUDGET_MS);
-        return false;
-    }
-    if (s_replay_abort)
-        return false;
     xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
-    memcpy(s_frame, gray, (size_t)MOON_PX * MOON_PX);
+    memcpy(s_frame, s_hourly_gray, (size_t)MOON_PX * MOON_PX);
     moon_fill_rgb_from_frame(center);
     xSemaphoreGive(s_rgb_mtx);
     s_frame_stale = false;
-    s_replay_show = true;
-    *next_due_ms = esp_timer_get_time() / 1000 + 1000 / fps;
+    s_replay_show = true; /* the tick shows the frame atomically */
     return true;
 }
 
-/* The parallel final live bake (the boot re-source, user 2026-11-25):
- * spawned at boot alongside the producer, it bakes the CURRENT phase
- * into the shared s_hourly_gray bounce while the producer plays the
- * movie (or the card fallback) from its OWN bounce -- the two tasks
- * never share a buffer, and it NEVER touches s_frame/s_rgb or the
- * panel (the producer owns the publish; the global tint LUT is written
- * at publish by the producer, not here). 12 KB stack (the era chain +
- * the whitelisted in-place day scan), pinned core 1 (IDLE1 unwatched),
- * the hourly/rebake priority; the strip loop yields per strip
- * (vTaskDelay(1) in moon_bake_progress) so the producer -- same
- * priority, same core -- keeps feeding frames. No trustworthy clock
- * yet (RTC unset / no NTP): the movie keeps looping and this task
- * polls until the clock syncs (the day-tick re-bake stays the backstop).
- * The abort flag rides the presentation's s_replay_abort. */
+#define BOOT_MAX_HOURS 709       /* mirrors tfcache's TF_MAX_HOURS cap */
+#define BOOT_CLOCK_WAIT_MS 30000 /* cold-boot clock wait (the day-tick is the backstop) */
+
+/* The core-1 boot producer: the first frame + the live now-bake (the
+ * boot-bake section, user 2026-11-28). 12 KB stack (the era chain +
+ * the whitelisted in-place day scan for the new-moon leg), pinned to
+ * core 1 (IDLE1 unwatched), the hourly/rebake priority. It NEVER
+ * touches the panel -- every frame goes out through s_rgb_mtx and the
+ * tick's atomic show. Sequence:
+ *   1. The OLD frame: the newest stored TF hour (the hourly refresh's
+ *      cache -- one synodic month of neutral hour frames), published as
+ *      ONE atomic whole-panel show (the 2026-11-14 old-frame-then-
+ *      atomic posture: a complete historic frame, never a partial
+ *      one). The card mounts LAZILY here (a card-less boot pays ~1 s
+ *      of probe timeout -- the only boot path that touches the SD
+ *      bus); with no card / no stored hour the panel keeps its boot
+ *      black. The cache policy rides on it (new-moon floor + evict,
+ *      memoized; it prunes the card for the NEXT boot and persists
+ *      into meta.txt).
+ *   2. The NOW-frame: the current phase baked into the SAME bounce
+ *      (moon_bake_progress strips + the rows watermark the seconds
+ *      arc reads as the progress bar -- the compute section). No
+ *      trustworthy clock yet (RTC unset / no NTP): a bounded wait,
+ *      then a degraded exit -- the day-tick re-bake takes the first
+ *      frame once the clock lands.
+ *   3. The final publish: the now-frame over the old frame (or the
+ *      boot black), ONE atomic whole-panel flush, bookkeeping commit
+ *      (s_baked_day/hour/event + the orbit epoch). An aborted / failed
+ *      run leaves s_baked_day = 0 (the minute day-tick queues the
+ *      corrective re-bake) and s_frame_stale = true (the wake
+ *      re-bakes), with s_frame still holding a COMPLETE frame -- the
+ *      panel rests on it, nothing to heal. */
 static void moon_boot_bake_task(void *arg) {
     (void)arg;
+    const int64_t t0 = esp_timer_get_time();
+    bool have_old = false;
+#if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
+    /* 1. the old frame (the newest stored hour). */
+    if (!s_tf_ready) { /* lazy: the card mounts on the first producer to
+                        * run -- never on the boot task itself */
+        s_tf_ready = true;
+        tfcache_init(MOON_PX, MOON_PX, MOON_ALB_W, moon_relief() != NULL);
+        if (tfcache_ready())
+            tfcache_fetch_buf_alloc();
+    }
+    if (tfcache_ready() && s_hourly_gray) {
+        int64_t *hours = heap_caps_malloc(BOOT_MAX_HOURS * sizeof(int64_t), MALLOC_CAP_SPIRAM);
+        const int n = hours ? tfcache_list_hours(hours, BOOT_MAX_HOURS) : 0;
+        int64_t newest = 0;
+        for (int i = 0; i < n; i++)
+            if (hours[i] > newest)
+                newest = hours[i];
+        free(hours);
+        if (newest > 0) {
+            /* Cache policy at the crossing (the hourly producer's leg,
+             * memoized): prune for the next boot + persist into meta.
+             * Only when the clock already landed (list_hours clamps to
+             * the same floor without one). */
+            int64_t now0 = 0;
+            if (clock_get_utc_epoch(&now0) == ESP_OK) {
+                tfcache_set_new_moon_floor(new_moon_epoch_cached(now0) / 3600);
+                tfcache_evict(now0 / 3600);
+            }
+            moon_gray565_set_event(NULL); /* neutral LUT: stored grays are
+                                           * event-independent; the final
+                                           * publish re-sets the bake's LUT */
+            if (tfcache_fetch(newest, s_hourly_gray, MOON_PX) && boot_publish(newest * 3600 + 1800)) {
+                have_old = true;
+                ESP_LOGI(TAG, "boot: old frame up (stored hour %lld, %lld ms)", (long long)newest,
+                         (long long)((esp_timer_get_time() - t0) / 1000));
+            } else {
+                ESP_LOGW(TAG, "boot: stored hour %lld unfetchable; boot black", (long long)newest);
+            }
+        }
+    }
+#endif
+    /* 2. the now-frame: wait for a trustworthy instant. */
     int64_t now = 0;
     bool have_time = (clock_get_utc_epoch(&now) == ESP_OK);
-    while (!have_time && !s_replay_abort) {
+    while (!have_time && !s_replay_abort && esp_timer_get_time() / 1000 - t0 / 1000 < BOOT_CLOCK_WAIT_MS) {
         vTaskDelay(pdMS_TO_TICKS(500));
         have_time = (clock_get_utc_epoch(&now) == ESP_OK);
     }
+    bool final_landed = false;
     if (have_time && !s_replay_abort && moon_albedo() != NULL && s_hourly_gray) {
         moon_event_t ev;
-        moon_event_classify_here(now, &ev); /* core-1 pipeline task: the day
-                                             * scan may run in place
+        moon_event_classify_here(now, &ev); /* core-1 pipeline task: the
+                                             * day scan may run in place
                                              * (moon_ev_scan_allowed) */
         const moon_bake_ev_t *bev = moon_event_any(&ev) ? &ev : NULL;
         moon_geom_t g;
         moon_geometry(now, &g);
         const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : moon_relief();
-        /* The compute-progress watermark rides the "during
-         * recalculation" leg (the compute section): the movie (or the
-         * card replay, or the boot disc with no source at all) stays up
-         * the whole bake and the rows watermark drives the seconds arc
-         * while the real frame lands -- no black window at all. The
-         * panel never dims either way. */
+        /* The compute-progress watermark rides the bake (the compute
+         * section): the old frame (or the boot black with none) stays
+         * up the whole bake and the rows watermark drives the seconds
+         * arc while the real frame computes -- no black window, no
+         * dummy. */
         moon_bake_progress(COMPUTE_REPLAY_FINAL, &g, moon_albedo(), grel, bev, &s_replay_abort);
-        if (s_replay_abort) { /* stopped mid-bake (sleep hand-off): the
-                               * bounce is partial -- nothing usable. The
-                               * panel rests on the last COMPLETE frame
-                               * (a movie frame or the disc) and the
-                               * wake's day-tick re-bake takes the current
-                               * phase (s_baked_day stays 0). */
-            s_boot_bake_failed = true;
-        } else {
-            s_boot_bake_now = now;
-            s_boot_bake_ev = ev;
-            s_boot_bake_ev_sig = moon_event_signature(&ev);
-            s_boot_bake_done = true; /* the fields above are written first
-                                      * (same core: the producer reads them
-                                      * after it sees done) */
-        }
-    } else {
-        s_boot_bake_failed = true; /* no time / no albedo / aborted: the
-                                    * day-tick re-bake (or the hourly
-                                    * probe) takes the frame later */
-    }
-    s_replay_baking = false; /* the bake task alone sets/clears (the flag
-                              * ownership at the top of the section) */
-    ESP_LOGI(TAG, "boot bake: %s", s_boot_bake_done ? "now-frame ready" : (s_replay_abort ? "aborted" : "unavailable"));
-    vTaskDelete(NULL);
-}
-
-/* The core-1 boot producer: plays the SOURCE LADDER and lands the final
- * frame. Ladder: (1) the flash-resident boot movie (the moon_movie
- * partition -- a precomputed synodic cycle baked at build time by the
- * portable core, pixel-identical to a device bake) plays LOOPING while
- * the live phase bakes in parallel -- NO SD bus at boot (the card is
- * now purely the hourly cache); when the bake lands the producer plays
- * forward to the frame matching the current phase (the catch-up leg,
- * budget-bounded) and the baked now-frame reveals over it; (2) the
- * fallback (no partition / calcver mismatch / zero-frame movie): the
- * card's stored hours play ascending (the budget bounds that leg);
- * (3) the boot disc is already up (moon_ui_start painted it) and stays
- * the floor under both. The final publish + bookkeeping commit are
- * common to both sources; an aborted / failed run leaves s_baked_day =
- * 0 (the minute day-tick queues the corrective re-bake) and
- * s_frame_stale = true (the wake re-bakes), with s_frame still holding
- * a COMPLETE frame -- the panel rests on it, nothing to heal. 12 KB
- * (the movie decode + the whitelisted in-place day scan for the
- * new-moon leg; it NEVER touches the panel -- every frame goes out
- * through s_rgb_mtx and the tick's atomic show. */
-static void moon_boot_replay_task(void *arg) {
-    (void)arg;
-    const int64_t t0 = esp_timer_get_time();
-    int shown = 0;
-    int64_t next_due_ms = 0;
-    bool movie_leg = false;
-    moon_movie_info_t mvi = {0};
-    if (moon_movie_init(&mvi) && mvi.s_px == MOON_PX && mvi.frame_count > 0) {
-        s_replay_gray = heap_caps_malloc((size_t)MOON_PX * MOON_PX, MALLOC_CAP_SPIRAM);
-        movie_leg = (s_replay_gray != NULL);
-    }
-    if (movie_leg) {
-        moon_gray565_set_event(NULL); /* neutral LUT: the movie frames are
-                                       * event-independent bakes; only the
-                                       * final publish tints (it re-sets the
-                                       * LUT from the bake's event) */
-        const uint32_t n = mvi.frame_count;
-        const int64_t ref_h = mvi.ref_center / 3600; /* frame 0's hour */
-        uint32_t pos = 0;
-        int miss = 0; /* consecutive fetch failures (a torn partition or a
-                       * flash error repeating would otherwise spin the
-                       * loop on a blank frame forever) */
-        for (;;) {
-            if (s_replay_abort)
-                break;
-            if (s_boot_bake_done) {
-                /* Catch-up: the now hour -> the NEAREST loop index by
-                 * hour arithmetic on the header's ref_center (no
-                 * new-moon scan). Frame i's centre is ref + i*hpf
-                 * hours, so the nearest frame is within hpf/2 hours
-                 * of the now-frame's phase -- the swap to the baked
-                 * frame is seamless. */
-                const int64_t hpf = (int64_t)mvi.hours_per_frame;
-                const int64_t hh = s_boot_bake_now / 3600 - ref_h; /* hours from frame 0 */
-                const int64_t rem = hh % hpf;
-                const int64_t nearest = hh / hpf + (rem * 2 >= hpf ? 1 : 0); /* round() */
-                const uint32_t target = (uint32_t)(((nearest % (int64_t)n) + (int64_t)n) % (int64_t)n);
-                uint32_t dist = (target + n - pos) % n;
-                if (dist > 0 && dist > n / REPLAY_CATCHUP_QUARTER) {
-                    /* Far: a hard cut -- one settle frame at the current
-                     * phase (neutral, movie geometry), then the final leg
-                     * lands the now-frame directly over it. */
-                    if (moon_movie_fetch(target, s_replay_gray, MOON_PX)) {
-                        (void)replay_publish(s_replay_gray,
-                                             mvi.ref_center + (int64_t)target * mvi.hours_per_frame * 3600,
-                                             &next_due_ms, s_replay_deadline_ms);
-                        shown++;
-                    }
-                } else {
-                    /* Near: play forward, one frame per tick, to the
-                     * current phase (the budget still bounds it). */
-                    while (dist > 0 && !s_replay_abort) {
-                        pos = (pos + 1) % n;
-                        dist--;
-                        const bool got = moon_movie_fetch(pos, s_replay_gray, MOON_PX);
-                        if (got &&
-                            !replay_publish(s_replay_gray, mvi.ref_center + (int64_t)pos * mvi.hours_per_frame * 3600,
-                                            &next_due_ms, s_replay_deadline_ms))
-                            break; /* stalled / budget: the final leg lands */
-                        if (got)
-                            shown++;
-                    }
+        if (!s_replay_abort) {
+            /* 3. the final publish: the now-frame over the old frame,
+             * ONE atomic whole-panel flush. The tint LUT is the bake's
+             * (set HERE -- the producer is the sole LUT writer) and
+             * the bookkeeping commits with the frame (the day-tick
+             * must not queue a second bake for this day). */
+            moon_gray565_set_event(&ev);
+            s_replay_final = true; /* rides WITH the pending show: the
+                                    * tick consumes both and ends
+                                    * moon_ui_replaying() */
+            if (boot_publish(now)) {
+                s_orbit_epoch = now; /* orbit peeks re-bake this same phase */
+                s_orbit_baked = 0;   /* the static bake shows the default viewport */
+                s_baked_hour = now / 3600;
+                s_baked_event = moon_event_signature(&ev);
+                s_baked_day = now / 86400;
+#if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
+                if (tfcache_ready()) {
+                    tfcache_set_new_moon_floor(new_moon_epoch_cached(now) / 3600);
+                    tfcache_evict(now / 3600);
                 }
-                break;
-            }
-            if (s_boot_bake_failed)
-                break; /* degraded: the final leg degrades with it */
-            /* The loop: one frame per tick, wrapping (frame 0 ~ frame
-             * n-1: a sub-frame phase jump, no visible seam). No budget
-             * while looping -- the loop IS the animation; the bounded
-             * handshake still releases a paused / starved tick. */
-            if (moon_movie_fetch(pos, s_replay_gray, MOON_PX)) {
-                miss = 0;
-                if (!replay_publish(s_replay_gray, mvi.ref_center + (int64_t)pos * mvi.hours_per_frame * 3600,
-                                    &next_due_ms, 0 /* the loop is unbounded */))
-                    break;
-                shown++;
-            } else if (++miss >= 100) { /* healed miss per frame, but a
-                                         * REPEATING one (flash error / torn
-                                         * partition) must stop the loop:
-                                         * fall to the final leg (degraded
-                                         * if the bake is not yet up) */
-                ESP_LOGW(TAG, "movie: %d consecutive fetch failures; stopping the loop", miss);
-                break;
-            } else {
-                vTaskDelay(pdMS_TO_TICKS(1000 / (CONFIG_UI_MOON_REPLAY_FPS > 0 ? CONFIG_UI_MOON_REPLAY_FPS : 8)));
-            }
-            pos = (pos + 1) % n;
-        }
-    } else {
-#if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
-        /* The fallback (no valid movie): the card replay, as the
-         * 2026-11-14 boot had it. The lazy mount moves to THIS leg's
-         * first moment -- a card-less boot pays ~1 s of probe timeout
-         * here (the movie path never touches the bus at boot). */
-        if (!s_tf_ready) {
-            s_tf_ready = true;
-            tfcache_init(MOON_PX, MOON_PX, MOON_ALB_W, moon_relief() != NULL);
-            if (tfcache_ready())
-                tfcache_fetch_buf_alloc();
-        }
-        /* Prune BEFORE serving, on the persisted floor (the new-moon
-         * SCAN rides the final leg, below -- frame #1 must not queue
-         * behind ~150 ephemeris calls). list_hours clamps to the same
-         * floor even without a clock (its newest-key basis). The card
-         * frames land in the producer's OWN bounce (the parallel bake
-         * owns s_hourly_gray). */
-        int64_t now = 0;
-        if (tfcache_ready() && clock_get_utc_epoch(&now) == ESP_OK)
-            tfcache_evict(now / 3600);
-        s_replay_gray = heap_caps_malloc((size_t)MOON_PX * MOON_PX, MALLOC_CAP_SPIRAM);
-        int64_t *hours = heap_caps_malloc(REPLAY_MAX_HOURS * sizeof(int64_t), MALLOC_CAP_SPIRAM);
-        const int n = (tfcache_ready() && s_replay_gray && hours) ? tfcache_list_hours(hours, REPLAY_MAX_HOURS) : 0;
-        if (n > 0) {
-            moon_gray565_set_event(NULL); /* neutral LUT: the stored grays
-                                           * are event-independent */
-            for (int i = 0; i < n; i++) {
-                if (s_replay_abort)
-                    break;
-                if (!tfcache_fetch(hours[i], s_replay_gray, MOON_PX))
-                    continue; /* healed miss (truncated/garbage file): skip it */
-                if (!replay_publish(s_hourly_gray, hours[i] * 3600 + 1800, &next_due_ms, s_replay_deadline_ms))
-                    break;
-                shown++;
-            }
-        }
-        free(hours);
 #endif
-    }
-    /* The final leg: the CURRENT phase the parallel bake produced.
-     * Bookkeeping commits HERE and only here: an aborted run leaves
-     * s_baked_day = 0, so the minute day-tick queues the corrective
-     * re-bake for a frame left on a historic phase. */
-    if (!s_replay_abort && !s_boot_bake_done && !s_boot_bake_failed) {
-        /* The card leg (or a fast movie failure) can finish before the
-         * bake: wait it out, budget-bounded (the budget cuts the
-         * animation, never the moon -- an overrunning wait degrades to
-         * the stale-frame re-bake backstop). */
-        while (!s_boot_bake_done && !s_boot_bake_failed && !s_replay_abort &&
-               esp_timer_get_time() / 1000 < s_replay_deadline_ms) {
-            vTaskDelay(pdMS_TO_TICKS(50));
+                final_landed = true;
+            }
         }
     }
-    bool final_landed = false;
-    if (!s_replay_abort && s_boot_bake_done) {
-        /* Bounded handshake: the last published movie / card frame must
-         * have landed on the panel before the now-frame replaces it --
-         * "play to the current phase, THEN reveal the computed image".
-         * The bound (REPLAY_FRAME_WAIT_MS) releases a paused / starved
-         * tick; the reveal then lands over whatever frame is up. */
-        const int64_t fin_t0 = esp_timer_get_time() / 1000;
-        while (s_replay_show && !s_replay_abort && esp_timer_get_time() / 1000 - fin_t0 < REPLAY_FRAME_WAIT_MS)
-            vTaskDelay(pdMS_TO_TICKS(5));
-        if (s_replay_abort)
-            goto out;
-        {
-            const moon_event_t ev = s_boot_bake_ev;
-            moon_gray565_set_event(&ev); /* the now-frame carries the bake's
-                                          * event tint (the LUT is set at
-                                          * publish: the producer is the sole
-                                          * LUT writer of the presentation) */
-        }
-        xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
-        memcpy(s_frame, s_hourly_gray, (size_t)MOON_PX * MOON_PX);
-        moon_fill_rgb_from_frame(s_boot_bake_now); /* the now-frame carries
-                                                    * the city's tilt at NOW */
-        xSemaphoreGive(s_rgb_mtx);
-        s_frame_stale = false;
-        s_orbit_epoch = s_boot_bake_now; /* orbit peeks re-bake this same phase */
-        s_orbit_baked = 0;               /* the static bake shows the default viewport */
-        s_baked_hour = s_boot_bake_now / 3600;
-        s_baked_event = s_boot_bake_ev_sig;
-        s_baked_day = s_boot_bake_now / 86400;
-#if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
-        if (tfcache_ready()) { /* the new-moon scan rides the final leg (boot
-                                * latency): it prunes the card for the NEXT
-                                * boot and persists into meta.txt */
-            tfcache_set_new_moon_floor(new_moon_epoch_cached(s_boot_bake_now) / 3600);
-            tfcache_evict(s_boot_bake_now / 3600);
-        }
-#endif
-        s_replay_final = true;
-        s_replay_show = true; /* the tick shows the finished frame atomically */
-        final_landed = true;
-    } else if (!s_replay_abort) {
-        /* Degraded (bake unavailable / overran the wait / no PSRAM
-         * bounce): the day-tick's deferred re-bake (or the hourly
-         * probe) takes the frame once the presentation exits. */
+    if (!final_landed && !s_replay_abort) {
+        /* Degraded (no clock by the wait budget / no albedo / no bounce
+         * / aborted mid-bake -- the bounce is partial and must never
+         * publish): the day-tick's re-bake (or the hourly probe) takes
+         * the frame once the presentation exits. */
         s_frame_stale = true;
     }
-out:
-    free(s_replay_gray);
-    s_replay_gray = NULL;
     s_replay_presenting = false; /* spawn..exit, producer-owned */
-    s_replay_end = true;         /* the tick re-arms the idle ladder (once
-                                  * the pending show landed) */
-    ESP_LOGI(TAG, "boot presentation: %s, %d frame%s + %s in %lldms", movie_leg ? "movie" : "card", shown,
-             shown == 1 ? "" : "s", final_landed ? "now-frame" : (s_replay_abort ? "aborted" : "no now-frame"),
+    s_replay_end = true;         /* the tick re-arms the ladder (once any pending show landed) */
+    ESP_LOGI(TAG, "boot: %s%s in %lld ms", have_old ? "old frame + " : "", final_landed ? "now-frame" : "degraded",
              (long long)((esp_timer_get_time() - t0) / 1000));
     vTaskDelete(NULL);
 }
-#endif /* BOOT_REPLAY && !DEMO_MODE */
+#endif /* !DEMO_MODE */
 
 /* Forward decl: defined in the orbit section below (the orbit pipeline
  * must be cancelled before a re-bake takes over s_frame/s_rgb). */
@@ -2418,10 +2221,10 @@ static void moon_orbit_start(void) {
  * first bake) -- it bakes THE current phase at a peeked viewport. */
 static void moon_orbit_drain(void) {
     /* The hourly producer owns s_frame/s_rgb while it is armed or baking,
-     * and the boot replay owns them from spawn until its last frame has
-     * shown (an orbit bake starting mid-replay would race the publish
-     * memcpy -- and an orbit peek on a half-shown animation is moot
-     * anyway: moon_ui_start cancelled the orbit for the boot). */
+     * and the boot producer owns them from spawn until its last frame
+     * has shown (an orbit bake starting mid-presentation would race the
+     * publish memcpy -- and an orbit peek before the first frame is up
+     * is moot anyway: moon_ui_start cancelled the orbit for the boot). */
     if (!CONFIG_UI_MOON_ORBIT_ENABLE || !s_started || s_orbit_epoch <= 0 || s_orbit_baking || s_orbit_sweeping ||
         s_hourly_baking || s_hourly_start || moon_ui_replaying())
         return;
@@ -2460,10 +2263,10 @@ static void moon_orbit_interrupt(void) {
     s_orbit_strip_shown = 0;
     s_orbit_pub = 0;
     s_orbit_target = 0; /* sleep shows the default viewport */
-    /* Never re-arm the ladder underneath the boot replay: moon_ui_start
-     * calls THIS on the boot path right before spawning the replay
-     * producer, and the replay holds the ladder itself until its end leg
-     * runs (moon_tick_cb). */
+    /* Never re-arm the ladder underneath the boot producer:
+     * moon_ui_start calls THIS on the boot path right before spawning
+     * the producer, and the producer holds the ladder itself until its
+     * end leg runs (moon_tick_cb). */
     if (!clock_is_idle() && !moon_ui_replaying())
         clock_idle_set_enabled(true);
 }
@@ -2676,15 +2479,15 @@ static void moon_tick_cb(lv_timer_t *timer) {
     if (!s_ready || !s_started)
         return;
     moon_hourly_service(); /* once-per-hour: produce / show legs (head, owns the 0x51) */
-    /* Boot replay show legs (the replay section): every frame the core-1
-     * producer published lands as ONE atomic whole-panel flush,
-     * drain-witnessed like every sanctioned show (a lost completion would
-     * otherwise pin the NEXT show ~2 s/strip -- with up to 709 shows per
-     * boot, witnessing only the last one is not enough). No fade: the
-     * brightness never moves. The end leg re-arms the idle ladder the
-     * presentation held (the orbit-completion leg below is the
-     * precedent); skipped while a moon-less screen is up -- settings/sleep
-     * own their ladder lifecycle and re-arm on their own way back. */
+    /* Boot-producer show legs (the boot-bake section): every frame the
+     * core-1 producer published (the stored-hour old frame, the final
+     * now-frame) lands as ONE atomic whole-panel flush, drain-witnessed
+     * like every sanctioned show (a lost completion would otherwise pin
+     * the NEXT show ~2 s/strip). No fade: the brightness never moves.
+     * The end leg re-arms the idle ladder the presentation held (the
+     * orbit-completion leg below is the precedent); skipped while a
+     * moon-less screen is up -- settings/sleep own their ladder
+     * lifecycle and re-arm on their own way back. */
     if (s_replay_show) {
         s_replay_show = false;
         /* final rides WITH the pending show (the producer sets it before
@@ -2698,7 +2501,7 @@ static void moon_tick_cb(lv_timer_t *timer) {
             xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
             lv_refr_now(NULL);
             xSemaphoreGive(s_rgb_mtx);
-            moon_panel_drain_verify(final_frame ? "boot replay final" : "boot replay");
+            moon_panel_drain_verify(final_frame ? "boot now-frame" : "boot old frame");
         }
     }
     if (s_replay_end && !s_replay_show) { /* after the pending show landed */
@@ -3007,120 +2810,59 @@ void moon_ui_tz_changed(void) {
     ESP_LOGI(TAG, "tz re-gather: observer view re-applied (%s)", flush ? "flushed" : "deferred to switch");
 }
 
-/* The boot disc (user 2026-11-24, the compute section): while the first
- * REAL frame is still computing, the panel is not black -- it shows the
- * quick phase disc, the current phase's flat uniform-albedo sphere
- * (moon_bake_phase_dummy: no albedo, no relief, no events; tens of ms
- * off the ~1.3 s full bake). Baked straight into s_frame under the buffer
- * mutex like any other frame, then through the ordinary convert leg, so
- * it rides the plain frame state: the first replay frame (or the
- * finished boot bake) replaces it atomically through the existing
- * publish/show path. No bookkeeping moves with the disc --
- * s_baked_day/hour/event stay untouched, so the day-tick and the real
- * boot bake commit exactly as before. Runs on the 3.5 KB main task at
- * boot: the geometry call + the flat bake are cheap, and
- * moon_convert_to_rgb only invalidates there (the LVGL task's async
- * refresh paints it; a synchronous whole-panel lv_refr_now would
- * overflow this stack -- the same rule as moon_bake_epoch's boot call). */
-static void moon_boot_disc(int64_t now) {
-    moon_geom_t g;
-    moon_geometry(now, &g);
-    xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
-    moon_bake_phase_dummy(&g, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2));
-    xSemaphoreGive(s_rgb_mtx);
-    s_frame_stale = false; /* a complete, consistent frame is in s_frame */
-    moon_convert_to_rgb();
-    ESP_LOGI(TAG, "boot disc: flat phase %.1f%% up while the real frame computes", g.illum * 100.0f);
-}
-
 void moon_ui_start(void) {
     if (!s_ready || s_started)
         return;
     s_started = true;
     int64_t now = 0;
     const bool have_time = (clock_get_utc_epoch(&now) == ESP_OK);
-#if CONFIG_UI_MOON_BOOT_REPLAY && !CONFIG_UI_DEMO_MODE
-    /* Boot presentation (UI_MOON_BOOT_REPLAY, the presentation
-     * section): the flash-resident boot movie (the moon_movie
-     * partition's precomputed synodic cycle, user 2026-11-25) plays
-     * LOOPING on the panel's boot black; the final live bake runs in
-     * PARALLEL on core 1, and when it lands the producer plays forward
-     * to the current phase and the now-frame reveals over the movie.
-     * With no valid movie the card's stored hours play ascending
-     * (fallback source) instead; with neither, the quick phase disc
-     * (moon_boot_disc below, user 2026-11-24) is the floor. Both
-     * tasks are on core 1, so the boot task never bakes synchronously
-     * on this path. The presentation holds the idle->sleep ladder (the
-     * boot re-armed it via action_wake_screen right before this call --
-     * a 60 s idle timeout must not sleep into a minutes-long
-     * animation); the tick's end leg re-arms it when the presentation
-     * is over. */
-    moon_orbit_interrupt(); /* the producers own the buffers */
+#if !CONFIG_UI_DEMO_MODE
+    /* Boot first frame (the boot-bake section): the core-1 producer
+     * moon_boot_bake_task publishes the newest stored TF hour (the old
+     * frame, one atomic show; boot black when the card has none) and
+     * then bakes the live current phase and lands the now-frame as ONE
+     * atomic whole-panel flush over it -- while it bakes, the compute
+     * section's rows watermark drives the seconds-arc progress bar. It
+     * owns s_frame/s_rgb (the orbit is cancelled below) and holds the
+     * idle->sleep ladder (the boot re-armed it via action_wake_screen
+     * right before this call -- a 60 s idle timeout must not sleep into
+     * the bake window); the tick's end leg re-arms it when the
+     * presentation is over. No black window and no dummy: the old
+     * frame (or the honest boot black) stays up the whole bake. */
+    moon_orbit_interrupt(); /* the producer owns the buffers */
     s_replay_abort = false;
-    s_replay_deadline_ms = esp_timer_get_time() / 1000 + CONFIG_UI_MOON_REPLAY_BUDGET_MS;
-    s_boot_bake_done = false;
-    s_boot_bake_failed = false;
-    s_replay_baking = false;
     s_replay_presenting = true;
     if (!clock_is_idle())
         clock_idle_set_enabled(false);
-    if (have_time)
-        moon_boot_disc(now); /* the pre-animation panel shows the cheap
-                              * current phase; the movie frames + the
-                              * final now-frame replace it atomically */
-    /* The parallel final bake FIRST (it owns the bounce + the bookkeeping
-     * commit; same priority/core as the producer, so the producer's
-     * publish blocks -- the short s_rgb_mtx critical sections -- bound
-     * the only overlap). s_replay_baking rides the BAKE task (it sets
-     * the flag, the producer clears it at exit): with the producer
-     * unspawned the presentation must not end before the bake lands. */
-    if (xTaskCreatePinnedToCore(moon_boot_bake_task, "moon_bake", 12288, NULL, configMAX_PRIORITIES - 3,
-                                &s_boot_bake_task, 1) == pdPASS) {
-        s_replay_baking = true;
-    } else {
-        s_boot_bake_failed = true; /* no bake task: the producer degrades
-                                    * straight to the stale-frame re-bake
-                                    * (the day-tick / hourly probe takes
-                                    * the frame once it exits) */
-        ESP_LOGW(TAG, "boot bake task failed; the presentation will be degraded");
-    }
-    if (xTaskCreatePinnedToCore(moon_boot_replay_task, "moon_replay", 12288, NULL, configMAX_PRIORITIES - 3,
-                                &s_replay_task, 1) == pdPASS) {
+    if (xTaskCreatePinnedToCore(moon_boot_bake_task, "moon_boot", 12288, NULL, configMAX_PRIORITIES - 3, &s_replay_task,
+                                1) == pdPASS) {
         lv_timer_resume(s_tick);
         return;
     }
-    /* Producer could not start: abort the parallel bake (it will not
-     * publish -- the producer is the sole publisher) and restore the
-     * ladder; fall through to the synchronous boot bake below (today's
-     * exact posture). */
-    ESP_LOGW(TAG, "boot replay task failed; baking the current phase inline");
-    s_replay_abort = true;
+    /* Producer could not start: restore the ladder and fall through to
+     * the synchronous boot bake below. */
+    ESP_LOGW(TAG, "boot producer task failed; baking the current phase inline");
     s_replay_presenting = false;
     if (!clock_is_idle())
         clock_idle_set_enabled(true);
-    /* The bake task, if it started, still runs to its flag clear (the
-     * abort makes it skip the commit path; s_baked_day = 0 -- and the
-     * sync bake below commits the same day, so no double re-bake). */
 #endif
     if (!have_time) {
         /* No trustworthy time (RTC not set / no NTP): show nothing rather
          * than a wrong phase -- the moon starts on the black screen the
          * init cleared and STAYS black. The daily day-tick (re-bake)
-         * picks it up once the clock syncs. */
+         * picks it up once the clock syncs. (The boot producer, when
+         * spawned, holds the panel the same way while it waits out the
+         * clock on core 1.) */
         ESP_LOGW(TAG, "no UTC time yet; moon stays blank until the clock syncs");
         lv_timer_resume(s_tick);
         return;
     }
-    /* Boot (replay off / task-create fallback): bake the CURRENT phase
-     * directly (the synodic boot sweep was removed 2026-11-13 -- the home
-     * is the static phase from the first frame). The screen shows the
-     * quick phase disc (moon_boot_disc, user 2026-11-24) until the bake
-     * lands and the tick displays it as one atomic frame; moon_bake_epoch
-     * records the phase for the orbit pipeline (s_orbit_epoch) and the
-     * day-tick (s_baked_day below, so the minute path does not queue a
-     * second bake). */
+    /* Boot (demo mode / task-create fallback): bake the CURRENT phase
+     * directly. moon_bake_epoch commits the orbit epoch (s_orbit_epoch)
+     * and the day (s_baked_day below, so the minute path does not queue
+     * a second bake); the frame lands on the async boot-task paint (the
+     * 3.5 KB stack rule) and the tick's refresh shows it. */
     moon_orbit_interrupt(); /* the boot bake owns the buffers */
-    moon_boot_disc(now);    /* the ~1.3 s sync bake below paints over it */
     s_baked_day = now / 86400;
     moon_bake_epoch(now);
     lv_timer_resume(s_tick);
@@ -3158,8 +2900,8 @@ void moon_ui_day_tick(void) {
      * the LVGL task; see moon_event_classify_here). */
     if (s_orbit_baking || s_orbit_sweeping || s_hourly_baking || s_hourly_start || moon_ui_replaying()) {
         /* A pipeline owns s_frame/s_rgb until it finishes (the boot
-         * replay included -- its producer commits s_baked_day only when
-         * the now-frame lands, so deferring here costs nothing); defer
+         * producer included -- it commits s_baked_day only when the
+         * now-frame lands, so deferring here costs nothing); defer
          * (do NOT advance s_baked_day) so the next tick re-tries and the
          * bakes never race on the buffers. The guard sits BEFORE the
          * classify probe on purpose: while a pipeline task runs, that
@@ -3205,31 +2947,30 @@ void moon_ui_pause(bool pause) {
             s_compute_stop = true;
             ESP_LOGI(TAG, "sleep entry mid-hourly: legs dropped, producer stop requested");
         }
-        /* A boot replay caught mid-flight by a sleep entry / the alarm
-         * screen: abort the animation and drop the un-shown frames (no
-         * brightness is owed -- the replay never fades). The producer is
-         * still parked on core 1 (fetch or the bounded show handshake):
-         * it observes the abort, skips its final bake (the wake's
-         * day-tick re-bake covers the stale stored frame via the
-         * untouched s_baked_day = 0), and it -- NOT us -- clears
-         * baking/presenting on exit. The ladder is owned by the sleep
+        /* The boot producer caught mid-flight by a sleep entry / the
+         * alarm screen: abort it and drop the un-shown frames (no
+         * brightness is owed -- the presentation never fades). The
+         * producer is still parked on core 1 (card fetch, the show
+         * handshake or the now-bake): it observes the abort, skips the
+         * final publish (the wake's day-tick re-bake covers the stale
+         * frame via the untouched s_baked_day = 0), and it -- NOT us --
+         * clears presenting on exit. The ladder is owned by the sleep
          * path from here; the wake re-arms it as always. */
         if (moon_ui_replaying()) {
             s_replay_abort = true; /* the final "now" bake (if in flight)
                                     * observes it at the next strip
                                     * boundary and skips its publish: the
                                     * panel keeps whatever COMPLETE frame
-                                    * it already shows (the last replay
-                                    * frame, or the boot disc if the bake
-                                    * is the only thing that landed so
-                                    * far). */
+                                    * it already shows (the stored old
+                                    * frame, or boot black if the bake is
+                                    * the only thing that landed). */
             s_replay_show = false;
             s_replay_final = false;
             /* s_replay_end stays as the producer left it: the tick's end
              * leg re-arms only on a moon screen while not idle, so the
              * sleep path is never re-armed underneath -- and a race with
              * the wake's own re-arm is idempotent. */
-            ESP_LOGI(TAG, "sleep entry mid-replay: animation aborted (baking=%d)", (int)s_replay_baking);
+            ESP_LOGI(TAG, "sleep entry mid-boot: the first-frame presentation was aborted");
         }
         /* Sleep entry (and the alarm screen): interrupt the orbit
          * (sleep shows the last baked viewport), then pause the tick.
@@ -3514,19 +3255,20 @@ void moon_ui_screen_switched(void) {
          * pipelines' display gate: rendering on a moon-less screen
          * would park on the withheld display handshake). */
         s_moon_screen = moon_screen_has_image();
-        /* Left the moon screen mid-replay (settings, an alarm hand-off):
-         * abort the animation and drop the un-shown frames -- showing a
-         * stored-hour frame on a non-moon screen is moot and would burn
-         * panel traffic. The producer observes the abort, skips its final
-         * bake (s_baked_day stays 0 -> the day-tick re-bakes the current
-         * phase once the user is home), and clears baking/presenting on
-         * exit; the end leg re-arms the ladder only if the moon screen
-         * is back up by then, else the airplane-screen entry does it. */
+        /* Left the moon screen mid-presentation (settings, an alarm
+         * hand-off): abort the producer and drop the un-shown frames --
+         * showing the first frame on a non-moon screen is moot and would
+         * burn panel traffic. The producer observes the abort, skips its
+         * final publish (s_baked_day stays 0 -> the day-tick re-bakes
+         * the current phase once the user is home), and clears
+         * presenting on exit; the end leg re-arms the ladder only if
+         * the moon screen is back up by then, else the airplane-screen
+         * entry does it. */
         if (!s_moon_screen && moon_ui_replaying()) {
             s_replay_abort = true;
             s_replay_show = false;
             s_replay_final = false;
-            ESP_LOGI(TAG, "screen left mid-replay: animation aborted (baking=%d)", (int)s_replay_baking);
+            ESP_LOGI(TAG, "screen left mid-boot: the first-frame presentation was aborted");
         }
     }
     if (!s_ready || !moon_on_lvgl() || s_orbit_baking) {
@@ -3607,8 +3349,8 @@ void moon_ui_dump_hang_context(void) {
              (int)s_panel_wrap);
     ESP_LOGE(TAG, "  flags: hourly start=%d baking=%d done=%d failed=%d", (int)s_hourly_start, (int)s_hourly_baking,
              (int)s_hourly_done, (int)s_hourly_failed);
-    ESP_LOGE(TAG, "  flags: replay presenting=%d baking=%d show=%d final=%d end=%d abort=%d", (int)s_replay_presenting,
-             (int)s_replay_baking, (int)s_replay_show, (int)s_replay_final, (int)s_replay_end, (int)s_replay_abort);
+    ESP_LOGE(TAG, "  flags: boot presenting=%d show=%d final=%d end=%d abort=%d", (int)s_replay_presenting,
+             (int)s_replay_show, (int)s_replay_final, (int)s_replay_end, (int)s_replay_abort);
     ESP_LOGE(TAG, "  flags: compute owner=%d pub=%u stop=%d", (int)s_compute_owner, (unsigned)s_compute_pub,
              (int)s_compute_stop);
 }

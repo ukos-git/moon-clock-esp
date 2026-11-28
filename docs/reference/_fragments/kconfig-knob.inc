@@ -34,33 +34,14 @@ shares one row):
        days old as ONE atomic whole-panel flush, the caption seeded
        from the saved instant (the shared home's gated row hides it;
        the legacy view rolls it with the minute like any day-tick
-       frame); the fresh bake swaps over it as one atomic flush (the
-       old-frame-then-atomic posture — the seconds arc sweeps the
-       watermark while it bakes). A missing/torn/stale file falls back
-       to the disc path: the quick phase disc lands first, then the
-       fresh bake over it (:doc:`the knob display
+       frame); the fresh bake then lands over it as one atomic swap
+       (the old-frame-then-atomic posture the day tick keeps, now real
+       across deep sleep). With no usable frame saved (the very first
+       boot after a fresh flash wipes the file with the spiffs image)
+       the disk stays hidden (the "moon unavailable" caption, the
+       honest pre-frame state) until the fresh bake lands and unhides
+       it (:doc:`the knob display
        <../implementation/knob-display>`)
-   * - ``KNOB_UI_MOVIE_ENABLE``
-     - ``y``
-     - Play the flash-resident boot movie (the ``moon_movie``
-       partition) at boot — the knob's half of the family boot
-       re-source: the first arm stages frame 0 on the glass (the
-       saved-frame arm takes precedence), the producer plays the
-       synodic cycle forward over the Wi-Fi + NTP + opening-bake
-       window (ONE atomic whole-panel flush per frame — no new
-       atomicity exception), then plays to the frame matching the
-       current phase and the fresh bake reveals over it. No
-       trustworthy instant by one full cycle: the loop exits and the
-       opening bake reveals over the last movie frame. ``n`` keeps
-       the saved-frame / disc path; a missing/stale/zero-frame movie
-       never blocks a flash or a boot (:doc:`the knob display
-       <../implementation/knob-display>`)
-   * - ``KNOB_UI_MOVIE_FPS``
-     - ``8`` (2..20)
-     - The boot movie's target frame rate (one frame per 1000/FPS
-       ms, floored to one tick at ``CONFIG_FREERTOS_HZ=100``): the
-       knob's wire floor is ~13 ms/frame, so the default is well
-       below the panel's own limit
    * - ``KNOB_MOON_TEST_EPOCH``
      - ``1794175200``
      - Frozen UTC instant for bench builds (used **only** under

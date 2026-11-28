@@ -30,7 +30,9 @@ Parsed at figure time (a drifted source kills the run):
   components/ui/moon_ui.c
     MOON_PX pair (P4 650 / S3 400); exactly ONE tfcache_store call site
     (the hourly write-through) under the TFCACHE && HOURLY_TFCACHE guard;
-    four tfcache_evict call sites; two set_new_moon_floor call sites
+    four tfcache_evict call sites; three set_new_moon_floor call
+    sites (the hourly crossing + the boot producer's old-frame and
+    final legs, which ride the hourly's cache-policy pair)
   components/ui/CMakeLists.txt
     moon_tfcache.c is a UI_BOARD_SRCS member and the KNOB branch empties
     the list — the knob's TF leg is NOT COMPILED, not merely unwritten
@@ -202,7 +204,7 @@ def main() -> None:
     count(ui, r"tfcache_store\(hour, s_hourly_gray, MOON_PX\); /\* write-through \*/",
           1, "the single hourly write-through store", MOON_UI)
     count(ui, r"tfcache_evict\(", 4, "tfcache_evict call sites", MOON_UI)
-    count(ui, r"tfcache_set_new_moon_floor\(", 2, "set_new_moon_floor call sites", MOON_UI)
+    count(ui, r"tfcache_set_new_moon_floor\(", 3, "set_new_moon_floor call sites", MOON_UI)
     # the store site must live under the TFCACHE && HOURLY_TFCACHE guard
     store_line = ui.index("tfcache_store(hour, s_hourly_gray")
     guard = "#if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE"

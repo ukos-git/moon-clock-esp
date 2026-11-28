@@ -7,7 +7,7 @@
 // — one ask per 1000 asks); the clock tick reads PCF85063A @0x51 + the
 // TCA9554's INT pin (EXIO_RTC_INT_PIN = PIN_NUM_3) every
 // RTC_POLL_INTERVAL_MS 1300 (main.cpp:30; the P4 leg is compiled out by
-// CLOCK_USE_PCF85063A=n); the hourly/replay producers interrogate the
+// CLOCK_USE_PCF85063A=n); the hourly/boot producers interrogate the
 // microSD (S3 GPSPI3 sdspi, P4 4-bit SDMMC); play_task streams the
 // ES8311; the P4's sync crosses the SDIO to the remote C6. The knob:
 // knob_enc polls the EC1 quadrature dial every ENC_POLL_MS 3

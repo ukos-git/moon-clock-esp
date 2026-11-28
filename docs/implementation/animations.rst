@@ -32,21 +32,24 @@ Light sleep is a **static dim frame**: panel to 25 %, clock to 20 %
 alpha, and the deep-sleep countdown armed at the entry itself
 (:doc:`the clock and sleep machine <clock-sleep>`).
 
-At boot the home **presents the boot movie** (:doc:`the boot movie
-<moon-movie>`): a precomputed synodic cycle baked at build time and
-flashed into the ``moon_movie`` data partition plays **looping** while
-a second core-1 task bakes the live current phase in parallel (the
-seconds arc sweeping the bake's rows watermark as a progress bar, the
-compute section's dummy — :doc:`the compute progress
-<compute-progress>` — is the floor under both); when the bake lands
-the movie plays forward to the frame matching the current phase and
-the live-computed frame lands as the final frame, one atomic whole-
-panel flush over it (with no valid movie the card's stored hours play
-ascending instead, and with neither source the quick phase disc holds
-until the final bake lands — *The boot presentation*, below). It is
-storage playback — the flash-resident movie first, the hour cache as
-fallback; with ``UI_MOON_BOOT_REPLAY=n`` the home boots straight to
-the static current phase (no SD bus at boot either way).
+At boot the home shows the **first frame** (:doc:`the compute progress
+<compute-progress>`, *The boot's first frame*, below): a core-1
+producer (``moon_boot``) puts the **newest stored** TF hour (from the
+card, when it has one) up as the *old frame* — neutral tint, since
+the stored grays are event-independent — and the live current phase
+bakes in parallel (the seconds arc sweeping the bake's rows watermark
+as a progress bar); the finished frame lands over it as ONE atomic
+whole-panel flush, the bookkeeping committing there. With no card (or
+no stored hour) the panel rests on **boot black** until the bake
+lands — the brief's *"if no cache is available, the display stays
+black"* (:doc:`the design history <../project/history>`). The stored
+hours are NOT replayed ascending: the newest one simply stands in.
+The brief's looping movie (:commit:`7693bffa`) and the black-and-white
+quick phase disc were retired 2026-11-28; the TF card serves the
+hourly refresh as the **hour cache** (below), and boot touches the
+SD bus only when the TF leg runs. Demo mode boots straight to the
+static current phase (the producer is compiled out,
+``#if !CONFIG_UI_DEMO_MODE``).
 
 The home's moon is plain LVGL, shown static. The motion pipelines that
 existed before — the free spin, the computed boot sweep, the dusk —
@@ -196,8 +199,8 @@ normal path rather than an error:
    :align: center
 
 .. graphviz:: ../_graphs/tf-hour-cache-flow.dot
-   :alt: The producers opened — the boot replay listing hours ascending and presenting first, the hourly probe holding off while it does, a fetch HIT tinting and publishing in 185–235 ms, a MISS baking then write-through storing, the lazy once-only mount and the not-ready normal posture
-   :caption: The producers — the boot replay lists hours ASCENDING, presents first, and the hourly probe/spawn holds off while it does (two core-1 producers, never concurrent); a fetch HIT tints the LUT and publishes in 185–235 ms (old-frame-then-atomic — the hourly owns no black window since :commit:`ee4e3efd`), a MISS bakes strip-chunked (the rows watermark drives the seconds arc) then WRITE-THROUGH stores so the next fetch hits, and the replay ends in its now-bake FINAL leg that commits on show; init runs once, driven by the FIRST producer — a card-less boot pays one ~1 s probe and the scratch stays resident (the decode out-buffer remains lazy).
+   :alt: The producers opened — the boot producer listing hours and taking only the NEWEST, the hourly probe holding off while it does, a fetch HIT tinting and publishing in 185–235 ms, a MISS baking then write-through storing, the lazy once-only mount and the not-ready normal posture
+   :caption: The producers — the boot producer lists the stored hours and takes only the NEWEST (the old frame, neutral tint — no ascending playback since the movie retired 2026-11-28), and the hourly probe/spawn holds off while it does (two core-1 producers, never concurrent); a fetch HIT tints the LUT and publishes in 185–235 ms (old-frame-then-atomic — the hourly owns no black window since :commit:`ee4e3efd`), a MISS bakes strip-chunked (the rows watermark drives the seconds arc) then WRITE-THROUGH stores so the next fetch hits, and the boot producer ends in its now-bake FINAL leg that commits on show; init runs once, driven by the FIRST producer — a card-less boot pays one ~1 s probe and the scratch stays resident (the decode out-buffer remains lazy).
    :align: center
 
 The cache persists one small gray JPEG per HOUR under
@@ -220,7 +223,7 @@ compute it — ``new_moon_epoch`` (the restored two-pass illumination scan,
 ``tfcache_list_hours()`` apply ``max(synodic-back, new-moon)``, and the
 floor rides ``meta.txt`` as a **non-authoritative** line (it never
 invalidates the folder), so even a boot without a trustworthy clock
-prunes and replays on the last known new moon. The hourly producer
+prunes on the last known new moon. The hourly producer
 re-runs the scan + evict every hour, so a board that never reboots still
 prunes at the crossing. What those two rules cost — the per-frame codec
 scratch (resident pair vs the lazy pair) and the bounded worst case of a
@@ -229,162 +232,120 @@ full 709-file card month, per board — is quantified in
 (*The hour-cache footprint*).
 
 The producer mounts the card **lazily on the first producer to run** —
-the boot replay task when ``UI_MOON_BOOT_REPLAY`` is on (a card-less
-boot then pays ~1 s of mount probe before the now path starts — the
-panel holds the quick phase disc meanwhile),
-otherwise the first hourly refresh, in which case boot never touches the
-SD bus — and every card failure (missing card, failed mount, failed
-decode, a mid-run pull, a store error) flips ``tfcache_ready()`` false
-for the boot and the refresh silently bakes on-device (the card-less
-path). The fetched frame runs through the SAME ``moon_gray565()`` tint
+the boot producer when the TF keys are on (a card-less boot then pays
+~1 s of mount probe before the now-bake starts — the panel rests on
+boot black meanwhile), otherwise the first hourly refresh, in which
+case boot never touches the SD bus — and every card failure (missing
+card, failed mount, failed decode, a mid-run pull, a store error)
+flips ``tfcache_ready()`` false for the boot and the refresh silently
+bakes on-device (the card-less path). The fetched frame runs through the SAME ``moon_gray565()`` tint
 LUT as a baked frame, so cache and compute paths are pixel-identical by
 construction.
 
-The boot presentation (``UI_MOON_BOOT_REPLAY`` + the TF keys)
-...............................................................
+The boot's first frame (the TF keys; the movie and the disc, removed)
+.....................................................................
 
 The brief (:commit:`dabbf475`): *"on bootup, during re-calculation of
 the current moon, all displays should show all previously calculated
 frames as an animation and stop at the last calculated frame that was
 stored on the TF card… If no cache is available, the display stays
-black until the current moon phase is calculated." On :commit:`7693bffa` the
-presentation was **re-sourced** (:doc:`the boot movie <moon-movie>`):
-the "previously calculated frames" now come first from a
-**flash-resident movie** — the precomputed synodic cycle baked at
-build time into the ``moon_movie`` data partition — and the
-"re-calculation" half runs the live bake **in parallel** with a
-looping movie instead of after a one-shot playback. The TF card is
-demoted: it is the **hourly refresh cache** (below) now, and its
-stored hours play only as the movie's fallback source. The whole page
-of mechanics — the container, the generator, the flash residency, the
-reader, the catch-up math, the knob's single-producer shape — is
-:doc:`the boot movie <moon-movie>`; this section keeps the presentation
-shape and the arbitration it rides on.
+black until the current moon phase is calculated." On :commit:`7693bffa`
+the "previously calculated frames" came from a **flash-resident
+movie** (:doc:`the design history <../project/history>`). The looping
+movie and the black-and-white quick phase disc are both **retired
+(2026-11-28)**: the panel now shows the **last known frame** — the
+NEWEST stored TF hour when the card has one, boot black when it does
+not — while the live now-frame computes in parallel, and the finished
+frame lands as ONE atomic whole-panel flush. The old-frame leg is
+*storage*: one hour (not an animation) off the card, so boot touches
+the SD bus only when the TF keys are on; the ``moon_movie`` partition
+row and the movie's Kconfig knobs are gone (the partition tables and
+:doc:`the build system <../reference/build-system>`).
 
-It is still the hourly split reused (``components/ui/moon_ui.c``, the
-``replay`` / presentation section), with **two** core-1 tasks (12 KB
-internal-RAM stacks, the hourly/rebake priority) spawned by
-``moon_ui_start``:
+It is ONE core-1 task (a 12 KB internal-RAM stack, the
+hourly/rebake priority) spawned by ``moon_ui_start``
+(``moon_boot_bake_task``, task name ``moon_boot``;
+``#if !CONFIG_UI_DEMO_MODE`` — demo mode's scripted tour owns the
+display; a failed spawn degrades to the inline boot bake, same shape,
+on the LVGL task):
 
-**The parallel bake (``moon_bake``)** — spawned FIRST (a failed spawn
-degrades the presentation straight to the stale-frame re-bake). If the
-clock holds no trustworthy instant yet it polls at 500 ms — the movie
-keeps looping meanwhile — and once the clock syncs it classifies the
-day's sky event and bakes the current phase into the shared
-``s_hourly_gray`` bounce with the compute-progress watermark (the
-seconds arc sweeps its rows-completed bar — the "during
-re-calculation" half), setting ``s_boot_bake_done`` (or
-``s_boot_bake_failed`` on abort / no time / no albedo). The strip loop
-yields per strip (``vTaskDelay(1)`` in ``moon_bake_progress``), so the
-producer — same priority, same core — keeps feeding frames while the
-bake runs. It never touches ``s_frame`` / ``s_rgb`` / the panel: the
-producer owns the publish, and the two tasks never share a buffer.
+**1. The old frame (the newest stored hour).** The lazy mount happens
+here on the first producer (a card-less boot pays ~1 s of mount probe
+— the panel rests on boot black meanwhile). The producer lists the
+stored hours and takes only the **NEWEST** (``tfcache_list_hours``,
+capped at ``BOOT_MAX_HOURS`` ≈ 709), runs the crossing cache policy
+when the clock already landed (``new_moon_epoch_cached`` +
+``tfcache_set_new_moon_floor`` + ``tfcache_evict``), sets the tint LUT
+**NEUTRAL** (``set_event(NULL)`` — stored grays are event-independent;
+the final publish re-sets the bake's LUT), fetches the one gray JPEG
+and publishes it in ONE ``s_rgb_mtx`` block. That publish is the
+**old frame**: the same bounce the hourly producer rides
+(``s_hourly_gray``), landing over boot black as ONE atomic whole-panel
+flush.
 
-**The producer (``moon_replay``)** — plays the **source ladder**:
+**2. The now-frame (the live bake).** If the clock holds no
+trustworthy instant yet the producer polls at 500 ms — bounded by
+``BOOT_CLOCK_WAIT_MS`` (30 s) — then classifies the day's sky event
+(the core-1 context may scan IN PLACE, *Who pays for the day scan*)
+and bakes the current phase into the same ``s_hourly_gray`` bounce
+with the compute-progress watermark (the seconds arc sweeps the
+rows-completed bar — the "during re-calculation" half — over the old
+frame, or over boot black with no card).
 
-1. **The flash movie** (valid header: magic + calcver + board size +
-   at least one frame): the frames play **LOOPING** — one frame per
-   tick, wrapping (frame 0 ≈ frame n−1, so the loop is seamless by
-   construction), neutral tint LUT (the frames are event-independent
-   bakes; classifying ~700 epochs would cost more than the animation
-   is worth), each publish in ONE ``s_rgb_mtx`` block from the
-   producer's OWN fetch bounce — the exact hourly publish shape. The
-   loop is unbounded: the loop IS the animation, and the bake
-   completing is what ends it.
-2. **The card fallback** (no partition / calcver mismatch /
-   zero-frame movie): the :commit:`dabbf475` card replay verbatim — enumerate
-   the cached hours ascending (``tfcache_list_hours``; the lazy mount
-   happens on THIS leg's first moment, so a card-less fallback pays
-   the ~1 s probe here — the movie path never touches the SD bus at
-   boot), fetch each gray JPEG, neutral tint, publish in ONE
-   ``s_rgb_mtx`` block per frame.
-3. **The floor**: the **quick phase disc** ``moon_ui_start`` painted
-   before the spawn (or black without a trustworthy time — no epoch,
-   no disc) stays up under both.
+**3. The final publish.** The now-frame over the old frame, ONE
+atomic whole-panel flush in the bright panel: the tint LUT is the
+bake's (set HERE — the producer is the sole LUT writer) and the
+bookkeeping commits there and only there (``s_orbit_epoch`` /
+``s_orbit_baked`` / ``s_baked_hour`` / ``s_baked_event`` /
+``s_baked_day``), with the card's new-moon prune riding the leg. A
+degraded run (no clock by the wait budget, no albedo, no bounce, or
+an abort mid-bake — the bounce is then partial and must never
+publish) sets ``s_frame_stale``: the day-tick's re-bake (or the
+hourly probe) takes the frame once the presentation exits. No clock
+at all by the budget: the day-tick re-bake is the backstop.
 
-It never touches the panel. The **tick** lands every published frame
-as ONE atomic whole-panel ``lv_refr_now`` under ``s_rgb_mtx``, each
-show **drain-witnessed** (up to ~709 shows per boot — witnessing only
-the last one would let a lost completion pin the next ~2 s per strip).
-No fade: the brightness never moves. Pacing is a floor
-(``UI_MOON_REPLAY_FPS``, min dwell per frame) plus a single in-flight
-frame (the producer waits for the tick to consume the show flag; every
-wait is bounded so a paused tick can never wedge it).
-``UI_MOON_REPLAY_BUDGET_MS`` now bounds the **bounded legs only** —
-the card-fallback leg and the catch-up leg; the movie loop is
-unbounded. Overrun stops the **animation**, never the moon: the final
-leg still lands the current phase. The pacing arithmetic — the
-``1000/REPLAY_FPS`` floor, the observed ~6 fps drain, the 709-file cap
-and the budget — is plotted in
-:doc:`the performance comparison <../verification/performance>`.
+It never touches the panel. The **tick** lands each published frame
+as ONE atomic whole-panel ``lv_refr_now`` under ``s_rgb_mtx``,
+drain-witnessed (``boot old frame`` / ``boot now-frame``; witnessing
+the last one only would let a lost completion pin the next ~2 s per
+strip). No fade: the brightness never moves. The presentation is a
+show-handshake: the producer waits for the tick to consume the show
+flag (``REPLAY_FRAME_WAIT_MS``, bounded — a paused tick can never
+wedge it), and ``moon_ui_replaying()`` (``s_replay_presenting ||
+s_replay_show || s_replay_final``) is true from spawn to exit.
 
-**Catch-up and the final leg.** When ``s_boot_bake_done`` flips, the
-producer maps the now hour to the **nearest** loop index by hour
-arithmetic on the movie header's ``ref_center`` — no new-moon scan:
-frame *i*'s centre is ``ref + i·hpf`` hours, so the nearest frame is
-within ``hpf/2`` hours of the now-frame's phase. A far target (more
-than ``n/4`` of the cycle ahead) takes one settle frame at the target
-then the reveal (a hard cut); a near target **plays forward one frame
-per tick** to the current phase, budget-bounded. Then the **final
-leg** — common to both sources: a bounded wait if the bake is still
-running, a bounded handshake that the last published frame has
-*landed* before the now-frame replaces it ("play to the current
-phase, **then** reveal the computed image"), the now-frame published
-under ``s_rgb_mtx`` with the bake's event tint, the bookkeeping
-committed there and only there (``s_orbit_epoch`` / ``s_baked_hour`` /
-``s_baked_event`` / ``s_baked_day``), and the tick landing it as the
-last atomic show, drain-witnessed as ``boot replay final``. The card's
-new-moon prune (the ~8 s ``new_moon_epoch`` scan) still rides the
-final leg. Movie and card frames never move ``s_orbit_epoch`` — they
-are historic phases; only the final bake may. No clock at all: the
-bake task polls, the movie keeps looping (unbounded), and the frame
-lands once the clock syncs — the day-tick re-bake is the backstop
-(without a trustworthy time the panel is black, the pre-replay path,
-which has no epoch and therefore no disc). The **knob** has no SD
-socket — flash is its ONLY movie source — and its seam forces a
-single-producer shape: the loop runs inside the producer task in place
-of the static opening presentation, and the opening bake lands over
-the movie frame as the day tick's force-rebake swap
-(:doc:`the boot movie <moon-movie>`, :doc:`the knob display
-<knob-display>`). Demo mode boots without the presentation (its
-scripted tour owns the display).
+The knob (no SD socket) takes the same flow through its seam: the
+**saved frame** (``KNOB_UI_LAST_FRAME``) stands in for the card's
+stored hour — the very first boot after a fresh flash has no saved
+frame and the disk is hidden under the honest *moon unavailable*
+caption — and the opening bake lands as the s_buf[2] swap
+(:doc:`the knob display <knob-display>`).
 
-The whole presentation, including the abort path and the single-caller
-arbitration the ladder rests on:
+The whole first frame, including the abort path and the single-caller
+arbitration the producers ride on:
 
 .. raw:: html
 
    <pre class="mermaid">
    flowchart TB
-     BOOT["Boot, UI_MOON_BOOT_REPLAY on, not demo"] --> SPAWN["spawn: moon_bake FIRST (parallel live bake, polls until clock syncs) + moon_replay; idle ladder held; disc painted"]
-     SPAWN --> BAKE["moon_bake — classify + now-bake into s_hourly_gray (arc sweeps its rows watermark); yields per strip"]
-     SPAWN --> LADDER{"moon_movie valid? (magic + calcver + size)"}
-     LADDER -- "yes" --> LOOP["the flash movie LOOPING — one frame per tick, neutral LUT, publish under s_rgb_mtx (NO SD bus)"]
-     LADDER -- "no partition / calcver mismatch / zero frames" --> LIST{"card fallback — mounted and hours listed (lazy mount HERE pays the ~1 s probe)"}
-     LIST -- "hours ascending" --> FETCH["per hour — fetch gray JPEG, neutral tint, publish under s_rgb_mtx (the budget bounds this leg)"]
-     FETCH --> SHOWC["tick lands each frame as ONE atomic whole-panel flush, drain-witnessed"]
-     SHOWC --> MORE{"more hours?"}
-     MORE -- "yes" --> FETCH
-     MORE -- "no, stopped on newest" --> WAIT
-     LOOP -- "s_boot_bake_done" --> CATCH["catch-up — nearest loop index from ref_center (hpf-aware rounding): far = one settle frame + reveal; near = play forward one frame per tick (the budget bounds this leg)"]
-     LIST -- "no card, cold folder, version wipe" --> WAIT
-     BAKE --> WAIT
-     WAIT["waits out the bake, budget-bounded (s_boot_bake_done)"]
-     WAIT --> FINAL["final leg — handshake (last frame landed), now-frame published under s_rgb_mtx with the bake's event tint"]
-     CATCH --> FINAL
-     FINAL --> LAST["tick's last atomic show (drain-witnessed as 'boot replay final'), bookkeeping commits, end leg re-arms the idle ladder"]
-     LOOP -. "sleep entry or screen switch aborts — un-shown frames dropped, final publish skipped" .-> ABORT["s_baked_day stays 0 — the minute day-tick queues the corrective re-bake on return"]
-     BAKE -. "aborted mid-bake — s_boot_bake_failed" .-> ABORT
+     BOOT["Boot, not demo"] --> SPAWN["moon_ui_start spawns moon_boot (core 1); idle ladder held"]
+     SPAWN --> OLD["TF leg — lazy mount (card-less pays the ~1 s probe, panel boot black), list hours, NEWEST only, neutral LUT, publish as the OLD frame (atomic flush over boot black)"]
+     OLD --> WAIT{"clock trustworthy yet? (poll 500 ms, BOOT_CLOCK_WAIT_MS 30 s)"}
+     WAIT -- "no, budget out" --> DEG["degraded — s_frame_stale: the day-tick re-bake takes the frame on exit"]
+     WAIT -- "yes" --> BAKE["now-bake — classify (IN PLACE) + moon_bake_progress into s_hourly_gray; the seconds arc sweeps the rows watermark over the old frame"]
+     BAKE --> FINAL["final publish — the now-frame over the old frame, ONE atomic whole-panel flush, the bake's LUT, bookkeeping commits (s_baked_day), new-moon prune rides the leg"]
+     FINAL --> END["exiting: re-arm the idle ladder"]
+     SPAWN -. "sleep entry or screen switch away — s_replay_abort: the partial bounce never publishes" .-> ABORT["s_baked_day stays 0 — the minute day-tick queues the corrective re-bake on return"]
+     BAKE -. "aborted mid-bake — s_frame_stale" .-> ABORT
    </pre>
 
 While ``moon_ui_replaying()`` is true the hourly probe/spawn, the
 day-tick and the orbit gate out and every idle re-arm site in
-``actions.c`` defers — the three core-1 producers (replay, parallel
-bake, hourly) never run at once, which is what keeps tfcache's
-single-caller contract intact (the parallel bake never touches the
-card at all — the contract is about the card, not the core).
+``actions.c`` defers — the core-1 producers (boot, hourly) never run
+at once, which is what keeps tfcache's single-caller contract intact
+(the boot producer's old-frame leg is its ONLY card touch).
 
-Lifecycle holds (the boot presentation owns the screen for its
+Lifecycle holds (the first-frame presentation owns the screen for its
 length): the spawn disables the idle→sleep ladder and the tick's
 **end leg** re-arms it when the presentation is over (every idle
 re-arm site in ``actions.c`` — boot wake, WiFi-sync hand-off,
@@ -398,26 +359,28 @@ away from the moon **aborts** the presentation — the un-shown frames
 are dropped, the final publish is skipped (``s_baked_day`` stays 0, so
 the minute day-tick queues the corrective re-bake once the device is
 back on the home), and a degraded run sets ``s_frame_stale`` — the
-panel rests on the last COMPLETE frame (a movie frame or the disc);
+panel rests on the last COMPLETE frame (the old frame or boot black);
 nothing to heal.
 
 The boot sweep (removed)
 ------------------------
 
 The computed boot animation (the current synodic month played at boot,
-1344 baked frames) is gone: no per-frame bake task, no montage. With
-``UI_MOON_BOOT_REPLAY=n``, ``moon_ui_start`` bakes the current phase
-directly and boot is one static frame, like every wake. The boot
-presentation (*above*) is a different animal: it plays **stored** hour
-frames — pure playback, one JPEG decode per frame, no bake — and ends
-on the newest stored hour plus the computed now-frame. ``new_moon_epoch``
-lives on as the TF hour cache's new-moon floor (not a sweep span). The
-knob has no SD socket and boots to the single static frame; a boot
-without a saved frame holds the quick phase disc instead of black
+1344 baked frames) is gone: no per-frame bake task, no montage. So is
+the looping boot movie (:commit:`7693bffa`) and the black-and-white
+quick phase disc — both retired 2026-11-28; what they did, and what
+the sweep's TF-cache era established, is in :doc:`the design history
+<../project/history>`. What replaced them is *The boot's first frame*
+(above): the newest stored hour (or boot black) as the old frame, the
+live now-bake in parallel, ONE atomic flush. The first-frame
+presentation is a different animal from the sweep: it plays ONE
+**stored** hour — one JPEG decode, no playback ladder — and ends on
+the computed now-frame. ``new_moon_epoch`` lives on as the TF hour
+cache's new-moon floor (not a sweep span). Demo mode boots straight to
+the static current phase (the producer is compiled out). The knob
+boots to its saved frame (or the hidden disk with none)
 (:doc:`the compute progress <compute-progress>`, :doc:`the knob
-display <knob-display>`). What the sweep did, and what its TF-cache
-era established, is in :doc:`the design history
-<../project/history>`.
+display <knob-display>`).
 
 Who pays for the day scan
 ..........................
@@ -432,7 +395,7 @@ knob-only ``s_scan_evals`` INFO line prints the true number once a day)
 and it must never run on the LVGL task
 (the :commit:`36f1a635` root cause: it froze the clock between minute ticks and
 storm-printed the unwatched IDLE0 until the WDT fired). Four facts pin the
-shape: the five core-1 pipeline tasks (hourly, replay, rebake, orbit, and
+shape: the five core-1 pipeline tasks (hourly, boot, rebake, orbit, and
 the worker itself — ``moon_ev_scan_allowed``) may scan IN PLACE and warm
 the day on the way; every other caller passes
 ``moon_event_classify_here``, which on a cold day hands the scan to the
@@ -450,7 +413,7 @@ core's 23 entries — is the surface sketch in :doc:`the C API
 
 .. graphviz:: ../_graphs/sky-events.dot
    :alt: The sky-events chain sealed — classify_here as the only gate every caller walks, the core-1 worker, the once-a-day scan cached per calendar day and never on LVGL, and the three consumers: tint LUT, eclipse bite, minute probe
-   :caption: The sealed view — every caller walks ``moon_event_classify_here`` (:1122); the five core-1 pipeline tasks (``moon_ev_scan_allowed``, :1097) may classify IN PLACE and warm the day, every other caller on a cold day hands the scan to the worker and gets a ZEROED event — a plain untinted bake that self-heals the next minute when the probe sees the signature change. The minute day-tick runs the pipeline-busy guard BEFORE the classify on purpose (:2707+): a running pipeline task classifies its own epoch and warms the day for free, and on a cold day ``classify_here`` returns FALSE and the tick simply returns. The worker (:1103, spawn :2614) is core-1 and IDLE1-unwatched (the 15–20 s scan can never trip a watchdog), carries a 12 KiB era-chain SPIRAM stack at priority MAX−4 so a hungry bake outranks a warm-up, and its notify-take loop re-checks ``s_ev_want_day`` before warming — a torn 64-bit read of the day cache is designed for (worst case: one extra re-bake).
+   :caption: The sealed view — every caller walks ``moon_event_classify_here`` (:1263); the five core-1 pipeline tasks (``moon_ev_scan_allowed``, :1238) may classify IN PLACE and warm the day, every other caller on a cold day hands the scan to the worker and gets a ZEROED event — a plain untinted bake that self-heals the next minute when the probe sees the signature change. The minute day-tick runs the pipeline-busy guard BEFORE the classify on purpose (:2904): a running pipeline task classifies its own epoch and warms the day for free, and on a cold day ``classify_here`` returns FALSE and the tick simply returns. The worker (:1244, spawn :2747) is core-1 and IDLE1-unwatched (the 15–20 s scan can never trip a watchdog), carries a 12 KiB era-chain SPIRAM stack at priority MAX−4 so a hungry bake outranks a warm-up, and its notify-take loop re-checks ``s_ev_want_day`` before warming — a torn 64-bit read of the day cache is designed for (worst case: one extra re-bake).
    :align: center
 
 .. graphviz:: ../_graphs/sky-events-scan.dot
@@ -545,17 +508,17 @@ rescue:
 
 .. graphviz:: ../_graphs/screen-switch.dot
    :alt: The screen-switch fade machine sealed — loadScreen's both-moon decision, the self-guarded 0x51 fade-out ramp from the tracked level, the clock-widget reparent while black, and the three branches of moon_ui_screen_switched: the #34 starved-fade-in rescue (amber), the while-black atomic flush plus fade-in ramp, and the plain atomic switch
-   :caption: The sealed view — ``loadScreen``'s both-moon test (``ui.c`` :51: fade every switch EXCEPT old ≠ new with both sides showing the moon — ``moon_ui_screen_is_moon`` walks ``s_moon_roots``, :3078 — because airplane / WiFi / the sleep screens share the one moon image: dimming it would be a fade with nothing to fade), then the self-guarded fade-out, the reparent while black, and the one branch taken (``moon_ui.c`` :3119).
+   :caption: The sealed view — ``loadScreen``'s both-moon test (``ui.c`` :51: fade every switch EXCEPT old ≠ new with both sides showing the moon — ``moon_ui_screen_is_moon`` walks ``s_moon_roots``, :3171 — because airplane / WiFi / the sleep screens share the one moon image: dimming it would be a fade with nothing to fade), then the self-guarded fade-out, the reparent while black, and the one branch taken (``moon_ui.c`` :3255).
    :align: center
 
 .. graphviz:: ../_graphs/screen-switch-fade.dot
    :alt: The fade-out leg opened — the self-guard that paints plain without pending, the owed fade-in flagging the 0x51 writers' multiplex, the ramp starting from the tracked cent (25 % after the light-sleep dim), and the scan-storm rule that drops every step
-   :caption: The fade-out leg — ``moon_ui_fade_out`` (:3019) is self-guarded (no moon, FADE ≤ 0, or baking: paint plain WITHOUT pending), but once it commits, the fade-in is OWED either way and ``s_fade_busy`` is the 0x51 writers' multiplex — the light-sleep dim queues behind it, because a 0x51 queued behind a strip that never completes would park its writer forever (the settings-entry freeze). The ramp starts at the TRACKED level ``s_panel_pct``, so after the light-sleep dim it fades from 25 %, and ``panel_hold_live()`` drops ALL steps, leaving the panel at its truthful tracked cent. The old overlay fade charged a full-screen ``lv_refr_now`` per step (~175 ms of QSPI strips each) and read as a top-to-bottom CRAWL — that is why the ramp replaced it.
+   :caption: The fade-out leg — ``moon_ui_fade_out`` (:3155) is self-guarded (no moon, FADE ≤ 0, or baking: paint plain WITHOUT pending), but once it commits, the fade-in is OWED either way and ``s_fade_busy`` is the 0x51 writers' multiplex — the light-sleep dim queues behind it, because a 0x51 queued behind a strip that never completes would park its writer forever (the settings-entry freeze). The ramp starts at the TRACKED level ``s_panel_pct``, so after the light-sleep dim it fades from 25 %, and ``panel_hold_live()`` drops ALL steps, leaving the panel at its truthful tracked cent. The old overlay fade charged a full-screen ``lv_refr_now`` per step (~175 ms of QSPI strips each) and read as a top-to-bottom CRAWL — that is why the ramp replaced it.
    :align: center
 
 .. graphviz:: ../_graphs/screen-switch-branches.dot
-   :alt: The three branches opened — entry bookkeeping with the replay abort, the #34 starved fade-in rescue landing raw 100 percent under the panel mutex ignoring the hold, the fade-in leg's atomic flush while still black then the ramp to 100, and the plain atomic switch with its drain witness
-   :caption: The three branches — entry bookkeeping first: the pipelines' display gate ``s_moon_screen``, and leaving the moon mid-replay ABORTS the replay; the #34 starved branch fires when the bake guard won the race after the fade-out RAMP LANDED (tracked 0) — a raw ``bsp_display_brightness_set(100)`` under ``s_panel_mtx`` IGNORING the radio hold (stranding a black panel with a live app outranks one 0x51 riding the storm bus; the P4 bench of 2026-11-13: pitch black, app fully alive), logged as ``fade-in starved by the bake guard``; the fade-in leg lands the new screen as ONE atomic whole-panel ``lv_refr_now`` while the panel is STILL BLACK (drain witness "switch fade-in") and only then ramps 0→100, so the fully rendered screen appears at once; the plain branch is the invariant's atomic switch under ``s_rgb_mtx``, witness "screen switch" — and the shared clock widget reparents onto the new root and refreshes from the RTC during the black window, so the wake's one frame shows the current minute.
+   :alt: The three branches opened — entry bookkeeping with the presentation abort, the #34 starved fade-in rescue landing raw 100 percent under the panel mutex ignoring the hold, the fade-in leg's atomic flush while still black then the ramp to 100, and the plain atomic switch with its drain witness
+   :caption: The three branches — entry bookkeeping first: the pipelines' display gate ``s_moon_screen``, and leaving the moon mid-presentation ABORTS it (``s_replay_abort``); the #34 starved branch fires when the bake guard won the race after the fade-out RAMP LANDED (tracked 0) — a raw ``bsp_display_brightness_set(100)`` under ``s_panel_mtx`` IGNORING the radio hold (stranding a black panel with a live app outranks one 0x51 riding the storm bus; the P4 bench of 2026-11-13: pitch black, app fully alive), logged as ``fade-in starved by the bake guard``; the fade-in leg lands the new screen as ONE atomic whole-panel ``lv_refr_now`` (:3320) while the panel is STILL BLACK (drain witness "switch fade-in", :3323) and only then ramps 0→100, so the fully rendered screen appears at once; the plain branch is the invariant's atomic switch under ``s_rgb_mtx`` (:3331), witness "screen switch" (:3334) — and the shared clock widget reparents onto the new root and refreshes from the RTC during the black window, so the wake's one frame shows the current minute.
    :align: center
 
 .. code-block:: c
@@ -655,12 +618,11 @@ benchmark context in :doc:`performance <../verification/performance>`):
        whole cycle, the seconds arc sweeps the watermark
        (:doc:`the compute progress <compute-progress>`)
      - bake ~2.4 s; strip loop shared — P4 bench pending
-   * - Boot replay, warm card (per-frame TF fetch + atomic show)
-     - pacing floor ``UI_MOON_REPLAY_FPS`` (8);
-       final strip-loop leg measured **2009–2615 ms**
-       (400/400 rows, three boots 2026-11-14; the quick phase disc
-       is up from boot meanwhile)
-     - same shape (13-row strips); bench pending
+   * - Boot now-frame bake (the producer's final leg; the newest
+       stored hour — or boot black — stands in meanwhile)
+     - final strip-loop leg measured **2009–2615 ms** (400/400 rows,
+       reveal-era bench, carried)
+     - measured **2662 ms** (650/650 rows)
    * - Screen-switch fade (0x51 ramp, no pixels)
      - 240 ms × 2 legs, 12 steps (~100 µs param each)
      - 240 ms × 2 legs, 12 steps

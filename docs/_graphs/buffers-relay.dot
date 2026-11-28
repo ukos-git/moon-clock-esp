@@ -9,16 +9,17 @@
 // docs/_graphs/flush-path.dot (display.rst); the core's data flow into
 // the bounce to docs/_graphs/moon-core-flow.dot (core-c.rst) —
 // cross-refs kept reciprocal there too. Provenance of every quote (all
-// in components/ui/moon_ui.c unless named): buffers :280-282/:1031,
-// keys :315/:323, tick :186/:2634, bounce compute bake (the strip loop
-// + rows watermark, moon_bake_progress — the reveal-bake :1281-92/
-// :1399-1400 it cites predates the 2026-11-24 compute-progress change;
-// the reveal's bounce->s_rgb band edge is gone with it),
-// convert :1455-69, whole bake :1542-47, producer :1637-1721, done legs
-// :1794-1801, show legs :2474-34, watchdog :588-96/:2559, wrapper
-// :599-690, fade-in :3255-68, fade_ramp :3036-49; relief
-// moon_esp_assets.c :92-115. FONTS: 12 pt everywhere = the page's 16 px
-// body text at 1:1, kept inside the content column so
+// in components/ui/moon_ui.c unless named): buffers :281-82, keys
+// :316/:324, tick :187/:2677, bounce compute bake (the strip loop +
+// rows watermark, moon_bake_progress :1405-44 — the 2026-11-24
+// compute-progress shape; the reveal's bounce->s_rgb band edge retired
+// with it, and the 2026-11-28 boot re-source reuses the same bounce for
+// the boot producer's old frame and now-bake),
+// convert :1378/:1464-80, whole bake :1521-75, producer :1649-745,
+// done legs :3133-43/:2494-2507, show legs :2494-33, watchdog
+// :2728, wrapper :654-799, fade-in :3255-3333, fade_ramp :3108;
+// relief moon_esp_assets.c :84-88. FONTS: 12 pt everywhere = the
+// page's 16 px body text at 1:1, kept inside the content column so
 // object{max-width:100%} never scales it down.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
 digraph buffers_relay {
@@ -38,7 +39,7 @@ digraph buffers_relay {
             fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
     bounce [label="s_hourly_gray — the bounce\nthe desk no key guards",
             fillcolor="#f6e7dc", color="#b5643a", fontcolor="#8a3d18"];
-    bootbake [label="the OTHER shape — the boot /\nday-tick bake: WHOLE bake inside\nthe image key",
+    bootbake [label="the OTHER shape — the rebake /\ninline boot bake: WHOLE bake inside\nthe image key (moon_bake_epoch)",
               style="rounded,filled,dashed"];
     sframe [label="s_frame — the COMPLETE\ngray frame (160 KB)"];
     srgb [label="s_rgb — RGB565 (320 KB)\nthe ONLY buffer the screen reads",

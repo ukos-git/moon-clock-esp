@@ -31,19 +31,16 @@ Layout
      validate.py    the NASA SVS 5415 correctness gate (the prototype)
      assets.py      the device asset derivation (albedo + int8 DEM +
                     the C header the device compiles)
-     movie.py       the boot-movie bake: one synodic cycle of
-                    device-identical frames -> q90 gray JPEGs ->
-                    moon_movie.bin (the flash-resident startup movie)
 
 The package is lazy: ``moon/__init__.py`` has no imports.
-The entry points are the modules themselves: ``python -m moon.calibrate``, ``python -m moon.animation``, ``python -m moon.assets`` and ``python -m moon.movie``.
+The entry points are the modules themselves: ``python -m moon.calibrate``, ``python -m moon.animation`` and ``python -m moon.assets``.
 
 .. _python-surface:
 
 The package in one picture
 --------------------------
 
-The short version: the package has thirteen modules, and the repository has five tracked files that import it.
+The short version: the package has twelve modules, and the repository has five tracked files that import it.
 ``constants.py`` is the hub that every validation path reaches.
 ``assets.py`` imports the most modules (seven), and it is the only module whose output the devices carry.
 Two more tools, ``render_demo.py`` and ``gen_media.py``, import none of it; they run the compiled binaries instead.
@@ -103,9 +100,9 @@ The full pin list is the package's ``requirements.txt`` (see `Dependencies`_).
 
 - ``astropy`` sits where the ephemeris is computed (``get_body_barycentric``, ``Time`` and units); ``calibrate`` and ``validate`` also use ``astropy.time.Time``.
   Its PyERFA builtin path runs ``eraEpv00`` + ``eraMoon98``, the same models the C core vendors.
-- ``numpy`` is used by all thirteen modules.
+- ``numpy`` is used by all twelve modules.
 - ``tifffile`` has one user, ``textures`` (the 16-bit LROC load).
-- PIL writes the PNGs in ``animation``, ``validate`` and ``assets``, and the gray JPEGs in ``movie``.
+- PIL writes the PNGs in ``animation``, ``validate`` and ``assets``.
 - scikit-image provides ``register``'s phase cross-correlation (:13) and ``metrics``' ``structural_similarity`` (:15).
 - ``scipy.ndimage`` provides ``register``'s shift (:28/:34) and ``validate``'s ``uniform_filter1d`` (:133).
 - ``ffmpeg`` is a tool, not a dependency: ``make_mp4`` runs it as a subprocess (libx264, yuv420p, crf 20).

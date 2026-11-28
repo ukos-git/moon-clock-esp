@@ -148,8 +148,9 @@ The registry BSP exposes it as ``bsp_sdcard_mount()`` with those pins (``BSP_SD_
 
 So the TF hour cache (``UI_MOON_TFCACHE``, :doc:`the animation pipelines <../implementation/animations>`) works the same on both boards.
 It caches one gray JPEG per hour and prunes to the current synodic month at each new moon.
-It serves the hourly refresh, and it is the fallback leg of the boot replay (``UI_MOON_BOOT_REPLAY``): the boot replay plays the flash-resident boot movie first (:doc:`the boot movie <../implementation/moon-movie>`) and uses the card's stored hour frames only when the movie is missing or calcver-stale.
-The card mounts lazily on the first producer that runs.
+It serves two producers: the boot producer (the boot-bake section, :doc:`the compute progress <../implementation/compute-progress>`) and the hourly refresh.
+At boot the producer publishes the NEWEST stored hour as the old frame (boot black when the card has none), the live now-frame bakes in parallel, and the finished frame lands as ONE atomic whole-panel flush.
+The card mounts lazily, on the first producer that runs: with a card holding stored hours that is the boot producer — the only boot path that touches the SD bus, and only it pays the ~1 s SD probe (the card-less boot pays it once, then keeps the boot black).
 Every card failure falls back silently to baking on the device.
 
 The card pins are disjoint from the C6's SDIO link (CLK 18 / CMD 19 / D0–3 14–17); the two are different SDMMC hosts.
@@ -213,14 +214,16 @@ The P4 file in full:
    # IDF picks the CSV through the Kconfig value (the partition_table component's
    # project hook re-derives PARTITION_CSV_PATH from it, clobbering any plain
    # cmake set). The S3 keeps its default "partitions.csv" (2048K factory);
-   # the P4 takes the 32 MB table with the 9216K factory.
+   # the P4 takes its own table (9216K factory; the rows end at
+   # 0xE30000, 14464 K, leaving the 32 MB chip's headroom unallocated).
    CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_p4.csv"
-   # Flash size header: the P4's REAL 32 MB chip (bumped from the inherited
-   # 16 MB header 2026-11-25). The 16 MB header was a shared-defaults
-   # leftover; the esptool size-mismatch warning it caused is gone -- the
-   # header now matches the hardware, and the partition table (the
-   # moon_movie LAST row) can use the whole 32 MB.
-   CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+   # Flash size header: the inherited 16 MB header STAYS (the 2026-11-25
+   # bump to 32 MB existed only for the moon_movie row, which crossed the
+   # 16 MB mark and retired 2026-11-28 with the boot movie -- the table
+   # now ends at 0xE30000, 14464 K). The chip is really 32 MB, so
+   # esptool's size-mismatch warning on this board is EXPECTED and
+   # harmless (header 16 MB, chip 32 MB).
+   CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
    # Silicon: the attached board is rev v1.3 (legacy profile). 5.5.1 has no
    # ESP32P4_SELECTS_REV_LESS_V3 / REV_MIN_300 — 100..199 is the rev1_3 band.
    CONFIG_ESP32P4_REV_MIN_100=y
@@ -322,7 +325,7 @@ The shared file (``sdkconfig.defaults``) adds the board-neutral values:
 - the LVGL 9.6 setup, notably ``CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=y``, which the P4 file sets to ``n`` above because on the RISC-V P4 ``IRAM_ATTR`` would overflow the scarce ``sram_low``;
 - the same UI seeds the S3 page lists.
 
-The flash size header is per board: the P4 file sets the real 32 MB header, the S3 file the 16 MB one.
+The flash size header is the same for both boards (16 MB): the P4's real 32 MB chip still prints esptool's expected size-mismatch warning on flash (header 16 MB, chip 32 MB).
 
 Compile-time settings
 ---------------------

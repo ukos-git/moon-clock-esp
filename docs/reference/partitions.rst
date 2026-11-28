@@ -33,8 +33,8 @@ S3 — ``partitions.csv``
 .. include:: _fragments/partitions-s3.inc
 
 .. graphviz:: ../_graphs/partition-s3.dot
-   :alt: The S3 partitions in flash order: bootloader and table, factory 2048 K, storage 64 K, moon_assets 2560 K, moon_movie 11648 K.
-   :caption: The S3 table in flash order. The ``factory`` 2048 K row is the tightest limit of the three boards. The ``moon_assets`` 2560 K row holds the 864×432 albedo and the 2048×1024 DEM (2,470,400 B combined). The last row, ``moon_movie`` 11648 K, takes the chip's leftover for one synodic cycle of q90 gray JPEGs, so the table fills the whole 16384 K chip including the 64 K prefix.
+   :alt: The S3 partitions in flash order: bootloader and table, factory 2048 K, storage 64 K, moon_assets 2560 K, then unallocated headroom.
+   :caption: The S3 table in flash order. The ``factory`` 2048 K row is the tightest limit of the three boards. The ``moon_assets`` 2560 K row holds the 864×432 albedo and the 2048×1024 DEM (2,470,400 B combined) and is the LAST row. The former ``moon_movie`` 11648 K row retired 2026-11-28 with the boot movie, so the rows leave the chip's leftover (11648 K) unallocated — consumers find every partition by label, not offset.
    :align: center
 
 P4 — ``partitions_p4.csv``
@@ -43,8 +43,8 @@ P4 — ``partitions_p4.csv``
 .. include:: _fragments/partitions-p4.inc
 
 .. graphviz:: ../_graphs/partition-p4.dot
-   :alt: The P4 partitions in flash order: bootloader and table, factory 9216 K, storage 64 K, moon_assets 5120 K, moon_movie 18304 K.
-   :caption: The P4 table in flash order. ``factory`` is 9216 K. ``moon_assets`` 5120 K holds the 2048×1024 albedo and the 2048×1024 DEM (4096 K combined). The last row, ``moon_movie`` 18304 K, takes the chip's leftover (one synodic cycle of q90 gray JPEGs, 178 frames at 4 h each), so the table fills the whole 32768 K chip. ``moon_movie`` starts at 14464 K, beyond the 16 MB mark; the binary header declares 32 MB, so esptool prints no size-mismatch warning on this board.
+   :alt: The P4 partitions in flash order: bootloader and table, factory 9216 K, storage 64 K, moon_assets 5120 K, then unallocated headroom.
+   :caption: The P4 table in flash order. ``factory`` is 9216 K. ``moon_assets`` 5120 K holds the 2048×1024 albedo and the 2048×1024 DEM (4096 K combined) and is the LAST row (the rows end at 0xE30000, 14464 K). The former ``moon_movie`` 18304 K row retired 2026-11-28 with the boot movie, so the rows leave the chip's leftover (18304 K) unallocated. The binary header is the family's 16 MB, smaller than the 32 MB chip, so esptool's size-mismatch warning is expected on this board (:doc:`the binary budget <../verification/binary>`).
    :align: center
 
 knob — ``partitions_knob.csv``
@@ -53,8 +53,8 @@ knob — ``partitions_knob.csv``
 .. include:: _fragments/partitions-knob.inc
 
 .. graphviz:: ../_graphs/partition-knob.dot
-   :alt: The knob partitions in flash order: bootloader and table, factory 4096 K, storage 512 K, moon_assets 2560 K, moon_movie 9088 K, coredump 64 K.
-   :caption: The knob table in flash order. ``factory`` is 4096 K and ``storage`` is a larger 512 K. ``moon_assets`` 2560 K holds the 864×432 albedo and the 1024×512 DEM (876 K combined). ``moon_movie`` 9088 K takes the chip's leftover (one synodic cycle of q90 gray JPEGs, 355 frames at 2 h each); the knob has no SD socket, so flash is its only movie source. The last row is the 64 K ``coredump`` partition. The table fills the whole 16384 K chip.
+   :alt: The knob partitions in flash order: bootloader and table, factory 4096 K, storage 512 K, moon_assets 2560 K, coredump 64 K, then unallocated headroom.
+   :caption: The knob table in flash order. ``factory`` is 4096 K and ``storage`` is a larger 512 K. ``moon_assets`` 2560 K holds the 864×432 albedo and the 1024×512 DEM (876 K combined). The former ``moon_movie`` 9088 K row retired 2026-11-28 with the boot movie — it sat between ``moon_assets`` and the coredump ring, so the ring's auto-placed offset moved (0xE00000 → 0x710000; the move is free, consumers look partitions up by label) and the rows now leave the chip's leftover (9088 K) unallocated. The last row is the 64 K ``coredump`` partition.
    :align: center
 
 Read the knob's ``coredump`` partition with ``esptool read_flash`` at the partition's data offset, then decode it with ``espcoredump.py``.
@@ -74,13 +74,8 @@ The root ``CMakeLists`` flashes the data partitions alongside the ``factory`` ap
    The build warns, and does not fail, when it is missing.
    The app then boots without the moon; recognise that symptom.
 
-``moon_movie``
-   The second generated blob: the boot movie's synodic cycle of q90 gray JPEGs (``python -m moon.movie``), sized to fill the row's leftover so the movie never limits the code build.
-   It is the last row on the S3 and the P4, and the last but one on the knob, ahead of its 64 K ``coredump`` ring.
-   On the P4 the row starts beyond the 16 MB mark (:doc:`the binary budget <../verification/binary>`).
-   The knob has no SD socket, so its movie lives only in flash.
-   The build warns, and does not fail, when the blob is missing.
-   The boot then falls back to the card replay, the saved frame or the disc (the card-less path), so a missing movie never blocks a flash.
+The second generated blob used to be ``moon_movie``: the boot movie's synodic cycle of q90 gray JPEGs.
+It and its partition row retired 2026-11-28 with the boot movie (:doc:`the design history <../project/history>`); the tables now leave each chip's leftover unallocated, and the boot's first frame is the newest stored TF hour — or boot black — while the now-frame bakes (:doc:`the compute progress <../implementation/compute-progress>`).
 
 The knob build runs through the **same root** ``CMakeLists``, so it is covered by the very guards described above — no knob-side copy:
 
@@ -88,12 +83,11 @@ The knob build runs through the **same root** ``CMakeLists``, so it is covered b
 - A missing ``moon_assets`` blob warns.
   A malformed manifest, or a blob that does not fit its row, is a configure-time ``FATAL_ERROR`` from the root CMakeLists (the knob's table is ``partitions_knob.csv``, read through ``CONFIG_PARTITION_TABLE_CUSTOM_FILENAME``): a knob that boots without the moon is a bench mistake, not a shipping failure mode.
   The albedo-width cross-check is skipped for the knob target (it has no ``MOON_ALBEDO_W`` Kconfig mirror; the manifest's ``alb_w`` and the partition fit are its guards).
-- The ``moon_movie`` blob goes through the same movie-guard block and only warns when missing.
-- The root CMake's ``MOON_CALC_VER`` derive stamps the knob's firmware, and the reader rejects a blob with a stale calculation version at boot.
+- The root CMake's ``MOON_CALC_VER`` derive stamps the knob's firmware, where it keys the TF hour cache's folder (the knob has no SD socket, so it never uses the key).
 
 Where to go next
 ----------------
 
 - :doc:`the SPIFFS store <spiffs-store>`: the files on the ``storage`` partition.
 - :doc:`the binary budget <../verification/binary>`: how close each ``factory`` app is to its row.
-- :doc:`the boot movie <../implementation/moon-movie>`: what the ``moon_movie`` blob holds.
+- :doc:`the compute progress <../implementation/compute-progress>`: what the boot's first frame shows now (the newest stored hour or boot black, until the now-frame lands).

@@ -32,16 +32,18 @@ extern "C" {
  *   moon_ui_init()   -- PSRAM buffers + shared image descriptor + timers
  *   create_screens() -- each moon screen calls moon_ui_create_image(parent)
  *                       FIRST so the moon sits below the clock (z-order)
- *   moon_ui_start()  -- mark started and hand the boot presentation to
- *                       the core-1 replay producer (UI_MOON_BOOT_REPLAY):
- *                       ascending TF hour frames, then the computed
- *                       current phase as the final frame; while the
- *                       now-frame computes the panel shows the quick
- *                       flat phase disc (the compute section, user
- *                       2026-11-24) and the seconds arc sweeps its
- *                       progress. With the replay off it bakes the
- *                       CURRENT phase synchronously over the disc (boot
- *                       is static from the first frame).
+ *   moon_ui_start()  -- mark started and hand the boot first frame to
+ *                       the core-1 producer (the boot-bake section):
+ *                       the newest stored TF hour as the old frame
+ *                       (boot black when the card has none), then the
+ *                       computed current phase as the final frame;
+ *                       while the now-frame computes the seconds arc
+ *                       sweeps the bake's rows-completed watermark as
+ *                       the progress bar (the compute section, user
+ *                       2026-11-24). In demo mode -- or when the task
+ *                       cannot spawn -- it bakes the CURRENT phase
+ *                       synchronously (boot is static from the first
+ *                       frame).
  */
 
 /** Allocate buffers, build the image descriptor, start the tick timer. */
@@ -73,24 +75,25 @@ void moon_ui_bake_now(int64_t utc_epoch);
  */
 void moon_ui_tz_changed(void);
 
-/** Start the moon: boot replay producer (UI_MOON_BOOT_REPLAY) or, with
- *  the replay off, a synchronous bake of the current phase (static boot). */
+/** Start the moon: the core-1 boot producer (the newest stored TF hour,
+ *  then the live now-frame) or, in demo mode / on a task-create
+ *  failure, a synchronous bake of the current phase (static boot). */
 void moon_ui_start(void);
 
 /**
- * True while the boot replay owns the frame buffers and the idle->sleep
- * ladder: frames pending, a producer baking, a frame owed its atomic
+ * True while the boot producer owns the frame buffers and the
+ * idle->sleep ladder: the producer running, a frame owed its atomic
  * show, or the end leg waiting for the tick. Callers that would re-arm
  * idle monitoring (actions.c wake/sync paths) must skip while this is
- * true -- the tick's replay end leg re-arms when the presentation ends.
+ * true -- the tick's end leg re-arms when the presentation ends.
  */
 bool moon_ui_replaying(void);
 
 /**
  * Compute-progress seam (user decision 2026-11-24,
  * docs/implementation/compute-progress): while the current-phase bake
- * is in flight (the hourly cold-bake leg, the boot replay's final
- * "now" leg) the home/wifi screens' seconds arc doubles as a progress
+ * is in flight (the hourly cold-bake leg, the boot producer's now-frame
+ * leg) the home/wifi screens' seconds arc doubles as a progress
  * bar. The moon layer implements these over the producer's
  * rows-completed watermark; the knob's moon_ui implementation reads its
  * own row fence. Screens read them every tick (plain volatile flag

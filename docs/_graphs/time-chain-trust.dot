@@ -6,28 +6,30 @@
 //   associated modem's DTIM beacon steals QSPI DMA completions, task
 //   #29); the success path writes the RTC (S3) and lands the home
 //   screen with a fresh clock.
-//   sntp_sync_time_cb (clock_sntp.c:109): s_time_trusted = true; the
+//   sntp_sync_time_cb (clock_sntp.c:108): s_time_trusted = true (:34); the
 //   just-synced epoch is force-snapshotted (non-PCF builds); the
 //   event bit releases the waiter. needs_sync()
 //   (CONFIG_CLOCK_NTP_SYNC_INTERVAL_HOURS, 1 h) is what re-arms the
 //   hourly gate.
 //   Manual entry (P4 only — the hub's clock icon): the settings-time
 //   commit runs clock_set_time + clock_sntp_set_time_trusted(true) +
-//   moon_ui_day_tick (screens.c:2921-2927) — a user-entered time IS
+//   moon_ui_day_tick (screens.c:3013-3016) — a user-entered time IS
 //   trusted; the rejected path logs "manual time ... rejected".
 //   What the flag gates:
-//     the moon door (clock.c:257): clock_get_time (I2C read on the
-//     S3, time() on P4/knob) -> validate_time (:271, year 2000..2099
-//     + field ranges) -> ESP_ERR_INVALID_STATE on any implausible
+//     the moon door (clock.c:270): clock_get_utc_epoch (the S3 reads
+//     the PCF over I2C, time() on P4/knob) -> validate_time (:284,
+//     year 2000..2099 + field ranges) -> ESP_ERR_INVALID_STATE on any
+//     implausible
 //     answer -> mktime reads the digits as LOCAL (TZ/DST) -> UTC
 //     epoch. "Show nothing rather than a wrong phase" is the
 //     reject's purpose (the function's own comment). moon_ui_start
-//     (:2744) with no time leaves the panel BLACK ("a blank RTC
-//     leaves the moon black until a trustworthy time exists",
-//     main.cpp:675); boot replay's final leg, the core-1 event scan,
-//     the day tick and the wake stale re-bake each skip or defer on
-//     the reject — never a bake from the default 2026 date.
-//     the knob's arming rule (main.c:239): the static phase arms on
+//     (:2816) with no time leaves the panel BLACK (the synchronous
+//     boot bake path stays blank; the boot producer, when spawned,
+//     waits out the clock on core 1, BOOT_CLOCK_WAIT_MS bounded); the
+//     boot producer's final leg, the core-1 event scan, the day tick
+//     and the wake stale re-bake each skip or defer on the reject —
+//     never a bake from the default 2026 date.
+//     the knob's arming rule (main_knob.c:330): the static phase arms on
 //     the wall bool — "a restore happened" — NOT on the raw clock's
 //     plausibility (the trust flag stays down until an SNTP fix, so a
 //     factory-default clock never shows a silently-wrong moon); the
@@ -39,7 +41,7 @@
 //     next_epoch) — the default/unsynced 2026-01-24 12:00 can never
 //     ring a phantom. The S3 needs no such gate: its AF flag is
 //     hardware (alarm-lifecycle.dot).
-//     the P4 unsynced dim (screens.c:3813-3825, compiled out on the
+//     the P4 unsynced dim (screens.c:3922-3925, compiled out on the
 //     S3): the time label sits at LV_OPA_50 while !trusted and
 //     brightens on the next tick after the flag flips — an
 //     approximate value READS as approximate.

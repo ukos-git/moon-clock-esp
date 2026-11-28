@@ -51,16 +51,15 @@ SoC and memory
 ~~~~~~~~~~~~~~
 
 The ESP32-S3's FPU is what the bake uses (:doc:`the C core <../implementation/core-c>`).
-``partitions.csv`` splits the 16 MB flash into four partitions:
+``partitions.csv`` splits the 16 MB flash into three partitions:
 
 - a 2 MB ``factory`` app partition;
 - a 64 KB SPIFFS ``storage`` partition (credentials and alarm rules);
 - a 2.5 MB ``moon_assets`` data partition with the equirectangular albedo and the int8 relief DEM;
-- the ``moon_movie`` last row (11648 K, the chip's leftover), which holds the precomputed synodic boot movie (:doc:`the boot movie <../implementation/moon-movie>`).
+
+and leaves the chip's headroom (11648 K) unallocated — the former ``moon_movie`` row (the boot-movie leftover, 2026-11-25) retired 2026-11-28 with the boot movie; consumers find every partition by label, so offsets are free to move.
 
 The DEM's 2 MB size is what forced the 16 MB chip (:doc:`performance <../verification/performance>`).
-The boot movie is 355 frames at 2 h spacing (``python -m moon.movie --target s3``).
-A missing or stale movie never blocks a flash.
 
 The S3's octal PSRAM is not SPI-DMA-capable.
 Every DMA transfer the display stack makes must land in internal SRAM.
@@ -250,12 +249,10 @@ SPI2 is already the QSPI panel's bus (``BSP_LCD_SPI_NUM``), and sharing it starv
 So ``moon_tfcache`` initializes the SPI3 bus itself (under the SDSPI contract the caller owns ``spi_bus_initialize``) and attaches the card there.
 A missing card is a silent no-op, and the hourly refresh then bakes on the device.
 
-The cache serves two producers: the hourly refresh, and the fallback leg of the boot replay (``UI_MOON_BOOT_REPLAY``, :doc:`the animation pipelines <../implementation/animations>`).
-The boot replay plays the flash-resident boot movie first (:doc:`the boot movie <../implementation/moon-movie>`).
-The card's stored hour frames play only when the movie is missing or its calcver is stale.
-The card mounts lazily, on the first producer that runs.
-With the boot replay on (the default), that is the movie-loop / card-fallback leg at boot, and only that leg pays the ~1 s SD probe.
-With the replay off, the first hourly refresh mounts the card.
+The cache serves two producers: the boot producer (the boot-bake section, :doc:`the compute progress <../implementation/compute-progress>`) and the hourly refresh.
+At boot the producer publishes the NEWEST stored hour as the old frame (boot black when the card has none), the live now-frame bakes in parallel, and the finished frame lands as ONE atomic whole-panel flush.
+The card mounts lazily, on the first producer that runs: with a card holding stored hours that is the boot producer — the only boot path that touches the SD bus, and only it pays the ~1 s SD probe (the card-less boot pays it once, then keeps the boot black).
+Without a card (or the cache off) the first hourly refresh mounts nothing and bakes on the device.
 
 Build and flash
 ---------------
@@ -279,7 +276,7 @@ Before you start, identify the port and confirm the chip (:doc:`the board index 
    cd ../..
    idf.py build                          # default target = esp32s3
    # check the binary size against the 2048 K factory partition
-   idf.py flash -p <port>                # app + storage SPIFFS + moon_assets + moon_movie
+   idf.py flash -p <port>                # app + storage SPIFFS + moon_assets
    idf.py monitor -p <port>              # serial console, 115200
 
 Pre-configured defaults

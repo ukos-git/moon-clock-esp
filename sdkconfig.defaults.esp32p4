@@ -11,12 +11,12 @@ CONFIG_BOARD_P4=y
 # cmake set). The S3 keeps its default "partitions.csv" (2048K factory);
 # the P4 takes the 32 MB table with the 9216K factory.
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_p4.csv"
-# Flash size header: the P4's REAL 32 MB chip (bumped from the inherited
-# 16 MB header 2026-11-25). The 16 MB header was a shared-defaults
-# leftover; the esptool size-mismatch warning it caused is gone -- the
-# header now matches the hardware, and the partition table (the
-# moon_movie LAST row) can use the whole 32 MB.
-CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+# Flash size header: the inherited 16 MB header STAYS (2026-11-28: the
+# 2026-11-25 bump to 32 MB existed only for the moon_movie row, which
+# retired with the boot movie -- the table now ends at 0xE30000, 14464 K).
+# The chip is really 32 MB, so esptool's size-mismatch warning on this
+# board is EXPECTED and harmless (header 16 MB, chip 32 MB).
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 # Silicon: the attached board is rev v1.3 (legacy profile). 5.5.1 has no
 # ESP32P4_SELECTS_REV_LESS_V3 / REV_MIN_300 — 100..199 is the rev1_3 band.
 CONFIG_ESP32P4_REV_MIN_100=y

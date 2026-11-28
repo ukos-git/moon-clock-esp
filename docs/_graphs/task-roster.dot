@@ -27,7 +27,7 @@ digraph task_roster {
           fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
     painter [label="THE PAINTER · LVGL task\nvia bsp_display_start\np6 · 8 KiB · per-board core",
              fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.8];
-    mill [label="THE MILL · core-1 producers\nhourly · rebake · replay\nnever concurrent",
+    mill [label="THE MILL · core-1 producers\nhourly · rebake · boot\nnever concurrent",
           fillcolor="#e8ddf6", color="#7c3aed", fontcolor="#4c1d95", penwidth=1.8];
     shots [label="ON-DEMAND ONE-SHOTS\nwifi_sync · wifi_scan ·\nplay_task — self-delete",
            fillcolor="#d7ecef", color="#0e7490", fontcolor="#155e75"];

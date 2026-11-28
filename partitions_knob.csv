@@ -6,34 +6,21 @@
 # relief DEM 1024x512 i8 = 897,536 B); 2560K is sized for the proven
 # 2048x1024-DEM bake too, so the row never has to change (a partition
 # change means a full flash on the bench unit).
-#   moon_movie     9088K  (LAST row: the boot-movie leftover. One synodic
-#                          cycle of q90 gray JPEGs, baked by
-#                          `python -m moon.movie --target knob` from the
-#                          device-identical portable core (the knob has no
-#                          SD socket -- flash is the ONLY movie source).
-#                          The app is bounded by its own factory row, so
-#                          the movie can never crowd the code -- grow
-#                          factory, shrink this row, re-run the generator
-#                          (it lands on a coarser frame step). The coredump
-#                          ring moved AFTER it: consumers find every
-#                          partition by label, so the ring's offset may
-#                          move (the row is the same). Shrink-to-fit is the
-#                          "fill the space, never hinder the code build"
-#                          policy, like the clocks' moon_movie rows.)
-# Total = 16384K (the whole chip).
-nvs,      data, nvs,     0x9000,  0x6000,
-phy_init, data, phy,     0xf000,  0x1000,
-factory,  app,  factory, 0x10000, 0x400000,
-storage,  data, spiffs,  0x410000, 0x80000,
-moon_assets, data, undefined, , 2560K,
-# 9088K = 16384K chip - 64K fixed prefix - (4096 + 512 + 2560 + 64)K rows:
-# the leftover after EVERY other row (incl. the coredump ring) is spoken
-# for by the movie.
-moon_movie, data, undefined, , 9088K,
+# The former moon_movie row (the boot-movie leftover, 2026-11-25) retired
+# 2026-11-28 with the boot movie: it sat AFTER moon_assets and BEFORE the
+# coredump ring, so the ring's auto-placed offset moves (0xE00000 ->
+# 0x710000; consumers find every partition by label, so the move is free)
+# and the chip's remaining headroom is now unallocated. A partition-table
+# change still means a full flash on the bench unit.
 # 64 K coredump ring (task #27 field-crash witness): ESP-32 panic dumps
 # read back on the bench via `esptool read_flash` + `espcoredump.py`
 # against build/knob/moon-phase.elf (this IDF tree registers no
 # `idf.py coredump-read` action); complements the RTC_NOINIT gasp marker
 # (which survives even when the dump cannot be written, e.g. a WDT reset
 # mid-logging).
+nvs,      data, nvs,     0x9000,  0x6000,
+phy_init, data, phy,     0xf000,  0x1000,
+factory,  app,  factory, 0x10000, 0x400000,
+storage,  data, spiffs,  0x410000, 0x80000,
+moon_assets, data, undefined, , 2560K,
 coredump, data, coredump, , 64K,

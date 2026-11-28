@@ -54,6 +54,7 @@ CHRONO = [
     ("2026-11-02",                        1_462_560, ""),
     ("2026-11-04\nM4-era",                1_511_280, ""),
     ("2026-11-15\nfamily build",          1_706_960, ""),
+    ("2026-11-28\nmovie retirement",      1_728_000, ""),
 ]
 CEIL_OLD, CEIL_NEW = 1_425_408, 2_097_152
 
@@ -113,16 +114,16 @@ def main() -> None:
     # explicit data coords (not axhline fractions) so the widened left
     # margin does not shift where the ceiling lines start/stop
     # the old ceiling spans bar 0 only (stopped just before bar 1, which
-    # was built under the new one); the new ceiling spans bars 1..4
+    # was built under the new one); the new ceiling spans bars 1..5
     ax.plot([-0.32, 0.66], [CEIL_OLD, CEIL_OLD],
             color=MUTED, linestyle="--", linewidth=1.1, zorder=3)
-    ax.plot([0.38, 4.55], [CEIL_NEW, CEIL_NEW],
+    ax.plot([0.38, 5.55], [CEIL_NEW, CEIL_NEW],
             color=MUTED, linestyle="-", linewidth=1.1, zorder=3)
     ax.text(len(CHRONO) - 0.4, CEIL_NEW + 28_000, "widened factory: 2048 K",
             fontsize=6.8, color=MUTED, ha="right")
     # the old-ceiling label sits in a widened left margin, clear of the
     # bar tops and the value labels it used to collide with
-    ax.set_xlim(-1.7, 4.6)
+    ax.set_xlim(-1.7, 5.6)
     ax.text(-0.34, CEIL_OLD - 40_000, "original\n1392 KiB ceiling",
             fontsize=6.8, color=MUTED, ha="right", va="top")
     for x, (label, val, note) in enumerate(CHRONO):
@@ -138,7 +139,7 @@ def main() -> None:
     ax.set_ylim(0, 2_300_000)
     ax.set_ylabel("S3 app binary (bytes)")
     ax.set_title("the S3 chronology: hit the old ceiling, widened\n"
-                 "once, grew to 81 % of the new one")
+                 "once, grew to 82 % of the new one")
     ax.grid(axis="y", color=HAIR, linewidth=0.6)
     ax.set_axisbelow(True)
 

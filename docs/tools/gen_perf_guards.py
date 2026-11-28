@@ -7,10 +7,11 @@ ONE-SHOT wait the shipped firmware can sit in before it acts — the
 2 s drain-witness gate, the 3 s panel-io watchdog, the traffic hold's
 cap and tail, the 2 s orientation-press, the scan-retry gap, the two
 NTP fix windows, the knob's join wait — plus the two BUDGETS the other
-ladders measure against (the hourly producer's 5 s, the replay's
-240 s). None of these is a period; they are deadlines, and on this
-ladder a lost GPSPI completion (the 2 s vs 3 s pair) sits visibly
-beside a deliberate press (also 2 s) — same length, opposite intent.
+ladders measure against (the hourly producer's 5 s, the boot
+producer's 30 s clock-wait). None of these is a period; they are
+deadlines, and on this ladder a lost GPSPI completion (the 2 s vs 3 s
+pair) sits visibly beside a deliberate press (also 2 s) — same length,
+opposite intent.
 
 Every number is PARSED from the live sources at figure time (the
 house pattern):
@@ -39,14 +40,16 @@ house pattern):
   while (!connected) <= 15000              main/main_knob.c:225
       (the join wait before any NTP attempt)
   #define HOURLY_BUDGET_MS 5000            components/ui/moon_ui.c:1070
-  UI_MOON_REPLAY_BUDGET_MS (Kconfig)       components/ui/Kconfig
-      (the two budgets — right panel draws them at exactly 1x)
+  #define BOOT_CLOCK_WAIT_MS 30000         components/ui/moon_ui.c
+      (the two budgets — the boot producer's bound on the wait for a
+       trustworthy clock before its degraded exit; right panel draws
+       them at exactly 1x). The replay's 240 s budget retired
+       2026-11-28 with the boot movie.
 
 Right panel: the SAME rows as multiples of the hourly producer budget
 (ms / HOURLY_BUDGET_MS, log) — derived (one division), nothing new
 measured: which waits can outlive a producer cycle, and how far the
-replay budget sits above the bus guards (five orders of patience in
-one view).
+boot clock-wait sits above the bus guards.
 
 Run:  docs/.venv/bin/python docs/tools/gen_perf_guards.py
 """
@@ -62,7 +65,6 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
-UI_KCONFIG = os.path.join(ROOT, "components", "ui", "Kconfig")
 CLOCK_KCONFIG = os.path.join(ROOT, "components", "clock", "Kconfig")
 KNOB_TIME_KCONFIG = os.path.join(
     ROOT, "components", "knob_time", "Kconfig")
@@ -158,7 +160,7 @@ def main() -> None:
     join = c_regex_int(KNOB_MAIN, r"waited < (\d+) && !wifi_manager_is_connected",
                        "knob join wait")
     hourly = c_define(MOON_UI, "HOURLY_BUDGET_MS")
-    replay = kconfig_default(UI_KCONFIG, "UI_MOON_REPLAY_BUDGET_MS", "ui/Kconfig")
+    boot_wait = c_define(MOON_UI, "BOOT_CLOCK_WAIT_MS")
 
     # (label, ms, color, hatched?, provenance)
     rows = [
@@ -182,8 +184,8 @@ def main() -> None:
          "knob_time/Kconfig"),
         (f"hourly producer budget\nHOURLY_BUDGET_MS", hourly, VIOLET, False,
          "moon_ui.c:1070"),
-        (f"boot replay budget\nUI_MOON_REPLAY_BUDGET_MS", replay, VIOLET, True,
-         "ui/Kconfig"),
+        (f"boot clock-wait budget\nBOOT_CLOCK_WAIT_MS", boot_wait, VIOLET, True,
+         "moon_ui.c"),
     ]
 
     fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.3))
@@ -231,7 +233,8 @@ def main() -> None:
     ax.set_xlabel("multiples of HOURLY_BUDGET_MS (log) — ms / 5000, derived, "
                   "nothing new measured")
     ax.set_title("how much producer time each wait is worth\n"
-                 "(the replay budget: 48x a whole hourly cycle)")
+                 f"(the boot clock-wait: {boot_wait / hourly:g}x a whole "
+                 "hourly cycle)")
     ax.grid(axis="x", color=HAIR, linewidth=0.6)
     ax.set_axisbelow(True)
 
@@ -241,7 +244,7 @@ def main() -> None:
     print(f"wrote {os.path.relpath(OUT, HERE)}  "
           f"(flush={flush} wdg={wdg} tail={tail} hold={hold} press={press} "
           f"scan={retry_gap}x{attempts} ntp={ntp} join={join} fix={knob_fix} "
-          f"hourly={hourly} replay={replay})")
+          f"hourly={hourly} boot_wait={boot_wait})")
 
 
 if __name__ == "__main__":
