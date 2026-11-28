@@ -213,7 +213,7 @@ The methods appear in the lab's verdict-strip order.
 Each has what it is, the pros for it, the cons against it, and the verdict.
 The evidence rows on the widgets come from the research report.
 
-1 · Sweep wheel v2: 12-sector hybrid
+1 · Sweep wheel v2 — 12-sector hybrid
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 :What it is: The design that shipped.

@@ -369,10 +369,8 @@ def main() -> None:
            r"trash can for discard",
            "keyboard.rst no longer tells the reader the widget keeps the "
            "proposal's ⊗/trash pairing")
-    expect(kbrst, r"circle-check COMMIT key", "keyboard.rst's shipped "
-           "pairing sentence")
-    expect(kbrst, r"circle-xmark DISCARD key", "keyboard.rst's shipped "
-           "pairing sentence")
+    expect(kbrst, r"circle-check for commit and a circle-xmark for discard",
+           "keyboard.rst's shipped pairing sentence")
     expect(labrst, r"mock's bottom band shows the proposal's ⊗ commit and "
            r"trash-can discard", "keyboard-lab.rst panel #1 no longer "
            "scopes its ⊗/trash line to the mock")
