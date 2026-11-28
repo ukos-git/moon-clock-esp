@@ -158,7 +158,8 @@ These rules hold for all three:
 A full flash resets the runtime SPIFFS state.
 The app writes ``alarm.txt``, ``wifi_credentials.txt`` and ``settings.txt`` back at run time, and a re-flash replaces them with the ``spiffs/`` defaults (:doc:`the SPIFFS store <../reference/spiffs-store>`).
 
-If the board is the knob, build and flash it from the same tree — it is an esp32s3 target, so the knob's flag (not the target) selects it, and its defaults file is passed explicitly:
+If the board is the knob, build and flash it from the same tree.
+The knob is an esp32s3 target, so a flag selects it rather than the target, and its defaults file is passed explicitly:
 
 .. code-block:: bash
 
@@ -194,7 +195,7 @@ The knob is an esp32s3 target, so the auto-append would give it the S3's file; i
 
 ``sdkconfig.defaults.knob``
    The knob's own defaults (``CONFIG_BOARD_KNOB=y``, ``partitions_knob.csv``, the 100 Hz systick, …).
-   The knob is an esp32s3 target, so the auto-append gives it the S3's per-target file on top of the shared one, and this file is added last, explicitly (``-D SDKCONFIG_DEFAULTS``) — later file wins, so it sets the knob's values (:doc:`the Knob board <knob>`).
+   The knob is an esp32s3 target, so the auto-append gives it the S3's per-target file on top of the shared one, and this file is added last, explicitly (``-D SDKCONFIG_DEFAULTS``). The later file wins, so it sets the knob's values (:doc:`the Knob board <knob>`).
    Its live config ``sdkconfig.knob`` is gitignored like the clock's.
 
 Keep the root files by hand.

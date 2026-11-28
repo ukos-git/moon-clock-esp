@@ -114,18 +114,21 @@ Putting frames on the screen
 - **Compute progress**: while a new Moon is being computed, the seconds ring shows how far the work has got, and the old picture stays on screen.
   The producer bakes in strip chunks and publishes a rows-completed watermark.
   The home and Wi-Fi **seconds arc** reads it as a progress bar (``progress * 60 / 100``; a plain LVGL invalidate that snaps back to real seconds on the next tick).
-  Where the panel would otherwise be dark, the last known frame stands in (the boot's newest stored hour, the knob's saved frame — or the honest pre-frame caption on the knob's very first boot; boot black on a card-less clock).
+  Where the panel would otherwise be dark, the last known frame stands in: the newest stored hour at boot, or the knob's saved frame.
+  On the knob's very first boot a caption says a Moon is being computed; a clock without a card boots black.
   Every image that lands is one atomic whole-panel flush, and the partial bounce buffer is never displayed, so there is no heal path (:doc:`the compute progress <implementation/compute-progress>`).
-- **Boot first frame**: what the clock shows before the first live frame lands — the last known Moon, not a placeholder.
-  On the clocks (the boards with a card) a core-1 producer publishes the NEWEST stored TF hour as the old frame (a q90 decode, no bake — boot black when the card has none or the hour cache is off), bakes the live now-frame in parallel, and lands the finished frame as ONE atomic whole-panel flush.
+- **Boot first frame**: what the clock shows before the first live frame lands: the last known Moon, not a placeholder.
+  On the clocks (the boards with a card) a core-1 producer publishes the newest stored TF hour as the old frame.
+  That is a q90 decode, not a bake; the panel stays black when the card holds no hour or the hour cache is off.
+  The producer bakes the live frame in parallel and lands it as one atomic whole-panel flush.
   The idle→sleep ladder is held until it lands; a screen switch or sleep entry aborts the presentation, and the day-tick re-bakes later (:doc:`the compute progress <implementation/compute-progress>`).
-  The knob (no SD socket) keeps its saved frame (``KNOB_UI_LAST_FRAME``, the persisted ``/spiffs/moon_frame.bin``) up — or, on the very first boot after a fresh flash, the disk hidden under the honest pre-frame caption — and the fresh opening bake swaps over it (:doc:`the animation pipelines <implementation/animations>` and :doc:`the knob display <implementation/knob-display>`).
-  (The black-and-white flat phase disc that used to stand in while the first real Moon computed retired 2026-11-28 with the flash-resident boot movie — the old frame now stays up instead.)
+  The knob has no SD socket. It keeps its saved frame (``KNOB_UI_LAST_FRAME``, the persisted ``/spiffs/moon_frame.bin``) on screen until the opening bake replaces it.
+  On the very first boot after a fresh flash there is no saved frame, so the disk stays hidden under a caption (:doc:`the animation pipelines <implementation/animations>` and :doc:`the knob display <implementation/knob-display>`).
 - **Observer view** (``UI_MOON_OBSERVER_ENABLE``): the Moon on screen is turned to match how it looks from the city of your time zone.
   Every gray→RGB565 build leg gathers the north-up baked frame through the Q15.15 in-plane rotation at the Moon's parallactic angle for the active zone's reference city.
   So the crescent lies down at dusk and stands up at midnight, and the tilt follows the zone's local time.
   The bake stays north-up (the gate's frames and the TF hour cache are zone-agnostic).
-  The gather runs at publish, so the seconds-arc progress (the north-up strip loop's rows watermark) is honest with or without the tilt.
+  The gather runs at publish, so the seconds-arc progress bar counts the same rows with or without the tilt.
   A changed zone re-gathers the resting frame in place (``moon_ui_tz_changed``) (:doc:`the observer view <implementation/observer-view>`).
 - **Strip**: the block of rows the firmware writes to the panel at a time.
   The S3 uses a 25-row (23,300 B) buffer and the P4 a 103/65-row buffer, set by the DMA (direct memory access) cap and the FIFO budget (:doc:`the display pipeline <implementation/display>` and :doc:`the P4 port <implementation/p4-port>`).
