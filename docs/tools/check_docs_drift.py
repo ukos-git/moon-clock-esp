@@ -34,6 +34,17 @@ Checks
    figure twin of the screenshot orphan scan in check 4 (the partition
    layout strips sat in ``_graphs/`` referenced by no page until this
    check existed).
+7. no RST markup inside a ``.. raw:: html`` block — the block ships
+   its content verbatim, so a ``:doc:`` role or ``literal`` typed
+   inside it leaks (the raw-block leak; regression ISSUE-001).
+8. the prose-pinned pipeline constants against their source homes —
+   the backlit constant ``K`` and the soft-terminator width
+   (``moon_bake.c``), the warm tint's R/B multipliers
+   (``moon_render.c``), the tone LUT's bin-1 shadow floor
+   (``moon_consts.h``) and the cheap ephemeris's max errors
+   (``moon.h``): the fragment twin of check 2 for the numbers that
+   live in page prose (darkside, the art pass, geometry, the image
+   gate, the C API, the glossary) instead of a table.
 
 Exit 0 = no drift; exit 1 = drift (each line printed as ``DRIFT:``).
 
@@ -460,10 +471,97 @@ def check_raw_blocks() -> None:
                       f".. raw:: html block (never parsed — ships verbatim)")
 
 
+def check_pinned_numbers() -> None:
+    """The prose-pinned pipeline constants (check 8).
+
+    Checks 1-2 police the *fragments*; these five numbers live in page
+    prose — darkside's backlit ``K`` and term width, the art pass's warm
+    tint, the tone LUT's bin-1 shadow floor, the cheap ephemeris's max
+    errors — and no table covers them, so a source edit that forgets a
+    page is silent without this. Each value is parsed out of its source
+    home; every page that states it must still carry the current
+    number (containment at a number boundary — lenient the same way as
+    check 5's size lookup, never strict).
+    """
+    homes = {"moon_bake.c": "components/moon/core/moon_bake.c",
+             "moon_render.c": "components/moon/core/moon_render.c",
+             "moon_consts.h": "components/moon/generated/s3/moon_consts.h",
+             "moon.h": "components/moon/include/moon.h"}
+    texts = {}
+    for name, rel in homes.items():
+        p = REPO / rel
+        if not p.exists():
+            print(f"note: {rel} absent — pinned-number check skipped")
+            return
+        texts[name] = p.read_text()
+    pins: dict[str, list[str]] = {}
+    m = re.search(r"#define\s+MOON_NIGHT_BACKLIT_K\s+([0-9.]+)f",
+                  texts["moon_bake.c"])
+    if m:
+        pins["MOON_NIGHT_BACKLIT_K (backlit K)"] = m.groups()
+    m = re.search(r"#define\s+MOON_TERM_SOFT\s+([0-9.]+)f",
+                  texts["moon_bake.c"])
+    if m:
+        pins["MOON_TERM_SOFT (term soft)"] = m.groups()
+    # The tint has no numeric literal: the 32/29 integer coefficients are
+    # its quantization, the comment carries the calibrated multipliers.
+    m = re.search(r"R x([0-9.]+), G x[0-9.]+, B x([0-9.]+)",
+                  texts["moon_render.c"])
+    if m:
+        pins["warm tint (R / B multipliers)"] = m.groups()
+    m = re.search(r"MOON_TONE_LUT\[256\]\s*=\s*\{([^}]*)\}",
+                  texts["moon_consts.h"])
+    if m:
+        entries = re.findall(r"\d+", m.group(1))
+        if len(entries) > 1:
+            pins["tone LUT bin 1 (shadow floor)"] = [entries[1]]
+    m = re.search(r"max\s+([0-9.]+)\s+deg\s+subsolar[\s/*,]+"
+                  r"([0-9.]+)\s+deg\s+subearth[\s/*,]+"
+                  r"([0-9.]+)\s+deg\s+posangle", texts["moon.h"])
+    if m:
+        pins["cheap ephemeris accuracy (subsolar / subearth / "
+             "posangle)"] = m.groups()
+
+    # (page, pin, which of the pin's values that page states)
+    sites = [
+        ("science/darkside.rst", "MOON_NIGHT_BACKLIT_K (backlit K)", (0,)),
+        ("science/darkside.rst", "MOON_TERM_SOFT (term soft)", (0,)),
+        ("science/darkside.rst", "tone LUT bin 1 (shadow floor)", (0,)),
+        ("science/art-pass.rst", "MOON_NIGHT_BACKLIT_K (backlit K)", (0,)),
+        ("science/art-pass.rst", "MOON_TERM_SOFT (term soft)", (0,)),
+        ("science/art-pass.rst", "warm tint (R / B multipliers)", (0, 1)),
+        ("glossary.rst", "warm tint (R / B multipliers)", (0, 1)),
+        ("implementation/rotate-lut.rst",
+         "warm tint (R / B multipliers)", (0, 1)),
+        ("science/geometry.rst",
+         "cheap ephemeris accuracy (subsolar / subearth / posangle)",
+         (0, 1, 2)),
+        ("science/index.rst",
+         "cheap ephemeris accuracy (subsolar / subearth / posangle)", (0,)),
+        ("verification/image-gate.rst",
+         "cheap ephemeris accuracy (subsolar / subearth / posangle)", (0,)),
+        ("reference/c-api.rst",
+         "cheap ephemeris accuracy (subsolar / subearth / posangle)",
+         (0, 1, 2)),
+    ]
+    for pin in sorted({pin for _, pin, _ in sites} - set(pins)):
+        drift(f"pinned numbers: {pin} not parseable from its source home "
+              f"(the check cannot verify its pages)")
+    for page, pin, idx in sites:
+        vals = pins.get(pin)
+        if not vals:
+            continue
+        text = (DOCS / page).read_text()
+        for i in idx:
+            if not re.search(rf"(?<![\d.]){re.escape(vals[i])}(?!\d)", text):
+                drift(f"docs/{page}: {pin} = {vals[i]} in the source, but "
+                      f"the page no longer states it")
+
+
 def main() -> int:
     for fn in (check_kconfig, check_moon_consts, check_partitions,
                check_ui_matrix, check_binary_sizes, check_figure_orphans,
-               check_raw_blocks):
+               check_raw_blocks, check_pinned_numbers):
         fn()
     for d in drifts:
         print(f"DRIFT: {d}")

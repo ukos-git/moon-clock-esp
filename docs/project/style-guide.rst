@@ -158,7 +158,11 @@ Every number comes from a named measurement or from the sources. Where
 a drift-checked table exists (Kconfig, constants, partitions, binary
 sizes), link to it rather than retyping the number in prose.
 ``docs/tools/check_docs_drift.py`` checks those tables against the
-code.
+code, and its pinned-numbers check extends the guard to the prose
+constants that have no table — the backlit ``K`` and term width, the
+warm tint's multipliers, the tone LUT's bin-1 floor and the cheap
+ephemeris's max errors: the pages that state them must keep stating
+the number the source currently carries.
 
 When you rewrite a page, run the preservation guard against the last
 commit. It lists every label, link, figure and number your edit

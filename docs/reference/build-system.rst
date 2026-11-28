@@ -625,7 +625,10 @@ So the checker parses both sides and compares:
 2. ``moon-consts.inc`` against the generated ``moon_consts.h`` header plus the core's numeric ``#define``/``const`` homes;
 3. the ``partitions-*.inc`` fragments against the three CSVs, where the decimal and the hex spelling must both agree with the CSV;
 4. the :doc:`UI reachability matrix <../ui/index>` against the ``SCREEN_ID_*`` enum, the page files, and the screenshots each page embeds (rows marked ✓ need their annotated figures, and rows marked — must not embed the panel they claim unreachable);
-5. the ``binary.rst`` current-size rows against the binaries on disk.
+5. the ``binary.rst`` current-size rows against the binaries on disk;
+6. every committed figure under ``docs/_graphs`` and ``docs/_static/figs`` is embedded on at least one RST page (a figure nobody includes is a file with a ``.dot`` extension, not documentation);
+7. no RST markup inside a ``.. raw:: html`` block — the block ships its content verbatim, so a ``:doc:`` role or ``literal`` typed inside it would leak to the page;
+8. the prose-pinned pipeline constants against their source homes: the backlit constant ``K`` and the soft-terminator width (``moon_bake.c``), the warm tint's R/B multipliers (``moon_render.c``), the tone LUT's bin-1 shadow floor (``moon_consts.h``) and the cheap ephemeris's max errors (``moon.h``) — the fragment twin of check 2 for the numbers the :doc:`dark-side page <../science/darkside>`, the :doc:`art pass <../science/art-pass>`, the :doc:`geometry page <../science/geometry>`, the :doc:`image gate <../verification/image-gate>`, the :doc:`C API <c-api>` and the :doc:`glossary <../glossary>` carry in prose.
 
 The figure on :doc:`the binary-size page <../verification/binary>` closes the chain in the other direction.
 It parses that same table (``docs/tools/gen_binary_figs.py``), so checker, page and figure can never disagree about the flash budget.
