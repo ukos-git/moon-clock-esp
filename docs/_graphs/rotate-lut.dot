@@ -1,10 +1,10 @@
 // The last mile: the two look-ups between a baked gray square and a
-// lit panel — the in-plane rotation gather (host-only since
-// 2026-11-13) and the fused gray->RGB565 dictionary (every frame that
+// lit panel — the in-plane rotation gather (the host tools and the
+// device's observer tilt) and the fused gray->RGB565 dictionary (every frame that
 // ever reached a panel). Black-box pass: the sealed ownership story
 // (teal vs blue is the retirement line). Every quoted line verified in
 // code and preserved in the detail sketches' headers:
-//   rotate-lut-gather.dot  the trig pair + moon_rotate_range, host-side
+//   rotate-lut-gather.dot  the trig pair + moon_rotate_range, its callers
 //   rotate-lut-dict.dot    g565_build, the tint switches, the live users
 // The gray square itself is moon-core-flow.dot and dark-side.dot; the
 // panel boundary this figure ends at is display.rst (flush-path.dot);
@@ -25,7 +25,7 @@ digraph rotate_lut {
     edge [fontname="Helvetica", fontsize=12, color="#8a8a8a", penwidth=1.3];
 
     trig [label="THE TRIG PAIR — one\nquarter turn stored;\ncos = sine a quarter on"];
-    gather [label="THE GATHER —\nmoon_rotate_range;\nhost-only, no device",
+    gather [label="THE GATHER —\nmoon_rotate_range;\nhost tools and the\nobserver tilt",
             fillcolor="#d7ecef", color="#0e7490", fontcolor="#155e75"];
     tint [label="THE TINT SWITCHES —\nset_warm · set_event;\ndisplay-only",
           fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];

@@ -27,13 +27,13 @@
 //     tinted (:29-31).
 //   The live users: components/ui/moon_ui.c s_rgb[i] =
 //     moon_gray565(s_frame[i]) — the single s_rgb build leg
-//     (moon_fill_rgb_from_frame :1388) and its FIVE callers (convert
-//     :1466, hourly publish :1737, boot publish :1957, orbit publish
-//     :2175, tz re-gather :2800) — "every displayed frame goes through
+//     (moon_fill_rgb_from_frame :1386) and its FIVE callers (convert
+//     :1464, hourly publish :1735, boot publish :1955, orbit publish
+//     :2172, tz re-gather :2797) — "every displayed frame goes through
 //     moon_gray565"; the producers SET the tint before publishing —
-//     set_event(&ev) at the whole bake :1544, the hourly producer
-//     :1664 (hour-centre epoch), the boot final :2069; the boot
-//     producer's old-frame leg runs NEUTRAL on purpose (:2027):
+//     set_event(&ev) at the whole bake :1542, the hourly producer
+//     :1662 (hour-centre epoch), the boot final :2067; the boot
+//     producer's old-frame leg runs NEUTRAL on purpose (:2025):
 //     set_event(NULL) — "stored grays are event-independent; the final
 //     publish re-sets the bake's LUT"; the TF hour cache
 //     (moon_tfcache.c:18-21):
@@ -63,7 +63,7 @@ digraph rotate_lut_dict {
           color="#525252", penwidth=1.2];
     edge [fontname="Helvetica", fontsize=12, color="#8a8a8a", penwidth=1.3];
 
-    uiconv [label="moon_ui.c converts —\nONE build leg\n(:1388), five callers", fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
+    uiconv [label="moon_ui.c converts —\nONE build leg\n(:1386), five callers", fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     tfc [label="the TF card —\nstores GRAY, tints\non show", fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70"];
     knobm [label="the knob — identity\ngather \"by\nconstruction\"", fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70"];
     prod [label="producers set the\ntint before\npublishing", fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70"];
