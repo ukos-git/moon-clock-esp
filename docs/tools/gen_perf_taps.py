@@ -12,24 +12,26 @@ Every number is PARSED at figure time (SystemExit on any disagreement —
 the house pattern), nothing hand-placed:
 
   the graph's TAP edges (components/ui/screens.c):
-    home -> hub            event_handler_cb_home_tap :114, guard
-                           `LV_EVENT_CLICKED && !clock_is_idle()` :116,
-                           loadScreen(SETTINGS_HUB) :117; registered on
-                           exactly TWO roots (the two home views, :290
-                           and :386); the handler's own comment: "the
+    home -> hub            event_handler_cb_home_tap :115, guard
+                           `LV_EVENT_CLICKED && !clock_is_idle()` :117,
+                           loadScreen(SETTINGS_HUB) :118; registered on
+                           exactly TWO roots (the two home views, :291
+                           and :412); the handler's own comment: "the
                            wake tap itself never opens the hub -- a
                            deliberate second tap"
-    hub -> ring            the ring[] table :597-608; the CLOCK entry
-                           sits inside `#if defined(CONFIG_BOARD_P4)`
-                           (the per-variant difference: 7 icons S3/knob,
-                           8 P4); one handler for the whole ring (:146)
-    hub -> home            event_handler_cb_hub_exit :214 (the central
-                           exit disk, loadScreen(MODEM_SLEEP) :218)
-    alarm -> subtree       the two user_data entries :808 (pomodoro)
-                           and :817 (alarm-time)
+    hub -> ring            the ring[] table :619-630; the CLOCK entry
+                           sits inside `#if defined(CONFIG_BOARD_P4)
+                           || defined(CONFIG_BOARD_KNOB)` (the
+                           per-variant difference: 7 icons S3, 8
+                           P4/knob); one handler for the whole ring
+                           (:147)
+    hub -> home            event_handler_cb_hub_exit :215 (the central
+                           exit disk, loadScreen(MODEM_SLEEP) :219)
+    alarm -> subtree       the two user_data entries :844 (pomodoro)
+                           and :853 (alarm-time)
     wifi -> password       event_handler_cb_wifi_roller's
-                           loadScreen(SETTINGS_WIFI_PASSWORD) :1581
-    password -> wifi       settings_wheel_exit_to_list :2331
+                           loadScreen(SETTINGS_WIFI_PASSWORD) :1683
+    password -> wifi       settings_wheel_exit_to_list :2432
     every sub-screen -> its exit target  the ten
                            settings_sub_screen_prepare(obj, SCREEN_ID_X)
                            sites (alarm->HUB, pomodoro->ALARM,
@@ -38,31 +40,36 @@ the house pattern), nothing hand-placed:
                            tz->HUB, alarm_sound->HUB, display->HUB)
     ACCOUNTING             EVERY literal loadScreen(SCREEN_ID_*) call in
                            screens.c must be one of the above or the
-                           demo hook settings_wheel_demo_open (:2454) —
+                           demo hook settings_wheel_demo_open (:2556) —
                            an unexplained edge is a SystemExit
 
   the NO-tap-leg rows (components/ui/actions.c): the four machine-only
     views are loaded by the machine, never by a finger — alarm
-    (:1230/:1673 action_alarm_triggered), deep sleep (:1330), light
-    sleep (:1617), the transient WiFi sync screen (:885); MODEM_SLEEP
-    re-entries are machine bookkeeping (:730/:820/:1555). The bus
+    (:1231/:1684 action_alarm_triggered), deep sleep (:1331), light
+    sleep (:1628), the transient WiFi sync screen (:885); MODEM_SLEEP
+    re-entries are machine bookkeeping (:730/:820/:1557). On the knob
+    the two sleep views are the ladder's last-lit frames (knob_power.c
+    :270 deep / :370 light) before the real dim and the real
+    esp_deep_sleep_start. The bus
     ladder's italic "no such leg" precedent.
 
   the matrix cross-check (docs/ui/index.rst): the same list-table the
     drift gate parses — per-panel reachability, asserted at 17/17 P4,
-    16/17 S3, 14/17 knob with exactly the documented absences
-    (settings-time off the S3/knob ring; the two sleep VIEWS absent on
-    the knob, which dims its real backlight and really deep-sleeps).
+    16/17 S3, 17/17 knob with exactly the documented absence
+    (settings-time off the S3 ring only). The knob's two sleep views
+    are machine-loaded last-lit frames (knob_power.c), reached like
+    every other view; the knob just dims its real backlight and
+    really deep-sleeps after them.
     A disagreement between the code-parsed graph and the drift-gated
     matrix is a SystemExit.
 
   the wheel price (components/ui/screens.c + components/wifi/wifi.c):
-    4 registers parsed VERBATIM from s_wheel_sets[] :1875-1880 (slot
+    4 registers parsed VERBATIM from s_wheel_sets[] :1977-1982 (slot
     counts from strlen — never hand-counted); letters is the register
-    the first set_mode draws (the s_wheel_mode comment, :1895); one
+    the first set_mode draws (the s_wheel_mode comment, :1997); one
     character = one press-and-release on a frequency sector
-    (wheel-commit.dot's machine, commit guard :2222 bounded by
-    WHEEL_PW_MAX 63 :1867); register key, commit key = 1 tap each;
+    (wheel-commit.dot's machine, commit guard :2324 bounded by
+    WHEEL_PW_MAX 63 :1969); register key, commit key = 1 tap each;
     wifi.c rejects password_len == 0 || >= MAX_PASSWORD_LEN 64 (:24,
     :127) — so the firmware floor is 1 char, no 8-char minimum exists.
 
@@ -137,28 +144,30 @@ if n_home_regs != 2:
     raise SystemExit(f"tap ladder: home-tap registered on {n_home_regs} "
                      "roots, expected 2 (the two home views)")
 
-# hub -> ring: parse the ring[] table, with the P4-only CLOCK split.
+# hub -> ring: parse the ring[] table, with the guarded CLOCK split.
 ring_blk = must(
     r"static const struct hub_icon ring\[\] = \{(.*?)\n    \};", sc,
     "hub ring table", re.S).group(1)
-p4_only = must(r"#if defined\(CONFIG_BOARD_P4\)(.*?)#endif", ring_blk,
-               "P4-only ring block", re.S).group(1)
+guarded = must(r"#if defined\(CONFIG_BOARD_P4\) \|\| "
+               r"defined\(CONFIG_BOARD_KNOB\)(.*?)#endif", ring_blk,
+               "guarded ring block", re.S).group(1)
 def ring_targets(block: str) -> list[str]:
     return re.findall(r"\{GLYPH_\w+, &\w+, (SCREEN_ID_\w+)\}", block)
 
-ring_s3 = ring_targets(re.sub(r"#if defined\(CONFIG_BOARD_P4\).*?#endif",
+_GUARD = (r"#if defined\(CONFIG_BOARD_P4\) \|\| "
+          r"defined\(CONFIG_BOARD_KNOB\)")
+ring_s3 = ring_targets(re.sub(_GUARD + r".*?#endif",
                               "", ring_blk, flags=re.S))
 # the #if block's POSITION in the table is preserved (it is first) —
 # strip only the directives, never reorder.
-ring_p4 = ring_targets(re.sub(r"#if defined\(CONFIG_BOARD_P4\)|#endif",
-                              "", ring_blk))
+ring_p4 = ring_targets(re.sub(_GUARD + r"|#endif", "", ring_blk))
 if ring_s3 != ["SCREEN_ID_SETTINGS_ALARM", "SCREEN_ID_SETTINGS_LIGHT_SLEEP",
                "SCREEN_ID_SETTINGS_DEEP_SLEEP", "SCREEN_ID_SETTINGS_WIFI",
                "SCREEN_ID_SETTINGS_TZ", "SCREEN_ID_SETTINGS_ALARM_SOUND",
                "SCREEN_ID_SETTINGS_DISPLAY"]:
-    raise SystemExit(f"tap ladder: S3/knob ring parsed {ring_s3}")
+    raise SystemExit(f"tap ladder: S3 ring parsed {ring_s3}")
 if ring_p4 != ["SCREEN_ID_SETTINGS_TIME"] + ring_s3:
-    raise SystemExit(f"tap ladder: P4 ring parsed {ring_p4}")
+    raise SystemExit(f"tap ladder: P4/knob ring parsed {ring_p4}")
 
 # hub central exit -> home.
 must(r"static void event_handler_cb_hub_exit.*?loadScreen\(SCREEN_ID_MODEM_SLEEP\);",
@@ -241,13 +250,12 @@ want_slugs = {e.removeprefix("SCREEN_ID_").lower().replace("_", "-")
 if set(matrix) != want_slugs:
     raise SystemExit(f"tap ladder: matrix slugs vs screens.h drifted: "
                      f"{set(matrix) ^ want_slugs}")
-for panel, col, want_reach in (("P4", 1, 17), ("S3", 0, 16), ("knob", 2, 14)):
+for panel, col, want_reach in (("P4", 1, 17), ("S3", 0, 16), ("knob", 2, 17)):
     reach = sum(1 for v in matrix.values() if v[col] == "✓")
     if reach != want_reach:
         raise SystemExit(f"tap ladder: matrix {panel} reach {reach} != "
                          f"{want_reach} (matrix drifted or prose changed)")
-ABSENT = {"settings-time": {"S3", "knob"},
-          "light-sleep": {"knob"}, "deep-sleep": {"knob"}}
+ABSENT = {"settings-time": {"S3"}}
 for slug, panels in ABSENT.items():
     cells = matrix[slug]
     got = {"S3": cells[0], "P4": cells[1], "knob": cells[2]}
@@ -287,10 +295,11 @@ hub_children = {s.removeprefix("SCREEN_ID_").lower().replace("_", "-")
                 for s in ring_s3}
 if "settings-alarm" not in hub_children or "alarm" in hub_children:
     raise SystemExit(f"tap ladder: ring children slugs wrong: {hub_children}")
-# the P4-only ring entry is a real edge ON the P4; the per-panel bars
-# consult the matrix, so S3/knob draw the italic absence instead.
-p4_only_child = "settings-time"
-tap_edges["settings-hub"] = hub_children | {p4_only_child} | {"modem-sleep"}
+# the guarded ring entry (settings-time) is a real edge on the P4 AND
+# the knob; the per-panel bars consult the matrix, so only the S3 draws
+# the italic absence.
+guarded_child = "settings-time"
+tap_edges["settings-hub"] = hub_children | {guarded_child} | {"modem-sleep"}
 tap_edges["settings-alarm"] = {"settings-pomodoro", "settings-alarm-time"}
 tap_edges["settings-wifi"] = {"settings-wifi-password"}
 dist = {"modem-sleep": 0}
@@ -312,8 +321,8 @@ for s in ("settings-pomodoro", "settings-alarm-time",
           "settings-wifi-password"):
     if dist.get(s) != 3:
         raise SystemExit(f"tap ladder: subtree {s} depth {dist.get(s)}")
-if dist.get(p4_only_child) != 2:
-    raise SystemExit("tap ladder: P4-only ring child is not depth 2")
+if dist.get(guarded_child) != 2:
+    raise SystemExit("tap ladder: guarded ring child is not depth 2")
 if set(dist) - {"modem-sleep"} & {"alarm", "wifi", "light-sleep",
                                   "deep-sleep"}:
     raise SystemExit("tap ladder: a machine-only view got a tap depth — "
@@ -334,7 +343,7 @@ ROWS = [
     ("settings timezone", "settings-tz", "tap"),
     ("settings alarm sound", "settings-alarm-sound", "tap"),
     ("settings display trim", "settings-display", "tap"),
-    ("settings time (P4-only ring entry)", "settings-time", "tap"),
+    ("settings time (P4 + knob ring entry)", "settings-time", "tap"),
     ("settings pomodoro", "settings-pomodoro", "tap"),
     ("settings alarm time", "settings-alarm-time", "tap"),
     ("wifi password (the wheel)", "settings-wifi-password", "tap"),
@@ -348,10 +357,10 @@ ypos = list(range(len(ROWS)))[::-1]
 bar_h = 0.26
 for y, (label, slug, kind) in zip(ypos, ROWS):
     if kind == "machine":
-        drivers = {"alarm": "actions.c:1164/:1247",
-                   "wifi": "actions.c:876",
-                   "light-sleep": "actions.c:1576",
-                   "deep-sleep": "actions.c:1273"}[slug]
+        drivers = {"alarm": "actions.c:1231/:1684",
+                   "wifi": "actions.c:885",
+                   "light-sleep": "actions.c:1628, knob_power.c:370",
+                   "deep-sleep": "actions.c:1331, knob_power.c:270"}[slug]
         axl.text(0.06, y, f"no tap leg — machine-driven ({drivers})",
                  va="center", ha="left", style="italic", color=GRAY,
                  fontsize=8.6)
@@ -366,10 +375,9 @@ for y, (label, slug, kind) in zip(ypos, ROWS):
         absent = matrix[slug][COL[panel]] == "—"
         if absent:
             axl.text(0.06, y + (1 - i) * bar_h - bar_h,
-                     {"S3": "S3: compiled out (ring entry is P4-only)",
+                     {"S3": "S3: compiled out (ring entry is P4/knob-only)",
                       "P4": "",
-                      "knob": "knob: the flow does not run "
-                              "(matrix says —)"}[panel],
+                      "knob": ""}[panel],
                      va="center", ha="left", fontsize=7.6, color=GRAY,
                      style="italic")
             continue
@@ -435,9 +443,10 @@ fig.suptitle("The tap ladder — the ladder family's human side: after the "
              fontsize=12.5, color=INK, y=0.985)
 fig.text(0.5, 0.022,
          "left: BFS over the code-parsed graph (ring table screens.c:"
-         "597-608 with the P4-only entry, alarm entries :808/:817, roller "
-         ":1581, home tap :114-117); bars cross-checked vs the drift-gated "
-         "ui/index.rst matrix (17/16/14). knob 'tap' = a dial-click.",
+         "619-630 with the P4/knob-guarded entry, alarm entries :844/"
+         ":853, roller :1683, home tap :115-118); bars cross-checked vs "
+         "the drift-gated ui/index.rst matrix (17/16/17). knob 'tap' = "
+         "a dial-click.",
          ha="center", fontsize=7.2, color=MUTED)
 fig.text(0.5, 0.005,
          "right: derived sum — press-and-release per char + register key + "
@@ -450,4 +459,4 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 fig.savefig(OUT, dpi=160)
 print(f"wrote {OUT}")
 print(f"registers: {[(r, len(r)) for r in regs]}  PW_MAX={PW_MAX}")
-print(f"ring S3/knob: {len(ring_s3)} icons, P4: {len(ring_p4)} icons")
+print(f"ring S3: {len(ring_s3)} icons, P4/knob: {len(ring_p4)} icons")

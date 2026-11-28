@@ -11,7 +11,7 @@
 // bar-built icons :2719/:2756), the knob press partition :2635, the
 // demo drive :2375-:2450. The centre long-press ages through LVGL's
 // default LV_LONG_PRESSED_TIME 400 ms (uisim holds 600 ms,
-// host_sim/uisim/main.c:758).
+// host_sim/uisim/main.c:1143).
 // The press target: ONE transparent lv_arc, annulus r 140..233 (pad 0,
 // arc_width WHEEL_C-140, full-360 bg), ADV_HITTEST + PRESS_LOCK
 // (:2508) — without ADV_HITTEST lv_arc falls back to a bounding-box

@@ -18,7 +18,7 @@
 //     scan can never trip the watchdog"); moon_ui_start spawns the boot
 //     producer under #if !UI_DEMO_MODE — ONE core-1 task owns the whole
 //     first frame (moon_boot / moon_boot_bake_task, 12288, MAX-3, core 1,
-//     moon_ui.c:2840): it publishes the newest stored TF hour as the old
+//     moon_ui.c:2837): it publishes the newest stored TF hour as the old
 //     frame (a q90 decode; boot black when the card has none), waits for
 //     the clock sync, bakes the live now-frame into the shared
 //     s_hourly_gray bounce and lands it as ONE atomic whole-panel flush

@@ -7,11 +7,13 @@
  * Build:  host_sim/uisim/build.sh
  * Output: host_sim/uisim/out/<screen>.png
  *
- * Usage: uisim [screen ...] -- without args, snapshot all 12 screens.
+ * Usage: uisim [screen ...] -- without args, snapshot all 17 screens.
  * Screen names: modem_sleep wifi light_sleep deep_sleep alarm
  *               settings_hub settings_alarm settings_pomodoro
  *               settings_alarm_time settings_light_sleep
  *               settings_deep_sleep settings_wifi
+ *               settings_wifi_password settings_time settings_tz
+ *               settings_alarm_sound settings_display
  *
  * Special modes:
  *   --rolltest  verify the HH:MM digit ROLL (odometer): loads home, changes
@@ -787,7 +789,7 @@ int main(int argc, char **argv) {
     lv_display_set_buffers(disp, s_fb, NULL, sizeof s_fb, LV_DISPLAY_RENDER_MODE_FULL);
     lv_display_set_default(disp);
 
-    create_screens(); /* real device code: theme + all 12 screens */
+    create_screens(); /* real device code: theme + all 17 screens */
     pump(disp, 200);
 
     /* --rottest: prove whether lv_snapshot_take honors the root's LVGL

@@ -6,7 +6,9 @@ The icon centres are NOT hand-placed: they are the positions
 n icons 360/n degrees apart, the deep-sleep icon anchored at 180 deg
 (found by target), each at th = 180 + step*(i - deep) degrees
 clockwise from 12 o'clock, position (R sin th, -R cos th) about the
-panel centre, R = UI_PX(140). The UI_PX() integer division is
+panel centre. R = UI_PX(140) on the S3's 7-icon ring and UI_PX(162)
+on the P4/knob 8-icon rings (the guard's own branch in
+create_screen_settings_hub); the UI_PX() integer division is
 reproduced exactly. Per-panel icon ink comes from the baked font
 tiers (96 / 148 / 74 — fonts{,_p4,_knob}, see components/ui/
 CMakeLists.txt).
@@ -37,20 +39,20 @@ LIGHT = "#c9c9c4"
 # name -> (glyph label, ring-array index) is keyed by TARGET so the
 # deep-sleep anchor is found by target, exactly like the device.
 RING = {
-    "s3": dict(panel=466, ink=96,
+    "s3": dict(panel=466, ink=96, r_base=140,
                order=["alarm", "light", "deep", "wifi", "tz", "sound", "display"],
                title="S3 — 466 px\n7 icons × ~51.4° · R = 140"),
-    "p4": dict(panel=720, ink=148,
+    "p4": dict(panel=720, ink=148, r_base=162,
                order=["clock", "alarm", "light", "deep", "wifi", "tz", "sound", "display"],
-               title="P4 — 720 px\n8 icons × 45° · R = 216"),
-    "knob": dict(panel=360, ink=74,
-                 order=["alarm", "light", "deep", "wifi", "tz", "sound", "display"],
-                 title="knob — 360 px\n7 icons × ~51.4° · R = 108"),
+               title="P4 — 720 px\n8 icons × 45° · R = 250"),
+    "knob": dict(panel=360, ink=74, r_base=162,
+                 order=["clock", "alarm", "light", "deep", "wifi", "tz", "sound", "display"],
+                 title="knob — 360 px\n8 icons × 45° · R = 125"),
 }
 
 # short label per target (the screenshot pages carry the real glyphs)
 SHORT = {"alarm": "alarm", "light": "light\nsleep", "deep": "deep\nsleep",
-         "wifi": "wifi", "tz": "tz", "sound": "sound", "clock": "time\n(P4)",
+         "wifi": "wifi", "tz": "tz", "sound": "sound", "clock": "time\n(P4 + knob)",
          "display": "display\ntrim"}
 
 
@@ -66,7 +68,7 @@ def main() -> None:
         n = len(cfg["order"])
         deep = cfg["order"].index("deep")
         step = 360.0 / n
-        R = uipx(140, panel)
+        R = uipx(cfg["r_base"], panel)
         tap = max(uipx(150, panel), uipx(96, panel))
 
         ax.set_aspect("equal")

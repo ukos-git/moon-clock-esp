@@ -3,24 +3,24 @@
 // shipped frame took; amber prices the day-scan guard). Verified in
 // code before drawing (comment-stripped greps):
 //   components/ui/moon_ui.c: geometry six sites (inline/rebake
-//     moon_bake_epoch :1524, hourly producer :1696, boot producer's
-//     now-bake :2055, orbit :2136, plus the new-moon scan's two
-//     :1878/:1893);
-//     whole bake ONE site (:1552, moon_bake_epoch); bake_rows two
-//     (hourly bounce :1420, orbit rows :2153, both dark_zero 1); the
-//     s_rgb build is ONE leg — moon_fill_rgb_from_frame :1378,
+//     moon_bake_epoch :1522, hourly producer :1694, boot producer's
+//     now-bake :2053, orbit :2133, plus the new-moon scan's two
+//     :1876/:1891);
+//     whole bake ONE site (:1550, moon_bake_epoch); bake_rows two
+//     (hourly bounce :1418, orbit rows :2150, both dark_zero 1); the
+//     s_rgb build is ONE leg — moon_fill_rgb_from_frame :1376,
 //     internally the plain LUT (moon_gray565) or the observer gather
-//     (moon_rotate :1384 at the q from moon_viewport_rot_deg :1364) —
-//     and FIVE legs run through it: convert :1466, hourly publish
-//     :1737, boot publish (boot_publish, old frame and final now-frame)
-//     :1957, orbit publish :2175, tz re-gather :2800; set_event four
-//     (moon_bake_epoch :1544, hourly producer :1664, the boot
-//     producer's neutral set_event(NULL) :2027, the boot final
-//     re-set :2069); classify is NEVER called directly on the LVGL
-//     task — the static wrapper moon_event_classify_here :1263 routes
-//     cold day scans to core 1 (boot producer :2050, day tick :2917);
+//     (moon_rotate :1382 at the q from moon_viewport_rot_deg :1362) —
+//     and FIVE legs run through it: convert :1464, hourly publish
+//     :1735, boot publish (boot_publish, old frame and final now-frame)
+//     :1955, orbit publish :2172, tz re-gather :2797; set_event four
+//     (moon_bake_epoch :1542, hourly producer :1662, the boot
+//     producer's neutral set_event(NULL) :2025, the boot final
+//     re-set :2067); classify is NEVER called directly on the LVGL
+//     task — the static wrapper moon_event_classify_here :1261 routes
+//     cold day scans to core 1 (boot producer :2048, day tick :2914);
 //     seam reads: screens.c arc_seconds_tick :315-16; eager warmup
-//     guard :2664 ("moon assets unavailable").
+//     guard :2661 ("moon assets unavailable").
 //   components/knob_moon/knob_moon.c (the knob's whole moon
 //     caller): geometry :119, bake_rows row-by-row :129/:146
 //     (dark_zero 1), gray565 per row :134/:158, set_event :83,
@@ -29,7 +29,7 @@
 //     "by construction, not hope"; the moon_ui_compute seam it serves
 //     forwards at knob_moon_render.c:139/:141.
 //   Only the clock calls moon_rotate + moon_viewport_rot_deg (the
-//     observer-view gather, moon_ui.c:1384/:1364) — the knob keeps its
+//     observer-view gather, moon_ui.c:1382/:1362) — the knob keeps its
 //     fixed north-up viewport. Neither device file calls
 //     moon_gray565_set_warm — warm is the shipped default.
 // The sealed version is api-surface.dot (this page); the host tools

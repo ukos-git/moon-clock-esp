@@ -16,8 +16,8 @@ sub-screens. ``enum ScreensEnum`` in :doc:`../code/index`
 Each screen page carries three things:
 
 - simulator screenshots for the three family panels: S3 466×466 first,
-  P4 720×720 second, and the knob at 360×360 for the fourteen screens
-  it reaches;
+  P4 720×720 second, and the knob at 360×360 (its sleep views are the
+  ladder's last-lit frames, so the set covers the whole enum);
 - annotated callouts that name every pointing element on the two clock
   panels;
 - a per-element table that links each element to its code and its
@@ -37,15 +37,16 @@ Which screens each variant reaches
 ----------------------------------
 
 Every board ships the full ``ScreensEnum``, so the matrix below shows
-reachability, computed from the code that loads screens. The P4
-reaches all 17/17, the S3 16/17 and the knob 14/17. The knob's three
-absent screens are flows it does not run, not missing code:
-
-- It dims its real backlight instead of showing a light-sleep screen.
-- It deep-sleeps for real (``esp_deep_sleep_start``, panel off)
-  instead of showing the app-dark screen.
-- The hub's manual-time clock icon is compiled in only under
-  ``CONFIG_BOARD_P4``.
+reachability, computed from the code that loads screens. The P4 and
+the knob reach all 17/17; the S3 reaches 16/17. The S3's only absence
+is not missing code: the hub's manual-time clock icon is compiled in
+only under ``#if defined(CONFIG_BOARD_P4) ||
+defined(CONFIG_BOARD_KNOB)``, and the S3's PCF85063A needs no manual
+entry. The knob's two sleep views are machine-loaded too — the ladder
+loads the family screens as its last-lit frames (light sleep at the
+clock's dimmed alpha, deep sleep with the clock hidden), then dims
+the real backlight or runs the real ``esp_deep_sleep_start`` after
+them (:doc:`the knob display <../implementation/knob-display>`).
 
 The knob does reach the transient WiFi screen. It registers
 :cfunc:`action_update_clock_display`, so the hourly sync gate runs
@@ -56,7 +57,7 @@ The performance page prices the same graph in taps, as :ref:`the tap
 ladder <taps-ladder-perf>` in :doc:`the performance page
 <../verification/performance>`. It gives the BFS depth from the awake
 home per board, the four machine-only rows with their drivers, and the
-price per character on the wheel. Its figure script asserts 17/16/14
+price per character on the wheel. Its figure script asserts 17/16/17
 against this matrix when it draws the bars.
 
 .. list-table::
@@ -81,13 +82,13 @@ against this matrix when it draws the bars.
    * - :doc:`light-sleep <light-sleep>` (dim state)
      - ✓
      - ✓
-     - —
-     - The knob dims its real LCD backlight (LEDC, GPIO 47) instead of showing a screen.
+     - ✓
+     - Machine-loaded (idle ladder). On the knob it is the ladder's last-lit frame (``knob_power.c:370``), after which the real LCD backlight ramps down (LEDC, GPIO 47).
    * - :doc:`deep-sleep <deep-sleep>` (app-dark state)
      - ✓
      - ✓
-     - —
-     - The knob runs a true ``esp_deep_sleep_start`` (panel off, RTC TIMER wake) instead.
+     - ✓
+     - Machine-loaded (countdown). On the knob it is the ladder's last-lit frame (``knob_power.c:270``), retained in panel RAM, then the real ``esp_deep_sleep_start`` (panel off, RTC TIMER wake).
    * - :doc:`alarm <alarm>`
      - ✓
      - ✓
@@ -97,7 +98,7 @@ against this matrix when it draws the bars.
      - ✓
      - ✓
      - ✓
-     - Home tap. Seven ring icons at ~51.4° apart on the S3 and knob, eight (45°) on the P4.
+     - Home tap. Seven ring icons at ~51.4° apart on the S3, eight (45°) on the P4 and knob.
    * - :doc:`settings-alarm <settings-alarm>`
      - ✓
      - ✓
@@ -136,8 +137,8 @@ against this matrix when it draws the bars.
    * - :doc:`settings-time <settings-time>`
      - —
      - ✓
-     - —
-     - The ring's clock icon is ``#if defined(CONFIG_BOARD_P4)`` — manual time entry is P4-only.
+     - ✓
+     - The ring's clock icon, compiled in only under ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)`` — manual time entry exists on the P4 and the knob, not on the S3 (its PCF85063A needs no manual entry).
    * - :doc:`settings-tz <settings-tz>`
      - ✓
      - ✓
@@ -152,7 +153,7 @@ against this matrix when it draws the bars.
      - ✓
      - ✓
      - ✓
-     - Hub rotate icon (the ring's 7th entry; 8th on the P4). The wall-mount base-angle trim: drag the rim handle, the angle saves on release (settings.txt ``display_rotation_deg``).
+     - Hub rotate icon (the ring's 7th entry; 8th on the P4 and knob). The wall-mount base-angle trim: drag the rim handle, the angle saves on release (settings.txt ``display_rotation_deg``).
 
 Menu navigation
 ---------------
@@ -180,7 +181,7 @@ its dial cursor on top (:ref:`dial-semantics-knob
      TZ["Timezone roller"]
      SND["Alarm sound picker"]
      DISP["Display base-angle trim"]
-     TM["Manual time (P4 only)"]
+     TM["Manual time (P4 + knob)"]
      W["Transient WiFi sync"]
      A["Alarm screen (touch dismisses)"]
      HOME -- "tap (awake only — !clock_is_idle())" --> HUB
@@ -192,7 +193,7 @@ its dial cursor on top (:ref:`dial-semantics-knob
      HUB --> TZ
      HUB --> SND
      HUB --> DISP
-     HUB -. "clock icon, P4 only" .-> TM
+     HUB -. "clock icon, P4 + knob" .-> TM
      ALR --> POM
      ALR --> AT
      POM -- "exit returns to CALLING level" --> ALR
@@ -247,9 +248,11 @@ detached ``lv_obj_create(0)``.
 
 Only after that does ``ui_init`` load the airplane home
 (``ui.c:84``), so every object exists before the first frame is
-shown. The population is 265 object instances under 17 roots. The P4
-has 266, and the hub's 8th ``ring[]`` label is the whole difference
-between boards. The code states the contract at ``screens.c:1412``:
+shown. The population is 265 object instances under 17 roots on the
+S3; the P4 and the knob have 266, and the hub's 8th ``ring[]`` label
+(guarded ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``)
+is the whole difference between boards. The code states the contract
+at ``screens.c:1412``:
 *"The widgets are created once (loadScreen never destroys them), so
 the pointers live here."* The awake user sees 17 of the 265 objects. A
 visit creates nothing, destroys nothing, and at most pays for an entry
@@ -263,24 +266,24 @@ refresh.
 .. graphviz:: ../_graphs/screen-population-city.dot
    :align: center
    :alt: The hidden city opened: create_screens feeds the four moon roots (with the shared moon image and the one reparented clock widget), the hub, the amber wheel at 150, and the eleven small screens.
-   :caption: The hidden city opened. ``create_screens()`` (``screens.c:4074``) calls exactly the 17 ``create_screen_*`` functions in enum order. Each creator roots at exactly one detached ``lv_obj_create(0)`` (layout contract 1), and the twin parser fails on a second root or a missing creator. The four moon roots carry 17 (modem-sleep, including the clock widget), 5 (wifi), 3 (light-sleep) and 4 (deep-sleep) objects. They are the only ``moon_screen_prepare`` call sites (``screens.c:41-45``). One moon image serves all four (``moon_ui_create_image``, ``moon_ui.c:2752``; ``screens.c:48``: "s_images[] stays at the four moon screens"). The 12 settings screens and the alarm screen have no moon by design. The hub's 10 objects are seven ``ring[]`` labels (``screens.c:597-608``), the exit and the root. The ``#if defined(CONFIG_BOARD_P4)`` branch adds an 8th label (the clock icon that opens settings-time), the only difference between boards in the whole count. The wheel's 150 objects are 57 % of the total: 42 arcs, 49 containers and 59 labels from the 12-sector loop (``WHEEL_N_SECTORS``, ``screens.c:1883``) and the 26 letters × 2. The wheel is not a roller. The other 11 screens have 3 to 12 objects each: the alarm view is the lightest at 3, and settings-time has 12 and is reachable only on the P4. All 14 ``lv_roller`` instances live on those screens, none in the wheel. The clock widget is created exactly once (layout contract 2) and is 13 of the home's 17 objects. ``ui_clock_attach_to`` (``screens.c:4006``) reparents it onto every moon root; for settings screens the clock is "computed, not rendered".
+   :caption: The hidden city opened. ``create_screens()`` (``screens.c:4163``) calls exactly the 17 ``create_screen_*`` functions in enum order. Each creator roots at exactly one detached ``lv_obj_create(0)`` (layout contract 1), and the twin parser fails on a second root or a missing creator. The four moon roots carry 17 (modem-sleep, including the clock widget), 5 (wifi), 3 (light-sleep) and 4 (deep-sleep) objects. They are the only ``moon_screen_prepare`` call sites (``screens.c:243/:348/:443/:473``). One moon image serves all four (``moon_ui_create_image``, ``moon_ui.c:2752``; ``screens.c:48``: "s_images[] stays at the four moon screens"). The 12 settings screens and the alarm screen have no moon by design. The hub's 10 objects are seven ``ring[]`` labels (``screens.c:619-630``), the exit and the root. The ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)`` branch adds an 8th label (the clock icon that opens settings-time), the only difference between boards in the whole count — 265 objects on the S3, 266 on the P4 and the knob. The wheel's 150 objects are 57 % of the total: 42 arcs, 49 containers and 59 labels from the 12-sector loop (``WHEEL_N_SECTORS``, ``screens.c:1972``) and the 26 letters × 2. The wheel is not a roller. The other 11 screens have 3 to 12 objects each: the alarm view is the lightest at 3, and settings-time has 12 and is reachable on the P4 and the knob. All 14 ``lv_roller`` instances live on those screens, none in the wheel. The clock widget is created exactly once (layout contract 2) and is 13 of the home's 17 objects. ``ui_clock_attach_to`` (``screens.c:4095``) reparents it onto every moon root; for settings screens the clock is "computed, not rendered".
 
 .. graphviz:: ../_graphs/screen-population-visit.dot
    :align: center
    :alt: A visit opened: loadScreen with zero creator calls feeds the entry refresh with exactly eleven cases and the tick dispatch to the current screen only, with the dashed 0x51 fade pointer beside it.
-   :caption: A visit opened: the build-once bill. ``loadScreen(old→new)`` (``ui.c:51``) swaps roots with ``lv_scr_load`` (:63). Then ``ui_clock_attach_to`` (:69) and ``moon_ui_screen_switched`` (:74) land the atomic frame. No creator call sits inside ``loadScreen``, and the twin parser fails on any ``*_create(`` there. The code's own contract reads "The widgets are created once (loadScreen never destroys them)" (``screens.c:1412``). ``settings_screen_refresh_for`` (``screens.c:747``) has exactly 11 cases: the 11 sub-screens pay an entry refresh (rollers re-seed from model state), never a rebuild. ``ui_tick`` (``ui.c:87``) dispatches through ``tick_screen_funcs[]`` (``screens.c:4051``, the 17 tickers in enum order), so the sixteen off-screen roots tick zero times per frame. The switch rides the 0x51 fade-to-black (``UI_SCREEN_SWITCH_FADE``; the internals are in ``docs/_graphs/screen-switch.dot``). The both-moon test (``ui.c:57``) skips the fade between two moon roots: "a fade with nothing to fade". The knob's P2 dial block (``screens.c:4099-4508``) contains no ``lv_*_create`` call; the dial cursor only restyles existing objects.
+   :caption: A visit opened: the build-once bill. ``loadScreen(old→new)`` (``ui.c:51``) swaps roots with ``lv_scr_load`` (:63). Then ``ui_clock_attach_to`` (:73) and ``moon_ui_screen_switched`` (:74) land the atomic frame. No creator call sits inside ``loadScreen``, and the twin parser fails on any ``*_create(`` there. The code's own contract reads "The widgets are created once (loadScreen never destroys them)" (``screens.c:1412``). ``settings_screen_refresh_for`` (``screens.c:771``) has exactly 11 cases: the 11 sub-screens pay an entry refresh (rollers re-seed from model state), never a rebuild. ``ui_tick`` (``ui.c:87``) dispatches through ``tick_screen_funcs[]`` (``screens.c:4140``, the 17 tickers in enum order), so the sixteen off-screen roots tick zero times per frame. The switch rides the 0x51 fade-to-black (``UI_SCREEN_SWITCH_FADE``; the internals are in ``docs/_graphs/screen-switch.dot``). The both-moon test (``ui.c:57``) skips the fade between two moon roots: "a fade with nothing to fade". The knob's P2 dial block (``screens.c:4188-4610``) contains no ``lv_*_create`` call; the dial cursor only restyles existing objects.
 
 The rules the graph encodes:
 
 - **Built once, before the first frame.** ``create_screens()``
-  (``screens.c:4074``) runs inside ``ui_init`` before the first
+  (``screens.c:4163``) runs inside ``ui_init`` before the first
   ``loadScreen``. Each of the 17 creators owns exactly one detached
   root (layout contract 1).
 - **Never destroyed.** ``loadScreen`` (``ui.c:51``) contains no
   creator call and no destroy call, and the twin parser refuses to
   draw if a ``*_create(`` ever appears inside it. A switch swaps
   roots, reparents the single clock widget (``ui_clock_attach_to``,
-  ``screens.c:4006``; "computed, not rendered" for settings screens)
+  ``screens.c:4095``; "computed, not rendered" for settings screens)
   and lands the atomic frame.
 - **Most objects sit on one screen.** The round keyboard assembles 150
   of the 265 objects (57 %), and it is not a roller. The family's 14
@@ -288,13 +291,13 @@ The rules the graph encodes:
   sleep-state roots share one moon image (``s_images[]`` stays at the
   four, ``screens.c:48``).
 - **Only the current screen ticks.** ``ui_tick`` (``ui.c:87``)
-  dispatches through ``tick_screen_funcs[]`` (``screens.c:4051``) to
+  dispatches through ``tick_screen_funcs[]`` (``screens.c:4140``) to
   the loaded screen alone, so the sixteen off-screen roots do no work
   per frame. On each visit the 11 sub-screens also pay one entry
-  refresh (``settings_screen_refresh_for``, ``screens.c:747``, exactly
+  refresh (``settings_screen_refresh_for``, ``screens.c:771``, exactly
   11 cases): rollers re-seed and nothing is rebuilt.
 - **The knob adds no widgets.** Its P2 dial block
-  (``screens.c:4099-4508``) contains zero ``lv_*_create`` calls; the
+  (``screens.c:4188-4610``) contains zero ``lv_*_create`` calls; the
   dial cursor only restyles existing objects. The dial's input path is
   covered :ref:`below <input-chain-ui>`.
 
@@ -341,22 +344,22 @@ the three tiers with their choosers, and the two askers.
 .. graphviz:: ../_graphs/type-family.dot
    :align: center
    :alt: The type family in black boxes: the dashed foundry and the cyan askers feed the sealed seven faces, which bake into the sealed three tier directories armed by the dashed choosers.
-   :caption: The type family in black boxes: foundry, faces, tiers, choosers and askers, each sealed; each box opens below. The family rests on three claims. (1) 21 files = 7 faces × 3 tiers with identical ``lv_font_t`` symbols. The tier swap is a CMake directory choice, so ``fonts.h`` and every consumer are unchanged. (2) The only per-board font difference is the clock U+F017. The P4 and knob regular sets carry it, and only the P4 ring's 8th entry asks for it. The knob inherited the glyph from the P4 Opts and never draws it. (3) Each face carries exactly what the firmware can ask for. :ref:`The glyph ladder <glyph-ladder-perf>` re-derives every glyph count, raster byte total and ask count from the 21 files and the two asker files, with parsers that fail with SystemExit.
+   :caption: The type family in black boxes: foundry, faces, tiers, choosers and askers, each sealed; each box opens below. The family rests on three claims. (1) 21 files = 7 faces × 3 tiers with identical ``lv_font_t`` symbols. The tier swap is a CMake directory choice, so ``fonts.h`` and every consumer are unchanged. (2) The only per-board font difference is the clock U+F017. The P4 and knob regular sets carry it, and their ring's 8th entry asks for it; the S3 regular set does not carry it, because nothing on the S3 asks. (3) Each face carries exactly what the firmware can ask for. :ref:`The glyph ladder <glyph-ladder-perf>` re-derives every glyph count, raster byte total and ask count from the 21 files and the two asker files, with parsers that fail with SystemExit.
 
 .. graphviz:: ../_graphs/type-family-faces.dot
    :align: center
    :alt: The seven faces opened: the two digit faces, the two SSID faces and the amber weekday face on the left, the two violet icon faces on the right, each with its glyph count and what it inks.
-   :caption: The seven faces opened. The digit faces are Montserrat. ``montserrat_bold_96_numbers`` carries 12 glyphs (Opts ``--symbols - --range 48-58``: the digits, ':' from the range, and '-') and inks the home clock's HH:MM. ``montserrat_regular_48_numbers`` carries 13 (it adds the dot). It is the face of the settings-time date editor: three day/month/year rollers (``screens.c:3015-3024``) and the two "." separators (:3018/:3022). The two SSID faces cover the full printable range, Opts ``-r 32-126``, 95 glyphs. ``montserrat_regular_32_range`` is the hand-tuned 12-glyph weekday alphabet. Its Opts ``-r 45,70,77,83,84,87,97,101,104,111,114,117`` give '-' F M S T W a e h o r u, exactly the letters the two weekday tables can spell (``s_day_abbr[7]`` ``actions.c:1070`` and ``ALARM_DAY_ABBR[7]`` ``screens.c:1053``). The solid icon face carries 8 glyphs (Opts range 61457,61480,61527,61612,61830,61931,62193,62194): power-off U+F011 (the sleep-timer kill switch), speaker U+F028, xmark U+F057, globe U+F0AC, moon U+F186, wifi U+F1EB, rotate U+F2F1 and stopwatch U+F2F2. The regular icon face carries 2 on the S3 (62286,61830 = alarm U+F34E, moon U+F186) and 3 on the P4 and knob, where the clock U+F017 joins as the P4 ring's 8th entry.
+   :caption: The seven faces opened. The digit faces are Montserrat. ``montserrat_bold_96_numbers`` carries 12 glyphs (Opts ``--symbols - --range 48-58``: the digits, ':' from the range, and '-') and inks the home clock's HH:MM. ``montserrat_regular_48_numbers`` carries 13 (it adds the dot). It is the face of the settings-time date editor: three day/month/year rollers (``screens.c:3105-3113``) and the two "." separators (:3107/:3111). The two SSID faces cover the full printable range, Opts ``-r 32-126``, 95 glyphs. ``montserrat_regular_32_range`` is the hand-tuned 12-glyph weekday alphabet. Its Opts ``-r 45,70,77,83,84,87,97,101,104,111,114,117`` give '-' F M S T W a e h o r u, exactly the letters the two weekday tables can spell (``s_day_abbr[7]`` ``actions.c:1070`` and ``ALARM_DAY_ABBR[7]`` ``screens.c:1077``). The solid icon face carries 8 glyphs (Opts range 61457,61480,61527,61612,61830,61931,62193,62194): power-off U+F011 (the sleep-timer kill switch), speaker U+F028, xmark U+F057, globe U+F0AC, moon U+F186, wifi U+F1EB, rotate U+F2F1 and stopwatch U+F2F2. The regular icon face carries 2 on the S3 (62286,61830 = alarm U+F34E, moon U+F186) and 3 on the P4 and knob, where the clock U+F017 joins as the P4/knob ring's 8th entry.
 
 .. graphviz:: ../_graphs/type-family-tiers.dot
    :align: center
    :alt: The three tiers opened: the two amber choosers arm the three tier directories with their per-panel px rungs; dashed edges carry the inheritance from the P4's Opts to the S3 and to the knob.
-   :caption: The three tiers opened (``components/ui/CMakeLists.txt:1-21``), one directory per panel density. ``fonts/`` is the S3's 466 px set (96/48/32, icons 96), ``fonts_p4/`` the P4's 720 px set (148/74/50, icons 148) and ``fonts_knob/`` the knob's 360 px set (74/37/25, icons 74). All three carry identical symbol names, so ``fonts.h`` and every consumer are unchanged (the CMakeLists comment's own words). Six of the seven faces share their Opts charset across tiers byte for byte; only ``--size`` differs. The regular icon face is the exception, and the comment predates it. Its 720 and 360 ranges add 61463 for the P4-only clock entry. The knob tier was baked from that P4 Opts, so the knob carries the clock glyph and never draws it (the ring's clock entry is ``#if defined(CONFIG_BOARD_P4)``, ``screens.c:598-600``). The device chooser is the ``FONT_DIR`` ladder (``if(KNOB_BOARD)`` / ``elseif(CONFIG_BOARD_P4)`` / ``else fonts``), and it keys on project variables on purpose. The early requirements pass reads neither project variables nor ``CONFIG_`` symbols. That is harmless here, because only the target pass consumes SRCS. The host chooser is ``host_sim/uisim/build.sh:51-69``: ``--panel 466`` selects ``fonts/``, ``720`` selects ``fonts_p4/`` (with ``-DCONFIG_BOARD_P4=1``) and ``360`` selects ``fonts_knob/`` (with ``-DCONFIG_BOARD_KNOB=1``). In the script's words, "the symbol names are identical, screens.c is shared". The dashed foundry of the overview: all 21 files carry an ``lv_font_conv`` provenance header ("Size/Bpp/Opts"), and every file is ``--no-compress`` at Bpp 4. The four source faces live in ``assets/fonts/``: Montserrat Regular and Bold .ttf, Font Awesome 7 Free-Regular-400 and Free-Solid-900 .otf. The shelf also holds siblings that no tier bakes.
+   :caption: The three tiers opened (``components/ui/CMakeLists.txt:1-21``), one directory per panel density. ``fonts/`` is the S3's 466 px set (96/48/32, icons 96), ``fonts_p4/`` the P4's 720 px set (148/74/50, icons 148) and ``fonts_knob/`` the knob's 360 px set (74/37/25, icons 74). All three carry identical symbol names, so ``fonts.h`` and every consumer are unchanged (the CMakeLists comment's own words). Six of the seven faces share their Opts charset across tiers byte for byte; only ``--size`` differs. The regular icon face is the exception, and the comment predates it. Its 720 and 360 ranges add 61463 for the clock entry guarded ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``, ``screens.c:620-622``: the S3's tier omits the glyph because the S3's ring never draws it. The device chooser is the ``FONT_DIR`` ladder (``if(KNOB_BOARD)`` / ``elseif(CONFIG_BOARD_P4)`` / ``else fonts``), and it keys on project variables on purpose. The early requirements pass reads neither project variables nor ``CONFIG_`` symbols. That is harmless here, because only the target pass consumes SRCS. The host chooser is ``host_sim/uisim/build.sh:51-69``: ``--panel 466`` selects ``fonts/``, ``720`` selects ``fonts_p4/`` (with ``-DCONFIG_BOARD_P4=1``) and ``360`` selects ``fonts_knob/`` (with ``-DCONFIG_BOARD_KNOB=1``). In the script's words, "the symbol names are identical, screens.c is shared". The dashed foundry of the overview: all 21 files carry an ``lv_font_conv`` provenance header ("Size/Bpp/Opts"), and every file is ``--no-compress`` at Bpp 4. The four source faces live in ``assets/fonts/``: Montserrat Regular and Bold .ttf, Font Awesome 7 Free-Regular-400 and Free-Solid-900 .otf. The shelf also holds siblings that no tier bakes.
 
 .. graphviz:: ../_graphs/type-family-asks.dot
    :align: center
    :alt: The askers opened: screens.c and styles.c plus the wheel, the hub ring and the weekday tables funnel their per-face ask counts into the five face groups; the dashed knob node rides screens.c.
-   :caption: The askers opened. A repo-wide grep for ``&ui_font_`` finds exactly two files: ``screens.c`` (46 references) and ``styles.c`` (4). The knob's and main's sources ask for nothing directly; they go through ``screens.c``. Asks per face: bold96 12 (11+1); 48-numbers 7 (6+1); 48-SSID 3 (the Wi-Fi roller MAIN and SELECTED parts, ``screens.c:1704-1705``, and the placeholder :1752); 32-SSID 15 (the wheel's password label, the 26+26 sector letters "both 32 px (the SSID font)" ``screens.c:2602-2613``, the Wi-Fi text rows and the display caption :3319); 32-range 2 (the ``screens.c:1357`` range summary and the :3656 alarm-row weekday prefix); solid 6 (5 ring entries and the style installer); regular 5 (3 ring entries, the weight-routing comparison ``screens.c:159`` and 1 style installer). The two installers in ``styles.c`` (``add_style_label_icon_regular`` and ``_solid``) set the font on the icon style. The hub ring (``screens.c:597-608``) has seven unconditional entries: alarm (regular), light-sleep moon (regular), deep-sleep moon (solid; "Moon weight distinguishes the two sleep screens"), wifi, globe, speaker (solid) and rotate (solid). The P4-only 8th entry is the clock (regular), which opens settings-time. The xmark U+F057 exit button, the stopwatch U+F2F2 and the sleep screens' power-off U+F011 kill switch also come from the solid face (two more style-installer asks, no new ``&ui_font_`` reference).
+   :caption: The askers opened. A repo-wide grep for ``&ui_font_`` finds exactly two files: ``screens.c`` (46 references) and ``styles.c`` (4). The knob's and main's sources ask for nothing directly; they go through ``screens.c``. Asks per face: bold96 12 (11+1); 48-numbers 7 (6+1); 48-SSID 3 (the Wi-Fi roller MAIN and SELECTED parts, ``screens.c:1793-1794``, and the placeholder :1841); 32-SSID 15 (the wheel's password label, the 26+26 sector letters "both 32 px (the SSID font)" ``screens.c:2691-2702``, the Wi-Fi text rows and the display caption :3421); 32-range 2 (the ``screens.c:1381`` range summary and the :3758 alarm-row weekday prefix); solid 6 (5 ring entries and the style installer); regular 5 (3 ring entries, the weight-routing comparison ``screens.c:160`` and 1 style installer). The two installers in ``styles.c`` (``add_style_label_icon_regular`` and ``_solid``) set the font on the icon style. The hub ring (``screens.c:619-630``) has seven unconditional entries: alarm (regular), light-sleep moon (regular), deep-sleep moon (solid; "Moon weight distinguishes the two sleep screens"), wifi, globe, speaker (solid) and rotate (solid). The guarded 8th entry (``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``) is the clock (regular), which opens settings-time on the P4 and the knob. The xmark U+F057 exit button, the stopwatch U+F2F2 and the sleep screens' power-off U+F011 kill switch also come from the solid face (two more style-installer asks, no new ``&ui_font_`` reference).
 
 The rules the graph encodes:
 
@@ -373,17 +376,16 @@ The rules the graph encodes:
   (``montserrat_regular_32_range``) is a hand-picked set of 12
   codepoints, ``- F M S T W a e h o r u``. That is exactly the
   alphabet of the two weekday tables (``s_day_abbr``
-  ``actions.c:1070``, ``ALARM_DAY_ABBR`` ``screens.c:1053``), which
+  ``actions.c:1070``, ``ALARM_DAY_ABBR`` ``screens.c:1077``), which
   spell "Mo", "Mo-Fr" and "Fr-Mo". The wheel's four registers
-  (``s_wheel_sets``, ``screens.c:1888-1893``) stay inside the SSID
+  (``s_wheel_sets``, ``screens.c:1977-1982``) stay inside the SSID
   face's 95 glyphs by construction.
 - **The icons are per board, and one glyph shows it.** The hub ring
-  (``screens.c:597-608``) has seven entries on every board. An
+  (``screens.c:619-630``) has seven entries on every board. An
   eighth, the clock U+F017 that opens settings-time, exists only under
-  ``#if defined(CONFIG_BOARD_P4)``. To match, the regular icon face
-  carries 2 codepoints in the S3 tier and 3 in the P4 and knob tiers.
-  The knob was baked from the P4's icon Opts, so it carries the clock
-  glyph and never draws it.
+  ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``. To
+  match, the regular icon face carries 2 codepoints in the S3 tier and
+  3 in the P4 and knob tiers, which are the only boards that draw it.
 - **Moon weight tells the two sleep screens apart.** In the ring's
   words, "Moon weight distinguishes the two sleep screens": regular
   for light sleep, solid for deep sleep. The solid face's stopwatch
@@ -392,7 +394,7 @@ The rules the graph encodes:
 - **The wheel is a font consumer like any other.** The round
   keyboard's 26+26 sector letters and its password preview draw on
   the 32 px SSID face, "both 32 px (the SSID font)"
-  (``screens.c:2602``). The face is named for Wi-Fi and also paints
+  (``screens.c:2691``). The face is named for Wi-Fi and also paints
   the wheel's alphabet.
 - **Provenance lives in the file.** All 21 files carry an
   ``lv_font_conv`` header with Size, Bpp and Opts, and every bake is
@@ -463,7 +465,7 @@ registrations, so it never takes their target (:doc:`demo mode
 .. graphviz:: ../_graphs/input-chain-knob.dot
    :align: center
    :alt: The knob opened: the polled CST816S and the pulse-pair dial at the top feed the app's own POINTER indev, the tick-safe floor and the dial task, which land root-CLICKED commits, dim steps and hit-tests on the shared lock.
-   :caption: The knob opened, with every pin, cadence and detail the sealed box hides. Touch is a ``CST816S`` at 0x15 (SDA 11, SCL 12, INT 9, RST 10). The driver pulses a hard reset, writes normal mode once, then polls 7 bytes from reg 0: the contact count at [2], and x/y joined from nibbles (``knob_board_touch.c``). The INT line is wired but polled anyway, in vendor style. Our own ``touch_read_cb`` (``main/main_knob.c:85``) feeds an ``lv_indev_create`` POINTER device (:488). This is the one difference from the clocks: the app supplies the read callback. Every press also calls ``knob_power_notify_activity`` (K7e: touch is activity), and the ok/err heartbeat probe tells a dead chip from a silent panel and from a live one. The dial is EC1, A = GPIO 8 and B = GPIO 7, with 10K pull-ups. It is not quadrature but an up/down pulse pair: one channel pulses per detent, and which channel pulses gives the direction (bench and vendor, 2026-11-08). ``enc_task`` (``knob_board_encoder.c:58``) polls every 3 ms in the shape of the vendor ``process_knob_channel``. LOW samples only re-arm, the detent fires on the debounced rise (2 ticks), and the count moves under ``portMUX``. The amber footnote is the tick-safe floor. At the knob's 100 Hz systick, ``pdMS_TO_TICKS(3)`` is 0, and ``vTaskDelay(0)`` does not yield. The priority-5 poller would then busy-spin and starve IDLE0, and the task watchdog would abort the boot (bench 2026-11-11: "CPU 0: knob_enc" died at t ≈ 6.4 s). The floor is one tick, 10 ms; detents are at least 30 ms apart anyway. ``dial_task`` runs every 20 ms (``knob_dial.c:81``) and consumes the count one detent at a time. Off home, it reports activity before it takes the lock, so a contended dial never delays the un-dim. It then calls ``knob_ui_lvgl_lock`` → ``screens_dial_step`` → unlock. On home the dial sets brightness and is not input: ±5 % steps through ``moon_ui_panel_brightness_set``, floored at the ladder's own dim rung, ``DIAL_DIM_MIN_PCT`` from ``CONFIG_KNOB_DIM_DUTY`` 64 = 25 % (:commit:`47c5e8b0`). For tap-to-commit, a background CLICKED lands on the screen root (LVGL's no-target fallback) and calls ``screens_dial_commit`` (``knob_dial.c:38``), already inside the LVGL task's lock. ``knob_dial_start`` re-adds CLICKABLE to every settings root, on the knob only, because LVGL 9 needs CLICKABLE before a press can target an object at all. The moon roots are excluded; their tap opens the hub. The reentrant lock (``knob_ui.c:226-:267``) tracks holder and depth, and a take by the same task bumps the depth. A FreeRTOS mutex cannot be taken again by its owner, so a plain take deadlocks on the first tap, when a CLICKED handler takes the lock again (loadScreen → seam). The dial task and the indev path meet at exactly this wrapper.
+   :caption: The knob opened, with every pin, cadence and detail the sealed box hides. Touch is a ``CST816S`` at 0x15 (SDA 11, SCL 12, INT 9, RST 10). The driver pulses a hard reset, writes normal mode once, then polls 7 bytes from reg 0: the contact count at [2], and x/y joined from nibbles (``knob_board_touch.c``). The INT line is wired but polled anyway, in vendor style. Our own ``touch_read_cb`` (``main/main_knob.c:92``) feeds an ``lv_indev_create`` POINTER device (:502). This is the one difference from the clocks: the app supplies the read callback. Every press also calls ``knob_power_notify_activity`` (K7e: touch is activity), and the ok/err heartbeat probe tells a dead chip from a silent panel and from a live one. The dial is EC1, A = GPIO 8 and B = GPIO 7, with 10K pull-ups. It is not quadrature but an up/down pulse pair: one channel pulses per detent, and which channel pulses gives the direction (bench and vendor, 2026-11-08). ``enc_task`` (``knob_board_encoder.c:58``) polls every 3 ms in the shape of the vendor ``process_knob_channel``. LOW samples only re-arm, the detent fires on the debounced rise (2 ticks), and the count moves under ``portMUX``. The amber footnote is the tick-safe floor. At the knob's 100 Hz systick, ``pdMS_TO_TICKS(3)`` is 0, and ``vTaskDelay(0)`` does not yield. The priority-5 poller would then busy-spin and starve IDLE0, and the task watchdog would abort the boot (bench 2026-11-11: "CPU 0: knob_enc" died at t ≈ 6.4 s). The floor is one tick, 10 ms; detents are at least 30 ms apart anyway. ``dial_task`` runs every 20 ms (``knob_dial.c:81``) and consumes the count one detent at a time. Off home, it reports activity before it takes the lock, so a contended dial never delays the un-dim. It then calls ``knob_ui_lvgl_lock`` → ``screens_dial_step`` → unlock. On home the dial sets brightness and is not input: ±5 % steps through ``moon_ui_panel_brightness_set``, floored at the ladder's own dim rung, ``DIAL_DIM_MIN_PCT`` from ``CONFIG_KNOB_DIM_DUTY`` 64 = 25 % (:commit:`47c5e8b0`). For tap-to-commit, a background CLICKED lands on the screen root (LVGL's no-target fallback) and calls ``screens_dial_commit`` (``knob_dial.c:42``), already inside the LVGL task's lock. ``knob_dial_start`` re-adds CLICKABLE to every settings root, on the knob only, because LVGL 9 needs CLICKABLE before a press can target an object at all. The moon roots are excluded; their tap opens the hub. The reentrant lock (``knob_ui.c:500-:533``) tracks holder and depth, and a take by the same task bumps the depth. A FreeRTOS mutex cannot be taken again by its owner, so a plain take deadlocks on the first tap, when a CLICKED handler takes the lock again (loadScreen → seam). The dial task and the indev path meet at exactly this wrapper.
 
 The rules the graph encodes:
 
@@ -627,11 +629,12 @@ the home family.
      (solid FA face).
    - :doc:`light-sleep <light-sleep>`: moon and clock at the
      container's ``UI_CLOCK_ALPHA_PCT`` 20 % over the 0x51-dimmed
-     panel, with no arc and no glyph. The knob cell is marked, because
-     the knob dims its real backlight instead.
+     panel, with no arc and no glyph. On the knob the frame is the
+     ladder's last-lit one; the real backlight dim follows it.
    - :doc:`deep-sleep <deep-sleep>`: moon and sleep glyph. The clock
      container carries ``LV_OBJ_FLAG_HIDDEN`` (``actions.c``) and the
-     backlight is off; the knob deep-sleeps for real instead.
+     backlight is off. On the knob the frame is retained in panel RAM
+     as the ladder's last-lit one; the real deep sleep follows it.
    - :doc:`alarm <alarm>`: the clock and the alarm glyph in the
      regular weight, with no moon.
 

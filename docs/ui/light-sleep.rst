@@ -42,6 +42,15 @@ Screenshots
 
    P4, 720×720. The same ``UI_PX`` layout, scaled.
 
+.. figure:: ../img/screens/knob/light_sleep.png
+   :alt: The light-sleep screen on the knob's 360 px panel, the ladder's last-lit frame.
+   :align: center
+
+   Knob, 360×360. The ladder's last-lit frame: the family screen at the
+   clock's dimmed alpha, loaded by the ladder itself (``knob_power.c:370``)
+   just before the real LCD backlight ramps down (LEDC, GPIO 47) to the
+   same 25 % rung.
+
 Elements
 --------
 
@@ -72,8 +81,12 @@ Elements
 Implementation notes
 --------------------
 
-The knob has no light-sleep screen.
-It dims its real LCD backlight instead (see :doc:`the UI index <index>`).
+The knob loads the same family screen as the last-lit frame of its own
+dim ladder (``knob_power.c:370``), then dims its real LCD backlight
+(LEDC, GPIO 47) to the same 25 % rung — so the shot above is the frame
+the hardware keeps in panel RAM while the dimmed panel is dark
+(see :doc:`the UI index <index>`, :doc:`the knob display
+<../implementation/knob-display>`).
 
 Where to go next
 ----------------

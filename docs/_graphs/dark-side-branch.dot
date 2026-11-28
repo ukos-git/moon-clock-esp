@@ -6,10 +6,10 @@
 // ±MOON_TERM_SOFT (0.03 ≈ 6 px each side at the 400 px disk, :193 —
 // "NASA adds a gaussian blur at the boundary"); out = darkv +
 // (litv − darkv)·t (:487-493). The three display bake sites pass this
-// branch: moon_ui.c:1420 the compute strip loop (moon_bake_progress —
+// branch: moon_ui.c:1418 the compute strip loop (moon_bake_progress —
 // the hourly cold bake AND the boot producer's "now" leg, the
-// bake-reveal strip that preceded it), :1552 the inline/rebake whole
-// bake (moon_bake_epoch), and :2153 the orbit re-bake row loop — all
+// bake-reveal strip that preceded it), :1550 the inline/rebake whole
+// bake (moon_bake_epoch), and :2150 the orbit re-bake row loop — all
 // dark_zero=1, dk_sup=0. The blend's WHY —
 // the cutout-edge report behind the soft terminator — is
 // science/art-pass.rst. The sealed version is dark-side.dot (this

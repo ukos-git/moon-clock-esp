@@ -260,7 +260,7 @@ It is laid out at 360 px through ``UI_PX()`` with the generated ``fonts_knob/`` 
 
 The ``fonts_knob/`` tier is 74/37/25 px, the S3's 96/48/32 baselines scaled by 360/466.
 It has 238 glyphs at the smallest bill, 47 KiB.
-One face is not a pure re-bake of the baseline: the regular icon set inherits the P4's clock glyph, which the knob never draws (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
+One face is not a pure re-bake of the baseline: the regular icon set carries the clock glyph of the hub ring's 8th entry, which the knob draws (manual time entry on the knob is live) — the S3's tier is the one that omits it (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
 The legacy own-screen build (``KNOB_UI_ENABLE=n``) shows a K7 caption row instead ("Nov 8 17:29" through ``KNOB_TZ``).
 On the family app the shared TZ screen owns the zone (phase P2), and ``KNOB_TZ`` exists only in that legacy caption.

@@ -18,7 +18,7 @@ The three roles the docs use to point into code:
   :cfunc:`moon_ui_screen_switched` (the screen-switch choke point,
   first definition wins if a name recurs);
 - ``:clabel:`` — an exact line, e.g.
-  :clabel:`components/ui/screens.c:534` — the
+  :clabel:`components/ui/screens.c:590` — the
   ``create_screen_settings_hub`` definition (the hub ring geometry).
 
 A target that no longer exists degrades to a plain non-linked literal

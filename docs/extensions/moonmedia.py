@@ -93,19 +93,20 @@ WHEEL_MAP = {
     "sym": "settings_wifi_password_sym",
 }
 
-# The knob's raw uisim set (docs/img/screens/knob/): the 14 screens the
-# knob REACHES (ui/index.rst reachability matrix) — only the light-/
-# deep-sleep states and the P4-only manual-time screen are not captured
-# (the knob dims its real backlight, deep-sleeps for real and has no
-# manual time entry). The transient WiFi screen IS reachable there:
-# the knob registers action_update_clock_display, so the hourly sync
-# gate runs on it too, and the wheel keyboard's commit starts a sync
+# The knob's raw uisim set (docs/img/screens/knob/): all 17 base
+# screens — the knob REACHES every one (ui/index.rst reachability
+# matrix, 17/17): the two sleep views are the ladder's last-lit frames
+# (knob_power.c loads the family screens, then dims the real backlight
+# / deep-sleeps for real) and the manual-time screen rides the ring's
+# guarded clock entry. The transient WiFi screen is reachable too: the
+# knob registers action_update_clock_display, so the hourly sync gate
+# runs on it, and the wheel keyboard's commit starts a sync
 # unconditionally. Plus the wheel-keyboard rest shot (the committed
 # base name) and its touched capture (the 360-px wheel-in-press view
 # keyboard.rst embeds — the ABC/123/sym variants are annotation inputs
 # for the two clock panels only, no knob page embeds them), and the
 # dial-cursor hub shot (--dial capture mode).
-KNOB_BASE = [s for s in BASE_SCREENS if s not in ("light_sleep", "deep_sleep", "settings_time")]
+KNOB_BASE = list(BASE_SCREENS)
 KNOB_EXTRA = ["settings_hub_dial"]
 
 

@@ -10,7 +10,7 @@
 //   moon_event.h — classify :119, any :124, signature :132, occ :143
 //     (any/signature/occ are STATIC INLINE in the header: "the bake hot
 //     path and the host tools share it without a link dependency"
-//     :100-102). moon_assets.h — moon_albedo :23, moon_relief :29,
+//     :141-142). moon_assets.h — moon_albedo :23, moon_relief :29,
 //     moon_deinit :32.
 //   Definition sites: moon_geometry = moon_astro.c:80 (eraEpv00 +
 //     eraMoon98); the bake family = moon_bake.c (bake_rows :538, bake
@@ -29,7 +29,7 @@
 //     (only their whole-frame wrappers :776/:905 and moon_rotate_range);
 //     the dusk pair's only callers anywhere are bench.c:125/:129; the
 //     rotation returned to device duty 2026-11-17 — the observer-view
-//     gather (moon_ui.c:1384) — and is solid again;
+//     gather (moon_ui.c:1382) — and is solid again;
 //     moon_deinit is defined TWICE (esp :138, host :44 — "the cache
 //     lives for the simulator's process") and called nowhere.
 // The sealed version is api-surface.dot (this page); blue callers are

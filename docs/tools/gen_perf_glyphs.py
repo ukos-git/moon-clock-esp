@@ -26,7 +26,7 @@ favour with the askers, or when an ask escapes a face's charset:
   carried glyph sets     the /* U+XXXX */ bitmap annotations, per file
       (12 / 13 / 95 / 95 / 12 / 7 / 2-3); the 12-glyph weekday face is
       derived FROM the two weekday tables (s_day_abbr actions.c:1070,
-      ALARM_DAY_ABBR screens.c:1053 plus '-') and asserted EQUAL to
+      ALARM_DAY_ABBR screens.c:1077 plus '-') and asserted EQUAL to
       the baked set, both directions
   raster bytes           the glyph_bitmap[] hex token count (raw 4 bpp,
       --no-compress); must be > 0 and strictly monotone in px per face
@@ -35,8 +35,10 @@ favour with the askers, or when an ask escapes a face's charset:
       parsed per-face reference counts equal to the table
       (12/7/15/3/2/6/5 across the faces); every face asked ≥ 1
   hub ring               7 unconditional entries + exactly 1 under
-      #if defined(CONFIG_BOARD_P4) (clock → settings-time); the ring's
-      per-board asked glyph sets ⊆ the tier's carried icon sets
+      #if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)
+      (clock → settings-time, drawn by the P4 and the knob); the
+      ring's per-board asked glyph sets ⊆ the tier's carried icon
+      sets
   GLYPH defines          UTF-8 escape bytes decoded == the U+XXXX the
       define's own comment claims; asked icon glyphs ⊆ carried
   wheel registers        all four s_wheel_sets strings stay inside the
@@ -48,8 +50,7 @@ favour with the askers, or when an ask escapes a face's charset:
   foundry                the four source faces exist under assets/fonts/
 
 Identity colors per gen_perf_figs.py: S3 blue, P4 vermillion, knob
-violet; the static-asked markers are steel, the never-drawn inherited
-glyph is the one red strike.
+violet; the static-asked markers are steel.
 
 Run:  docs/.venv/bin/python docs/tools/gen_perf_glyphs.py
 """
@@ -343,18 +344,17 @@ def main() -> None:
     if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 50:
         die("total ask references drifted from 50")
 
-    # ---- hub ring: 7 unconditional + 1 P4-only; asked ⊆ carried per board -------
+    # ---- hub ring: 7 unconditional + 1 guarded (P4/knob); asked ⊆ carried -------
     mring = re.search(r"struct hub_icon ring\[\]\s*=\s*\{(.*?)\};", strip_comments(screens_raw), re.S)
     if not mring:
         die("ring[] table not found")
     ring_src = mring.group(1)
-    has_if = "#if defined(CONFIG_BOARD_P4)" in ring_src
-    has_endif = "#endif" in ring_src
-    if not (has_if and has_endif):
-        die("ring[] must carry exactly the #if defined(CONFIG_BOARD_P4) leg")
-    if ring_src.count("#if defined(CONFIG_BOARD_P4)") != 1 or ring_src.count("#endif") != 1:
-        die("ring[] must carry exactly one #if defined(CONFIG_BOARD_P4)/#endif leg")
-    ifs = re.search(r"#if defined\(CONFIG_BOARD_P4\)(.*?)#endif", ring_src, re.S)
+    _GUARD = "#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)"
+    if _GUARD not in ring_src or "#endif" not in ring_src:
+        die(f"ring[] must carry exactly the {_GUARD} leg")
+    if ring_src.count(_GUARD) != 1 or ring_src.count("#endif") != 1:
+        die(f"ring[] must carry exactly one {_GUARD}/#endif leg")
+    ifs = re.search(re.escape(_GUARD) + r"(.*?)#endif", ring_src, re.S)
     guard_lo, guard_hi = ifs.span(1)
 
     def ring_entries(blob: str, off: int) -> list:
@@ -366,11 +366,11 @@ def main() -> None:
     p4only = [(g, f, s) for g, f, s, pos in all_entries if guard_lo <= pos < guard_hi]
     uncond = [(g, f, s) for g, f, s, pos in all_entries if not (guard_lo <= pos < guard_hi)]
     if len(uncond) != 7 or len(p4only) != 1:
-        die(f"ring table drifted: {len(uncond)} unconditional + {len(p4only)} P4-only")
+        die(f"ring table drifted: {len(uncond)} unconditional + {len(p4only)} guarded")
     if not (p4only[0][0] == "GLYPH_CLOCK"
             and p4only[0][1] == "ui_font_fontawesome7_regular_96_icons"
             and p4only[0][2] == "SCREEN_ID_SETTINGS_TIME"):
-        die(f"P4-only ring entry drifted: {p4only[0]}")
+        die(f"guarded ring entry drifted: {p4only[0]}")
     asked_regular = {tk: set() for tk in TIERS}
     asked_solid = set()
     for gname, fname, _ in uncond:
@@ -379,7 +379,10 @@ def main() -> None:
                 asked_regular[tk].add(glyphs[gname])
         elif "solid" in fname:
             asked_solid.add(glyphs[gname])
-    asked_regular["p4"].add(glyphs["GLYPH_CLOCK"])  # the entry is P4-only code
+    # the guarded entry is live code on BOTH boards: the P4 and the knob
+    # ring draw the clock glyph (the S3 ring has no such entry).
+    asked_regular["p4"].add(glyphs["GLYPH_CLOCK"])
+    asked_regular["knob"].add(glyphs["GLYPH_CLOCK"])
     # the xmark exit button and the stopwatch draw solid via the style
     # installer and the pomodoro label
     if "GLYPH_XMARK" not in screens_raw or "GLYPH_STOPWATCH" not in screens_raw:
@@ -390,8 +393,11 @@ def main() -> None:
             die(f"{tk}: ring asks a regular glyph the tier does not carry")
         if not asked_solid <= data[tk]["ui_font_fontawesome7_solid_96_icons"]["cps"]:
             die(f"{tk}: ring asks a solid glyph the tier does not carry")
+    # the knob's ring draws the clock, so its tier carries exactly what
+    # it asks (the S3 tier simply omits the glyph; neither tier has a
+    # dead glyph).
     dead_knob = data["knob"]["ui_font_fontawesome7_regular_96_icons"]["cps"] - asked_regular["knob"]
-    if dead_knob != {CLOCK}:
+    if dead_knob:
         die(f"knob regular dead-glyph set drifted: {sorted(dead_knob)}")
 
     # ---- wheel registers stay inside the 32 SSID face ----------------------------
@@ -498,15 +504,15 @@ def main() -> None:
         elif kind == "glyphs-solid":
             ax_r.plot([len(asked_solid)], [y], marker="o", ms=8, mfc="none", mew=1.6,
                       color="#2b5fb0", zorder=5)
-            ax_r.text(2, y - 0.36, "asked = xmark + ring 5 + stopwatch (7 = 7, no dead glyph)",
+            ax_r.text(2, y - 0.36, "asked = xmark + ring 5 + stopwatch + power-off (8 = 8)",
                       fontsize=6.8, color="#2b5fb0")
         elif kind == "glyphs-regular":
             for k, tk in enumerate(("s3", "p4", "knob")):
                 ax_r.plot([len(asked_regular[tk])], [y - 0.08 - k * 0.13], marker="o", ms=6,
                           mfc="none", mew=1.5, color=TIERS[tk][1], zorder=5)
-            ax_r.text(2, y - 0.55, "asked: S3 2 · P4 3 (ring clock) · knob 2 — "
-                                   "the knob carries +1 inherited glyph, never drawn",
-                      fontsize=6.8, color=RED)
+            ax_r.text(2, y - 0.55, "asked: S3 2 · P4 3 (ring clock) · knob 3 (ring "
+                                   "clock) — every tier carries exactly what it draws",
+                      fontsize=6.8, color="#2b5fb0")
         else:
             ax_r.text(2, y - 0.36, "asked set is runtime-formatted (digits/SSIDs) — no static stub",
                       fontsize=6.8, color=MUTED, style="italic")
@@ -535,7 +541,8 @@ def main() -> None:
         print(f"  {TIERS[tk][2]:>9}: {tot[tk]:>4} glyphs, "
               f"{sum(data[tk][st]['bytes'] for _, st, _, _, _ in FACES):>7} raster B")
     print(f"  asks: 50 references in screens.c(46)+styles.c(4); "
-          f"knob regular dead glyph: U+{CLOCK:04X}")
+          f"no dead glyph (the P4 and knob rings draw the clock "
+          f"U+{CLOCK:04X}; the S3 tier omits it)")
 
 
 if __name__ == "__main__":

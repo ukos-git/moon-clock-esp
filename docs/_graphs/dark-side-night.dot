@@ -9,16 +9,16 @@
 //   spin never changes view latitude).
 //   night & !dark_zero (:505): TONE_LUT[0] + es(d) — the validated
 //   earthshine side; still reads albedo A and never uses it ("one dead
-//   load", header :50-53).
+//   load", header :51-54).
 //   lit side (:517): TONE_LUT[idx] + es(d) — the tone LUT's domain,
 //   the lighting page's endpoint; es(d) adds zero at d ≥ 0.
-//   The isolation promise (moon.h:101-102): dark_zero = 0 is
+//   The isolation promise (moon.h:111-112): dark_zero = 0 is
 //   BYTE-IDENTICAL to the old earthshine bake for every d — the gate's
 //   numbers certify lit-side physics however the product's dark side
 //   is tuned.
-//   The caller knobs (moon.h:82-102, signature :109): the image gate
-//   runs dark_zero = 0, dk_sup = 0 (host_sim/main.c:168; g_darkzero
-//   default 0 :50 — --darkzero opts in to the product); every shipping
+//   The caller knobs (moon.h:94-112, signature :123): the image gate
+//   runs dark_zero = 0, dk_sup = 0 (host_sim/main.c:228; g_darkzero
+//   default 0 :74 — --darkzero opts in to the product); every shipping
 //   display bake runs dark_zero = 1, dk_sup = 0.
 //   The dusk-era erosion, inert: the shade map writes the backlit side
 //   for d < dk_sup + MOON_DK_MARGIN (0.010, :208) at :743 — the

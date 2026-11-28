@@ -5,7 +5,7 @@
 // painter, indev and the 1300 ms software clock tick in one task);
 // start_tasks spawns knob_moon (p5, core 1, 12 KiB INTERNAL RAM —
 // never PSRAM: a task that can perform a spiffs flash write must not
-// have its stack under the cache, knob_ui.c:757; the tick-ISR crash
+// have its stack under the cache, knob_ui.c:994; the tick-ISR crash
 // family, docs/implementation/knob-display) and knob_swap (p7, 8 KiB,
 // "a watchdog on it is a feature" — registered); encoder_init spawns
 // knob_enc (p5, 3 KiB — asks the dial every 3 ms NOMINAL, 10 ms
@@ -21,7 +21,7 @@
 // arrows are the hand-offs: the producer marks its back buffer, the
 // swapper publishes, the encoder forwards count deltas. The knob has NO
 // IMU (the imu component's stub, imu_stub.c, answers ready=false) and NO RTC — the 1300 ms tick
-// is software-synthesized (main/main_knob.c:668-669). The crew in black
+// is software-synthesized (main/main_knob.c:694-695). The crew in black
 // boxes is docs/_graphs/task-roster.dot (this page); what these hands
 // ask of the silicon is docs/_graphs/task-roster-chips.dot; the panel
 // side is docs/implementation/knob-display. FONTS: 12 pt = the page's

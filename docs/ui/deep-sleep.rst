@@ -37,6 +37,15 @@ Screenshots
 
    P4, 720×720. The same ``UI_PX`` layout, scaled.
 
+.. figure:: ../img/screens/knob/deep_sleep.png
+   :alt: The deep-sleep screen on the knob's 360 px panel, the ladder's last-lit frame before the real deep sleep.
+   :align: center
+
+   Knob, 360×360. The ladder's last-lit frame (``knob_power.c:270``):
+   the clock hidden, the panel RAM still holding this frame when the
+   backlight goes off and the real ``esp_deep_sleep_start`` (RTC TIMER
+   wake) follows.
+
 Elements
 --------
 
@@ -69,8 +78,12 @@ Implementation notes
 
 Whenever the shown phase has a dark side, that dark side is a computed, backlit surface, not a texture (:doc:`the dark side <../science/darkside>`).
 
-The knob has no deep-sleep screen.
-It runs a true ``esp_deep_sleep_start`` with the panel off and an RTC TIMER wake (see :doc:`the UI index <index>`).
+The knob is the exception the clocks' hardware cannot match: it loads
+the same family screen as the last-lit frame of its sleep countdown
+(``knob_power.c:270``), the panel RAM still holds it when the
+backlight goes off, and then it runs the real ``esp_deep_sleep_start``
+with an RTC TIMER wake (see :doc:`the UI index <index>`,
+:doc:`the knob display <../implementation/knob-display>`).
 
 Where to go next
 ----------------

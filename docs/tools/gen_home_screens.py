@@ -23,10 +23,12 @@ screenshots):
   in the time row) and the backlight is off.
 * alarm: clock + alarm glyph (REGULAR FA face) — NO moon
   (create_screen_alarm calls no moon_screen_prepare).
-* The knob reaches only modem/wifi/alarm with a screen: light sleep is
-  its real LEDC backlight dim (GPIO 47), deep sleep the real
-  esp_deep_sleep_start (panel off, RTC TIMER wake) — those two cells
-  are marked, not drawn.
+* The knob's two sleep cells are drawn too: since the family light/deep
+  sleep screens (2026-11-27) the ladder loads them as its last-lit
+  frames — light sleep at the dimmed clock alpha, deep sleep with the
+  clock hidden — before the real LEDC backlight dim (GPIO 47) / the
+  real esp_deep_sleep_start (panel off, RTC TIMER wake). A footnote
+  marks the hardware leg that follows the frame.
 
 Every radius/box is the code's arithmetic or the probed truth:
 
@@ -98,9 +100,12 @@ SCREENS = (
      "solid"),
     ("alarm", "clock + alarm glyph — NO moon", False, False, "full", "regular"),
 )
-KNOB_NO_SCREEN = {  # the knob replaces these two SCREENS with hardware
-    "light-sleep": "no screen — real LEDC backlight dim (GPIO 47)",
-    "deep-sleep": "no screen — esp_deep_sleep_start, RTC TIMER wake",
+KNOB_LAST_LIT = {  # the knob loads these two SCREENS as the ladder's
+    # last-lit frames, then the hardware leg follows (knob_power.c):
+    "light-sleep": "knob: last-lit frame, then the real LEDC backlight "
+                   "dim (GPIO 47)",
+    "deep-sleep": "knob: last-lit frame (clock hidden), then panel off "
+                  "+ esp_deep_sleep_start",
 }
 
 
@@ -160,11 +165,7 @@ def draw_clock(ax, cfg, mode):
 def draw_screen(ax, cfg, scr):
     panel = cfg["panel"]
     name, _, moon, arc, clock_mode, glyph = scr
-    if name in KNOB_NO_SCREEN and cfg["name"].startswith("knob"):
-        panel_frame(ax, panel)
-        ax.text(0, 0, KNOB_NO_SCREEN[name], fontsize=6.4, color=GRAY,
-                ha="center", va="center", zorder=5, wrap=True)
-        return
+    knob_last_lit = name in KNOB_LAST_LIT and cfg["name"].startswith("knob")
     panel_frame(ax, panel)
     if moon:
         th = [math.radians(a) for a in range(0, 361, 2)]
@@ -189,6 +190,11 @@ def draw_screen(ax, cfg, scr):
         ax.text(gx + face / 2 - panel / 2, y_of(gy + face / 2, panel),
                 f"{glyph}\nglyph {face} px", fontsize=5.2, color=AMBER,
                 ha="center", va="center", zorder=5)
+    if knob_last_lit:
+        # the hardware leg rides under the frame, in the free band
+        # between the moon disk's bottom and the panel rim:
+        ax.text(0, -panel / 2 * 0.88, KNOB_LAST_LIT[name], fontsize=5.6,
+                color=GRAY, ha="center", va="center", zorder=5)
 
 
 def main() -> None:

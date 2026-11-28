@@ -1,11 +1,11 @@
 // The knob battery gauge — black-box view: one ADC read path, two
 // honest placeholders — the Kconfig calibration pair and the VBUS
 // charging heuristic. Every edge verified in
-// components/knob_battery/knob_battery.c (init :47, cell_mv :88,
-// percent :120, charging :138) and components/knob_ui/
-// knob_battery_ui.c (attach :157, timer_cb :127, geometry + palette
-// defines :52-70), with the attach sites at main/main_knob.c:640-641.
-// The read path: knob_battery_init (main/main_knob.c:640, inside the P1 umbrella)
+// components/knob_battery/knob_battery.c (init :53, cell_mv :89,
+// percent :118, charging :137) and components/knob_ui/
+// knob_battery_ui.c (attach :163, timer_cb :129, geometry + palette
+// defines :54-71), with the attach sites at main/main_knob.c:660-661.
+// The read path: knob_battery_init (main/main_knob.c:660, inside the P1 umbrella)
 // — adc_oneshot unit ADC_UNIT_1, channel KNOB_BATTERY_ADC_CHANNEL
 // (GPIO 1 = ADC1_CH0 — ADC2 is unusable with the radio on), 12 dB
 // attenuation; either failure logs "gauge off" and leaves s_adc NULL —
@@ -43,15 +43,15 @@ digraph knob_battery {
           color="#525252", penwidth=1.2];
     edge [fontname="Helvetica", fontsize=12, color="#8a8a8a", penwidth=1.3];
 
-    init [label="init :47 — ADC1_CH0\n(GPIO 1), 12 dB;\nfail → \"gauge off\"\n+ NULL, all inert",
+    init [label="init :53 — ADC1_CH0\n(GPIO 1), 12 dB;\nfail → \"gauge off\"\n+ NULL, all inert",
           fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     cali [label="eFuse calib, else\nraw × 3100/4095 —\nplaceholder accu-\nracy either way",
           fillcolor="#efece4"];
-    cell [label="cell_mv :88 — ×2/1\nthe 10K/10K divi-\nder; first read\nlogs the bench line",
+    cell [label="cell_mv :89 — ×2/1\nthe 10K/10K divi-\nder; first read\nlogs the bench line",
           fillcolor="#efece4"];
-    pct [label="percent :120 —\nMV_EMPTY..MV_FULL\nplaceholder pair\n3300..4200, clamped",
+    pct [label="percent :118 —\nMV_EMPTY..MV_FULL\nplaceholder pair\n3300..4200, clamped",
          fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08", penwidth=1.6];
-    chg [label="charging :138 —\n≥ 4400 mV reads\n\"on the dock\" (~4522\nbench) — heuristic",
+    chg [label="charging :137 —\n≥ 4400 mV reads\n\"on the dock\" (~4522\nbench) — heuristic",
          fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08", penwidth=1.6];
     view [label="the iOS-style icon\n— detail in\nknob-battery-ui\n.dot",
           style="rounded,filled,dashed", fillcolor="#f2f2f2", color="#6b7280",

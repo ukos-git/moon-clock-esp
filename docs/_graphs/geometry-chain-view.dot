@@ -31,7 +31,7 @@
 // against the cone constants (moon_event.h:48-49) this is the
 // blood-moon test. The image gate — 32 NASA SVS 5415 frames; measured
 // max 0.43° subsolar / 0.51° subearth / 0.44° posangle (moon_astro.c
-// header :6-7, moon.h:55-57) against tolerances 0.6 / 0.6 / 2.0°.
+// header :6-7, moon.h:57-59) against tolerances 0.6 / 0.6 / 2.0°.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).

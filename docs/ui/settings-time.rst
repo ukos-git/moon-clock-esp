@@ -1,16 +1,17 @@
-Manual time entry (P4)
-======================
+Manual time entry (P4 + knob)
+=============================
 
 .. brief:
-   Reader: a developer working on the manual time screen or the P4 time base.
-   They already know: C, the settings store and the P4's crystal time base.
-   After this page they can: find the two rollers, the commit path and why the screen is P4-only.
+   Reader: a developer working on the manual time screen or the no-RTC time bases.
+   They already know: C, the settings store and the crystal time base.
+   After this page they can: find the two rollers, the commit path and why the screen is absent on the S3.
    Page type: reference.
 
-Manual time entry exists on the P4 only. The S3's PCF85063A is its
-time base and needs no manual entry. The P4 keeps time with the crystal
-RTC timer and SNTP, and its hub ring (7 icons) carries the clock icon
-first to reach this screen.
+Manual time entry exists on the P4 and the knob. The S3's PCF85063A
+is its time base and needs no manual entry; the P4 and the knob keep
+time with the crystal RTC timer and SNTP (the knob runs the clock's
+software path, no RTC chip), and their hub rings (8 icons) carry the
+clock icon first to reach this screen.
 
 The screen has two rows:
 
@@ -23,9 +24,10 @@ Releasing any one roller commits the whole value. The exit button's
 click commits it too (``event_handler_cb_settings_time_exit``).
 
 The screen compiles unconditionally. Only the hub icon is gated on
-``CONFIG_BOARD_P4``, so the uisim renders the screen on every panel.
-The S3 shot below documents the geometry: it is the shared layout at
-466 px. On real hardware only the P4 can open the screen.
+``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``, so the
+uisim renders the screen on every panel. The S3 shot below documents
+the geometry: it is the shared layout at 466 px. On real hardware only
+the P4 and the knob can open the screen.
 
 .. drift-check:allow-panel settings-time_s3.png
 
@@ -43,6 +45,13 @@ The S3 shot below documents the geometry: it is the shared layout at
 
    Manual time entry on the P4, 720×720: the same ``UI_PX`` layout,
    scaled.
+
+.. figure:: ../img/screens/knob/settings_time.png
+   :alt: The manual time entry screen on the knob's 360 px panel.
+   :align: center
+
+   Knob, 360×360: the same ``UI_PX`` layout at the knob's scale,
+   reached by the ring's clock icon (the knob's 8-icon ring).
 
 Elements
 --------

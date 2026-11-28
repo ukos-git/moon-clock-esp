@@ -45,7 +45,8 @@ appears or vanishes:
       claim is asserted, not quoted)
   hub ring                     7 unconditional entries (each target a
       ScreensEnum member) + exactly one ``#if defined(CONFIG_BOARD_P4)``
-      entry (clock icon -> settings-time) — 7/8/7 on S3/P4/knob
+      entry (clock icon -> settings-time, P4 || knob guard) — 7/8/8 on
+      S3/P4/knob
   bottom exits                 exactly 10 ``settings_sub_screen_prepare``
       call sites; pomodoro + alarm-time return to the alarm screen, the
       eight hub children to the hub (the tap ladder's exit table, twin)
@@ -216,14 +217,15 @@ ring_block = re.search(r"static const struct hub_icon ring\[\]\s*=\s*\{(.*?)\};"
 if not ring_block:
     die("hub ring[] table not found")
 rb = ring_block.group(1)
-p4 = re.search(r"#if defined\(CONFIG_BOARD_P4\)(.*?)#endif", rb, flags=re.S)
+p4 = re.search(r"#if defined\(CONFIG_BOARD_P4\) \|\| "
+               r"defined\(CONFIG_BOARD_KNOB\)(.*?)#endif", rb, flags=re.S)
 if not p4:
-    die("the ring's P4-only clock entry vanished — the 7/8 split is a lie")
+    die("the ring's guarded clock entry vanished — the 7/8 split is a lie")
 p4_entries = re.findall(r"\{GLYPH_\w+,\s*&\w+,\s*(SCREEN_ID_\w+)\}", p4.group(1))
 base_entries = re.findall(r"\{GLYPH_\w+,\s*&\w+,\s*(SCREEN_ID_\w+)\}",
                           rb[: p4.start(0)] + rb[rb.index("#endif", p4.start(0)) + 6 :])
 if len(p4_entries) != 1 or p4_entries[0] != "SCREEN_ID_SETTINGS_TIME":
-    die(f"the P4-only ring entry is not exactly the settings-time clock entry: {p4_entries}")
+    die(f"the guarded ring entry is not exactly the settings-time clock entry: {p4_entries}")
 if not all(t in enum_ids for t in p4_entries + base_entries):
     die("a ring target is not a ScreensEnum member")
 RING_BASE, RING_P4 = len(base_entries), len(base_entries) + 1
@@ -374,7 +376,8 @@ grand = sum(totals.values())
 home = totals["SCREEN_ID_MODEM_SLEEP"]
 wheel = totals["SCREEN_ID_SETTINGS_WIFI_PASSWORD"]
 board_total = {b: grand - RING_BASE + r
-               for b, r in (("S3", RING_BASE), ("P4", RING_P4), ("knob", RING_BASE))}
+               for b, r in (("S3", RING_BASE), ("P4", RING_P4),
+                            ("knob", RING_P4))}
 
 CLASS_STYLE = {
     "container": (SLATE, "containers (lv_obj)"),
@@ -415,11 +418,12 @@ ax_l.grid(axis="y", visible=False)
 
 IDENT = {"S3": BLUE, "P4": VERM, "knob": VIOLET}
 by = [2, 1, 0]
-bx = ["S3 — 7 ring icons", "P4 — 8 ring icons\n(clock icon, CONFIG_BOARD_P4)", "knob — 7 ring icons"]
+bx = ["S3 — 7 ring icons", "P4 — 8 ring icons\n(clock icon, P4 || knob guard)",
+      "knob — 8 ring icons"]
 ax_r.barh(by, [grand - RING_BASE] * 3, color=[IDENT[b] for b in ("S3", "P4", "knob")],
           alpha=0.5, edgecolor="white", height=0.62,
           label="the shared assembly (one screens.c on all three)")
-ax_r.barh(by, [RING_BASE, RING_P4, RING_BASE], left=[grand - RING_BASE] * 3,
+ax_r.barh(by, [RING_BASE, RING_P4, RING_P4], left=[grand - RING_BASE] * 3,
           color=[IDENT[b] for b in ("S3", "P4", "knob")],
           edgecolor="white", height=0.62, label="hub ring icon labels (parsed ring[])")
 for y, b in zip(by, ("S3", "P4", "knob")):

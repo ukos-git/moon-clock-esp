@@ -130,9 +130,9 @@ hard test, :math:`lns \le 0`, is used only by the gate.
    page). Night without ``dark_zero`` (:505) is the earthshine side,
    ``TONE_LUT[0] + es(d)``; it still loads the albedo and does not use
    it, the header's "one dead load" (:50-53). The lit side (:517) is
-   ``TONE_LUT[idx] + es(d)``. The flag contract is in ``moon.h:82-102``
-   (signature :109). The gate runs ``dark_zero = 0, dk_sup = 0``
-   (``host_sim/main.c:168``; ``--darkzero`` opts into the display model).
+   ``TONE_LUT[idx] + es(d)``. The flag contract is in ``moon.h:86-122``
+   (signature :123). The gate runs ``dark_zero = 0, dk_sup = 0``
+   (``host_sim/main.c:228``; ``--darkzero`` opts into the display model).
 
    .. graphviz:: ../_graphs/dark-side-night.dot
       :align: center

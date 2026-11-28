@@ -1347,14 +1347,14 @@ the generator's parsers fail when a source drifts.
   ``UI_MOON_TFCACHE`` are all ``default y``
   (``components/ui/Kconfig:153/:185/:287``). The steady state is
   therefore one ``tfcache_store`` write-through per new hour
-  (``components/ui/moon_ui.c:1917``). That is the only store call site,
+  (``components/ui/moon_ui.c:1723``). That is the only store call site,
   and the parser asserts that it sits inside its ``#if
   CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE`` guard.
 
   Once the 709-file window is full, ~24 eviction unlinks a day come on
   top. ``cache_floor`` (``moon_tfcache.c:693``) advances one hour per
   hour, so one file per hour falls below it, and the producers call
-  ``tfcache_evict`` every hour (``moon_ui.c:1883/:1918``). The store's
+  ``tfcache_evict`` every hour (``moon_ui.c:1687/:1724``). The store's
   own ``> 24``-hour gate (``moon_tfcache.c:684``, "one scan per day of
   new hours") only guarantees the scan when the producers are idle.
 
@@ -1394,12 +1394,12 @@ the generator's parsers fail when a source drifts.
   from the asserted ``fprintf`` template. Only five settings-screen
   writers write it: the sleep-roller commit (``screens.c:1469``), the
   sleep kill-switch toggle (``:1491``), timezone (``:3183``), alarm
-  sound (``:3267``) and display trim (``:3397``). The TEST settings demo
+  sound (``:3260``) and display trim (``:3395``). The TEST settings demo
   (``main.cpp:275``) writes it too.
 
   ``wifi_credentials.txt`` is written only by the provisioning wheel's
   commit (``screens.c:2407``, its single caller), at 87 B with a sample
-  SSID. The knob's 64 K coredump partition (``partitions_knob.csv:39``)
+  SSID. The knob's 64 K coredump partition (``partitions_knob.csv:26``)
   sees its first bytes on a crash. The coredump row that the storage
   ladder draws in italic as *no bytes until a crash* is a write target
   whose schedule is a flat zero.
@@ -1777,9 +1777,9 @@ but **nine keys** in ``settings.txt``. Seven are live:
   ``idle_timeout_enable`` on the light-sleep screen and
   ``deep_sleep_countdown_enable`` on the deep-sleep screen;
 - the timezone (``screens.c:3183``);
-- the alarm sound (``screens.c:3267``), whose range is asserted against
+- the alarm sound (``screens.c:3260``), whose range is asserted against
   ``ALARM_SOUND_COUNT`` 4;
-- the display trim for the wall mount (``screens.c:3397``), parsed and
+- the display trim for the wall mount (``screens.c:3395``), parsed and
   clamped to 0..359°, seeded from ``SETTINGS_DISPLAY_ROT_DEFAULT`` 0.
 
 Two keys are ghosts: ``boot_anim_enable`` and ``dusk_anim_enable``.
@@ -1971,7 +1971,7 @@ Every value is parsed at figure time by parsers that fail with
 - the ``MOON_PX`` pair from ``moon_ui.c:175-179``, with the ``MOON_R =
   MOON_PX/2`` shape assert;
 - the knob's shared-home disk radius, parsed from
-  ``knob_ui_set_disk_geom(150.0f, …)`` (``knob_moon_render.c:178``):
+  ``knob_ui_set_disk_geom(150.0f, …)`` (``knob_moon_render.c:194``):
   150, not recalled;
 - the panel sizes from ``BSP_LCD_H_RES``, the P4's generated
   ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH`` and ``KNOB_LCD_H_RES``;
@@ -2048,8 +2048,9 @@ edges from ``screens.c``**:
 - the home tap, ``event_handler_cb_home_tap``. It is registered on
   exactly the two home roots and opens the hub only while
   ``!clock_is_idle()``; the wake tap is deliberately a second tap;
-- the ``ring[]`` table with its ``#if defined(CONFIG_BOARD_P4)`` clock
-  entry (7 icons on the S3 and the knob, 8 on the P4);
+- the ``ring[]`` table with its ``#if defined(CONFIG_BOARD_P4) ||
+  defined(CONFIG_BOARD_KNOB)`` clock entry (7 icons on the S3, 8 on
+  the P4 and the knob);
 - the alarm screen's two ``user_data`` entries;
 - the roller row that opens the wheel, and the wheel's exit;
 - all ten bottom-exit buttons.
@@ -2064,12 +2065,13 @@ view; you tap your way out of it (touch stops the ring and returns
 home).
 
 The per-panel bars are cross-checked against the **drift-gated
-reachability matrix** of :doc:`the UI index <../ui/index>` (17/16/14).
-The exact set of absent screens is asserted: the P4-only
-``settings-time``, and the knob's two sleep views, which the knob
-replaces with a real dimmed backlight and a real
-``esp_deep_sleep_start``. On the knob a "tap" is a dial-click;
-``docs/_graphs/input-chain.dot`` shows who reads the finger.
+reachability matrix** of :doc:`the UI index <../ui/index>` (17/16/17).
+The exact set of absent screens is asserted: only the S3 misses one,
+the guarded ``settings-time``. The knob's two sleep views are machine
+rows too — the ladder loads the family screens as its last-lit frames
+(``knob_power.c``), then dims the real backlight or runs the real
+``esp_deep_sleep_start`` after them. On the knob a "tap" is a
+dial-click; ``docs/_graphs/input-chain.dot`` shows who reads the finger.
 
 **Depth never exceeds 3**: nothing in the product hides behind a fourth
 tap. Everything the finger can reach is the hub (1), a ring icon (2) or
@@ -2084,9 +2086,9 @@ exit to the alarm screen, the wheel exits to the scan screen, every
 other screen exits to the hub, and the hub's central disk exits to
 home. Going up therefore costs exactly what going down cost, and a
 round trip to any screen is exactly ``2·depth`` taps: 2 to the hub, 4
-to a settings screen, 6 to the wheel. ``settings-time`` has a bar only
-for the P4; the italic notes on its row are the matrix's own ``—``
-cells.
+to a settings screen, 6 to the wheel. ``settings-time`` has a bar on
+the P4 and the knob; the italic note on its S3 cell is the matrix's
+own ``—``.
 
 **Right:** the wheel's price as a function of the password. It is
 derived from the registers parsed verbatim from ``s_wheel_sets[]``:
@@ -2139,12 +2141,13 @@ This ladder counts the population: the LVGL objects that exist at boot,
 before a finger has touched anything. The ladders above price work:
 the finger's labour, movement, bytes, milliseconds. The generator
 counts the population from ``screens.c``. There are seventeen detached
-roots and **265 object instances** (266 on the P4). ``create_screens()``
-(``screens.c:4074``) builds them exactly once, inside ``ui_init``
+roots and **265 object instances** on the S3 (266 on the P4 and the
+knob). ``create_screens()``
+(``screens.c:4163``) builds them exactly once, inside ``ui_init``
 (``ui.c:77``), before the first ``loadScreen``.
 
 The ladder then prices the build-once model that makes visiting them
-free. The code's own comment at ``screens.c:1388`` is the contract:
+free. The code's own comment at ``screens.c:1412`` is the contract:
 *"The widgets are created once (loadScreen never destroys them), so the
 pointers live here."* The awake home **shows 17** objects; the other
 248 are hidden. A screen visit costs **zero creations and zero
@@ -2167,7 +2170,7 @@ or a registry entry appears or vanishes.
   claim is asserted, not quoted: add a ``*_create(`` inside it and the
   figure refuses to draw.
 * There are exactly 17 ``tick_screen_*`` definitions plus
-  ``tick_screen_funcs[]`` (``screens.c:4051``), in enum order.
+  ``tick_screen_funcs[]`` (``screens.c:4140``), in enum order.
   ``ui_tick`` (``ui.c:87``) dispatches **only the current screen**, so
   the sixteen off-screen roots tick zero times.
 * Helper bodies are resolved **transitively**: the exit button is a
@@ -2175,19 +2178,19 @@ or a registry entry appears or vanishes.
   roller. ``create_user_widget_clock`` counts toward the home. It is the
   single clock widget, called exactly once, from the airplane creator
   (layout contract 2); ``ui_clock_attach_to`` reparents it onto every
-  moon root (``screens.c:4006``).
+  moon root (``screens.c:4095``).
 * Object creation inside a loop is priced by the parsed bound:
-  ``WHEEL_N_SECTORS`` 12 (``screens.c:1883``), literal bounds, and the
-  hub's ``sizeof(ring)`` loop at the parsed 7/8 ring table. **Any loop
+  ``WHEEL_N_SECTORS`` 12 (``screens.c:1972``), literal bounds, and the
+  hub's ``sizeof(ring)`` loop at the parsed 7/8/8 ring table. **Any loop
   bound the generator cannot model causes a SystemExit**, so an
   unmodelled loop cannot ship a bar.
 * The structural tables re-derive the tap ladder's own. There are
   exactly 10 ``settings_sub_screen_prepare`` exits and exactly 11 cases
-  in ``settings_screen_refresh_for`` (``screens.c:747``, the 11
+  in ``settings_screen_refresh_for`` (``screens.c:771``, the 11
   sub-screens, no more). There are exactly **4** ``moon_screen_prepare``
-  call sites (``screens.c:242/:322/:422/:452``): the airplane, wifi,
+  call sites (``screens.c:243/:348/:443/:473``): the airplane, wifi,
   light and deep roots, which share the single moon image through
-  ``moon_ui_create_image`` (``moon_ui.c:2763``). The knob's P2 dial
+  ``moon_ui_create_image`` (``moon_ui.c:2752``). The knob's P2 dial
   block creates **zero** objects; the dial cursor only restyles
   existing ones.
 
@@ -2207,17 +2210,19 @@ on screen at once**. That is what the build-once model buys. Paying for
 all objects once at boot beats building and tearing down a screen per
 visit, because the visit then costs nothing.
 
-**Right:** the three panels have identical bills, because there is only
-one ``screens.c``. The only per-board difference the parser finds is
-the hub's 8th ``ring[]`` label: the P4's clock entry, behind the same
-``#if defined(CONFIG_BOARD_P4)`` the tap ladder walks. That makes the
-P4's total 266. The ledger box states the lifecycle the parsers proved:
+**Right:** the panels' bills are identical except the ring, because
+there is only one ``screens.c``. The only per-board difference the
+parser finds is the hub's 8th ``ring[]`` label: the clock entry,
+behind the same ``#if defined(CONFIG_BOARD_P4) ||
+defined(CONFIG_BOARD_KNOB)`` the tap ladder walks. That makes the P4's
+and the knob's total 266, against the S3's 265. The ledger box states
+the lifecycle the parsers proved:
 0 created and 0 destroyed per visit, an entry refresh on the 11
 sub-screens, tick dispatch to the current screen only, and four roots
 sharing one moon image.
 
 .. figure:: ../_static/figs/perf_assembly.png
-   :alt: per-screen object budgets as stacked class bars, and the identical per-board totals of 265/266/265
+   :alt: per-screen object budgets as stacked class bars, and the per-board totals of 265/266/266
    :figclass: align-center
 
    The assembly ladder.
@@ -2230,7 +2235,7 @@ sharing one moon image.
 
    **Right:** the per-board totals. The shared bars are identical, in
    each board's identity colour, and the hub-ring labels are the only
-   difference (7/8/7). The build-once ledger stands beside them.
+   difference (7/8/8). The build-once ledger stands beside them.
 
 The generator is ``docs/tools/gen_perf_assembly.py``. Other pages
 count what this ladder does not:
@@ -2259,9 +2264,9 @@ times**:
 
 The 21 ``lv_font_conv`` files have identical ``lv_font_t`` symbol
 names, so the tier is a CMake directory choice and no consumer ever
-names a panel. The ladder prices what the 21 files carry: **236 glyphs
-and 83 KiB of raw 4 bpp raster on the S3, 237 and 218 KiB on the P4,
-237 and 46 KiB on the knob**. That is the same text at three
+names a panel. The ladder prices what the 21 files carry: **237 glyphs
+and 85 KiB of raw 4 bpp raster on the S3, 238 and 222 KiB on the P4,
+238 and 47 KiB on the knob**. That is the same text at three
 densities. It also prices what the firmware statically asks them to
 paint.
 
@@ -2285,7 +2290,7 @@ The parsers fail with ``SystemExit`` on any mismatch:
   - the two SSID faces, the full printable 0x20–0x7E (95 each);
   - the weekday face, **derived from the two weekday tables
     themselves** (``s_day_abbr`` at ``actions.c:1070`` and
-    ``ALARM_DAY_ABBR`` at ``screens.c:1053``, plus ``-``), and asserted
+    ``ALARM_DAY_ABBR`` at ``screens.c:1077``, plus ``-``), and asserted
     equal to the 12 baked codepoints in both directions;
   - the icon faces, from the decoded UTF-8 of the ``GLYPH_*`` defines
     (escape bytes checked against their own ``U+XXXX`` comments).
@@ -2297,7 +2302,7 @@ The parsers fail with ``SystemExit`` on any mismatch:
   the stopwatch define still records: *"was U+F9F2, absent -> a box"*
   (``screens.c:87``).
 * **Ask counts.** ``screens.c`` has 46 references and ``styles.c`` 4,
-  per face exactly 12/6/15/4/2/6/5 across the seven faces. The digits
+  per face exactly 12/7/15/3/2/6/5 across the seven faces. The digits
   faces do most of the work; the weekday face serves two labels. The
   repo-wide scan refuses to draw if a third asking file appears. The
   knob and the clocks' main ask for **nothing**; they rely on
@@ -2314,20 +2319,21 @@ The same-face pairs scale as expected: the 48 SSID face costs 34.0 /
 
 **Right:** carried against asked, per face. The weekday face is
 **12 = 12**: the alphabet of "Mo-Fr", with nothing carried that the
-tables cannot spell. The solid icons are **7 = 7**. The 32 SSID face
+tables cannot spell. The solid icons are **8 = 8** (xmark + the five
+ring entries + stopwatch + the sleep-timer power-off). The 32 SSID face
 holds its 88 register characters inside 95. The digits faces and the
 48 SSID face have no static stub, because their content is formatted
 at runtime (marked in italic).
 
-The ladder draws one strike in red: the **knob's regular icon set
-carries the clock U+F017 and never draws it**. The ring's clock entry
-is ``#if defined(CONFIG_BOARD_P4)`` code, but the knob's tier was baked
-from the P4's icon Opts and so inherited the glyph. The parsed
-per-board asked sets are S3 2 · P4 3 · knob 2, against carried sets of
-2 · 3 · 3.
+No tier carries a glyph it never draws: the parsed per-board asked
+sets are **S3 2 · P4 3 · knob 3**, against carried sets of **2 · 3 ·
+3**. The regular icon face is the one tier-differentiated face: the
+S3's set omits the clock U+F017, because the ring's clock entry
+(``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``,
+``screens.c:620-622``) is live code on the P4 and the knob only.
 
 .. figure:: ../_static/figs/perf_glyphs.png
-   :alt: Left, grouped raster-byte bars for the seven faces across the three tiers; right, carried-vs-statically-asked glyph counts per face and per-board totals 236/237/237 glyphs at 83/218/46 KiB
+   :alt: Left, grouped raster-byte bars for the seven faces across the three tiers; right, carried-vs-statically-asked glyph counts per face and per-board totals 237/238/238 glyphs at 85/222/47 KiB
    :figclass: align-center
 
    The glyph ladder.
@@ -2341,8 +2347,6 @@ per-board asked sets are S3 2 · P4 3 · knob 2, against carried sets of
    sets (open circles: weekday tables, wheel registers, icon asks).
    Faces formatted at runtime carry an italic stub. The per-board
    totals are drawn at half scale, with the true counts in the bars.
-   The knob's inherited, never-drawn clock glyph is the only red
-   annotation.
 
 The generator is ``docs/tools/gen_perf_glyphs.py``. Its parsers are
 the figure-time twin of :ref:`the type sketch <type-family-ui>`. Other
@@ -2603,8 +2607,8 @@ The graph is not drawn by hand; the generator **parses the whole census
 from the live sources**. Its parsers are the gate: they fail with
 ``SystemExit`` when a guard appears, vanishes or changes its timing.
 
-* There are exactly **3** mutex-creation sites (``moon_ui.c:2686-2687``
-  and the knob's ``main_knob.c:465``), and **zero** ``xQueueCreate``
+* There are exactly **3** mutex-creation sites (``moon_ui.c:2683-2684``
+  and the knob's ``main/main_knob.c:480``), and **zero** ``xQueueCreate``
   in app code. The zero is an assertion, not an absence of evidence.
 * All **16** ``s_rgb_mtx`` takes are ``portMAX_DELAY``. The
   ``s_panel_mtx`` take policies must match exactly the **multiset**
@@ -2643,10 +2647,10 @@ from the live sources**. Its parsers are the gate: they fail with
   ``clock.c`` and ``actions.c``, and 20000/2000 on the knob. The join
   waits 8000 ms.
 * The four fences sit in two files. Three are in ``knob_ui.c``: the
-  s_pub publish fence (:636), the owner-clear of the producer's
-  progress count (:623) and the swap reader's (:912). The fourth is the
+  s_pub publish fence (:638), the owner-clear of the producer's
+  progress count (:625) and the swap reader's (:914). The fourth is the
   row-count fence in ``knob_moon.c``.
-* The notify pair is at ``moon_ui.c:1273``/``:1247``.
+* The notify pair is at ``moon_ui.c:1271``/``:1245``.
 * The compiled-out facts come from the build, not from prose: four
   ``UI_BOARD_SRCS`` entries emptied by ``if(KNOB_BOARD)``, the S3
   header carrying ``CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH 1`` where the P4

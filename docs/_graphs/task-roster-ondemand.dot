@@ -1,7 +1,7 @@
 // The ON-DEMAND band opened: the three self-deleting one-shots the
 // clocks spawn when asked. Every edge read out of the live source
 // before drawing: the WiFi screen load arms the panel traffic hold and
-// kicks off wifi_sync (components/ui/actions.c:885, "on-demand sync";
+// kicks off wifi_sync (components/ui/actions.c:893, "on-demand sync";
 // 6144 words, prio 10, unpinned — "6144: wifi_manager_init + the SNTP
 // stack run here", vTaskDelete(NULL) at the fn tail); wifi.c:551
 // wifi_scan_begin spawns wifi_scan (6144, prio 5, self-deletes);

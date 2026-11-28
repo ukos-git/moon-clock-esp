@@ -134,7 +134,7 @@ The coredump and the bench repro that proved it are in :ref:`the field-crash wit
 
 The swap task (an ordinary registered task) applies each frame as one atomic ``lv_refr_now`` under the main-injected LVGL mutex.
 It uses ``seq_cst`` fences around publish and apply, and an ack-before-reuse cap: the producer never rewrites a buffer the swap has not acknowledged (5 s timeout).
-The producer's bake publishes a rows-completed watermark per row (``knob_ui_compute_active`` / ``knob_ui_compute_progress``, ``knob_ui.c:974``).
+The producer's bake publishes a rows-completed watermark per row (``knob_ui_compute_active`` / ``knob_ui_compute_progress``, ``knob_ui.c:657``/``:659``).
 The shared home's seconds arc reads it as the compute progress bar (:doc:`the compute progress <compute-progress>`).
 The swap applies only the finished frame, so the partial rows of an in-flight bake never reach the panel.
 There are no band flushes and no heal path.
@@ -156,7 +156,7 @@ That covers the six core TUs (``ui.c``, ``screens.c``, ``images.c``, ``styles.c`
 The tier's sizes are 74/37/25 px, the S3's 96/48/32 baselines scaled by 360/466.
 Like ``fonts_p4/``, the six file names keep the baseline sizes and the baked sizes live inside the files.
 The provenance (``lv_font_conv``) and the symbol names are the same, so ``fonts.h`` never changes.
-The regular icon face is the one exception: it is baked from the P4's set, so the knob carries the clock U+F017 it never draws (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
+The regular icon face is the one exception: its baked set carries the clock U+F017, which the knob's ring draws (the manual-time entry's 8th ring icon, compiled in under the P4 + knob guard) — the S3's tier is the one that omits it (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
 The four AMOLED- or board-coupled TUs (``moon_ui.c``, ``moon_tfcache.c``, ``alarm_audio.c``, ``demo.c``) drop out of the knob's SRCS.
 The knob answers their public headers from its own components.
@@ -458,8 +458,8 @@ That is harmless: the screens are exactly panel-sized, so nothing can scroll, an
 
 The screen side lives in ``components/ui/screens.c`` behind ``#ifdef CONFIG_BOARD_KNOB`` (the trio ``screens_dial_init`` / ``screens_dial_step`` / ``screens_dial_commit``).
 Only the knob's board-shim ``choice BOARD`` defines that symbol, so in the clocks' builds the preprocessor drops the block and their UI is structurally untouched.
-Even in the knob's own build the block adds no objects: between ``screens.c:4185`` and its ``#endif`` at :4607 there is not one ``lv_*_create``.
-The dial cursor only restyles the existing shared population (the 255-object build-once city it restyles is counted in :ref:`the assembly ladder <assembly-ladder-perf>`).
+Even in the knob's own build the block adds no objects: between ``screens.c:4188`` and its ``#endif`` at :4610 there is not one ``lv_*_create``.
+The dial cursor only restyles the existing shared population (the 266-object build-once city it restyles is counted in :ref:`the assembly ladder <assembly-ladder-perf>`).
 
 The commit never duplicates handler logic: it re-sends the event the touch path already handles.
 

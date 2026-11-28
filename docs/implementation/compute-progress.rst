@@ -28,7 +28,7 @@ The watermark and the arc
 
 The producer is the strip loop :cfunc:`moon_bake_progress` in :cfile:`components/ui/moon_ui.c`.
 It calls ``moon_bake_rows`` once per ``MOON_COMPUTE_ROWS``-row chunk into the PSRAM bounce buffer.
-The chunk is 10 rows on the S3 (**40 watermark steps**) and 13 rows on the P4 (**50**); a ``#error`` pins the divisibility (:clabel:`components/ui/moon_ui.c:1327`).
+The chunk is 10 rows on the S3 (**40 watermark steps**) and 13 rows on the P4 (**50**); a ``#error`` pins the divisibility (:clabel:`components/ui/moon_ui.c:1326`).
 After every chunk the producer raises the watermark (``s_compute_pub``, the number of rows done) under ``s_rgb_mtx``.
 It calls ``vTaskDelay(1)`` per strip so the IDLE1 task can feed the task watchdog (TWDT).
 The owner flag (``s_compute_owner``: ``COMPUTE_HOURLY`` or ``COMPUTE_REPLAY_FINAL``) is cleared last, under the same mutex.
