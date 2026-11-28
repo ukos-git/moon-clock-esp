@@ -1,20 +1,30 @@
-// THE KNOB'S ONE KEY opened: a single mutex with FIFTEEN wrapper
+// THE KNOB'S ONE KEY opened: a single mutex with EIGHTEEN wrapper
 // entries feeding ONE physical take. s_lvgl_mux is created in knob
-// main.c:465 and handed into the seam at :566 (knob_ui_set_lvgl_lock);
-// knob_ui.c owns the ONLY physical take :513 (portMAX_DELAY) inside a
-// holder+depth wrapper :504 — "a FreeRTOS mutex is NOT recursively
-// takable by its owner" (:495-500, the 2026-11-10 hub-tap TAP deadlock), so
-// a same-task re-entry is s_lvgl_depth++ (:509-10) and an unlock from
-// a non-owner logs and is ignored (:518+). The fifteen entries,
-// across four files: 7 inside knob_ui.c (the last-frame lander's flush
-// :442, the swap task's apply :917, invalidate_all :1040, the [BF] probe
-// :1118, show_no_time :1148, show_moon's caption :1193/:1199), knob
-// main.c's five (the painter's park loop :178 held ACROSS
-// lv_timer_handler (10–20 ms), the transient-WiFi arm :290, the two
-// modem-sleep swaps :314/:361, the alarm wake :426), the dial commit
-// knob_dial.c:100, and the seam's two legs knob_moon_render.c:271/:336
-// (refr + home dim). (The boot movie's frame-0 stage retired
-// 2026-11-28 with the movie.) The knob builds NO panel key at all: moon_ui.c is
+// main.c:480 and handed into the seam at :581 (knob_ui_set_lvgl_lock)
+// and into the power ladder at :650 (knob_power_set_lvgl_lock, the
+// SAME reentrant pair — 2026-11-28: the ladder's old raw take of the
+// mutex + the seam's re-take inside loadScreen parked the supervisor
+// on its own non-recursive lock at the first idle dim; the component
+// cycle forbids a direct require, so the pair is passed as functions).
+// knob_ui.c owns the ONLY physical take :511 (portMAX_DELAY) inside a
+// holder+depth wrapper :502 — "a FreeRTOS mutex is NOT recursively
+// takable by its owner" (:493-499, the 2026-11-10 hub-tap TAP deadlock), so
+// a same-task re-entry is s_lvgl_depth++ (:508) and an unlock from
+// a non-owner logs and is ignored (:525). The eighteen entries,
+// across five files: 7 inside knob_ui.c (the last-frame lander's flush
+// :442, the swap task's apply :919, invalidate_all :1042, the [BF] probe
+// :1120, show_no_time :1150, show_moon's caption :1195/:1201), knob
+// main.c's five (the painter's park loop :185 held ACROSS
+// lv_timer_handler (10–20 ms), the transient-WiFi arm :297, the two
+// modem-sleep swaps :321/:376, the alarm wake :441), the dial commit
+// knob_dial.c:100, the seam's two legs knob_moon_render.c:271/:336
+// (refr + home dim), and the ladder's three rung legs knob_power.c
+// :269/:342/:369 (deep arm, undim, dim rung — the screen loads run
+// from the supervisor task, the 2026-11-25 manual time entry; since
+// 2026-11-28 they ride the wrapper instead of taking the mutex raw,
+// which would have parked the supervisor on its own non-recursive
+// lock inside the seam's re-take). (The boot movie's frame-0 stage
+// retired 2026-11-28 with the movie.) The knob builds NO panel key at all: moon_ui.c is
 // excluded wholesale (component ui's CMakeLists empties UI_BOARD_SRCS
 // under KNOB_BOARD) and the seam that answers moon_ui.h carries zero
 // mutex tokens — its moon_ui_init is a shim (knob_moon_render.c:176).
@@ -25,7 +35,7 @@
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
 digraph guards_knob {
     rankdir=TB;
-    label="The knob's single key — fifteen entries, one physical take";
+    label="The knob's single key — eighteen entries, one physical take";
     labelloc="t"; labeljust="c";
     fontname="Helvetica"; fontsize=12;
     graph [nodesep=0.4, ranksep=0.55];
@@ -35,11 +45,11 @@ digraph guards_knob {
     edge [fontname="Helvetica", fontsize=12, color="#b07d10", penwidth=1.3, fontcolor="#6b4e08"];
 
     e_ku [label="7 legs in knob_ui.c — last-frame lander,\nswap apply, invalidate · [BF] ·\nno-time · caption x2"];
-    e_main [label="knob main.c — 5: painter park :178\nheld ACROSS lv_timer_handler,\nWiFi :290 · modem :314/:361 · alarm :426"];
-    e_mixed [label="dial commit :100 · seam refr+dim\n:271/:336"];
-    wrapper [label="wrapper :504 — holder+depth:\nre-entry = depth++ (:509-10),\nnon-owner unlock ignored (:518-23)",
+    e_main [label="knob main.c — 5: painter park :185\nheld ACROSS lv_timer_handler,\nWiFi :297 · modem :321/:376 · alarm :441"];
+    e_mixed [label="dial commit :100 · seam refr+dim\n:271/:336 · ladder rungs :269/:342/:369\n(knob_power — through the SAME wrapper)"];
+    wrapper [label="wrapper :502 — holder+depth:\nre-entry = depth++ (:508),\nnon-owner unlock ignored (:525)",
              fillcolor="#f6ecd6", color="#b07d10", fontcolor="#6b4e08", penwidth=1.6];
-    mux [label="s_lvgl_mux (main.c:465) — the ONLY\nmutex; ONE physical take :513\nportMAX_DELAY (wired :566)",
+    mux [label="s_lvgl_mux (main.c:480) — the ONLY\nmutex; ONE physical take :511\nportMAX_DELAY (wired :581 seam · :650 ladder)",
          fillcolor="#f6ecd6", color="#b07d10", fontcolor="#6b4e08", penwidth=1.8];
 
     e_ku -> e_main [style=invis];

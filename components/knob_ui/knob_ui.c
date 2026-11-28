@@ -518,7 +518,11 @@ static void lvgl_unlock(void) {
         return;
     }
     if (xTaskGetCurrentTaskHandle() != s_lvgl_holder) {
-        ESP_LOGE(TAG, "lvgl_unlock from non-owner %s — ignored", pcTaskGetName(NULL));
+        /* NULL-guarded: pcTaskGetName can return NULL in a context that
+         * lacks a current-TCB (the 2026-11-28 bench probe NULL-crashed the
+         * knob's newlib strlen doing exactly this %s). */
+        const char *nm = pcTaskGetName(xTaskGetCurrentTaskHandle());
+        ESP_LOGE(TAG, "lvgl_unlock from non-owner %s — ignored", nm ? nm : "?");
         return;
     }
     if (--s_lvgl_depth > 0) {

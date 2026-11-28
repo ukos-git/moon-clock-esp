@@ -61,6 +61,13 @@
  * 1970 clock must never arbitrate an alarm). */
 #define EPOCH_PLAUSIBLE_MIN 1600000000LL
 
+/* The arm task's stack (bytes): SNTP/lwip window + the screen loads'
+ * lv_refr_now, on top of the ~6.4 K largest internal block left by the
+ * sibling creations (the internal-RAM ceiling the 16 K create hit, bench
+ * 2026-11-28). The task logs its own high-water after the window so an
+ * outgrowth is visible instead of a silent create failure. */
+#define KNOB_BOOT_TASK_STACK 12288
+
 static const char *TAG = "knob_main";
 
 static esp_lcd_panel_handle_t s_panel;
@@ -321,6 +328,14 @@ static void boot_arm_task(void *arg) {
         ESP_LOGI(TAG, "NTP fix in window -> home screen");
     }
 #endif
+    /* The heavy work is behind us (join wait, SNTP window, screen
+     * loads): the high-water says how much of KNOB_BOOT_TASK_STACK the
+     * window really used -- the 16 K create failed on the internal-RAM
+     * ceiling (bench 2026-11-28), so the size must stay measured, not
+     * guessed; the remaining paths (late-fix loop, alarm arbitration)
+     * are shallower than the window + loads that just ran. */
+    ESP_LOGI(TAG, "knob_boot stack high-water %u of %u bytes",
+             (unsigned)uxTaskGetStackHighWaterMark(xTaskGetCurrentTaskHandle()), (unsigned)KNOB_BOOT_TASK_STACK);
     if (!have_time) {
         /* No RTC: the restored wall clock (last plausible instant, saved
          * on every SNTP fix and before every deep sleep) arms the static
@@ -623,11 +638,16 @@ void app_main(void) {
     action_ensure_ui_timers();
     /* Sleep screens (family parity): the ladder's dim / deep-sleep
      * rungs LOAD the family light/deep-sleep screens from the
-     * supervisor task -- they need the UI's LVGL mutex (the screen
+     * supervisor task -- they need the UI's LVGL lock (the screen
      * load's screen_switched atomic flush + the object writes are one
-     * critical section). The legacy in-place dim observer is not wired
-     * on this path: the screens carry the dusk look. */
-    knob_power_set_lvgl_lock(s_lvgl_mux);
+     * critical section). It is the REENTRANT wrapper pair, not the raw
+     * mutex: loadScreen re-takes through the same wrapper inside the
+     * seam (moon_ui_screen_switched), and a raw take from the
+     * supervisor would park it on its own non-recursive lock (bench
+     * 2026-11-28: the freeze at the first idle dim). The legacy
+     * in-place dim observer is not wired on this path: the screens
+     * carry the dusk look. */
+    knob_power_set_lvgl_lock(knob_ui_lvgl_lock, knob_ui_lvgl_unlock);
     /* P2 dial input: tap-to-commit listeners on the settings roots +
      * dial task (encoder deltas -> cursor steps, every turn is
      * activity). Runs in the single-threaded UI-creation phase, like
@@ -660,7 +680,13 @@ void app_main(void) {
     ESP_ERROR_CHECK(esp_timer_create(&tick_args, &tick_timer));
     ESP_ERROR_CHECK(esp_timer_start_periodic(tick_timer, 2 * 1000));
 
-    xTaskCreate(lvgl_task, "knob_lvgl", 8192, NULL, 10, NULL);
+    /* Checked: a failed creation strands the board (no LVGL task at all)
+     * or the arm/boot path (no SNTP window, no ladder) — say so loudly
+     * instead of failing silently (bench 2026-11-28: knob_boot's 16 KiB
+     * create failed on the internal-RAM ceiling, the board booted fine
+     * but stranded on the NVS time with no WiFi sync window). */
+    if (xTaskCreate(lvgl_task, "knob_lvgl", 8192, NULL, 10, NULL) != pdPASS)
+        ESP_LOGE(TAG, "knob_lvgl task create FAILED (internal RAM ceiling)");
 #if CONFIG_KNOB_UI_ENABLE
     /* The family clock tick (clock_cb.c): the software-synthesized RTC
      * interrupts -- minute tick (labels + day probe), alarm expiry
@@ -673,22 +699,32 @@ void app_main(void) {
      * app_main returns at once and neither the ~20 s classify scan nor
      * the NTP window ever touches the boot core.
      *
-     * 16 KiB, not 4: the arm tail runs the NTP window (lwip socket work
-     * under the SNTP wait) AND -- since KNOB_UI_LAST_FRAME -- the
-     * last_frame_warm() path (a SPIFFS open + 259 K fread + crc32 over
-     * the payload + a whole-panel lv_refr_now) BEFORE start_tasks ever
-     * runs. At 4096 the tail overflows the task stack: the FreeRTOS
-     * canary fires in task knob_boot, and the overflow into the
-     * adjacent heap block corrupts whatever block it lands in -- on the
-     * knob that was an LVGL timer-list node (Guru Meditation in
-     * lv_timer_handler / lv_ll_get_next, node pointer read back as the
-     * small int 0x21) -- so the crash victim rotated (knob_lvgl,
-     * double-exception) while the overflow itself stayed knob_boot
-     * (bench 2026-11-21: the "redraw loop" was this boot->crash->reboot
-     * cycle, 15 crashes per 60 s). 16384 matches the family's
-     * heaviest arm path (knob_moon: 12 KiB for the same flash + LVGL
-     * work class). */
-    xTaskCreate(boot_arm_task, "knob_boot", 16384, (void *)(intptr_t)(assets_ready ? 1 : 0), 6, NULL);
+     * 12 KiB, not 4: the arm tail runs the NTP window (lwip socket work
+     * under the SNTP wait) plus the screen loads (loadScreen -> seam ->
+     * whole-panel lv_refr_now, the same LVGL work knob_lvgl does every
+     * tick on its 8 K) -- knob_moon's 12 K for the same work class is
+     * the precedent. The OLD 16 K sizing rode on last_frame_warm()
+     * (259 K fread + crc32 + lv_refr_now) running on THIS stack before
+     * start_tasks; that moved to app_main in 2026-11-22 (never-black
+     * wake, ESP_MAIN_TASK_STACK_SIZE=16384 carries it), so 16 K was
+     * paying for work that no longer lives here. And 16 K no longer
+     * FITS anyway: the family shared-UI build (LVGL object tree + the
+     * 2x 12960 B internal display buffers + lwip/WiFi + the sibling
+     * tasks) leaves ~6.4 K largest internal block by this creation, so
+     * the 16 K create FAILED silently (bench 2026-11-28: no arm task ->
+     * no transient WiFi screen, no SNTP window, time stranded on the
+     * NVS snapshot) -- 12288 fits with margin, the rows-per-buffer cut
+     * (30 -> 18) is what buys it, and the high-water log below keeps the
+     * right-size measurable. (4 K is the old overflow: canary in
+     * knob_boot, rotated crash victim, 2026-11-21.) */
+    if (xTaskCreate(boot_arm_task, "knob_boot", KNOB_BOOT_TASK_STACK, (void *)(intptr_t)(assets_ready ? 1 : 0), 6,
+                    NULL) != pdPASS) {
+        /* Unchecked this silently stranded the board (no SNTP window,
+         * no ladder re-arm, stale time): say it loudly. */
+        ESP_LOGE(
+            TAG,
+            "knob_boot task create FAILED (internal RAM ceiling) -- no SNTP window, time stays on the NVS snapshot");
+    }
     ESP_LOGI(TAG, "knob K1 up (heap internal %u DMA-suitable bytes)",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA));
 }

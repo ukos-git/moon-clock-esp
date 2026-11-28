@@ -78,31 +78,39 @@ static const char *TAG = "knob_power";
  * corrupted snapshot): the TIMER arm must not chase it. 2020-09-13. */
 #define EPOCH_PLAUSIBLE_MIN 1600000000LL
 
-static volatile int64_t s_last_activity_us; /* written by any task, read by the supervisor */
-static volatile bool s_hold;                /* presentation hold (knob_ui) */
-static bool s_dimmed;                       /* supervisor-private */
-static volatile bool s_sleeping;            /* stable-dark log-only state (KNOB_SLEEP_ALLOW=n) */
-static knob_power_dim_cb_t s_dim_cb;        /* in-place dim observer (legacy own-screen path) */
-static SemaphoreHandle_t s_lvgl_mux;        /* the UI's LVGL mutex (shared-UI sleep rungs) */
+static volatile int64_t s_last_activity_us;    /* written by any task, read by the supervisor */
+static volatile bool s_hold;                   /* presentation hold (knob_ui) */
+static bool s_dimmed;                          /* supervisor-private */
+static volatile bool s_sleeping;               /* stable-dark log-only state (KNOB_SLEEP_ALLOW=n) */
+static knob_power_dim_cb_t s_dim_cb;           /* in-place dim observer (legacy own-screen path) */
+static knob_power_lvgl_lock_fn s_lvgl_lock_fn; /* the reentrant wrapper (shared-UI rungs) */
+static knob_power_lvgl_lock_fn s_lvgl_unlock_fn;
 
 void knob_power_set_dim_cb(knob_power_dim_cb_t cb) { s_dim_cb = cb; }
 
-/* The UI's LVGL mutex (main passes the same handle the knob_ui seam and
- * the boot arm take): the shared-UI rungs take it around the screen load
- * so the screen_switched atomic flush + the object writes are one critical
- * section. The mutex is recursive (IDF), so loadScreen's own re-take in
- * moon_ui_screen_switched is safe from the supervisor task (the boot arm
- * runs the same pattern). */
-void knob_power_set_lvgl_lock(SemaphoreHandle_t mux) { s_lvgl_mux = mux; }
+/* The UI's LVGL lock (main passes the REENTRANT wrapper pair the knob_ui
+ * seam and the boot arm run): the shared-UI rungs take it around the
+ * screen load so the screen_switched atomic flush + the object writes
+ * are one critical section. The wrapper is what makes loadScreen's own
+ * re-take in moon_ui_screen_switched a same-task depth bump — a RAW
+ * xSemaphoreTake of the mutex here would deadlock the supervisor on its
+ * OWN mutex (FreeRTOS mutexes are not recursively takable): the dim rung
+ * parks inside the seam's wrapper re-take with the LVGL task then parked
+ * behind it — a frozen home frame, no panic (bench 2026-11-28, the
+ * "knob stuck at the wrong time" freeze at the first idle dim). */
+void knob_power_set_lvgl_lock(knob_power_lvgl_lock_fn lock, knob_power_lvgl_lock_fn unlock) {
+    s_lvgl_lock_fn = lock;
+    s_lvgl_unlock_fn = unlock;
+}
 
 static void ui_lvgl_lock(void) {
-    if (s_lvgl_mux != NULL) {
-        xSemaphoreTake(s_lvgl_mux, portMAX_DELAY);
+    if (s_lvgl_lock_fn != NULL) {
+        s_lvgl_lock_fn();
     }
 }
 static void ui_lvgl_unlock(void) {
-    if (s_lvgl_mux != NULL) {
-        xSemaphoreGive(s_lvgl_mux);
+    if (s_lvgl_unlock_fn != NULL) {
+        s_lvgl_unlock_fn();
     }
 }
 

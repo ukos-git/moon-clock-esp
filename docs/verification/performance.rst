@@ -1080,7 +1080,7 @@ bus. It has nine rows, three per board:
   the P4's 845,000). The knob has no such row, because it has no SD
   socket;
 - the single DMA transaction the bus really sees (23,300 / 72,000 /
-  21,600 B).
+  12,960 B — the knob's 18-row strip, 2026-11-28's internal-RAM cut).
 
 The right panel shows the raw wire floor of the QSPI x4 panels: 4 lanes
 × the parsed 40 MHz ÷ 8 = 20 MB/s. That gives the S3's whole panel
@@ -2625,16 +2625,19 @@ from the live sources**. Its parsers are the gate: they fail with
   ``"panel_wdg", 4096, NULL, 3, &s_panel_watchdog, 0``, the
   ``xSemaphoreGetMutexHolder`` call that names the holder, the "PANEL
   IO STUCK" restart line, and the 2000/3000 ms defines.
-* The knob's mux is pinned to **two** take sites. One is the
-  ``knob_ui.c`` wrapper take behind the holder-and-depth guard ("NOT
-  recursively takable", the non-owner guard). The other is the shared
-  UI rungs' take in ``knob_power.c``, the manual-time-entry commit's
-  ``knob_power_set_lvgl_lock``. The wrapper's **15 entries** are
-  recounted across four files: 7 in ``knob_ui.c``; five in
-  ``main_knob.c`` (the park loop, the transient-WiFi arm, the two
-  modem-sleep swaps, the alarm wake); the dial; and the two seam legs.
-  The seam is asserted **mutex-free**: the ``moon_ui_init`` seam
-  carries no lock.
+* The knob's mux is pinned to **one** take site: the ``knob_ui.c``
+  wrapper take behind the holder-and-depth guard ("NOT recursively
+  takable", the non-owner guard). The shared-UI rungs' entry in
+  ``knob_power.c`` (the manual-time-entry commit's
+  ``knob_power_set_lvgl_lock``) has ridden the SAME wrapper since
+  2026-11-28 — the raw take it once ran would park the supervisor on
+  its own non-recursive lock inside the seam's re-take — and the
+  ladder is regression-asserted mutex-raw-free. The wrapper's
+  **18 entries** are recounted across five files: 7 in ``knob_ui.c``;
+  five in ``main_knob.c`` (the park loop, the transient-WiFi arm, the
+  two modem-sleep swaps, the alarm wake); the dial; the two seam legs;
+  and the ladder's three rung legs. The seam is asserted
+  **mutex-free**: the ``moon_ui_init`` seam carries no lock.
 * The two event groups are pinned to their waits. ``WaitBits`` is
   bounded by ``pdMS_TO_TICKS(timeout_ms)``; callers pass 10000 from
   ``clock.c`` and ``actions.c``, and 20000/2000 on the knob. The join
@@ -2681,7 +2684,7 @@ into a restart that names the holder.
    ``portMAX_DELAY`` sites, hatched red a bounded timeout, and each
    note is parsed from the call site. The red pair of notes prices the
    watchdog's ~60× headroom and the knob's wrapper, whose one take
-   serves 15 entries (the power rungs take the mux a second time).
+   serves 18 entries (the ladder's rungs ride the same wrapper).
 
    **Right:** the presence matrix. A filled dot means built and taken,
    with the count above. An open circle means zero, with its parsed

@@ -196,7 +196,14 @@ def task_at(path: str, tname: str, what: str) -> dict:
                              f"{len(args)} for \"{tname}\"")
         core = int(args[6]) if pinned else None
         caps = args[7] if "WithCaps" in kind else None
-        return dict(kind=kind, stack=int(args[2]), prio_expr=args[4],
+        # the stack size is usually a literal, but knob_boot passes the
+        # KNOB_BOOT_TASK_STACK macro (measured, right-sized) — resolve it
+        # against the same file rather than hard-failing on the symbol.
+        try:
+            stack = int(args[2])
+        except ValueError:
+            stack = define_int(path, args[2], what)
+        return dict(kind=kind, stack=stack, prio_expr=args[4],
                     core=core, caps=caps,
                     spiram="SPIRAM" in (caps or ""),
                     pinned=pinned)

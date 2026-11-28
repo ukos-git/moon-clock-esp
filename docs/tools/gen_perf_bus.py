@@ -222,8 +222,8 @@ def main() -> None:
          f"{k_h}·{k_v}·2 (knob_board.h:22/:23)"),
         ("knob hourly disk", None, VIOLET, True,
          "no hourly leg — no SD socket, the knob never bakes to a card"),
-        ("knob one DMA transaction\n360 x 30 x 2", k_h * k_buf_rows * 2, TEAL, False,
-         f"= max_transfer_sz exactly (knob_board_display.c:243, "
+        (f"knob one DMA transaction\n360 x {k_buf_rows} x 2", k_h * k_buf_rows * 2, TEAL, False,
+         f"= max_transfer_sz exactly (knob_board_display.c:244, "
          f"ROWS_PER_BUF {k_buf_rows})"),
     ]
 

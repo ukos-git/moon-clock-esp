@@ -238,8 +238,9 @@ esp_err_t knob_board_display_init(esp_lcd_panel_io_color_trans_done_cb_t done_cb
         .data1_io_num = LCD_PIN_D1,
         .data2_io_num = LCD_PIN_D2,
         .data3_io_num = LCD_PIN_D3,
-        /* One flush strip is H*ROWS*2 = 21600 B; stay clear of the S3's
-         * 32 KiB SPI DMA transaction cap (the clock board's NO_MEM lesson). */
+        /* One flush strip is H*ROWS*2 = 12960 B (KNOB_LCD_ROWS_PER_BUF);
+         * stay clear of the S3's 32 KiB SPI DMA transaction cap (the
+         * clock board's NO_MEM lesson). */
         .max_transfer_sz = KNOB_LCD_H_RES * KNOB_LCD_ROWS_PER_BUF * sizeof(uint16_t),
     };
     ESP_RETURN_ON_ERROR(spi_bus_initialize(LCD_HOST, &buscfg, SPI_DMA_CH_AUTO), TAG, "spi bus");

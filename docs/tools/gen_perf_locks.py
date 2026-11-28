@@ -28,12 +28,14 @@ The comparisons the ladder makes visible:
     parsed grace window and the straight-away heal (~50 ms) — ~60x
     under the watchdog limit; the pre-pacing ladder burned a de-facto
     ~640 ms per verified flush.
-  * The knob's single mutex has TWO physical take sites (the knob_ui.c
-    reentrant wrapper, and knob_power.c's shared-UI rungs — manual time
-    entry, 2026-11-25) but serves FIFTEEN wrapper entries — the
-    owner-recursion depth counter is what the TAP deadlock (bench
-    2026-11-10) forced, because "a FreeRTOS mutex is NOT recursively
-    takable by its owner".
+  * The knob's single mutex has ONE physical take site (the knob_ui.c
+    reentrant wrapper) and serves EIGHTEEN wrapper entries — the ladder's
+    rungs (manual time entry, 2026-11-25) rode it through the SAME
+    wrapper since 2026-11-28 (their old raw take + the seam's re-take
+    inside loadScreen would have parked the supervisor on its own
+    non-recursive lock). The owner-recursion depth counter is what the
+    TAP deadlock (bench 2026-11-10) forced, because "a FreeRTOS mutex is
+    NOT recursively takable by its owner".
   * The presence matrix is the ladder's other half: moon_ui.c is not
     compiled on the knob at all (UI_BOARD_SRCS "" under KNOB_BOARD),
     the drain witness take is compiled out on the P4 (#if
@@ -56,7 +58,8 @@ SystemExits when its fact moved:
   components/knob_ui/knob_ui.c — the reentrant wrapper
       (s_lvgl_holder/s_lvgl_depth, owner bump, non-owner give
       rejected); exactly one xSemaphoreTake in the whole file; the
-      15 wrapper entries across four files; four SEQ_CST fences
+      18 wrapper entries across five files (the ladder's 3 rung entries
+      ride the SAME wrapper since 2026-11-28); four SEQ_CST fences
       together with knob_moon.c (three in knob_ui.c — the boot movie's
       movie_publish producer fence retired 2026-11-28 with the movie —
       plus the row watermark in knob_moon.c).
@@ -242,12 +245,11 @@ def main() -> None:
         raise SystemExit(f"mutex creation census moved: {create_sites}")
     if take_files != {os.path.join("components", "ui", "moon_ui.c"),
                       os.path.join("components", "knob_ui",
-                                   "knob_ui.c"),
-                      os.path.join("components", "knob_power",
-                                   "knob_power.c")}:
+                                   "knob_ui.c")}:
         raise SystemExit(f"semaphore take/give lives in {sorted(take_files)} "
-                         "— the knob's reentrant wrapper + its power-rung "
-                         "take (manual time entry) are the only knob sites")
+                         "— the knob's reentrant wrapper is the ONLY knob "
+                         "take site (the ladder's rungs ride the wrapper, "
+                         "2026-11-28)")
     if queue_sites != 0:
         raise SystemExit(f"xQueueCreate: {queue_sites} sites in app code — "
                          "the zero-queue claim no longer holds")
@@ -410,18 +412,21 @@ def main() -> None:
            "main.c's local forwarder")
     count(kd, r"knob_ui_lvgl_lock\(\);", "dial entry", 1)
     count(kr, r"knob_ui_lvgl_lock\(\);", "seam entries (refr + home dim)", 2)
-    # knob_power.c's second physical take: the shared-UI rungs take the
-    # same handle (knob_power_set_lvgl_lock) around the screen load —
-    # manual time entry (2026-11-25) — so the mux now has TWO take
-    # sites, both portMAX_DELAY; the wrapper's depth counter still
-    # serves the 15 entries
+    # knob_power.c's rung entries ride the SAME reentrant wrapper (2026-11-28:
+    # the old raw take + the seam's re-take inside loadScreen would park the
+    # supervisor on its own non-recursive lock). So the mux has ONE physical
+    # take site (the wrapper) and 18 wrapper entries; the component cycle
+    # (knob_ui REQUIRES knob_power) is why the pair is passed as functions.
     kp = _read(KNOB_POWER)
-    count(kp, r"xSemaphoreTake\(s_lvgl_mux, portMAX_DELAY\)",
-          "knob_power.c's LVGL-mux take", 1)
-    count(kp, r"xSemaphoreGive\(s_lvgl_mux\)",
-          "knob_power.c's LVGL-mux give", 1)
-    expect(kp, r"void knob_power_set_lvgl_lock\(SemaphoreHandle_t mux\)",
-           "knob_power.c's shared-handle wiring")
+    count(kp, r"ui_lvgl_lock\(\);", "the ladder's 3 rung entries "
+          "(deep arm, undim, dim)", 3)
+    expect(kp, r"void knob_power_set_lvgl_lock\(knob_power_lvgl_lock_fn lock, "
+               r"knob_power_lvgl_lock_fn unlock\)",
+           "knob_power.c's shared-wrapper wiring")
+    # regression guard: the ladder must NOT take the mutex raw anymore.
+    if re.search(r"xSemaphoreTake\(s_lvgl_mux", kp):
+        raise SystemExit("knob_power.c took s_lvgl_mux raw again — the "
+                         "re-entrant wrapper is the only sanctioned take")
     expect(km, r"lvgl_lock\(\);\s*\n\s*uint32_t wait_ms = "
                r"lv_timer_handler\(\);", "the hold across lv_timer_handler")
     expect(km, r"s_lvgl_mux = xSemaphoreCreateMutex\(\)",
@@ -501,11 +506,11 @@ def main() -> None:
          "6x forever + witness 2 s + quiesce 500 ms + probe 3 s", VIOLET,
          {"S3": (9, "n", "9 takes"), "P4": (8, "n", "8 — drain #if'd out"),
           "knob": (None, "x", "")}),
-        ("s_lvgl_mux  (knob main.c)", 2, 0,
-         "2 take sites (wrapper + power rungs), 15 wrapper entries — "
+        ("s_lvgl_mux  (knob main.c)", 1, 0,
+         "1 take site (the wrapper), 18 wrapper entries — "
          "owner re-entry is a depth bump", AMBER,
          {"S3": (None, "x", ""), "P4": (None, "x", ""),
-          "knob": (2, "n", "2 + 15")}),
+          "knob": (1, "n", "1 + 18")}),
         ("s_sntp_event_group  (clock_sntp.c)", 0, 1,
          "WaitBits bounded by caller: 10 s / 20 s / 2 s", STEEL,
          {"S3": (1, "n", "1 wait"), "P4": (1, "n", "1 wait"),
@@ -575,8 +580,8 @@ def main() -> None:
             f"~{old_ladder_ms} ms: {old_head:.1f}x)",
             fontsize=5.6, color=RED, va="top")
     ax.text(12.2, len(rows) - 0.62,
-            "the knob's wrapper take serves 15 wrapper\n"
-            "entries (the power rungs take the mux a 2nd time);\n"
+            "the knob's wrapper take serves 18 wrapper\n"
+            "entries (the ladder's rungs ride the SAME wrapper);\n"
             "the clocks' app takes the vendored adapter lock once",
             fontsize=5.6, color=MUTED, va="top")
     ax.set_title("every synchronization object the app owns — 3 mutexes, "
@@ -618,7 +623,7 @@ def main() -> None:
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     fig.savefig(OUT, dpi=200, bbox_inches="tight")
     print(f"wrote {os.path.relpath(OUT, ROOT)}  (rgb 16 forever; panel 6+3 "
-          f"[2000/500/3000 ms]; mux 2 takes / 15 wrapper entries; fences 4; "
+          f"[2000/500/3000 ms]; mux 1 take / 18 wrapper entries; fences 4; "
           f"notify 1+1; drain 8 sites [S3-only]; watchdog headroom "
           f"{headroom:.0f}x; queue sites 0; P4 drain takes 8)")
 

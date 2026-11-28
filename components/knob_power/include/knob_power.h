@@ -50,14 +50,24 @@ void knob_power_set_hold(bool hold);
 typedef void (*knob_power_dim_cb_t)(bool dimmed);
 void knob_power_set_dim_cb(knob_power_dim_cb_t cb);
 
-/** @brief Hand the ladder the UI's LVGL mutex (shared-UI path): the
- *         light/deep-sleep rungs load the family sleep screens from the
- *         supervisor task and take it around the screen load so the
- *         screen_switched atomic flush + the object writes are one
- *         critical section (the same handle the boot arm and the
- *         knob_ui seam use; main passes it before the ladder runs).
- *         Legacy own-screen path (KNOB_UI_ENABLE=n): not needed. */
-void knob_power_set_lvgl_lock(SemaphoreHandle_t mux);
+/** @brief Hand the ladder the UI's LVGL lock/unlock pair (shared-UI
+ *         path): the light/deep-sleep rungs load the family sleep
+ *         screens from the supervisor task and take it around the
+ *         screen load so the screen_switched atomic flush + the object
+ *         writes are one critical section. It MUST be the reentrant
+ *         wrapper pair (knob_ui_lvgl_lock / knob_ui_lvgl_unlock), NOT a
+ *         raw mutex take: a FreeRTOS mutex is not recursively takable,
+ *         so a raw take here + the same task's re-take through the
+ *         seam inside loadScreen (moon_ui_screen_switched) parks the
+ *         supervisor on its own lock forever — the board then freezes
+ *         on the home frame with the LVGL task parked on the mutex, no
+ *         panic (bench 2026-11-28). The functions are passed in
+ *         instead of requiring knob_ui because knob_ui already
+ *         REQUIRES knob_power (the component cycle); main wires the
+ *         wrapper pair before the ladder runs. Legacy own-screen path
+ *         (KNOB_UI_ENABLE=n): not needed (NULL pair = no-op). */
+typedef void (*knob_power_lvgl_lock_fn)(void);
+void knob_power_set_lvgl_lock(knob_power_lvgl_lock_fn lock, knob_power_lvgl_lock_fn unlock);
 
 /** @brief Epoch arithmetic for the fixed-time alarm rule (the TIMER
  *         deep-sleep arm and the wake arbitration share this one truth).

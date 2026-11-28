@@ -106,7 +106,10 @@ The frame path
 --------------
 
 The moon is one LVGL ``lv_image`` over a PSRAM (external pseudo-static RAM) RGB565 square.
-It reaches the panel through the existing partial flush, which uses two 360×30 internal-DMA buffers.
+It reaches the panel through the existing partial flush, which uses two 360×18 internal-DMA buffers (12,960 B each, well clear of the S3's 32 KiB SPI-DMA cap).
+The strip is 18 rather than 30 rows: the two 21,600 B buffers ate 43 K of the ~228 K internal pool and left the LAST task created (``knob_boot``) no room to fit by the creation phase — the 2026-11-28 bench, where the arm task silently never existed (no transient WiFi screen, no SNTP window, the time stranded on the NVS snapshot).
+Two changes made it fit: the stack right-sized to 12 K (its ``last_frame_warm`` path had moved to ``app_main`` in 2026-11-22, so 16 K was paying for work that no longer ran on it), and the rows-per-buffer cut (18) freeing the internal headroom the create needs.
+The panel sees 20 strips per full frame instead of 12; the atomic ``lv_refr_now`` invariant is unchanged.
 Three tasks share the work.
 
 The producer task bakes frames into a PSRAM double buffer.
@@ -201,10 +204,10 @@ No watchdog fires, because the producer tasks keep the ack and idle path alive.
 
 ``knob_ui.c`` therefore wraps every take and release in a holder task plus a depth counter.
 A same-task take bumps the depth; an unlock from a non-owner logs an error and is ignored.
-``main.c``'s ``lvgl_lock``/``lvgl_unlock`` delegate to it.
+``main.c``'s ``lvgl_lock``/``lvgl_unlock`` delegate to it, and the power ladder's rungs ride the SAME pair (``knob_power_set_lvgl_lock`` takes the two wrapper functions, not a raw handle — the 2026-11-28 bench, where the ladder's raw mutex take plus the seam's re-take inside ``loadScreen`` parked the supervisor on its own non-recursive lock at the first idle dim, and the board froze on the home frame with the LVGL task parked behind it: no panic, a frozen wrong-time display).
 The clocks cannot hit this.
 Their seam locks ``s_rgb_mtx``/``s_panel_mtx``, never the LVGL task's own mutex, and boot/wake ``loadScreen`` runs lock-free on other tasks.
-The full synchronization census behind that claim (the wrapper's fifteen entries feeding its one physical take, the clocks' two keys, the four fences and zero queues) is :ref:`the guards sketch <guards-arch>`, counted in :ref:`the guard ladder <guard-ladder-perf>`.
+The full synchronization census behind that claim (the wrapper's eighteen entries feeding its one physical take, the clocks' two keys, the four fences and zero queues) is :ref:`the guards sketch <guards-arch>`, counted in :ref:`the guard ladder <guard-ladder-perf>`.
 
 The runtime switch and the per-second chain
 ...........................................
@@ -341,12 +344,10 @@ The sleep screens' power-off kill switches are read live on every pass:
 The boot banner quotes each rung with "OFF" while its flag is off.
 
 The dim rung has two parts, like the clocks' light sleep.
-The supervisor drops the LEDC duty to ``KNOB_DIM_DUTY`` 64 = 25 % (the P1 dim-parity value that matches the clocks' light-sleep panel).
-A registered dim observer (``knob_power_set_dim_cb``, which ``main.c`` wires to the seam's ``knob_render_set_home_dim``) drops the shared clock widget to ``UI_CLOCK_ALPHA_PCT`` (20 %) opacity alongside it.
-Both are restored on activity.
-The observer also hides the seconds arc while dimmed.
-The arc is a sibling of the clock container in ``screens.c``, so the container's opacity never cascades to it.
-The clocks pause the seconds timer at their light-sleep entry; the knob has no light-sleep screen, so the rung hides the arc, which also hides its ticking.
+On the shared-UI path (the default) the supervisor loads the FAMILY's light-sleep screen (``SCREEN_ID_LIGHT_SLEEP`` — the clocks' posture, ``components/ui/actions.c``): the dusk screen replaces the home as one atomic flush, the shared clock widget drops to ``UI_CLOCK_ALPHA_PCT`` (20 %), then the panel LEDC ramps to ``UI_LIGHT_SLEEP_DIM_PCT`` 25 % (the P1 dim-parity value that matches the clocks' light-sleep panel; the ramp writes no pixels — the sanctioned brightness exception).
+Both are restored on activity (the un-dim rung reloads the home and ramps back to full through the same lock).
+The screen switch rides the reentrant LVGL wrapper, because ``loadScreen`` re-takes it inside the seam (`the reentrancy section above <Why the LVGL mutex is reentrant>`_ — the 2026-11-28 deadlock this wording exists for).
+The legacy own-screen view (``KNOB_UI_ENABLE=n``) keeps the in-place dim: the LEDC duty drops to ``KNOB_DIM_DUTY`` 64 = 25 % and a registered dim observer (``knob_power_set_dim_cb``) drops the clock widget alongside.
 
 Activity is touch contacts (pushed from the input read) and dial detents on non-home screens only.
 On home the dial is the brightness control (see `dial semantics <Dial semantics (P2)_>`_), so a detent there is not activity and never un-dims.

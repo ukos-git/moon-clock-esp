@@ -23,8 +23,14 @@ extern "C" {
 #define KNOB_LCD_V_RES 360
 /* Flush strips live in internal DMA RAM. The S3 SPI DMA caps one transfer
  * at 32 KiB (the clock's lesson), so keep H*ROWS*2 well under it:
- * 360*30*2 = 21600 B per buffer. */
-#define KNOB_LCD_ROWS_PER_BUF 30
+ * 360*18*2 = 12960 B per buffer (18 was 30: the two 21600 B buffers ate
+ * 43 K of the ~228 K internal pool and the LAST task created -- knob_boot's
+ * 16 K stack -- could not fit by the creation phase (bench 2026-11-28: the
+ * arm task silently never existed, so no SNTP window, no transient WiFi
+ * screen, the time stranded on the NVS snapshot). 18 rows keeps the same
+ * one-atomic-lv_refr_now invariant; the panel just sees 20 strips per full
+ * frame instead of 12 (ms on the QSPI bus, not perceptible). */
+#define KNOB_LCD_ROWS_PER_BUF 18
 
 /**
  * @brief Bring up the QSPI bus, the SH8601-class panel and its vendor init.

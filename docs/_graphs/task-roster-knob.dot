@@ -11,10 +11,13 @@
 // knob_enc (p5, 3 KiB — asks the dial every 3 ms NOMINAL, 10 ms
 // EFFECTIVE under the 100 Hz tick clamp); dial_start spawns knob_dial
 // (p5, 4 KiB, 20 ms step + dim consumer); power_init spawns knob_power
-// (p4, 3 KiB, 500 ms sleep ladder, EXT0 dial · EXT1 tap on GPIO 9);
-// a one-shot knob_boot (p6, 16 KiB — the NTP window + the
-// KNOB_UI_LAST_FRAME warm-read + whole-panel arm live on it, bench
-// 2026-11-21) waits for NTP and arms. The dashed
+// (p4, 8 KiB, 500 ms sleep ladder, EXT0 dial · EXT1 tap on GPIO 9 —
+// 8 K since the shared-UI rungs load the family sleep screens from it);
+// a one-shot knob_boot (p6, 12 KiB — the NTP window + the screen
+// loads' whole-panel arm live on it; the KNOB_UI_LAST_FRAME warm read
+// moved to app_main 2026-11-22, and the 16 K it once paid for would
+// not fit by this creation — internal-RAM ceiling, bench 2026-11-28,
+// the rows-per-buffer cut bought it) waits for NTP and arms. The dashed
 // arrows are the hand-offs: the producer marks its back buffer, the
 // swapper publishes, the encoder forwards count deltas. The knob has NO
 // IMU (the imu component's stub, imu_stub.c, answers ready=false) and NO RTC — the 1300 ms tick
@@ -47,9 +50,9 @@ digraph task_roster_knob {
           fillcolor="#f6ecd6", color="#b07d10", fontcolor="#6b4e08"];
     kdial [label="knob_dial · p5 · 4 KiB · 20 ms\nstep + dim consumer",
            fillcolor="#f6ecd6", color="#b07d10", fontcolor="#6b4e08"];
-    ksup [label="knob_power · p4 · 3 KiB · 500 ms\nEXT0 dial · EXT1 tap (GPIO 9)",
+    ksup [label="knob_power · p4 · 8 KiB · 500 ms\nEXT0 dial · EXT1 tap (GPIO 9)",
           fillcolor="#f2f2f2"];
-    kboot [label="knob_boot · p6 · 16 KiB\none-shot — waits NTP, arms",
+    kboot [label="knob_boot · p6 · 12 KiB\none-shot — waits NTP, arms",
            fillcolor="#f2f2f2"];
 
     kmain -> klvgl [color="#2b5fb0", penwidth=1.6, fontcolor="#1e3f70"];
