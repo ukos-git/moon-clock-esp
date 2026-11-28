@@ -7,27 +7,54 @@ The display trim
    After this page they can: find the roller, the preview card and the live-tilt commit path.
    Page type: reference.
 
-The display trim: a 0..359 house **roller** that sets the clock's **zero angle** — the rotation the whole screen carries when it is mounted on the wall at an angle that is not a multiple of 90°. Degrees clockwise from 12 o'clock, 0..359, persisted as the ``display_rotation_deg`` line of ``settings.txt`` (:cfunc:`settings_display_rotation_deg` / :cfunc:`settings_set_display_rotation_deg`, the store clamps to 0..359). The trim is the *user half* of the orientation base — :cfunc:`action_orientation_set_user_base_deg` adds it to the build-time ``UI_ORI_BASE_V10`` (now a single shared ``900`` on all three panels; times ``UI_CLOCK_ROLL_SIGN``) and re-pushes ``transform_rotation`` to every screen root, so **the screen under the finger tilts for real on release** — that live tilt is the calibration itself. Reached by the hub's rotate-arrow icon on all three family boards; the knob steps the same roller in 5° detents on the dial and commits with a tap.
+The display trim sets the clock's zero angle: the rotation the whole
+screen carries when the clock hangs on the wall at an angle that is not
+a multiple of 90°. A house roller sets it in degrees clockwise from
+12 o'clock, 0..359. You reach it from the hub's rotate-arrow icon on
+all three boards. On the knob, the dial steps the same roller in 5°
+detents and a tap commits.
 
-The value lives in the house single-slot roller (the alarm/time/pomodoro picker, ``settings_create_roller``): **the roller is the value display**, with no separate readout. A thin handle at the panel rim is too small to grab reliably on a touch panel. Scrolling moves the working angle live (``LV_EVENT_VALUE_CHANGED`` tips the preview card); ``LV_EVENT_RELEASED`` persists and re-pushes.
+The value is persisted as the ``display_rotation_deg`` line of
+``settings.txt``. The accessors are :cfunc:`settings_display_rotation_deg`
+and :cfunc:`settings_set_display_rotation_deg`, and the store clamps
+the value to 0..359.
+
+The trim is the user half of the orientation base.
+:cfunc:`action_orientation_set_user_base_deg` adds it to the build-time
+``UI_ORI_BASE_V10``, a single ``900`` shared by all three panels and
+multiplied by ``UI_CLOCK_ROLL_SIGN``. It then re-pushes
+``transform_rotation`` to every screen root. The screen under your
+finger therefore tilts for real on release, and that live tilt is the
+calibration.
+
+The roller is the value display; there is no separate readout. It is
+the house single-slot roller that the alarm, time and pomodoro pickers
+also use (``settings_create_roller``). A thin handle at the panel rim
+would be too small to grab reliably on a touch panel. Scrolling moves
+the working angle live: ``LV_EVENT_VALUE_CHANGED`` tips the preview
+card. ``LV_EVENT_RELEASED`` persists the value and re-pushes it.
 
 .. figure:: ../img/screens/annot/settings-display_s3.png
-   :alt: the display trim — the S3 panel (466, annotated)
+   :alt: The display trim on the S3 panel (466 px), annotated with numbered badges.
    :align: center
 
-   The display trim — S3 466×466 (the badges are the legend numbers; the roller centred on ``0`` = trim 0°)
+   The display trim on the S3, 466×466. The badges are the numbers in
+   the element table. The roller is centred on ``0``, a trim of 0°.
 
 .. figure:: ../img/screens/annot/settings-display_p4.png
-   :alt: the display trim — the P4 panel (720, annotated)
+   :alt: The display trim on the P4 panel (720 px), annotated with numbered badges.
    :align: center
 
-   The display trim — P4 720×720 (the same UI_PX layout, scaled)
+   The display trim on the P4, 720×720: the same ``UI_PX`` layout,
+   scaled.
 
 .. figure:: ../img/screens/knob/settings_display.png
-   :alt: the display trim — the knob panel (360)
+   :alt: The display trim on the knob panel (360 px).
    :align: center
 
-   The display trim — knob 360×360 (the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``; the dial steps the roller at focus 0, one detent = 5°, a tap commits)
+   The display trim on the knob, 360×360. The shared ``screens.c`` is
+   compiled under ``CONFIG_BOARD_KNOB``. The dial steps the roller at
+   focus 0, one detent is 5°, and a tap commits.
 
 Elements
 --------
@@ -48,12 +75,12 @@ Elements
 
    * - 2
      - Roller (0..359)
-     - The house single-slot roller (``settings_create_roller``, ``LV_ROLLER_MODE_NORMAL``, one visible row, the 48 px numbers font) IS the value display — the centred white entry is the working angle, the greyed neighbour the next detent. Scroll moves the angle live; a release commits. On the knob the dial's ``dial_roller_pair`` maps this roller to focus 0 and steps it ±5° per detent.
+     - The house single-slot roller (``settings_create_roller``, ``LV_ROLLER_MODE_NORMAL``, one visible row, the 48 px numbers font) is the value display. The centred white entry is the working angle and the greyed neighbour the next detent. Scrolling moves the angle live; a release commits. On the knob the dial's ``dial_roller_pair`` maps this roller to focus 0 and steps it ±5° per detent.
      - :cfunc:`settings_create_roller` + ``event_handler_cb_settings_display_roller`` (VALUE_CHANGED)
 
    * - 3
      - Preview card + tip
-     - A 118 px grey-outlined card, centred on the panel (NOT lower-centre — at +78 it overlapped the exit disk), whose WHITE TIP BAR (a child at top-centre, so the card's transform carries it) marks "up". The card tips with the trim by the very setter the pipeline uses — ``transform_rotation`` at 0.1° units, centre pivot — so the preview and the content agree by construction.
+     - A 118 px grey-outlined card, centred on the panel. It is not lower-centre, because at +78 it overlapped the exit disk. A white tip bar marks "up". The bar is a child at top-centre, so the card's transform carries it. The card tips with the trim through the same setter the pipeline uses (``transform_rotation`` in 0.1° units, centre pivot), so the preview and the content agree by construction.
      - ``lv_obj_set_style_transform_rotation`` (the same call ``ori_apply_v10`` makes), driven by ``settings_display_apply``
 
    * - 4
@@ -64,9 +91,48 @@ Elements
 Commit semantics
 ----------------
 
-Scrolling only moves working state; **release commits**: ``settings_set_display_rotation_deg`` + ``settings_store_save`` (the SPIFFS write, logged as ``display base trim N deg saved``) + :cfunc:`action_orientation_set_user_base_deg` (the immediate re-push to all roots) — all driven by ``event_handler_cb_settings_display_save`` on the roller's ``LV_EVENT_RELEASED``. The trim lands BEFORE the ``UI_CLOCK_ROLL_SIGN`` flip, so it reads as "degrees clockwise on the wall" on every board regardless of the sign. The 90°-step tilt roll (the IMU) stacks ON TOP: the trim is the base the step rotations rotate about. On the knob the dial steps the same roller (``dial_roller_pair`` focus 0) ±5° per detent and a click commits the same release path — ``screens_dial_commit`` sends ``LV_EVENT_RELEASED`` on ``s_display_roller``.
+Scrolling only moves working state, and the release commits.
+``event_handler_cb_settings_display_save`` runs on the roller's
+``LV_EVENT_RELEASED`` and does three things:
+
+1. ``settings_set_display_rotation_deg``;
+2. ``settings_store_save``, the SPIFFS write, logged as
+   ``display base trim N deg saved``;
+3. :cfunc:`action_orientation_set_user_base_deg`, the immediate re-push
+   to all roots.
+
+The trim applies before the ``UI_CLOCK_ROLL_SIGN`` flip. It therefore
+reads as "degrees clockwise on the wall" on every board, whatever the
+sign. The 90° tilt steps from the IMU stack on top: the trim is the base
+that the step rotations turn about.
+
+On the knob, the dial steps the same roller (``dial_roller_pair`` focus
+0) by ±5° per detent. A click commits through the same release path:
+``screens_dial_commit`` sends ``LV_EVENT_RELEASED`` on
+``s_display_roller``.
 
 Durability
 ----------
 
-The value **survives power loss** — plain unplug and soft reset alike: nothing formats the ``storage`` partition at boot, and ``settings_store_load`` re-reads the line before :cfunc:`action_orientation_init` seeds the pipeline from it. Bench-verified on the S3 2026-11-25: a ``read_flash`` of the storage partition showed the committed value (plus the SPIFFS garbage-collect history of every earlier save), and the next boot's log loaded it and applied it from frame one. **The one thing that resets it to 0 is a full ``idf.py flash``** — the partition is re-baked from the source tree's ``spiffs/`` (which carries no ``settings.txt``), the documented reset of the whole runtime-owned store: :doc:`the SPIFFS store <../reference/spiffs-store>`. If the trim "came back" to its default after what looked like a power cycle, a firmware flash had intervened. One caveat, knob: the knob's boot does not re-apply the stored trim (no ``action_orientation_init`` in its boot path, and its IMU is the fixed-upright stub) — the value is read back the same way and is applied live at the next release, but the display comes up untrimmed until then.
+The value survives power loss, both a plain unplug and a soft reset.
+Nothing formats the ``storage`` partition at boot, and
+``settings_store_load`` re-reads the line before
+:cfunc:`action_orientation_init` seeds the pipeline from it.
+
+This was bench-verified on the S3 on 2026-11-25. A ``read_flash`` of
+the storage partition showed the committed value, plus the SPIFFS
+garbage-collect history of every earlier save. The next boot's log
+loaded the value and applied it from the first frame.
+
+Only a full ``idf.py flash`` resets the trim to 0. It re-bakes the
+partition from the source tree's ``spiffs/``, which carries no
+``settings.txt``. This is the documented reset of the whole
+runtime-owned store (:doc:`the SPIFFS store <../reference/spiffs-store>`).
+If the trim "came back" to its default after what looked like a power
+cycle, a firmware flash happened in between.
+
+The knob has one caveat: its boot does not re-apply the stored trim.
+Its boot path has no ``action_orientation_init``, and its IMU is the
+fixed-upright stub. The knob reads the value back the same way and
+applies it live at the next release, but until then the display comes
+up untrimmed.

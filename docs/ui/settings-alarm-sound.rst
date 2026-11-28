@@ -7,25 +7,47 @@ The alarm sound
    After this page they can: find the four loops, the preview path and the store key.
    Page type: reference.
 
-The alarm sound: one roller over the four baked loops (two-tone / beep / bell / arpeggio — the ES8311 codec module, :cfile:`components/ui/alarm_audio.h`'s ``ALARM_SOUND_COUNT`` = 4; no board gate on the screen itself). Releasing the roller applies + persists the selection and **plays a preview**; the speaker button re-hears the standing choice without touching the roller. Reached by the hub's speaker icon on all three family boards — the two clocks have the ES8311; the knob's roller still applies and persists its choice, but its preview plays through the silent ``esp_codec_dev`` shim (its figure below). On the P4 this is the screen the ``TEST_ALARM_RING_SEC`` hook proves end to end (the codec's open/stream/ramp/fade/close/re-open cycle).
+The alarm sound screen is one roller over the four baked loops:
+two-tone, beep, bell and arpeggio. They belong to the ES8311 codec
+module (``ALARM_SOUND_COUNT`` = 4 in
+:cfile:`components/ui/alarm_audio.h`). The screen itself has no board
+gate.
+
+Releasing the roller applies and persists the selection, then plays a
+preview. The speaker button replays the current choice without
+touching the roller.
+
+You reach the screen from the hub's speaker icon on all three boards.
+The two clocks have the ES8311. The knob's roller still applies and
+persists its choice, but its preview plays through the silent
+``esp_codec_dev`` shim (see its figure below).
+
+On the P4, the ``TEST_ALARM_RING_SEC`` hook proves this screen end to
+end. It runs the codec's full cycle: open, stream, ramp, fade, close
+and re-open.
 
 .. figure:: ../img/screens/annot/settings-alarm-sound_s3.png
-   :alt: the alarm sound — the S3 panel (466, annotated)
+   :alt: The alarm sound screen on the S3 panel (466 px), annotated with numbered badges.
    :align: center
 
-   The alarm sound — S3 466×466 (the badges are the legend numbers)
+   The alarm sound screen on the S3, 466×466. The badges are the
+   numbers in the element table.
 
 .. figure:: ../img/screens/annot/settings-alarm-sound_p4.png
-   :alt: the alarm sound — the P4 panel (720, annotated)
+   :alt: The alarm sound screen on the P4 panel (720 px), annotated with numbered badges.
    :align: center
 
-   The alarm sound — P4 720×720 (the same UI_PX layout, scaled)
+   The alarm sound screen on the P4, 720×720: the same ``UI_PX``
+   layout, scaled.
 
 .. figure:: ../img/screens/knob/settings_alarm_sound.png
-   :alt: the alarm sound — the knob panel (360)
+   :alt: The alarm sound screen on the knob panel (360 px).
    :align: center
 
-   The alarm sound — knob 360×360 (the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``; the preview plays nothing here — the knob's ``esp_codec_dev`` shim is silent)
+   The alarm sound screen on the knob, 360×360. The shared
+   ``screens.c`` is compiled under ``CONFIG_BOARD_KNOB``. The preview
+   plays nothing here, because the knob's ``esp_codec_dev`` shim is
+   silent.
 
 Elements
 --------
@@ -46,12 +68,12 @@ Elements
 
    * - 2
      - Sound roller (4 loops)
-     - The four loop names (the 32 px SSID font), left of centre to make room for the preview button on the same line; the selected index IS the sound id (no string parsing).
-     - ``event_handler_cb_settings_alarm_sound_commit`` → ``alarm_audio_select`` + ``alarm_audio_preview`` — option ``alarm_sound_id`` (the store), ``SETTINGS_ALARM_SOUND_DEFAULT`` (the seed)
+     - The four loop names in the 32 px SSID font, left of centre to make room for the preview button on the same line. The selected index is the sound id, with no string parsing.
+     - ``event_handler_cb_settings_alarm_sound_commit`` → ``alarm_audio_select`` + ``alarm_audio_preview``. Option ``alarm_sound_id`` (the store), ``SETTINGS_ALARM_SOUND_DEFAULT`` (the seed).
 
    * - 3
      - Preview (speaker)
-     - The solid speaker glyph (U+F028) in a transparent 100 px box (the anim-toggle pattern); plays the currently selected loop once.
+     - The solid speaker glyph (U+F028) in a transparent 100 px box (the anim-toggle pattern). Plays the currently selected loop once.
      - ``event_handler_cb_settings_alarm_sound_preview``
 
    * - 4

@@ -9,7 +9,8 @@ The round keyboard lab
 
 This page is the design study behind the clock's keyboard.
 It compares thirteen ways to enter text on the 35 mm round glass, each with the pros and cons that decided its fate.
-Nine run on this hardware and are embedded below as operable widgets at 1:1 scale; four need sensors the board does not have and stay text cards.
+Nine run on this hardware and are embedded below as operable widgets at 1:1 scale.
+Four need sensors the board does not have and stay text cards.
 The one that shipped, the v2 12-sector hybrid wheel, has its own page and widget: :doc:`the round keyboard <keyboard>`.
 
 The short version
@@ -18,7 +19,8 @@ The short version
 The wheel stays the primary method: coarse angular targets with a deliberate commit are the most reliable touch model on a panel this small.
 Three cheap firmware additions are recommended on top of it: a 12-sector multi-tap ring, a hold-to-commit dwell, and an auto-scan accessibility setting.
 A physical rotary encoder has the strongest evidence, but it needs a new board.
-Everything else (a QWERTY grid, voice, OCR, QR/NFC/BLE handoff, one-stroke glide, word prediction) does not fit the hardware or does not fit arbitrary passwords.
+Everything else does not fit the hardware or does not fit arbitrary passwords.
+That covers a QWERTY grid, voice, OCR, QR/NFC/BLE handoff, one-stroke glide and word prediction.
 The table in `The decisions, recorded`_ lists every verdict.
 
 The task and the constraints
@@ -26,7 +28,8 @@ The task and the constraints
 
 You enter a password a handful of times in the product's life, with one hand, with the device in front of you and the display unmasked.
 Speed is secondary.
-A wrong character costs a retry; a character entered twice gives a corrupted password.
+A wrong character costs a retry.
+A character entered twice gives a corrupted password.
 So every decision below is judged on one axis: certainty over speed.
 
 The hardware constraints are the other half of the design space:
@@ -44,14 +47,15 @@ The hardware constraints are the other half of the design space:
    * - No microphone, no camera, no NFC, no BLE peripheral in this product (Wi-Fi only)
      - Voice, OCR and every read-side handoff (QR/NFC) are infeasible, not merely expensive.
    * - QMI8658C IMU already sampled (the 90° roll tracker)
-     - A twist gesture costs no hardware. But a twist is a roll change, so the gesture and the re-orientation are the same signal (a disqualifying conflict, below).
+     - A twist gesture costs no hardware. But a twist is a roll change, so the gesture and the re-orientation are the same signal. That conflict disqualifies the twist (below).
    * - ESP32-S3 + LVGL 9.6 software renderer
      - The keyboard must be a few hundred lines over the existing ring geometry, hit-test and font, not a new input stack.
 
 What the literature says
 ------------------------
 
-A deep-research pass over the HCI literature (CHI, UIST, MobiSys, SAGE, IJHCI, IEEE, plus NHTSA/TRB and vendor documentation) is committed at ``docs/research/circular-keyboard-alternatives.md``.
+A research report on the HCI literature is committed at ``docs/research/circular-keyboard-alternatives.md``.
+It covers CHI, UIST, MobiSys, SAGE, IJHCI and IEEE papers, plus NHTSA/TRB and vendor documentation.
 Its verdict:
 
    Keep the sweep wheel as the primary entry method.
@@ -66,29 +70,33 @@ The findings the verdict rests on:
    C-QWERTY (2020) arranges alphanumeric keys along the edge of a circular smartwatch in QWERTY order.
    It is the only published design that directly addresses a round keyboard on a round touch display.
 2. The companion designs all use a few large angular sectors plus a commit interaction, never 26 fine taps on the rim.
-   COMPASS (CHI 2017) is a multi-cursor circular keyboard with bezel rotation; WrisText (CHI 2018) uses a wrist whirl to a circular alphabetical layout.
+   COMPASS (CHI 2017) is a multi-cursor circular keyboard with bezel rotation.
+   WrisText (CHI 2018) uses a wrist whirl to a circular alphabetical layout.
    Crownboard (CHI 2023) uses crown-rotation scanning, with 2.3 % / 0.53 % error rates, the best in the corpus.
    RingByte (UIST 2025) uses a rotating outer ring with a neural decoder.
 3. On small watch screens, fewer bigger targets win.
-   Smartwatch QWERTY tapping measures 18–20 WPM with 14–15 % WER; trace measures 29–33 WPM.
+   Smartwatch QWERTY tapping measures 18–20 WPM with 14–15 % WER, and trace measures 29–33 WPM.
    A 9-sector × 4-character swipe keyboard improved accuracy over QWERTY at a marginal speed loss (Tap'nSwipe, IJHCI 2025).
-4. Even with statistical decoding, fitted QWERTY grids sit at the resolution limit of a ~35 mm disc (WatchWriter, FingerText, "Is it too small?").
+4. Fitted QWERTY grids sit at the resolution limit of a ~35 mm disc, even with statistical decoding.
+   The sources are WatchWriter, FingerText and "Is it too small?".
 5. The in-car studies explain why coarse angular input wins on small round hardware.
-   An on-road CHI 2017 study found target accuracy high for all methods (>94 %); the case for the physical dial rests on glance and distraction metrics and on physical certainty, not on per-target accuracy.
-   For a clock, the wheel's value is certainty and low error, not raw speed, which is what a password entry needs.
+   An on-road CHI 2017 study found target accuracy high for all methods (>94 %).
+   The case for the physical dial rests on glance and distraction metrics and on physical certainty, not on per-target accuracy.
+   For a clock, the wheel's value is certainty and low error rather than raw speed, and that is what a password entry needs.
 6. Dwell (hold-to-commit) tops out around 20 WPM (CHI 2025) and needs training.
    That is enough to ship it as a fallback, not as the primary method.
 7. Direct 2D pointing beats circular layouts on raw speed (T9VR, Sector Input).
    That counter-evidence holds when the panel can host a QWERTY, which a 35 mm disk cannot.
-   The P4's 720 px disk is large enough to make a compact QWERTY worth a real benchmark on a future board; this is noted, not done.
+   The P4's 720 px disk is large enough to make a compact QWERTY worth a real benchmark on a future board.
+   That benchmark is noted, not done.
 
 .. _thirteen-sketch-lab:
 
 The thirteen in one picture
 ---------------------------
 
-The sections further down walk the methods one at a time.
-The four figures here show the field they live in, drawn from the three tracked sources this page must agree with:
+The four figures here show all thirteen methods together; the sections further down walk them one at a time.
+The figures are drawn from the three tracked sources this page must agree with:
 
 - the research report's comparison table (``docs/research/circular-keyboard-alternatives.md``);
 - the lab's own ``CARDS``/``OFF`` tables (``docs/_static/keyboard/round-keyboard-lab.html``);
@@ -96,10 +104,13 @@ The four figures here show the field they live in, drawn from the three tracked 
 
 The figures follow the house pattern: one black-box overview, then one detail sketch per sealed box.
 Steel-blue arrows are the literature vouching for a method.
-Dashed red arrows are a hardware constraint striking a method down, with the reason on the wire; dotted grey arrows are what the three SHIP methods cost the firmware.
+Dashed red arrows are a hardware constraint striking a method down, with the reason on the wire.
+Dotted grey arrows are what the three methods with a SHIP verdict cost the firmware.
 Each method's colour is its recorded verdict.
-Violet dashed arrows are what the shipped wheel kept from the alternatives it rejected: multi-tap's coarse press, the glide's double-entry mode made impossible, dwell's 400 ms hedge, and the in-tree ``LONG_PRESSED`` that the centre back-hold already runs.
-The same facts computed, with each published WPM and every back-of-envelope second converted to characters per minute when the figure is built, are :ref:`the certainty ladder <certainty-ladder-perf>`.
+Violet dashed arrows are what the shipped wheel kept from the alternatives it rejected.
+It kept multi-tap's coarse press, made the glide's double entry impossible, kept dwell's 400 ms hedge, and uses the in-tree ``LONG_PRESSED`` that the centre back-hold already runs.
+:ref:`The certainty ladder <certainty-ladder-perf>` computes the same facts.
+When the figure is built, it converts each published WPM and every back-of-envelope second to characters per minute.
 
 .. graphviz:: _graphs/keyboard-lab.dot
    :align: center
@@ -112,10 +123,15 @@ Three claims hold the overview up, and they are this page's own:
    This page's prose is the record; the widgets are the reference.
 2. Nothing has been measured on this panel.
    Every speed is a corpus number (wrist or phone) or the report's own back-of-envelope estimate.
-   The report's "4-8 CPM" gloss contradicts its own seconds (its wall-clock pair is 16-32 CPM); the certainty ladder draws the arithmetic, not the gloss.
-3. Every SHIP method is pure firmware over the wheel's existing plumbing; the corpus's best-supported method, the physical encoder, is a hardware revision.
+   The report's "4-8 CPM" gloss contradicts its own seconds: its wall-clock pair is 16-32 CPM.
+   The certainty ladder draws the arithmetic, not the gloss.
+3. Every method with a SHIP verdict is pure firmware over the wheel's existing plumbing.
+   The corpus's best-supported method, the physical encoder, is a hardware revision.
 
-The constraint list is the report's own (line 12: "CST9217 capacitive touch, no haptics, no microphone, no camera, no NFC"), the task is its line 16 ("8-64 arbitrary chars"), and the size arithmetic is its lines 250-251: a 4×4 grid puts "≈ 0.75 mm per key — 10× below the ~8-10 mm fingertip".
+The constraints, the task and the size arithmetic all come from the report.
+The constraint list is its line 12: "CST9217 capacitive touch, no haptics, no microphone, no camera, no NFC".
+The task is its line 16: "8-64 arbitrary chars".
+The size arithmetic is its lines 250-251: a 4×4 grid puts "≈ 0.75 mm per key — 10× below the ~8-10 mm fingertip".
 
 .. graphviz:: _graphs/keyboard-lab-corpus.dot
    :align: center
@@ -136,7 +152,8 @@ The headline numbers the corpus nodes leave out to save width:
 - T9-class big keys keep multi-tap alive (finding 13, MacKenzie CHI 2000).
 - T9VR and Sector Input are finding 7: direct 2D pointing wins when a QWERTY fits, which the 35 mm disk cannot do.
 
-The comparison table's verdict cells colour the methods: G and H infeasible, I "rejected now" (the lab cards it INFEASIBLE NOW; both spellings are kept).
+The comparison table's verdict cells colour the methods: G and H infeasible, I "rejected now".
+The lab cards I as INFEASIBLE NOW; both spellings are kept.
 
 .. graphviz:: _graphs/keyboard-lab-constraints.dot
    :align: center
@@ -148,9 +165,10 @@ Each constraint in the figure strikes specific methods:
 - The 35 mm disk: a 4×4 QWERTY at "≈ 0.75 mm per key" against an 8-10 mm fingertip strikes down the fitted grid.
 - The QMI8658C disqualifies the twist card, because a wrist twist is a roll change: the roll the clock already tracks for the 90° step.
 - "No microphone / no camera / no NFC" leaves voice, OCR and the QR/NFC/BLE handoff with no sensor to drive a widget.
-- The arbitrary-character task (8-64, rare, one-handed) defeats the dictionary pair: nothing repairs an over-swipe, and passwords defeat the word list.
+- The arbitrary-character task (8-64 characters, rare, one-handed) defeats the dictionary pair: nothing repairs an over-swipe, and passwords defeat the word list.
 - The firmware budget prices the three SHIP methods in the lab's own Cost rows: multi-tap "few hundred LOC · 2-4 KB", dwell "tens of LOC", scan "low — scan only, no decoder".
-  All three sit on the wheel's existing ring geometry: ``WHEEL_SHARE`` 360.0f / 26.0f, ``WHEEL_N_SECTORS`` 12, the twelve frequency groups, ``WHEEL_PW_MAX`` 63; the lab mock's own ring runs ``const C = 233, LARC = 360 / 26``.
+  All three sit on the wheel's existing ring geometry: ``WHEEL_SHARE`` 360.0f / 26.0f, ``WHEEL_N_SECTORS`` 12, the twelve frequency groups and ``WHEEL_PW_MAX`` 63.
+  The lab mock's own ring runs ``const C = 233, LARC = 360 / 26``.
 
 .. graphviz:: _graphs/keyboard-lab-methods.dot
    :align: center
@@ -159,9 +177,10 @@ Each constraint in the figure strikes specific methods:
 
 The fill colours come from the lab's ``CARDS`` ranks 1..9, with chips keep/ship/ship/ship-setting/hold/rej/rej-primary/exp/v2, plus the ``OFF`` trio and the T9 card (13 in total).
 The widgets run the device's own timings: multi-tap ``const T = 700`` ms, the dwell checks ``< 400 / >= 400``, and the scan step ``Math.floor((t - t0) / 1000) % 12``.
-The shipped keys are the house circle-check for commit and circle-xmark for discard (the wheel section of :cfile:`components/ui/screens.c`); the operable mock's bottom band shows the proposal's ⊗ commit and trash-can discard.
-The wheel's own machine (handlers, hit-test, keys) is ``wheel-commit.dot`` on :doc:`the round keyboard <keyboard>`.
-What each method would cost the finger in characters per minute is :ref:`the certainty ladder <certainty-ladder-perf>`.
+The shipped keys are the house circle-check for commit and circle-xmark for discard, in the wheel section of :cfile:`components/ui/screens.c`.
+The operable mock's bottom band shows the proposal's ⊗ commit and trash-can discard.
+The wheel's own state machine (handlers, hit-test, keys) is ``wheel-commit.dot`` on :doc:`the round keyboard <keyboard>`.
+:ref:`The certainty ladder <certainty-ladder-perf>` shows what each method would cost the finger in characters per minute.
 
 The operable lab
 ----------------
@@ -171,12 +190,14 @@ The lab (``docs/_static/keyboard/round-keyboard-lab.html``) renders all 13 text-
 It is a single self-contained page in plain HTML, SVG and JavaScript, with no build step and no server.
 It is committed to the repo so the documented choices and the operable reference cannot drift apart.
 Every on-hardware mock is a 466×466 SVG with the device's panel geometry and its black-on-black AMOLED palette.
-The feasible methods are operable in the browser, with pointer events and the device's timing constants (multi-tap 700 ms, dwell 400 ms, auto-scan 1 s), so you can compare the feel before writing any C.
+The feasible methods are operable in the browser, so you can compare the feel before writing any C.
+They use pointer events and the device's timing constants: multi-tap 700 ms, dwell 400 ms, auto-scan 1 s.
 
-This page does not embed the lab as one big iframe.
-Each method's operable disk is embedded on its own in its section below, through the lab's ``?only=N`` embed mode: one widget per panel with its "try it" line and no duplicate prose.
+Each method's operable disk is embedded on its own in its section below, rather than the whole lab as one big iframe.
+The lab's ``?only=N`` embed mode shows one widget per panel with its "try it" line and no duplicate prose.
 The text on this page (what it is, pros, cons, verdict) is the record.
-The four off-hardware methods have no operable disk, because there is no sensor to drive one; they stay text cards here and in the lab's lower grid.
+The four off-hardware methods have no operable disk, because there is no sensor to drive one.
+They stay text cards here and in the lab's lower grid.
 To see all thirteen side by side, with the verdict strip, the evidence rows and the off-hardware cards, open the full lab:
 
 .. raw:: html
@@ -192,14 +213,16 @@ The methods appear in the lab's verdict-strip order.
 Each has what it is, the pros for it, the cons against it, and the verdict.
 The evidence rows on the widgets come from the research report.
 
-1 · Sweep wheel v2 — 12-sector hybrid
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1 · Sweep wheel v2: 12-sector hybrid
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 :What it is: The design that shipped.
    Twelve coarse press sectors are sized to their letter groups, with every letter owning an equal 360/26 of the ring.
-   On touch-down a reveal shows only the pressed sector's options on one radius; a DTMF-style centre preview shows the selected letter; the letter commits on release only.
+   On touch-down a reveal shows only the pressed sector's options on one radius.
+   A DTMF-style centre preview shows the selected letter, and the letter commits on release only.
    Four 60° shift keys sit on the top arc and commit/discard in the bottom 120°; a centre tap is backspace.
-   The mock's bottom band shows the proposal's ⊗ commit and trash discard; the firmware pairs the circle-check with commit and the circle-xmark with discard (:doc:`the round keyboard <keyboard>`).
+   The mock's bottom band shows the proposal's ⊗ commit and trash discard.
+   The firmware pairs the circle-check with commit and the circle-xmark with discard (:doc:`the round keyboard <keyboard>`).
 :Pros: Coarse targets: the 27.7°/41.5° sectors are well above a fingertip.
    The reveal's equal-share boxes make the pick unambiguous.
    Release-only commit makes double entry impossible by construction.
@@ -208,8 +231,11 @@ The evidence rows on the widgets come from the research report.
    It costs a few hundred lines over the existing ring geometry.
 :Cons: It has the slowest absolute entry of the operable panels, the price of certainty over speed.
    The report prices it two ways that do not agree.
-   Its wall-clock pair, a 16-character password in 30–60 s, is 16–32 CPM; the 0.7–1.5 s it gives per commit motion alone implies a floor of 40–86 CPM.
-   The lab card's "4–8 CPM" gloss follows from neither (it would mean 7.5–15 s per commit) and is quoted here only as the report's own; :ref:`the certainty ladder <certainty-ladder-perf>` re-derives the arithmetic, bars and all.
+   Its wall-clock pair, a 16-character password in 30–60 s, is 16–32 CPM.
+   The 0.7–1.5 s it gives per commit motion alone implies a floor of 40–86 CPM.
+   The lab card's "4–8 CPM" gloss follows from neither, since it would mean 7.5–15 s per commit.
+   It is quoted here only as the report's own figure.
+   :ref:`The certainty ladder <certainty-ladder-perf>` re-derives the arithmetic as bars.
    The sweep's feel on the CST9217's real glass is still to be checked on the device.
    While you press, the preview replaces the entry text; the entry reappears on release.
 :Verdict: KEEP · v2, the approved direction. The shipped design's record and widget are on :doc:`the round keyboard <keyboard>`.
@@ -225,16 +251,17 @@ The evidence rows on the widgets come from the research report.
 2 · 12-sector DTMF multi-tap
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:What it is: Press a sector 1–4 times; each press picks the next character down the sector's column, shown as a dot per press.
+:What it is: Press a sector 1–4 times.
+   Each press picks the next character down the sector's column, shown as a dot per press.
    The thin arc is the 700 ms window; the timeout commits, and releasing early also commits.
 :Pros: 30° targets, 1.4× the width of a two-letter reveal box.
    No re-aim after the first press, because multi-tap absorbs the aiming, and the timeout absorbs jitter.
    Cheap: a few hundred lines and 2–4 KB of flash.
    This is the coarse-press and centre-preview model v2 inherits.
 :Cons: Slowest per character for common letters (up to 4 presses).
-   The 700 ms window is not tuned on real glass (the research's open micro-study).
+   The 700 ms window is not tuned on real glass; the research lists that micro-study as open.
    The character order within a sector is a configuration-table choice, not a familiar one.
-:Verdict: SHIP as an addition, the best cost/benefit; take the 123/#$ registers first.
+:Verdict: SHIP as an addition, the best cost/benefit. Take the 123/#$ registers first.
 
 .. raw:: html
 
@@ -269,7 +296,7 @@ The evidence rows on the widgets come from the research report.
 4 · Auto-scan, Crownboard-style
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:What it is: The lit sector steps clockwise at about one step per second (the serial floor, shown live in the widget).
+:What it is: The lit sector steps clockwise at about one step per second, the serial floor the widget shows live.
    Tapping anywhere commits the lit character.
    The decoder is deliberately left out, because it only helps dictionary words.
 :Pros: 0.53–2.3 % error by construction, the best in the corpus.
@@ -315,7 +342,8 @@ The evidence rows on the widgets come from the research report.
 :What it is: Tap the keys of a 6×6 grid of 60 px (≈ 4.5 mm) keys, clipped by the disk at the corners.
    The widget lets you feel why it was rejected.
 :Pros: The familiar layout.
-   Direct 2D pointing is the fastest input on panels that can host it; the T9VR / Sector Input counter-evidence holds above ~720 px (the P4 note, finding 7).
+   Direct 2D pointing is the fastest input on panels that can host it.
+   The T9VR / Sector Input counter-evidence holds above ~720 px (the P4 note in finding 7).
 :Cons: 4.5 mm keys against an 8–10 mm fingertip.
    14–15 % WER measured at watch key sizes.
    High implementation cost for a rejected outcome.
@@ -352,11 +380,13 @@ The evidence rows on the widgets come from the research report.
 8 · IMU twist
 ^^^^^^^^^^^^^
 
-:What it is: Drag to twist the body; the ring rotates with it, and the badge fires at every 90° boundary crossing (WrisText, CHI 2018, the wrist-whirl family).
+:What it is: Drag to twist the body; the ring rotates with it, and the badge fires at every 90° boundary crossing.
+   It follows the wrist-whirl family of WrisText (CHI 2018).
 :Pros: The hardware is already there: the QMI8658C is sampled for the roll tracker.
    It belongs to a published gesture family for circular input.
 :Cons: No published speed figure.
-   The disqualifier is structural: a twist is a roll change, so the gesture and the device re-orientation are the same signal, and the 90° roll tracker needs that signal.
+   The disqualifier is structural: a twist is a roll change, so the gesture and the device re-orientation are the same signal.
+   The 90° roll tracker needs that signal.
 :Verdict: EXPERIMENTAL at best; disqualified today.
 
 .. raw:: html
@@ -370,7 +400,8 @@ The evidence rows on the widgets come from the research report.
 9 · Physical encoder + haptic detents
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:What it is: Drag vertically or use the mouse wheel; the highlight steps in discrete 30° detents with no sliding, and a click commits the lit sector.
+:What it is: Drag vertically or use the mouse wheel.
+   The highlight steps in discrete 30° detents with no sliding, and a click commits the lit sector.
    It needs a board revision (a 6 mm encoder with detents).
 :Pros: The strongest evidence base in the corpus: Crownboard-class 2.3 % error, glance-free use and physical certainty.
    It has the in-car study's distraction win and crown-class rotate-and-press speed.
@@ -391,7 +422,7 @@ Off-hardware methods: the sensors are not there
 The four off-hardware methods are text cards in the lab, because there is no sensor to drive an operable panel.
 
 Voice (INFEASIBLE)
-   There is no microphone on the board (no on-board AEC mic path on this S3 design).
+   There is no microphone on the board; this S3 design has no on-board AEC mic path.
    A phone has one; the Apple Watch hands voice entry off to it.
 
 Camera / OCR (INFEASIBLE)
@@ -433,7 +464,8 @@ The decisions, recorded
      - the strongest evidence base in the corpus (Crownboard-class 2.3 % error; the in-car distraction win), but a hardware item, not a firmware one
 
 Two of the research's own questions stay open.
-First, whether C-QWERTY's QWERTY-versus-alphabetical effect size (behind a bot-blocked full text) justifies re-stringing the ring away from the grouped alphabetical layout.
+First, whether C-QWERTY's QWERTY-versus-alphabetical effect size justifies re-stringing the ring away from the grouped alphabetical layout.
+The full text that would answer it is bot-blocked.
 Second, whether the DTMF ordering is familiar to today's users or only to people who grew up with 20th-century phones.
 A 30-second user test can settle each; neither blocks the shipped design.
 
@@ -442,4 +474,5 @@ Where to go next
 
 - :doc:`The sources <reference/sources>` lists the HCI literature (C-QWERTY, COMPASS, WrisText, Crownboard, Tap'nSwipe, the in-car dial study) with the evidence report.
 - :doc:`The round keyboard <keyboard>` is the shipped wheel's design record.
-- For the developer-facing interfaces: :doc:`the Python API <reference/python-api>` that the examples and the gate are built on, :doc:`the C API <reference/c-api>` that the device compiles, and :doc:`the build system <reference/build-system>` that keeps the three boards buildable from one tree. Unfamiliar terms are in :doc:`the glossary <glossary>`.
+- The developer-facing interfaces: :doc:`the Python API <reference/python-api>` that the examples and the gate are built on, :doc:`the C API <reference/c-api>` that the device compiles, and :doc:`the build system <reference/build-system>` that keeps the three boards buildable from one tree.
+  Unfamiliar terms are in :doc:`the glossary <glossary>`.

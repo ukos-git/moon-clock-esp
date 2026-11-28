@@ -7,27 +7,64 @@ The sleep countdown (deep sleep)
    After this page they can: find the countdown roller, the kill switch and their store keys.
    Page type: reference.
 
-The twin of the :doc:`idle-timeout screen <settings-light-sleep>` (the same parameterized builder, ``screen = 1``): the **deep-sleep countdown** roller, in minutes, centred on its row, with the icon-only **power-off kill switch** (96 px solid ``power-off`` glyph, the same "roller + icon toggle to the right" layout) at its right edge. The countdown takes effect at the **next light-sleep entry** — the light-sleep entry itself arms the RTC one-shot (sleep depth follows the timer, :doc:`the sleep machine <../implementation/clock-sleep>`) and triggers the deep-sleep transition on expiry. The deep transition itself ends on the flat-black disk with the backlight off.
+This screen sets the deep-sleep countdown in minutes. It is the twin
+of the :doc:`idle-timeout screen <settings-light-sleep>`: the same
+parameterized builder, called with ``screen = 1``. The countdown roller
+sits centred on its row. The icon-only power-off kill switch sits at
+its right edge: a 96 px solid ``power-off`` glyph, in the same "roller
+plus icon toggle to the right" layout.
 
-The kill switch (the store key ``deep_sleep_countdown_enable``, default on) is the countdown's **disable**. Tapping the glyph flips the flag, saves the store, and recolours it: **white = the countdown is armed**, **grey = it will not be armed and the roller is locked** (no scroll, no commit — the ``RELEASED`` handler refuses; on the knob the dial steps are refused at the dial layer too; the selected row dims to moon grey). With the countdown off the device **stays dimmed in light sleep indefinitely** — the entry logs "not armed, staying in light sleep" — and the existing touch/tilt wake paths still bring it home. The gate is **live at the arming site**: the flag is read when the next light-sleep entry would arm the one-shot, so a re-enable takes effect at that very entry, and a disable at the next. Re-entering the screen re-applies the lock (the per-entry refresh).
+The countdown takes effect at the next light-sleep entry. That entry
+arms the RTC one-shot and triggers the deep-sleep transition when it
+expires; sleep depth follows the timer
+(:doc:`the sleep machine <../implementation/clock-sleep>`). The deep
+transition ends on the flat-black disk with the backlight off.
+
+The kill switch
+---------------
+
+The kill switch disables the countdown. Its store key is
+``deep_sleep_countdown_enable``, default on. Tapping the glyph flips
+the flag, saves the store and recolours the glyph:
+
+- white: the countdown is armed;
+- grey: the countdown will not be armed, and the roller is locked.
+
+A locked roller neither scrolls nor commits, because the ``RELEASED``
+handler refuses. On the knob, the dial layer refuses the dial steps as
+well. The selected row dims to moon grey.
+
+With the countdown off, the device stays dimmed in light sleep
+indefinitely. The entry logs "not armed, staying in light sleep". The
+existing touch and tilt wake paths still bring it home.
+
+The flag is read live at the arming site, when the next light-sleep
+entry would arm the one-shot. A re-enable therefore takes effect at
+that very entry, and a disable at the next one. Re-entering the screen
+re-applies the lock (the per-entry refresh).
 
 .. figure:: ../img/screens/annot/settings-deep-sleep_s3.png
-   :alt: the sleep countdown (deep sleep) — the S3 panel (466, annotated)
+   :alt: The deep-sleep countdown on the S3 panel (466 px), annotated with numbered badges.
    :align: center
 
-   The sleep countdown (deep sleep) — S3 466×466 (the badges are the legend numbers)
+   The sleep countdown on the S3, 466×466. The badges are the numbers
+   in the element table.
 
 .. figure:: ../img/screens/annot/settings-deep-sleep_p4.png
-   :alt: the sleep countdown (deep sleep) — the P4 panel (720, annotated)
+   :alt: The deep-sleep countdown on the P4 panel (720 px), annotated with numbered badges.
    :align: center
 
-   The sleep countdown (deep sleep) — P4 720×720 (the same UI_PX layout, scaled)
+   The sleep countdown on the P4, 720×720: the same ``UI_PX`` layout,
+   scaled.
 
 .. figure:: ../img/screens/knob/settings_deep_sleep.png
-   :alt: the sleep countdown (deep sleep) — the knob panel (360)
+   :alt: The deep-sleep countdown on the knob panel (360 px).
    :align: center
 
-   The sleep countdown (deep sleep) — knob 360×360 (the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``; on the knob this same ``deep_sleep_countdown_sec`` key arms its RTC TIMER deep sleep, and the power-off toggle skips that rung — the board dims and stays dim)
+   The sleep countdown on the knob, 360×360. The shared ``screens.c`` is
+   compiled under ``CONFIG_BOARD_KNOB``. On the knob the same
+   ``deep_sleep_countdown_sec`` key arms its RTC TIMER deep sleep. The
+   power-off toggle skips that rung, so the board dims and stays dim.
 
 Elements
 --------
@@ -48,13 +85,13 @@ Elements
 
    * - 2
      - Sleep countdown (1–30 min)
-     - Minutes on the screen, seconds in the store. Takes effect at the next light-sleep entry (the entry itself arms the one-shot, :doc:`the sleep machine <../implementation/clock-sleep>`). **Locked** (no scroll/commit, selected row grey) while the kill switch is off.
-     - ``event_handler_cb_settings_sleep_roller_released`` — options ``deep_sleep_countdown_sec`` (the store), ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` (the seed); the lock guard refuses a commit while ``deep_sleep_countdown_enable`` is off
+     - Minutes on the screen, seconds in the store. Takes effect at the next light-sleep entry, which arms the one-shot (:doc:`the sleep machine <../implementation/clock-sleep>`). Locked while the kill switch is off: no scroll or commit, selected row grey.
+     - ``event_handler_cb_settings_sleep_roller_released``. Options: ``deep_sleep_countdown_sec`` (the store), ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` (the seed). The lock guard refuses a commit while ``deep_sleep_countdown_enable`` is off.
 
    * - 3
      - Power-off toggle (the countdown kill switch)
-     - 96 px solid ``power-off`` glyph (``GLYPH_POWER_OFF``, U+F011). **White = the countdown is armed**, grey = it will not be armed (the device stays dimmed in light sleep; the roller is locked). Tap flips ``deep_sleep_countdown_enable``, saves the store, and recolours + (un)locks — the same idiom as the alarm master toggle.
-     - ``event_handler_cb_settings_sleep_toggle_clicked``; the live gate wraps the sole arming site in ``action_switch_to_light_sleep_screen`` (``settings_deep_sleep_countdown_enable()``); on the knob the same key skips the ladder's deep-sleep rung
+     - 96 px solid ``power-off`` glyph (``GLYPH_POWER_OFF``, U+F011). White: the countdown is armed. Grey: it will not be armed, the device stays dimmed in light sleep and the roller is locked. A tap flips ``deep_sleep_countdown_enable``, saves the store, recolours the glyph and locks or unlocks the roller, the same idiom as the alarm master toggle.
+     - ``event_handler_cb_settings_sleep_toggle_clicked``. The live gate (``settings_deep_sleep_countdown_enable()``) wraps the sole arming site in ``action_switch_to_light_sleep_screen``. On the knob the same key skips the ladder's deep-sleep rung.
 
    * - 4
      - Exit → hub

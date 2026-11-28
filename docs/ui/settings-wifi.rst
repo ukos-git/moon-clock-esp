@@ -7,39 +7,106 @@ The network list
    After this page they can: trace the scan, the roller cursor and the hand-off to the wheel.
    Page type: reference.
 
-The AP scan list: the "NETWORKS" header (the WiFi icon) above one ``lv_roller``. The family shares this one list widget: a row of selectable labels reads too small on the knob's 360 px panel, so there is exactly one Wi-Fi selection UI on all three boards. The window's centre **is** the cursor: the SELECTED entry renders white, its neighbours grey, no highlight box — the same cursor language the rows used. A background scan (``wifi_scan_begin``) runs while the screen is open; the roller's options render when the scan finishes (the 10 ms tick polls ``wifi_scan_in_progress()``). While the scan runs — and when it found nothing — the roller is hidden and a **centred placeholder label** carries the line ("SCANNING" / "NO APS FOUND"); it is deliberately not a roller option, because a one-option NORMAL-mode roller clamps its scroll at 0 and would pin the single line to the top of the window (a field report: "scanning is not centered"). A bounded 4-attempt / 1 s retry covers a first scan that returns 0 APs. If the manager tears the radio down under a blocking scan — the settings-entry airplane hand-off and the hourly-sync end both call ``wifi_manager_deinit()``, and on the S3 that also ``esp_wifi_deinit``\ s the driver — the scan takes radio ownership itself on the next attempt and cleans up when done (S3-only). The mirror case is guarded too: while a scan is in flight ``wifi_manager_init()`` returns ``ESP_ERR_INVALID_STATE`` ("AP scan owns the radio -- WiFi init deferred") instead of aborting on the already-started radio, and the boot/hourly-sync/reconnect caller retries on a later pass. Entries are font-safe: the SSID font covers only space, ``-``, ``:``, digits and UPPERCASE — the SSID is uppercased and truncated to 14 chars + ``+``, the strength carries the "DBM" suffix (lowercase dBm would render as missing-glyph boxes). Entries are **centre-aligned** (a field report: a LEFT-aligned column read as "ragged left, not centered") — an entry wider than the roller clips symmetrically at the panel's chord, but entries are already truncated, and the raw, original-case SSID still reaches the keyboard (the display transform is cosmetic). Tapping the roller's centre entry — or the knob's dial commit, which re-sends exactly that ``CLICKED`` — enters the :doc:`wheel keyboard <settings-wifi-password>` with that AP's SSID prefilled (the credential keeps its original case).
+The network list shows the access points (APs) from a Wi-Fi scan: the
+"NETWORKS" header with the WiFi icon, above one ``lv_roller``. All three
+boards share this one list widget. A row of selectable labels reads too
+small on the knob's 360 px panel, so there is exactly one Wi-Fi
+selection UI on the whole family.
 
-Two LVGL geometries matter in ``create_screen_settings_wifi``: the tier
-face (the ``_48_ssid`` file, baked per tier — 37 px knob / 48 px S3 /
-74 px P4) and the border width must be set BEFORE
-``lv_roller_set_visible_row_count``, which sizes the roller's height
-from the font CURRENTLY set on the MAIN part (LVGL 9.6
-``lv_roller.c:241`` — fonts afterwards froze the height at the default
-font's and clipped the window to ~1.5 rows); and the clocks widen the
-roller to ``UI_PX(430)`` (the round panel's chord at the list's band)
-where the knob keeps its ``UI_PX(300)``. Visible rows: 4 on the knob,
-3 on the clocks (the bigger face, the same band between title and the
-bottom-centre exit). The computed per-panel geometry — roller box,
-cursor row and the placeholder's shared band — is the bottom row of
-:doc:`the UI index <index>` (``docs/tools/gen_roller_screens.py``).
+How the roller shows the cursor
+-------------------------------
+
+The centre of the roller window is the cursor. The selected entry
+renders white and its neighbours grey, with no highlight box. This is
+the same white-and-grey cursor language the other settings screens use.
+
+Entries are font-safe. The SSID font covers only space, ``-``, ``:``,
+digits and upper-case letters. The SSID is therefore upper-cased and
+truncated to 14 characters plus ``+``. The strength carries the "DBM"
+suffix, because lower-case dBm would render as missing-glyph boxes.
+
+Entries are centre-aligned. A field report found that a left-aligned
+column read as "ragged left, not centered". An entry wider than the
+roller clips symmetrically at the panel's chord, but entries are
+already truncated. The display transform is cosmetic: the raw SSID, in
+its original case, still reaches the keyboard.
+
+Tapping the roller's centre entry enters the
+:doc:`wheel keyboard <settings-wifi-password>` with that AP's SSID
+prefilled. The credential keeps its original case. On the knob, the
+dial commit re-sends exactly that ``CLICKED`` event.
+
+How the scan runs
+-----------------
+
+A background scan (``wifi_scan_begin``) runs while the screen is open.
+The 10 ms tick polls ``wifi_scan_in_progress()``, and the roller's
+options render when the scan finishes. A bounded retry (4 attempts,
+1 s apart) covers a first scan that returns 0 APs.
+
+While the scan runs, and when it found nothing, the roller is hidden.
+A centred placeholder label then carries the line ("SCANNING" or
+"NO APS FOUND"). The placeholder is deliberately not a roller option.
+A NORMAL-mode roller with one option clamps its scroll at 0 and would
+pin the single line to the top of the window. A field report caught
+this as "scanning is not centered".
+
+The scan also survives the wifi manager tearing the radio down under
+it. Two paths call ``wifi_manager_deinit()`` during a blocking scan:
+the airplane hand-off on settings entry and the end of the hourly sync.
+On the S3 that call also ``esp_wifi_deinit``\ s the driver. The scan
+then takes radio ownership itself on the next attempt and cleans up
+when done (S3 only).
+
+The opposite case is guarded too. While a scan is in flight,
+``wifi_manager_init()`` returns ``ESP_ERR_INVALID_STATE`` ("AP scan
+owns the radio -- WiFi init deferred") instead of aborting on the
+already-started radio. The caller (boot, hourly sync or reconnect)
+retries on a later pass.
+
+Roller geometry
+---------------
+
+Two LVGL geometries matter in ``create_screen_settings_wifi``.
+
+First, the tier face and the border width must be set before
+``lv_roller_set_visible_row_count``. The tier face is the ``_48_ssid``
+file, baked per tier: 37 px on the knob, 48 px on the S3 and 74 px on
+the P4. ``lv_roller_set_visible_row_count`` sizes the roller's height
+from the font currently set on the MAIN part (LVGL 9.6
+``lv_roller.c:241``). Setting the fonts afterwards froze the height at
+the default font's and clipped the window to about 1.5 rows.
+
+Second, the clocks widen the roller to ``UI_PX(430)``, the round
+panel's chord at the list's band. The knob keeps its ``UI_PX(300)``.
+
+The knob shows 4 visible rows and the clocks 3. The clocks have the
+bigger face in the same band between the title and the bottom-centre
+exit. The bottom row of :doc:`the UI index <index>` lists the computed
+geometry per panel: the roller box, the cursor row and the band the
+placeholder shares (``docs/tools/gen_roller_screens.py``).
 
 .. figure:: ../img/screens/annot/settings-wifi_s3.png
-   :alt: the network list — the S3 panel (466, annotated)
+   :alt: The network list on the S3 panel (466 px), annotated with numbered badges.
    :align: center
 
-   The network list — S3 466×466 (the badges are the legend numbers)
+   The network list on the S3, 466×466. The badges are the numbers in
+   the element table.
 
 .. figure:: ../img/screens/annot/settings-wifi_p4.png
-   :alt: the network list — the P4 panel (720, annotated)
+   :alt: The network list on the P4 panel (720 px), annotated with numbered badges.
    :align: center
 
-   The network list — P4 720×720 (the same UI_PX layout, scaled)
+   The network list on the P4, 720×720: the same ``UI_PX`` layout,
+   scaled.
 
 .. figure:: ../img/screens/knob/settings_wifi.png
-   :alt: the network list — the knob panel (360)
+   :alt: The network list on the knob panel (360 px).
    :align: center
 
-   The network list — knob 360×360 (the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``; here the roller shows four rows (three on the clocks) at its narrower 300 px width)
+   The network list on the knob, 360×360. The shared ``screens.c`` is
+   compiled under ``CONFIG_BOARD_KNOB``. Here the roller shows four rows
+   (three on the clocks) at its narrower 300 px width.
 
 Elements
 --------
@@ -64,9 +131,9 @@ Elements
      - :cfunc:`create_screen_settings_wifi`
 
    * - 3
-     - Roller — centre tap → the wheel
-     - The family ``lv_roller`` (NORMAL mode — clamps at the ends like a real roller, no wrap on a finite AP list); the window-centre tap prefills the raw SSID (case kept) and loads the wheel screen, then refreshes it (the handler's log line names the SSID length).
-     - ``event_handler_cb_wifi_roller``, :cfunc:`settings_wheel_prefill_ssid` — the credentials land in :cfile:`spiffs/wifi_credentials.txt` (gitignored, runtime-owned)
+     - Roller: centre tap → the wheel
+     - The family ``lv_roller`` in NORMAL mode: it clamps at the ends like a real roller and does not wrap on a finite AP list. The window-centre tap prefills the raw SSID (case kept), loads the wheel screen and refreshes it. The handler's log line names the SSID length.
+     - ``event_handler_cb_wifi_roller``, :cfunc:`settings_wheel_prefill_ssid`. The credentials land in :cfile:`spiffs/wifi_credentials.txt` (gitignored, runtime-owned).
 
    * - 4
      - Exit → hub

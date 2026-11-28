@@ -7,28 +7,42 @@ Manual time entry (P4)
    After this page they can: find the two rollers, the commit path and why the screen is P4-only.
    Page type: reference.
 
-Manual time entry — **P4 only**: the S3's PCF85063A is the time base and needs no manual entry, while the P4 (the crystal RTC timer + SNTP) carries the clock icon first on its hub ring (7 icons) to reach this screen. Two rows: the **time** HH:MM (the 96 px clock font, at the home clock label's position — no seconds: the home label shows none either, and adjusting them here would have no visible effect) and the **date** DD.MM.YY (the 48 px font, below). Releasing any ONE roller commits the whole value (the exit button's click commits it too, ``event_handler_cb_settings_time_exit``).
+Manual time entry exists on the P4 only. The S3's PCF85063A is its
+time base and needs no manual entry. The P4 keeps time with the crystal
+RTC timer and SNTP, and its hub ring (7 icons) carries the clock icon
+first to reach this screen.
 
-The screen itself compiles unconditionally (only the hub *icon* is
-``CONFIG_BOARD_P4``-gated), so the uisim renders it on every panel —
-the S3 shot below is the shared layout at 466 px, shown here to
-document the geometry; on real hardware only the P4 can open it.
+The screen has two rows:
+
+- the time, HH:MM, in the 96 px clock font at the position of the home
+  clock label. There are no seconds: the home label shows none, so
+  adjusting them here would have no visible effect;
+- the date, DD.MM.YY, in the 48 px font below.
+
+Releasing any one roller commits the whole value. The exit button's
+click commits it too (``event_handler_cb_settings_time_exit``).
+
+The screen compiles unconditionally. Only the hub icon is gated on
+``CONFIG_BOARD_P4``, so the uisim renders the screen on every panel.
+The S3 shot below documents the geometry: it is the shared layout at
+466 px. On real hardware only the P4 can open the screen.
 
 .. drift-check:allow-panel settings-time_s3.png
 
 .. figure:: ../img/screens/annot/settings-time_s3.png
-   :alt: manual time entry (p4) — the S3 panel (466, annotated)
+   :alt: The manual time entry screen on the S3 panel (466 px), annotated with numbered badges.
    :align: center
 
-   Manual time entry (P4) — S3 466×466, the shared layout at the S3's
-   scale (the badges are the legend numbers; no S3 icon reaches this
-   screen)
+   Manual time entry on the S3, 466×466: the shared layout at the S3's
+   scale. The badges are the numbers in the element table. No S3 icon
+   reaches this screen.
 
 .. figure:: ../img/screens/annot/settings-time_p4.png
-   :alt: manual time entry (p4) — the P4 panel (720, annotated)
+   :alt: The manual time entry screen on the P4 panel (720 px), annotated with numbered badges.
    :align: center
 
-   Manual time entry (P4) — P4 720×720 (the same UI_PX layout, scaled)
+   Manual time entry on the P4, 720×720: the same ``UI_PX`` layout,
+   scaled.
 
 Elements
 --------
@@ -54,10 +68,10 @@ Elements
 
    * - 3
      - Date row DD.MM.YY
-     - Day −75, month 0, year +75, the dots at ±37 (the 70 px 48 px-font rollers, two-digit year 00–99 = 2000+YY), below the time row and clear of the exit band.
+     - Day −75, month 0, year +75, the dots at ±37. The rollers are 70 px wide in the 48 px font. The two-digit year 00–99 means 2000+YY. The row sits below the time row and clear of the exit band.
      - ``event_handler_cb_settings_time_commit`` (RELEASED)
 
    * - 4
      - Exit → hub
-     - The shared bottom-centre exit back to the hub — its click also commits the entered value.
+     - The shared bottom-centre exit back to the hub. Its click also commits the entered value.
      - ``event_handler_cb_settings_time_exit``

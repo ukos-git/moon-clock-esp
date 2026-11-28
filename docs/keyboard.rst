@@ -9,9 +9,11 @@ The round keyboard
 
 The clock has one place where you type text: the Wi-Fi password.
 You type it on the *wheel*, a round keyboard with 12 letter sectors around the edge of a 466×466 panel that is a disk of about 35 mm.
-This page is the design record of that keyboard (the v2 12-sector hybrid): what it does, every geometry decision, the LVGL traps it hit, and how the UI simulator verifies it.
+This page is the design record of that keyboard, the v2 12-sector hybrid.
+It covers what the keyboard does, every geometry decision, the LVGL traps it hit, and how the UI simulator verifies it.
 The 12 alternatives it was weighed against are on :doc:`the round keyboard lab <keyboard-lab>`, each as an operable widget.
-How the whole field of 13 methods fits together (who vouched for each, which constraint struck it down, and what the wheel kept) is drawn at :ref:`the thirteen in one picture <thirteen-sketch-lab>`.
+:ref:`The thirteen in one picture <thirteen-sketch-lab>` draws how the whole field of 13 methods fits together.
+It shows who vouched for each method, which constraint struck it down, and what the wheel kept.
 
 The short version
 -----------------
@@ -29,14 +31,17 @@ Why a wheel: certainty over speed
 
 You type a password a handful of times in the product's life, with one hand, with the device in front of you and the entry shown unmasked.
 Speed matters little.
-A wrong character costs a retry; a character entered twice gives a corrupted password that is hard to spot.
+A wrong character costs a retry.
+A character entered twice gives a corrupted password that is hard to spot.
 So the design goal is certainty over speed.
-Release-only commit is what buys it: the double-entry failure of the glide/trace family cannot happen on this wheel.
+Adding a character only on release gives that certainty: the double entry that glide and trace keyboards suffer cannot happen on this wheel.
 
 The hardware sets the rest.
-The panel is 466×466 at about 266 PPI, the CST9217 touch controller has no haptics, there is no microphone, camera or NFC, and the QMI8658C roll tracker is already sampling.
-:doc:`The round keyboard lab <keyboard-lab>` lays out the full space.
-The short version is that fine tapping does not fit: a QWERTY grid lands at about 0.75 mm per key against an 8–10 mm fingertip.
+The panel is 466×466 at about 266 PPI.
+The CST9217 touch controller has no haptics, and the board has no microphone, camera or NFC.
+The QMI8658C IMU already samples the roll for the orientation tracker.
+:doc:`The round keyboard lab <keyboard-lab>` lays out the full design space.
+In short, fine tapping does not fit: a QWERTY grid lands at about 0.75 mm per key against an 8–10 mm fingertip.
 That leaves a coarse angular layout with a deliberate commit.
 
 Try the wheel
@@ -46,7 +51,8 @@ The widget below is the wheel's interaction at true 1:1 scale, with the same SVG
 You can operate it in the browser: press a sector, sweep, release.
 
 One difference from the firmware: the widget's bottom band shows the original proposal's keys, ⊗ for commit and a trash can for discard.
-The firmware draws a circle-check for commit and a circle-xmark for discard (the wheel section of :cfile:`components/ui/screens.c`; the simulator captures further down show the real screen).
+The firmware draws a circle-check for commit and a circle-xmark for discard, in the wheel section of :cfile:`components/ui/screens.c`.
+The simulator captures further down show the real screen.
 
 .. raw:: html
 
@@ -62,13 +68,15 @@ The top arc switches registers (abc / ABC / 123 / #$), and a tap in the centre d
 How a press becomes a character
 -------------------------------
 
-The sections further down describe each part; the three sketches here show the machine they form.
-They are drawn from :cfile:`components/ui/screens.c`: the sweep handler :cfunc:`event_handler_cb_wheel_sweep`, the inverse-transform hit-test :cfunc:`wheel_point_to_slot`, and the key handlers :cfunc:`event_handler_cb_wheel_mode`, :cfunc:`event_handler_cb_wheel_commit` and :cfunc:`event_handler_cb_wheel_discard`.
+The three sketches here show the state machine; the sections further down describe each part.
+The sketches are drawn from :cfile:`components/ui/screens.c`.
+The relevant functions are the sweep handler :cfunc:`event_handler_cb_wheel_sweep`, the hit-test :cfunc:`wheel_point_to_slot` (which uses the inverse transform), and the key handlers :cfunc:`event_handler_cb_wheel_mode`, :cfunc:`event_handler_cb_wheel_commit` and :cfunc:`event_handler_cb_wheel_discard`.
 
 Keep one shape in mind.
-One invisible press arc feeds one sticky-sector reveal.
-A character is added only on RELEASED with the finger still in the band; press and zone-crossing never write to the entry, so a slow sweep cannot double-enter.
-How the finger is read (the 33 ms LVGL input-device timer, the CST9217 interrupt against the GT911's pure polling) is in :ref:`the input chain <input-chain-ui>`.
+One invisible press arc feeds one reveal, and the reveal sticks to the sector you pressed.
+A character is added only on ``LV_EVENT_RELEASED`` with the finger still in the band.
+Press and zone crossing never write to the entry, so a slow sweep cannot enter a character twice.
+:ref:`The input chain <input-chain-ui>` describes how the finger is read: the 33 ms LVGL input-device timer, and the CST9217 interrupt against the GT911's pure polling.
 What happens after the commit key writes the credentials is in :doc:`the Wi-Fi sync machine <ui/wifi>`.
 
 .. graphviz:: _graphs/wheel-commit.dot
@@ -118,7 +126,8 @@ Its 150 objects (42 arcs, 49 containers and 59 labels, from the ``WHEEL_N_SECTOR
 The reveal
 ^^^^^^^^^^
 
-Touch down anywhere in the ring band (r 140–233; the band is forgiving in radius because a transparent ``ADV_HITTEST`` arc is the press target), and only the pressed sector's boxes appear.
+Touch down anywhere in the ring band (r 140–233), and only the pressed sector's boxes appear.
+The band is forgiving in radius because the press target is a transparent ``ADV_HITTEST`` arc.
 Each letter gets one thick (76 px) non-rounded arc box, and the boxes tile the sector edge to edge across r 150–226.
 That is the ring band itself, so the reveal replaces the at-rest letters under the finger instead of adding a second, cramped ring.
 The lit box inverts (white fill, near-black letter), and the pressed sector's at-rest letters hide so the letters do not appear twice.
@@ -136,7 +145,8 @@ Nothing is added on press or on crossing into another box, so a slow sweep canno
 Centre preview (DTMF-style)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-While you press, the lit letter shows in the centre with "release commits" below it, in the 32 px SSID font (the 48 px font is a digits-only subset with no letters).
+While you press, the lit letter shows in the centre with "release commits" below it, in the 32 px SSID font.
+The 48 px font cannot be used: it is a digits-only subset with no letters.
 On release the character is added and the running entry reappears, unmasked because you are in front of the device.
 It shows the last 6 characters with a ``...`` prefix when longer, and ``....`` when empty.
 
@@ -152,38 +162,41 @@ A press resolves to the exact 60° sector under the finger, not the nearest key,
 
 Lower and upper case are separate registers because case matters in passwords.
 
-The keyboard's cost against the password (taps to enter *N* characters and the 63/64 cap pair, all parsed when the figure is built) is plotted as :ref:`the tap ladder <taps-ladder-perf>` in :doc:`the performance page <verification/performance>`.
-What the twelve alternatives from the lab would cost the same finger, using the published speed and error figures converted when the figure is built, is :ref:`the certainty ladder <certainty-ladder-perf>` on the same page.
+:ref:`The tap ladder <taps-ladder-perf>` in :doc:`the performance page <verification/performance>` plots what a password costs on this keyboard.
+It shows the taps to enter *N* characters and the 63/64 cap pair, all parsed from the source when the figure is built.
+:ref:`The certainty ladder <certainty-ladder-perf>` on the same page plots what the twelve lab alternatives would cost the same finger.
+It converts their published speed and error figures when the figure is built.
 
 Bottom band: commit and discard
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The bottom 120° splits into two keys:
 
-- the circle-check COMMIT key (LVGL 31.5°–88.5°, icon at LVGL 60°, r 114);
-- the circle-xmark DISCARD key (LVGL 91.5°–148.5°, icon at LVGL 120°, r 114).
+- the circle-check commit key (LVGL 31.5°–88.5°, icon at LVGL 60°, r 114);
+- the circle-xmark discard key (LVGL 91.5°–148.5°, icon at LVGL 120°, r 114).
 
 X means discard and the check means accept.
 Both icons are built from rotated ``lv_obj`` bars, the same idiom as every other wheel mark.
 The FontAwesome subset has no circle-check code point, so the glyph is drawn, not typed.
 
-COMMIT with a non-empty password calls ``wifi_credentials_write(ssid, pw)``, which writes two lines to ``/spiffs/wifi_credentials.txt`` and never logs the password.
+Commit with a non-empty password calls ``wifi_credentials_write(ssid, pw)``, which writes two lines to ``/spiffs/wifi_credentials.txt`` and never logs the password.
 It then calls ``action_start_wifi_sync()`` (a background task with a 6144 B stack), and the screen swaps to the transient Wi-Fi screen.
 On success the app leaves airplane mode.
 An empty password is not written.
-DISCARD clears the entry without writing; with an empty entry it leaves for the Wi-Fi list, so it doubles as the exit when nothing has been typed.
+Discard clears the entry without writing.
+With an empty entry it leaves for the Wi-Fi list, so it doubles as the exit when nothing has been typed.
 
 Centre gestures
 ^^^^^^^^^^^^^^^
 
 A plain tap on the centre (the 110 px tap box) deletes the last character.
 A 400 ms long press on the centre returns to the Wi-Fi list, with no write and no sync.
-These are the two ways out of the screen: the centre long press, and DISCARD on an empty entry.
+These are the two ways out of the screen: the centre long press, and discard on an empty entry.
 The ring itself has no exit key, because the xmark glyph is the discard key.
 The centre box (r ≈ 55) never overlaps the sweep band (r 140–233), so the hold cannot start a letter.
 
-The screen's angular picking uses the inverse-transform idiom (``lv_obj_transform_point`` with ``LV_OBJ_POINT_TRANSFORM_FLAG_INVERSE``, the ``alarm_time_point_to_day`` pattern).
-So it stays correct under the 90° orientation roll.
+The screen picks angles through the inverse transform: ``lv_obj_transform_point`` with ``LV_OBJ_POINT_TRANSFORM_FLAG_INVERSE``, the same pattern as ``alarm_time_point_to_day``.
+So the picking stays correct under the 90° orientation roll.
 
 Known interaction: the orientation re-sync
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -214,18 +227,24 @@ How the simulator verifies it
 The UI simulator (``host_sim/uisim``) verifies the wheel the same way as every other screen.
 It re-drives the input-device read with simulated timestamps, so the long-press state machine ages.
 
-The ``--wheel`` flow taps the hub's Wi-Fi icon at its equal-arc ring position for each board (S3 n=6 i=3, P4 n=7 i=4; the ring indices of the array in :cfunc:`create_screen_settings_hub`).
-It then drives touch-down, sweep and release commit.
+The ``--wheel`` flow taps the hub's Wi-Fi icon at its equal-arc ring position for each board: S3 n=6 i=3, P4 n=7 i=4.
+These are the ring indices of the array in :cfunc:`create_screen_settings_hub`.
+The flow then drives touch-down, sweep and release commit.
 The ``wheel_hold`` variant drives the 400 ms centre long press back to the Wi-Fi list.
-The 5-shot wheel set (the list, the four register states rest, ``123``, ``ABC`` and ``sym``, and the press in flight) is generated for all three panels: ``docs/img/screens/``, ``docs/img/screens/p4/`` and ``docs/img/screens/knob/``.
+The flow captures a 5-shot wheel set for all three panels, in ``docs/img/screens/``, ``docs/img/screens/p4/`` and ``docs/img/screens/knob/``.
+The set holds the list, the four register states (rest, ``123``, ``ABC`` and ``sym``) and the press in flight.
 
 The simulator proves the state machine: hit-test, reveal, commit, backspace, long press and register switch.
 It cannot prove how the sweep feels on the CST9217's real glass.
-That device check is still open (the research's open question 2: what the sweep feels like, and whether the 0.7–1.5 s per character estimate holds on real glass).
+That device check is still open.
+It is the research's open question 2: what the sweep feels like, and whether the estimate of 0.7–1.5 s per character holds on real glass.
 
-The shots below come from that pass at 466 px, the panel geometry of the Waveshare ESP32-S3-Touch-AMOLED-1.75; the 720 px P4 set is in ``docs/img/screens/p4/``.
-They show the wheel at rest in the ``abc`` register, a press in flight (the pressed sector's boxes and the centre preview with "release commits"), and the three other registers, with the same grouping in each.
-The first shot puts the at-rest screen onto a photo of the real board (the Waveshare ESP32-S3-Touch-AMOLED-1.75 product photo, simulator frame at true panel geometry); the rest are flat captures.
+The shots below come from that pass at 466 px, the panel geometry of the Waveshare ESP32-S3-Touch-AMOLED-1.75.
+The 720 px P4 set is in ``docs/img/screens/p4/``.
+The shots show the wheel at rest in the ``abc`` register, a press in flight, and the three other registers, with the same grouping in each.
+The press in flight shows the pressed sector's boxes and the centre preview with "release commits".
+The first shot puts the at-rest screen onto the Waveshare ESP32-S3-Touch-AMOLED-1.75 product photo, with the simulator frame at true panel geometry.
+The rest are flat captures.
 
 .. figure:: _static/photos/sim_keyboard.png
    :alt: The keyboard at rest, drawn onto a photo of the S3 board's round screen.
@@ -269,7 +288,8 @@ The first shot puts the at-rest screen onto a photo of the real board (the Waves
 
    The same wheel on the knob: the shared ``screens.c`` under ``CONFIG_BOARD_KNOB`` at 360 px, with h previewed mid-press.
 
-On the knob's smaller panel, the press partition of the character catch keeps ring presses from landing on the mode arc: its annulus starts at r ≥ 108 at the knob's scale (:doc:`the knob display <implementation/knob-display>`).
+On the knob's smaller panel, the ring's press target starts at r ≥ 108 at the knob's scale, so ring presses do not land on the mode arc.
+:doc:`The knob display <implementation/knob-display>` has the details.
 
 The v1 wheel, the earlier bottom-band pairing and the approval of v2 are recorded in :doc:`the design history </project/history>`.
 
