@@ -8,7 +8,8 @@ The clock and the sleep machine
    Page type: explanation.
 
 The moon pipelines decide what the screen shows.
-This page covers the machine that decides *when* it changes: the minute-driven clock, the 90° orientation steps, the idle and sleep states, and the three ways to wake the device (touch, tilt, alarm).
+This page covers the machine that decides *when* it changes.
+That machine is the minute-driven clock, the 90° orientation steps, the idle and sleep states, and the three ways to wake the device (touch, tilt, alarm).
 It is the part of the product where a clock and a moon have to agree on every minute of the day.
 
 The short version
@@ -46,7 +47,8 @@ Read the diagram as the page in one picture.
 The left side is the awake life: boot, sync, home, and the settings hub on a tap.
 The right side is the sleep ladder: home, dim, dark.
 The arrows that climb back up are the three wake doors.
-Each labelled transition (the 60 s idle timeout, the 60 s countdown ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` with a minimum of 60, the two wake routes, and the P4 staying dim while an alarm is pending) has its own section below.
+Each labelled transition has its own section below.
+The transitions are the 60 s idle timeout, the 60 s countdown ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` with a minimum of 60, the two wake routes, and the P4 staying dim while an alarm is pending.
 
 .. raw:: html
 
@@ -386,7 +388,8 @@ The root transform is the only rotation the panel sees (:doc:`the display pipeli
 Two calibration facts carry the design.
 
 The **mount offset** (Kconfig ``UI_ORI_BASE_V10``) places "upright" where the housing sits on the desk, whatever the panel's own 0° is inside it.
-All three panels (the S3 AMOLED, the P4 and the knob) are mounted the same 90° clockwise off the bezel's 12 o'clock, so the default is the single value 900 (+90°), verified on the bench.
+All three panels (the S3 AMOLED, the P4 and the knob) are mounted the same 90° clockwise off the bezel's 12 o'clock.
+The default is therefore the single value 900 (+90°), verified on the bench.
 The per-clock fine trim (the **ZERO ANGLE** roller in settings) adds on top of this shared base.
 
 Only the flat pose may redefine home.
@@ -490,7 +493,7 @@ The RTC crystal keeps running, which is what the alarm wake relies on.
    :figclass: align-center
 
    The **deep-sleep** screen: the moon at its static phase under the crescent sleep glyph.
-   This capture is the frame just after the entry; the code then hides the clock label and turns the backlight off, so the panel goes black right after it.
+   This capture is the frame right after the entry; the code then hides the clock label and turns the backlight off, so the panel goes black right after it.
 
 .. figure:: ../_static/photos/sim_deep_sleep.png
    :alt: Simulated last lit frame before deep sleep.
@@ -517,7 +520,8 @@ The P4 with a pending alarm stays on the lighter rung, as described above.
 Each rung has its own kill switch, the power-off toggle on its sleep screen.
 ``idle_timeout_enable`` gates the idle rung live in ``clock_idle_check_cb``, so the ladder never starts.
 ``deep_sleep_countdown_enable`` gates the arm site, so the one-shot is never armed and the device stays dimmed in light sleep.
-The knob runs the same ladder with hardware rungs (:doc:`knob display <knob-display>`): an LEDC backlight dim (GPIO 47) for the dim rung, and ``esp_deep_sleep_start`` with an RTC TIMER wake for the deep one.
+The knob runs the same ladder with hardware rungs (:doc:`knob display <knob-display>`).
+The dim rung is an LEDC backlight dim (GPIO 47), and the deep rung is ``esp_deep_sleep_start`` with an RTC TIMER wake.
 Both knob rungs read the same two flags: with them off, the dim rung skips and the deep rung never fires.
 
 The two graphs draw the entry order, the arm at entry, both guards and the wake tail that climbs back.
@@ -579,7 +583,9 @@ With both off the knob stays awake and undimmed.
 Where the P4 answers the alarm question by staying in light sleep, the knob uses the **S3 internal RTC timer**.
 Before sleeping it arms ``esp_sleep_enable_timer_wakeup`` for the next fixed rule, alongside the EXT0 (dial-A) and EXT1 (tap) pads.
 A cause-4 wake is arbitrated against the rule recomputed from the NVS epoch snapshot.
-Within the grace (300 s) it shows the silent alarm visual; early (≤ 900 s) it holds at 1 Hz until the rule (**never ring early**); further off or implausible it is a normal dial-style wake.
+Within the grace (300 s) it shows the silent alarm visual.
+An early wake (≤ 900 s) holds at 1 Hz until the rule, so the alarm never rings early.
+A wake further off, or with an implausible epoch, is a normal dial-style wake.
 RC drift is the accepted cost (about 0.5 % worst case).
 It never compounds, because every wake re-corrects via SNTP and re-arms from the fresh instant.
 The full design, the ladder and the arbitration, is in :doc:`the knob display <knob-display>`.
@@ -591,12 +597,13 @@ The RTC chip remembers its armed alarm through a reboot, because the register is
 The scheduler rewrites that memory on every schedule.
 A device that boots with no alarm rules must also erase it.
 Otherwise a stale time left from an earlier boot still fires, and a device with no alarms wakes at the wrong minute showing a rule that no longer exists.
-That erase on zero rules is the invariant, and the headless device is the honest test: a phantom wake never comes back to the desk.
+That erase on zero rules is the invariant, and the headless device is the real test: a phantom wake never comes back to the desk.
 
 The PCF85063A's alarm registers **persist across reboots**: the armed time, the AIE bit and the AF latch.
 The scheduler writes the next alarm time on every schedule.
 A boot with **zero alarm rules** must call ``clock_clear_alarm()`` explicitly.
-Without it, a stale armed time fires a **phantom alarm**: the ALM pin toggles, the device wakes from deep sleep at the wrong minute and shows the alarm screen for a rule that no longer exists.
+Without it, a stale armed time fires a **phantom alarm**.
+The ALM pin toggles, and the device wakes from deep sleep at the wrong minute and shows the alarm screen for a rule that no longer exists.
 
 Three legs of the invariant are easy to miss.
 
@@ -642,7 +649,8 @@ On the S3 the ALM pin sets AF and drives the TCA9554 INT to EXIO3 (``IO_EXPANDER
 ``clock_handle_interrupts`` reads the interrupts and, gated on the scheduler's cache (``clock_alarm_get_next_scheduled``), triggers, clears AF and re-schedules.
 A latched AF with no rule scheduled is a stale latch, cleared without firing, matching the P4.
 On the P4 the one-shot's callback only sets a flag on the esp_timer task; nothing UI runs there.
-The poll branch accepts the flag or a wall-clock backup check (``now >= next`` catches a one-shot that a time change left stale), gated on the trust flag, then stops the one-shot and re-schedules.
+The poll branch accepts the flag or a wall-clock backup check, gated on the trust flag, then stops the one-shot and re-schedules.
+The backup check ``now >= next`` catches a one-shot that a time change left stale.
 Both branches run inside one shared poll, ``lv_timer_create(clock_rtc_interrupt_handler_cb, RTC_POLL_INTERVAL_MS = 1300)``.
 Its ``clock_cb.c`` dispatchers call the registered actions directly, in the LVGL task.
 The ring relights the backlight, sets ``g_alarm_active`` and calls ``alarm_audio_ring_start`` (an ES8311 gradual ramp; the knob is the codec-less silent board).
@@ -724,7 +732,8 @@ That function always resets the idle stamp and, when asleep, opens the tilt door
    :align: center
    :caption: The orientation pipeline (``screen_orientation_apply``): quantize, average, check stability, pick the quadrant, confirm, rotate every screen root.
 
-``screen_orientation_apply`` runs on every 10 ms UI tick but samples only through the 100 ms gate (``ORI_SAMPLE_MS``), so it runs at 10 Hz; the monitor's 1 Hz timer does not feed it.
+``screen_orientation_apply`` runs on every 10 ms UI tick but samples only through the 100 ms gate (``ORI_SAMPLE_MS``), so it runs at 10 Hz.
+The monitor's 1 Hz timer does not feed it.
 x and y are int4-quantized (``ORI_Q_SCALE`` 8: one level is 1/8 g, clamped to ±1 g).
 A flat gate below 0.25 g leaves the in-plane pose undefined, and the orientation, window and reference freeze.
 The 1 s running mean (``ORI_WINDOW`` 10) is the 1 Hz low-pass.
@@ -778,7 +787,8 @@ The graphs show the overview plus its two ends.
 
 The touch door is ``indev_read_cb`` (LV_EVENT_PRESSED/PRESSING, registered by ``clock_idle_init``, ``clock_idle.c:70/:71``).
 PRESSED while idle triggers the wake; while awake the same tap only resets the idle timer, and that asymmetry is the one-way door.
-The tilt door wakes only on departure from the settled-pose EMA: the two per-state bars (5° activity awake, 20° ``UI_IMU_WAKE_DEG`` asleep), a 2-sample streak, at most once per second from the 1 Hz call site.
+The tilt door wakes only on departure from the settled-pose EMA.
+It uses the two per-state bars (5° activity awake, 20° ``UI_IMU_WAKE_DEG`` asleep) and a 2-sample streak, at most once per second from the 1 Hz call site.
 Raw deltas are the "the clock woke itself" bug class; the full chain is ``tilt-pipeline.dot``.
 For the alarm door, ``action_alarm_triggered`` sets ``g_asleep = true`` (the ring screen counts as asleep).
 While awake at that screen the idle door cannot fire, so ``alarm_indev_read_cb``, the second indev callback, dismisses anyway (``g_alarm_active && !clock_is_idle()`` calls ``action_wake_screen`` on the same press).
@@ -793,7 +803,8 @@ It relights the backlight if ``g_backlight_off`` and restores the clock alpha.
 It consumes ``g_asleep``; in the stale-alarm branch (was asleep and WiFi off) the wake stays a normal wake and the alarm cannot take it over.
 It resumes the 10 ms tick and the seconds timer, disables the countdown, un-pauses the moon and runs ``moon_ui_day_tick`` (re-bake only if the day rolled over).
 Then it lands the airplane screen or the on-demand sync.
-The sync runs off the UI task on a background task (stack 6144) with ``wifi_manager_init`` plus SNTP, and the UI tick upgrades the WiFi screen to airplane on the done flag; ``wifi-sync.dot`` owns the starters.
+The sync runs off the UI task on a background task (stack 6144) with ``wifi_manager_init`` plus SNTP.
+The UI tick upgrades the WiFi screen to airplane on the done flag; ``wifi-sync.dot`` owns the starters.
 The idle re-arm runs only when ``!moon_ui_replaying()``.
 A touch during the boot presentation wakes the screen, and the replay's tick end leg re-arms the ladder when the animation is over.
 
@@ -850,7 +861,8 @@ A sleeping device is never woken for it; its next real wake syncs anyway.
 An open settings session outranks it.
 The WiFi screen is up while the sync runs and goes down the moment it lands, whether it succeeded or failed.
 
-The same sync path fires when three things hold: the device is **at rest on the airplane screen** at the top of a minute, it is not connected, and the RTC is due for a refresh (``CLOCK_NTP_SYNC_INTERVAL_HOURS``, production: 1 h).
+The same sync path fires when three things hold.
+The device is **at rest on the airplane screen** at the top of a minute, it is not connected, and the RTC is due for a refresh (``CLOCK_NTP_SYNC_INTERVAL_HOURS``, production: 1 h).
 The policy is conservative:
 
 - At rest only: the firmware never wakes a sleeping device for it, since waking would cost more power than it saves; the next wake re-syncs.

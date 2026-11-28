@@ -14,8 +14,10 @@ The hardware side is :doc:`the Knob board <../devices/knob>`.
 The short version
 -----------------
 
-The knob is an esp32s3 target of the same project, selected by ``-D KNOB_BOARD=ON`` (:doc:`the build system <../reference/build-system>`), and it compiles the clock's shared ``components/{clock, ui, wifi, moon}`` alongside its own ``knob_*`` components.
-It answers the board-specific symbol surface with the knob's rows in the shared shims — ``components/board`` dispatching to the ``knob_board`` component, ``components/imu`` compiling its absent-IMU stub — the way the P4 port answers it with its BSP.
+The knob is an esp32s3 target of the same project, selected by ``-D KNOB_BOARD=ON`` (:doc:`the build system <../reference/build-system>`).
+It compiles the clock's shared ``components/{clock, ui, wifi, moon}`` alongside its own ``knob_*`` components.
+It answers the board-specific symbol surface with the knob's rows in the shared shims, the way the P4 port answers it with its BSP.
+``components/board`` dispatches to the ``knob_board`` component, and ``components/imu`` compiles its absent-IMU stub.
 The family seam came in five steps (P0 family seam, P1 home parity, P2 dial-driven settings, P3 alarm editing, P4 battery gauge; :commit:`d96fdaff`).
 
 - The app on glass is the family app.
@@ -52,19 +54,19 @@ Read the diagram top to bottom; each state links to the section that explains it
      [*] --> WarmArm: power-on, or EXT0 / EXT1 / TIMER wake
      WarmArm: warm arm in app_main (saved frame, else hidden disk under the pre-frame caption)
      WarmArm --> SyncWindow: ui_init, boot_arm_task holds the ladder
-     SyncWindow: WiFi screen - join + NTP (20 s window)
+     SyncWindow: WiFi screen, join + NTP (20 s window)
      SyncWindow --> Home: SNTP fix, or NVS snapshot arm, or "no time"
-     Home: home screen - fresh bake swaps over the frame, arc shows progress
+     Home: home screen, fresh bake swaps over the frame, arc shows progress
      Home --> Dim: idle for idle_timeout_sec
-     Dim: dim rung - LEDC 25 %, clock alpha 20 %, arc hidden
+     Dim: dim rung, LEDC 25 %, clock alpha 20 %, arc hidden
      Dim --> Home: touch, or brightening dial
      Dim --> Sleep: deep_sleep_countdown_sec later
-     Sleep: deep sleep - EXT0 dial, EXT1 touch, optional RTC TIMER
+     Sleep: deep sleep, EXT0 dial, EXT1 touch, optional RTC TIMER
      Sleep --> WarmArm: wake
      Sleep --> AlarmCheck: TIMER wake
      AlarmCheck: wake arbitration in main.c
      AlarmCheck --> Alarm: within the grace window
-     AlarmCheck --> Alarm: early wake - hold dark, fire at the rule
+     AlarmCheck --> Alarm: early wake, hold dark, fire at the rule
      AlarmCheck --> WarmArm: stale fire
      Alarm: silent alarm screen
    </pre>
@@ -139,7 +141,7 @@ A purple wash on glass would mean that swap is misconfigured.
 The F1 fallback (one continuous window write against QSPI seam lines) was specified in the plan and not built, because the partial drain never showed seam lines on this panel.
 
 Measured on the S3R8: relief build 727 ms, the boot bake 991 ms, about 6.8 MB PSRAM free after assets and buffers, 0 TWDT.
-When no saved frame is on glass, the disk stays hidden under the honest pre-frame caption until the finished bake unhides it (the B/W dummy disc that used to fill the window retired 2026-11-28; :doc:`the compute progress <compute-progress>`).
+When no saved frame is on glass, the disk stays hidden under the pre-frame caption until the finished bake unhides it (:doc:`the compute progress <compute-progress>`).
 The seconds arc sweeps the per-row watermark while the roughly 1 s bake runs behind it.
 The earlier bench figures (the boot sweep and the band-display reveal) are in :doc:`/project/history`.
 
@@ -175,13 +177,15 @@ The knob answers their public headers from its own components.
 Ring and preview are silent no-ops, and every selectable sound is named "Silent" because the board has no codec.
 The shared alarm paths link and run.
 
-The ``board``/``imu`` components answer the knob with their ``KNOB_BOARD`` rows, and ``esp_codec_dev`` is a real managed dependency ``knob_board``'s manifest declares under a ``target == "esp32s3"`` rule.
+The ``board``/``imu`` components answer the knob with their ``KNOB_BOARD`` rows.
+``esp_codec_dev`` is a real managed dependency, which ``knob_board``'s manifest declares under a ``target == "esp32s3"`` rule.
 The ui component's REQUIRES must be unconditional, because the component manager's early requirements pass evaluates component CMakeLists with neither project variables nor ``CONFIG_`` symbols.
 (``build.cmake``'s ``__component_get_requirements`` runs ``cmake -P`` on the properties files only.)
 For the same reason the knob branches there key on the project variable ``KNOB_BOARD``, never on ``CONFIG_BOARD_KNOB``.
-The knob-only managed deps stay out of the clock locks because the clock builds ``EXCLUDE_COMPONENTS knob_board`` (its yml is never evaluated), not because of a ``$CONFIG{…}`` rule — that step runs before kconfig.
+The knob-only managed deps stay out of the clock locks because the clock builds ``EXCLUDE_COMPONENTS knob_board``, so its yml is never evaluated.
+A ``$CONFIG{…}`` rule could not do this, because that step runs before kconfig.
 The seam pictures (overview, projects, passes, shims, guards) are drawn in :doc:`the build system <../reference/build-system>`.
-The size of the seam is counted in four ladders:
+The size of the seam is counted in three ladders:
 
 - the knob's answers (the 38-line shared ``board_display.c`` surface, the knob's 522-line ``knob_board`` bring-up, the 28-line ``imu_stub.c``, and the zero-in-tree-lines ``esp_codec_dev`` managed dep) compile to 588 lines against the 5,594 the build drops (:ref:`the build census <census-ladder-perf>`);
 - the knob's menu has 88 entries, the biggest on the bench, and 29 of its 58 inherited entries are clock-private (:ref:`the configuration ladder <config-ladder-perf>`);
@@ -198,8 +202,9 @@ No watchdog fires, because the producer tasks keep the ack and idle path alive.
 ``knob_ui.c`` therefore wraps every take and release in a holder task plus a depth counter.
 A same-task take bumps the depth; an unlock from a non-owner logs an error and is ignored.
 ``main.c``'s ``lvgl_lock``/``lvgl_unlock`` delegate to it.
-The clocks cannot hit this: their seam locks ``s_rgb_mtx``/``s_panel_mtx``, never the LVGL task's own mutex, and boot/wake ``loadScreen`` runs lock-free on other tasks.
-The full synchronization census behind that claim (the wrapper's sixteen entries feeding its one physical take, the clocks' two keys, the six fences and zero queues) is :ref:`the guards sketch <guards-arch>`, counted in :ref:`the guard ladder <guard-ladder-perf>`.
+The clocks cannot hit this.
+Their seam locks ``s_rgb_mtx``/``s_panel_mtx``, never the LVGL task's own mutex, and boot/wake ``loadScreen`` runs lock-free on other tasks.
+The full synchronization census behind that claim (the wrapper's fifteen entries feeding its one physical take, the clocks' two keys, the four fences and zero queues) is :ref:`the guards sketch <guards-arch>`, counted in :ref:`the guard ladder <guard-ladder-perf>`.
 
 The runtime switch and the per-second chain
 ...........................................
@@ -252,7 +257,8 @@ The caption is seeded from the saved instant.
 (The shared home's gated row hides a plain time caption; the legacy own-screen view rolls it with the minute like any day-tick frame.)
 The fresh bake then swaps over it as one atomic flush, with the seconds arc sweeping the re-bake's per-row watermark.
 
-With no usable saved frame (the first boot after a fresh flash, which wipes the file with the spiffs image), the disk stays **hidden** under the honest pre-frame caption (``no time`` / ``moon unavailable`` staging) until the finished bake unhides it — the B/W dummy disc and the boot movie that used to fill the window retired 2026-11-28.
+With no usable saved frame (the first boot after a fresh flash, which wipes the file with the spiffs image), the disk stays **hidden** under the pre-frame caption (``no time`` / ``moon unavailable`` staging) until the finished bake unhides it.
+The B/W dummy disc and the boot movie that once filled this window are in :doc:`/project/history`.
 The fresh bake lands over it old-frame-then-atomic, the arc sweeping its per-row watermark.
 ``maybe_persist_frame`` writes only real bakes, so ``/spiffs/moon_frame.bin`` always holds the last real bake.
 Wake and day-tick re-bakes keep the old-frame-then-atomic posture.
@@ -406,25 +412,25 @@ The arrow to read twice is the rule that an early wake holds rather than rings.
 
    <pre class="mermaid">
    flowchart TD
-     ACT["awake — 500 ms supervisor; activity = touch, dial detents off-home only"]
-     ACT -->|"idle after settings_idle_timeout_sec (60) — rung armed"| DIM["dim rung — LEDC duty 25 %, clock alpha 20 %, seconds arc hidden"]
+     ACT["awake: 500 ms supervisor; activity = touch, dial detents off-home only"]
+     ACT -->|"idle after settings_idle_timeout_sec (60), rung armed"| DIM["dim rung: LEDC duty 25 %, clock alpha 20 %, seconds arc hidden"]
      DIM -->|"touch / brightening"| ACT
-     DIM -->|"countdown settings_deep_sleep_countdown_sec (60) after that — rung armed"| ENTRY["sleep entry — save the clock/epoch NVS snapshot"]
-     ACT -.->|"kill switch off (idle_timeout_enable): dim rung skipped — sleep at idle = countdown"| ENTRY
+     DIM -->|"countdown settings_deep_sleep_countdown_sec (60) after that, rung armed"| ENTRY["sleep entry: save the clock/epoch NVS snapshot"]
+     ACT -.->|"kill switch off (idle_timeout_enable): dim rung skipped, sleep at idle = countdown"| ENTRY
      DIM -.->|"kill switch off (deep_sleep_countdown_enable): stays dim, never esp_deep_sleep"| DIM
      ENTRY --> CALC["KNOB_ALARM_TIMER_WAKE: knob_power_rule_epochs_around (mktime, tm_isdst = -1, rule hour/minute + weekday mask)"]
-     CALC -->|"rule inside 60 s"| DEFER["sleep DEFERRED — the awake esp_timer fires the alarm"]
-     CALC -->|"gap beyond KNOB_ALARM_MAX_SLEEP_GAP_S (82800)"| GPIO["GPIO-only sleep — no RTC TIMER"]
+     CALC -->|"rule inside 60 s"| DEFER["sleep DEFERRED: the awake esp_timer fires the alarm"]
+     CALC -->|"gap beyond KNOB_ALARM_MAX_SLEEP_GAP_S (82800)"| GPIO["GPIO-only sleep, no RTC TIMER"]
      CALC -->|"epoch implausible (before 2020)"| NOARM["no phantom timer armed"]
-     CALC -->|"otherwise: delta to the next rule"| ARM["RTC TIMER armed — esp_sleep_enable_timer_wakeup(delta)"]
+     CALC -->|"otherwise: delta to the next rule"| ARM["RTC TIMER armed: esp_sleep_enable_timer_wakeup(delta)"]
      NOARM --> SLEEP
-     GPIO --> SLEEP["esp_deep_sleep_start — EXT0 dial-A GPIO 8 + EXT1 touch GPIO 9 always armed"]
+     GPIO --> SLEEP["esp_deep_sleep_start: EXT0 dial-A GPIO 8 + EXT1 touch GPIO 9 always armed"]
      ARM --> SLEEP
      SLEEP -->|"EXT0 / EXT1"| NORM["normal dial-style wake"]
-     SLEEP -->|"RTC TIMER (wake-cause legend 4)"| ARB{"wake arbitration — rule recomputed from the snapshot / SNTP"}
-     ARB -->|"within KNOB_ALARM_GRACE_S (300) of the rule"| FIRE["it IS the alarm — action_alarm_triggered (silent visual)"]
-     ARB -->|"early, within KNOB_ALARM_LATE_MAX_S (900)"| HOLD["holds DARK at 1 Hz — a landing SNTP fix re-anchors — fires AT the rule, never early"]
-     ARB -->|"further off, or implausible epoch"| STALE["stale fire — normal dial-style wake"]
+     SLEEP -->|"RTC TIMER (wake-cause legend 4)"| ARB{"wake arbitration: rule recomputed from the snapshot / SNTP"}
+     ARB -->|"within KNOB_ALARM_GRACE_S (300) of the rule"| FIRE["it is the alarm: action_alarm_triggered (silent visual)"]
+     ARB -->|"early, within KNOB_ALARM_LATE_MAX_S (900)"| HOLD["holds dark at 1 Hz; a landing SNTP fix re-anchors; fires at the rule, never early"]
+     ARB -->|"further off, or implausible epoch"| STALE["stale fire: normal dial-style wake"]
    </pre>
 
 .. _dial-semantics-knob:

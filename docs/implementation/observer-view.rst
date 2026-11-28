@@ -64,7 +64,8 @@ The tilt is applied in the gather, not in a second bake
 
 The bake stays exactly what the gate validated: north-up and independent of the zone.
 The tilt rides the **gray→RGB565 gather**, the one leg every displayed frame already passes through.
-In :cfile:`components/ui/moon_ui.c` that leg is a single internal helper, :cfunc:`moon_fill_rgb_from_frame` (called with an epoch), and it is the only way ``s_rgb`` is built:
+In :cfile:`components/ui/moon_ui.c` that leg is a single internal helper, :cfunc:`moon_fill_rgb_from_frame`, called with an epoch.
+It is the only way ``s_rgb`` is built:
 
 - Inside the observer's dead band, with the option off, or with no usable zone, it runs the exact pass: the module-wide ``moon_gray565`` LUT (look-up table) loop, byte for byte.
 - Otherwise it turns the same LUT into a rotation table and gathers ``s_frame`` through it with the Q15.15 **inverse gather** of :cfunc:`moon_rotate` (:doc:`rotation and the LUT <rotate-lut>`). The inverse map means every destination pixel samples exactly one source pixel, and reads outside the frame land on black. Because the gather uses the module's LUT, it keeps the event tint: a comet-red moon tilts red.
@@ -82,14 +83,15 @@ A cancelled bake leaves ``s_rgb`` holding the old frame, never a half-rotated co
 
 Keeping the bake north-up has two useful results.
 The **TF (microSD) hour cache does not depend on the zone**: one card cache serves every timezone on Earth, and a zone change never invalidates it.
-And the **image gate is untouched**: the gate's 32 frames are north-up physics frames, and the observer view is a display pass above them (the same class of decision as :doc:`the art pass <../science/art-pass>`).
+The **image gate is untouched**.
+The gate's 32 frames are north-up physics frames, and the observer view is a display pass above them (the same class of decision as :doc:`the art pass <../science/art-pass>`).
 
 The tilt and compute progress
 -----------------------------
 
 No frame is displayed strip by strip (:doc:`the compute progress <compute-progress>`), so nothing needs to be suppressed during a bake.
 The compute bake runs in strip chunks with the rows-completed watermark, whatever the tilt.
-The watermark sits on the north-up strip loop, so the seconds arc's progress is honest either way.
+The watermark sits on the north-up strip loop, so the seconds arc's progress is accurate either way.
 The gather runs at publish time, on the finished frame.
 
 Two Kconfig options

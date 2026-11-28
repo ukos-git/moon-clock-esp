@@ -47,7 +47,8 @@ The two chips side by side
      - ``MOON_PX`` 650, ``MOON_R`` 325 (upscaled from 618)
 
 The layering (:doc:`the architecture <architecture>`) is what makes a second panel a *port* rather than a *rewrite*.
-The moon core does not know which board it runs on, the UI scales with the panel, and the board shim is the only place where "S3" and "P4" meet in an ``#if``.
+The moon core does not know which board it runs on, and the UI scales with the panel.
+The board shim is the only place where "S3" and "P4" meet in an ``#if``.
 
 The figures show the whole port as seams.
 One app tree sits above the P4's two chips.
