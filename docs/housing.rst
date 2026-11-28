@@ -1,21 +1,42 @@
 The universal housing
 =====================
 
-A single 3D-printed desk stand for the whole moon-clock family: one common
-**chassis** (base, feet, backstop strut, and the 18°-tilted cradle faceplate)
-with four **swappable seat cartridges** — one each for the S3 AMOLED 1.75
-(466), the P4 4C (720), the knob 1.8 (360, in its stock CNC case), and the
-proposed Moon v1 board (a stub seat from nominal values until its KiCad STEP
-lands — :doc:`the closed loop <housing>` below). One cartridge at a time;
-the seat choice is the board you want on the desk.
+.. brief:
+   Reader: someone with a 3D printer who wants a stand for their clock, or who wants to change the design.
+   They already know: how to slice and print an STL file; Blender only if you want to regenerate the parts.
+   After this page they can: print the stand and the seat for their board, mount the board safely, and rebuild the parts from their parameters.
+   Page type: how-to, then reference.
 
-**Status (A1 complete, 2026-11-19):** the parametric builder, the single
-source of truth (``hardware/housing/params.json``), the in-scene audit,
-the STL dimension audit and the render set are all green. The A2 step —
-the first 0.2 mm PETG test print, fitting all three boards, and recording
-the measured per-seat clearances back into ``params.json`` — is pending a
-go-ahead to print; the Moon v1 seat stays a stub until Phase B's STEP
-regenerates it.
+The housing is a 3D-printed desk stand that fits every board in the
+clock family. It has two parts. The **chassis** is the stand itself:
+a round base with feet and a front plate tilted 18° back, like a
+picture frame. A **seat cartridge** presses into the back of that plate
+and holds one board. There is one cartridge per board: the S3 AMOLED
+1.75, the P4 4C, the knob 1.8 in its original case, and a
+placeholder for the proposed Moon v1 board. To change boards, you swap
+the cartridge.
+
+Print one
+---------
+
+1. Print the chassis and the cartridge for your board from
+   ``hardware/housing/stl/``. The parts are designed for 0.2 mm layers
+   in PETG, 30 % infill and 3 walls.
+2. Press the cartridge into the round recess at the back of the front
+   plate. It is a 0.2 mm press fit.
+3. Seat the board in the cartridge's pocket, with the USB-C socket
+   facing the channel cut for it.
+4. Fix the board with **one** M2.5 screw into the printed boss. Tighten
+   gently: at most 0.5 N·m, fingertip-tight on a small
+   screwdriver. The knob needs no screw; its case is a press fit.
+
+Never screw through or clamp on the display. The rule below explains
+why.
+
+The fit is designed but not yet tested on a printer. The first test
+print will measure the real clearance of each seat and tune the
+tolerances (see `Next: the A2 test print`_). The Moon v1 seat stays a
+placeholder until that board's real outline exists.
 
 What it is
 ----------

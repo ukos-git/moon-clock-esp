@@ -4,7 +4,7 @@
 #   docs/.venv/bin/sphinx-build -b html docs docs/_build/html
 #
 # The project lives directly under docs/ (a standard Sphinx layout).
-# Two local extensions in docs/extensions/ are loaded by bare name
+# Three local extensions in docs/extensions/ are loaded by bare name
 # (the extensions directory is on sys.path below):
 #
 #   mooncode  — generates browsable C source pages under code/gen/ and
@@ -18,6 +18,10 @@
 #               composites) and warns during html builds when a
 #               referenced screenshot is older than the UI sources it
 #               was rendered from.
+#   moonlevel — the three reading levels (the clock / the science / the
+#               firmware): a level strip above every hand-written page's
+#               title, and the ``for-developers`` directive, a closed
+#               box for level-3 code detail on a level-2 page.
 
 import os
 import sys
@@ -48,6 +52,7 @@ extensions = [
     "sphinx_copybutton",
     "mooncode",
     "moonmedia",
+    "moonlevel",
 ]
 
 # The hardware-wiring schematics and other structural diagrams are

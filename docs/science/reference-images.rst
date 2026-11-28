@@ -2,8 +2,8 @@ The reference data
 ==================
 
 .. brief:
-   Reader: a developer or technical reader who has read How the clock works.
-   They already know: what albedo and relief maps are, roughly; basic shell use.
+   Reader: a science or engineering reader who wants to know what the model is checked against.
+   They already know: what albedo and elevation maps are, image bit depth, map projections.
    After this page they can: name the three data sources, fetch and crop the NASA frames, and recognise the two loading traps.
    Page type: explanation.
 

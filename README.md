@@ -21,10 +21,23 @@ undoes.
 The documentation lives at
 [ukos-git.github.io/moon-clock-esp](https://ukos-git.github.io/moon-clock-esp/).
 
-- **Understand it:**
-  [How the clock works](https://ukos-git.github.io/moon-clock-esp/how-it-works.html)
-  explains moon phases and how a small chip draws the Moon. School maths is
-  enough.
+The site is written at three levels; start at the one that fits you.
+
+1. **The clock, for everyone.**
+   [How the clock works](https://ukos-git.github.io/moon-clock-esp/how-it-works.html)
+   explains moon phases and how a small chip draws the Moon. School maths is
+   enough.
+2. **The science, for science readers.**
+   [The science](https://ukos-git.github.io/moon-clock-esp/science/index.html)
+   gives the reference frames, the ephemeris, the reflectance model and the
+   comparison with NASA, with equations and no C.
+3. **The firmware, for developers.**
+   [The firmware](https://ukos-git.github.io/moon-clock-esp/implementation/index.html)
+   covers the tasks, buffers, display path, sleep machine and build, with links
+   into the source.
+
+Or start from a task:
+
 - **Try it without a board:**
   [Draw the Moon on your computer](https://ukos-git.github.io/moon-clock-esp/try-the-simulator.html)
   runs the clock's Moon code on a Linux PC in about 15 minutes.

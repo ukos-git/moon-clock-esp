@@ -2,14 +2,14 @@ The lighting model
 ==================
 
 .. brief:
-   Reader: a developer or technical reader who has read the geometry page.
-   They already know: the S, E, right and up vectors; the dot product; Lambert's cosine law in outline.
-   After this page they can: follow the per-pixel bake in moon_bake.c from screen offset to output byte, and say why the relief term and the gradient cache exist.
+   Reader: a science or engineering reader who has read the geometry page.
+   They already know: the S, E, right and up vectors from the geometry page; Lambert's cosine law; what a height field and its gradient are.
+   After this page they can: derive the brightness of one pixel from its screen position, say what the relief term adds and what it leaves out, and judge the tone curve's role.
    Page type: explanation.
 
 The lighting model answers one question per pixel: how much sunlight reaches this point of the surface, toward the viewer?
 :doc:`How the clock works <../how-it-works>` gave the short answer: albedo times the cosine of the Sun's angle, with the height map tilting each patch.
-This page gives the full model and the code from ``moon_bake.c``.
+This page gives the full model, with the C from ``moon_bake.c`` in closed boxes for developers.
 The result has to make the terminator (the line between day and night) look like the ragged, mountain-shadowed edge in NASA's frames, not a smooth arc.
 That edge is what separates a physically rendered moon from a shaded circle.
 
@@ -36,7 +36,7 @@ The four input vectors (the Sun direction :math:`\mathbf{S}`, the Earth directio
 Vocabulary
 ----------
 
-Seven terms carry the page.
+Six terms carry the page.
 The :doc:`glossary <../glossary>` has the full definitions.
 
 - **Terminator**: the day/night boundary on the visible disk.
@@ -45,8 +45,6 @@ The :doc:`glossary <../glossary>` has the full definitions.
   It is the Moon's paint, independent of lighting.
 - **Surface normal**: an arrow standing straight up out of the surface at a point.
   How much sunlight a patch catches depends on the angle between this arrow and the Sun's direction.
-- **Dot product**: ``A · B`` of two unit arrows equals the cosine of the angle between them: ``1`` when they point the same way, ``0`` at right angles, negative when they point apart.
-  It answers "how directly does the surface face the Sun?" with three multiplies and two adds.
 - **Lambert** (Lambert's cosine law): a surface's brightness is proportional to how directly it faces the light, ``L = max(0, cos(angle to the Sun))``.
   Surfaces facing away are dark.
 - **DEM / gradient**: the *Digital Elevation Model* is a map of surface heights in metres, here laser-altimeter data from the LOLA instrument.
@@ -85,20 +83,23 @@ The :math:`w` term is the part of the direction along the line of sight; it is w
    (b) Side view: the pixel sits off the line of sight by the angle :math:`\varphi`, and :math:`w = \cos\varphi` is 1 at the disk centre and 0 at the limb.
 
 The :math:`w` term pulls :math:`\hat{\mathbf{r}}` back toward the camera and makes the limb curve.
-In the C core, per pixel:
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (bake_px, the base direction)
+.. for-developers:: ``bake_px``: the base direction per pixel
 
-   float u = ((float)x - c->cx) / c->radius;
-   float r2 = u * u + c->v * c->v;
-   if (r2 > 1.0f) { c->row[x] = 0; return; }
-   float w = sqrtf(1.0f - r2);
-   /* Base direction, body frame (pole = +z). */
-   float rx = u * g->right[0] + c->v * g->up[0] + w * g->E[0];
-   float ry = u * g->right[1] + c->v * g->up[1] + w * g->E[1];
-   float rz = u * g->right[2] + c->v * g->up[2] + w * g->E[2];
-   float d  = rx * g->S[0] + ry * g->S[1] + rz * g->S[2];
+   In the C core, per pixel:
+
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (bake_px, the base direction)
+
+      float u = ((float)x - c->cx) / c->radius;
+      float r2 = u * u + c->v * c->v;
+      if (r2 > 1.0f) { c->row[x] = 0; return; }
+      float w = sqrtf(1.0f - r2);
+      /* Base direction, body frame (pole = +z). */
+      float rx = u * g->right[0] + c->v * g->up[0] + w * g->E[0];
+      float ry = u * g->right[1] + c->v * g->up[1] + w * g->E[1];
+      float rz = u * g->right[2] + c->v * g->up[2] + w * g->E[2];
+      float d  = rx * g->S[0] + ry * g->S[1] + rz * g->S[2];
 
 The dot :math:`d = \hat{\mathbf{r}}\cdot\mathbf{S}` is the *base-sphere* sub-solar cosine: how directly the perfect ball faces the Sun at this point.
 On a perfect sphere with no relief the terminator is exactly :math:`d = 0`, and the Lambert term would be :math:`\max(0, d)`.
@@ -117,6 +118,9 @@ A model that ignores the terrain paints those spots the wrong colour, and the ey
 
 The fix gives every surface point its own normal, displaced from the base-sphere normal by the local slope, and takes the Lambert with that normal.
 This is the *displaced-normal* model.
+It fixes points like N, and every slope that turns away from the Sun.
+It does not trace cast shadows: a point like M, whose own slope faces the Sun but which sits behind a ridge, stays lit.
+That is the model's main known omission.
 
 .. figure:: ../_graphs/lighting_terminator.svg
    :alt: Cross-section of a ridge at the terminator, with a straight blue boundary for the flat model and a jagged red true boundary. Point M is in the ridge's shadow; point N is on a lit inner wall beyond the flat line.
@@ -158,13 +162,15 @@ Piece by piece: ``d`` is the ball's answer from the previous section.
 The square root rescales the tilted arrow back to unit length.
 It barely moves at real slopes, which is why the approximation is safe.
 
-The C core calls the unclipped quantity :math:`lns`:
+.. for-developers:: The displaced-normal term in ``moon_bake.c``
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (the displaced-normal term)
+   The C core calls the unclipped quantity :math:`lns`:
 
-   float gs = glon * east_s + glat * north_s;
-   lns = (d - gs) / sqrtf(1.0f + glon * glon + glat * glat);
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (the displaced-normal term)
+
+      float gs = glon * east_s + glat * north_s;
+      lns = (d - gs) / sqrtf(1.0f + glon * glon + glat * glat);
 
 The lit-side Lambert is the clip:
 
@@ -201,47 +207,54 @@ On the S3 that brings the frame time from about 3.3 s to about 1.3 s.
 
 The height data is the LOLA (Lunar Orbiter Laser Altimeter) DEM.
 The clock boards store it as a 2048×1024 int8 equirectangular map; the knob's is the halved 1024×512 (the per-board sizes are in :doc:`the moon constants <../reference/moon-consts>`).
-Each cell is the LOLA height quantized to 8 bits over a fixed range in metres:
+Each cell is the LOLA height quantized to 254 steps between −8,518 m and +10,417 m, so one step is about 75 m.
 
-.. code-block:: c
-   :caption: components/moon/generated/<board>/moon_consts.h (the relief DEM)
+.. for-developers:: The DEM constants in ``moon_consts.h``
 
-   // LOLA height quantized to int8 over [MOON_DEM_MIN, MOON_DEM_MAX] meters:
-   // code = round((h - MIN) / (MAX - MIN) * MOON_DEM_STEPS) - 128.
-   #define MOON_DEM_W      2048
-   #define MOON_DEM_H      1024
-   #define MOON_DEM_STEPS  254
-   #define MOON_DEM_MIN_M  -8518.19921875
-   #define MOON_DEM_MAX_M  10416.568359375
+   The same range as it appears in the generated header:
 
-The naive way to get the gradient is a 4-neighbour central difference per pixel.
-That is six dependent loads per pixel from the S3's external RAM (PSRAM, pseudo-static RAM), and on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75) it measured about 3.3 s per frame.
-The core instead precomputes the gradient once per DEM cell into a packed cache (:doc:`the C core <../implementation/core-c>`):
+   .. code-block:: c
+      :caption: components/moon/generated/<board>/moon_consts.h (the relief DEM)
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (relief_cell, the cache entry)
+      // LOLA height quantized to int8 over [MOON_DEM_MIN, MOON_DEM_MAX] meters:
+      // code = round((h - MIN) / (MAX - MIN) * MOON_DEM_STEPS) - 128.
+      #define MOON_DEM_W      2048
+      #define MOON_DEM_H      1024
+      #define MOON_DEM_STEPS  254
+      #define MOON_DEM_MIN_M  -8518.19921875
+      #define MOON_DEM_MAX_M  10416.568359375
 
-   float dhlon = ((float)row_m[c + 1] - (float)row_m[c - 1]) * mps;  // east-west slope
-   float dhlat = ((float)row_n[c]     - (float)row_s[c])     * mps;  // north-south slope
-   int8_t qn = slope_q(dhlon * inv_glon), qt = slope_q(dhlat * inv_glat);
-   gpack[c] = (uint16_t)((uint16_t)(uint8_t)qn | ((uint16_t)(uint8_t)qt << 8));
+.. for-developers:: The gradient cache: why the bake reads one word per pixel
 
-What the code does:
+   The naive way to get the gradient is a 4-neighbour central difference per pixel.
+   That is six dependent loads per pixel from the S3's external RAM (PSRAM, pseudo-static RAM), and on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75) it measured about 3.3 s per frame.
+   The core instead precomputes the gradient once per DEM cell into a packed cache (:doc:`the C core <../implementation/core-c>`):
 
-1. The east–west slope starts as the height one cell east minus the height one cell west; north–south likewise.
-2. ``mps`` (metres per step) converts the stored bytes to metres; the full height range is spread over 254 quantization steps.
-3. The height difference is divided by the ground distance the cells cover on the sphere.
-   ``inv_glon``/``inv_glat`` are those reciprocals.
-   The east–west one carries the ``rho`` = cos(lat) factor, because a cell of longitude narrows toward the poles, so the same height difference means a steeper slope.
-4. Each slope is rounded to one signed byte (quantization step 0.003 rad).
-5. The two bytes are packed, low and high, into one 16-bit word.
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (relief_cell, the cache entry)
 
-The bake then does one 16-bit load per pixel for the relief instead of six dependent byte loads.
-Per-pixel PSRAM traffic drops from 6 to 3 (1 albedo byte, 1 packed 2-byte gradient, and the texture-coordinate maths), and the frame time on the S3 drops to about 1.3 s.
-The quantization step (0.003 rad) costs less than 0.3% of :math:`L`, and :doc:`the image gate <../verification/image-gate>` re-checks it after any change.
+      float dhlon = ((float)row_m[c + 1] - (float)row_m[c - 1]) * mps;  // east-west slope
+      float dhlat = ((float)row_n[c]     - (float)row_s[c])     * mps;  // north-south slope
+      int8_t qn = slope_q(dhlon * inv_glon), qt = slope_q(dhlat * inv_glat);
+      gpack[c] = (uint16_t)((uint16_t)(uint8_t)qn | ((uint16_t)(uint8_t)qt << 8));
 
-The slopes are a pure function of the DEM cell (the four-neighbour height differences), so the cache does not depend on the phase.
-The device builds it once at boot and reuses it for every frame, which keeps the orbit re-bakes cheap.
+   What the code does:
+
+   1. The east–west slope starts as the height one cell east minus the height one cell west; north–south likewise.
+   2. ``mps`` (metres per step) converts the stored bytes to metres; the full height range is spread over 254 quantization steps.
+   3. The height difference is divided by the ground distance the cells cover on the sphere.
+      ``inv_glon``/``inv_glat`` are those reciprocals.
+      The east–west one carries the ``rho`` = cos(lat) factor, because a cell of longitude narrows toward the poles, so the same height difference means a steeper slope.
+   4. Each slope is rounded to one signed byte (quantization step 0.003 rad).
+   5. The two bytes are packed, low and high, into one 16-bit word.
+
+   The bake then does one 16-bit load per pixel for the relief instead of six dependent byte loads.
+   Per-pixel PSRAM traffic drops from 6 to 3 (1 albedo byte, 1 packed 2-byte gradient, and the texture-coordinate maths), and the frame time on the S3 drops to about 1.3 s.
+   The slopes are a pure function of the DEM cell (the four-neighbour height differences), so the cache does not depend on the phase.
+   The device builds it once at boot and reuses it for every frame, which keeps the orbit re-bakes cheap.
+
+The slopes are central differences of the height map, each rounded to a step of 0.003 rad.
+That rounding costs less than 0.3% of :math:`L`, and :doc:`the image gate <../verification/image-gate>` re-checks it after any change.
 
 The tangent basis
 -----------------
@@ -259,18 +272,20 @@ The two unit vectors come from the base direction :math:`\hat{\mathbf{r}} = (rx,
    \text{north} = \frac{(-rz\,rx,\; -rz\,ry,\; \rho)}{\rho}, \qquad
    \rho = \sqrt{rx^2 + ry^2} = \cos(\text{lat})
 
-Only their dot products with :math:`\mathbf{S}` are needed, and the core computes those directly:
+.. for-developers:: The tangent dot products in ``moon_bake.c``
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (tangent dots with the Sun)
+   Only their dot products with :math:`\mathbf{S}` are needed, and the core computes those directly:
 
-   float rho = sqrtf(rx * rx + ry * ry);   /* = cos(lat) */
-   if (rho < 1e-4f) rho = 1e-4f;
-   float inv = 1.0f / rho;
-   float east_s  = (-ry * g->S[0] + rx * g->S[1]) * inv;
-   float north_s = (-rz * rx * g->S[0] - rz * ry * g->S[1] + rho * g->S[2]) * inv;
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (tangent dots with the Sun)
 
-The :math:`\rho < 10^{-4}` guard covers the polar cap, where the east–north basis degenerates.
+      float rho = sqrtf(rx * rx + ry * ry);   /* = cos(lat) */
+      if (rho < 1e-4f) rho = 1e-4f;
+      float inv = 1.0f / rho;
+      float east_s  = (-ry * g->S[0] + rx * g->S[1]) * inv;
+      float north_s = (-rz * rx * g->S[0] - rz * ry * g->S[1] + rho * g->S[2]) * inv;
+
+In the code, a :math:`\rho < 10^{-4}` guard covers the polar cap, where the east–north basis degenerates.
 There :math:`lns \to 0` anyway, so the guard changes nothing visible.
 
 Albedo, nearest-neighbour
@@ -280,8 +295,10 @@ Lighting says how much light arrives; the albedo map says how much of it the gro
 The colour is the LROC WAC albedo, an equirectangular map of 864×432 on the S3 and the knob and 2048×1024 on the P4.
 Row 0 is north, and column 0 is the texture longitude 0, with the 180° offset from :doc:`the geometry <geometry>`.
 
-The Xtensa FPU (floating-point unit) has no ``atan`` or ``asin``.
-The texture longitude and latitude therefore come from two small 257-entry lookup tables in internal RAM (worst-case error far below one texture row) instead of libm calls.
+.. for-developers:: Why the texture coordinates come from tables
+
+   The Xtensa FPU (floating-point unit) has no ``atan`` or ``asin``.
+   The texture longitude and latitude therefore come from two small 257-entry lookup tables in internal RAM (worst-case error far below one texture row) instead of libm calls.
 
 The bake samples the albedo *nearest-neighbour*, with no interpolation.
 What makes that safe is the half-texel pick error, not the texel density:
@@ -293,16 +310,18 @@ What makes that safe is the half-texel pick error, not the texel density:
 
 So no detail is lost by picking the nearest texel, and no interpolation maths has to be paid for.
 :ref:`The resolution funnel <sharpness-funnel-perf>` on the performance page plots all six source legs with their parsed widths; the bake's header comment cites it.
-The sample itself costs one byte load:
+.. for-developers:: The albedo sample in ``moon_bake.c``
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (albedo sample)
+   The sample itself costs one byte load:
 
-   float colf = (theta + MOON_TEX_LON_OFFSET) * c->per_deg;
-   if (colf >= (float)c->alb_w) colf -= (float)c->alb_w;
-   int col = (int)(colf + 0.5f);
-   int r   = (int)(row_frac * (float)c->alb_h + 0.5f);
-   float A = (float)c->alb[r * c->alb_w + col];
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (albedo sample)
+
+      float colf = (theta + MOON_TEX_LON_OFFSET) * c->per_deg;
+      if (colf >= (float)c->alb_w) colf -= (float)c->alb_w;
+      int col = (int)(colf + 0.5f);
+      int r   = (int)(row_frac * (float)c->alb_h + 0.5f);
+      float A = (float)c->alb[r * c->alb_w + col];
 
 Earthshine, the validated dark-side model
 -----------------------------------------
@@ -312,22 +331,29 @@ Sunlight bounces off the Earth and faintly lights it, the effect that sometimes 
 The model adds a faint glow to the dark half that grows from the terminator toward the anti-solar point.
 
 With ``dark_zero = 0``, the path the image gate validates, the dark side carries this faint, *phase-independent* anti-solar gradient, fitted to the Earthlight in the reference frames.
-It is a cubic in :math:`x = \max(0, -d)`:
+It is a cubic in :math:`x = \max(0, -d)`, in gray levels:
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (earthshine)
+.. math::
 
-   static inline float earthshine(float d) {
-       float x = -d > 0.0f ? -d : 0.0f;
-       return MOON_ES_A * x + MOON_ES_B * x * x + MOON_ES_C * x * x * x;
-   }
+   es(x) = 30.455\,x - 11.733\,x^2 - 2.615\,x^3
 
-.. code-block:: c
-   :caption: components/moon/generated/<board>/moon_consts.h (earthshine coefficients)
 
-   #define MOON_ES_A 30.455
-   #define MOON_ES_B -11.733
-   #define MOON_ES_C -2.615
+.. for-developers:: The earthshine function and its constants
+
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (earthshine)
+
+      static inline float earthshine(float d) {
+          float x = -d > 0.0f ? -d : 0.0f;
+          return MOON_ES_A * x + MOON_ES_B * x * x + MOON_ES_C * x * x * x;
+      }
+
+   .. code-block:: c
+      :caption: components/moon/generated/<board>/moon_consts.h (earthshine coefficients)
+
+      #define MOON_ES_A 30.455
+      #define MOON_ES_B -11.733
+      #define MOON_ES_C -2.615
 
 The three constants are fitted with ``python -m moon.validate --fit`` so that the dark side matches the reference's faint gradient.
 This is the physics dark side.
@@ -358,13 +384,15 @@ A pixel's final brightness is one table read plus the earthshine.
    The shipped 256-entry tone LUT (``tone_lut.bin``): raw :math:`\text{albedo}\times L` index (x) against display brightness (y).
    Bin 0 is 0, and the tail is not monotonic past about 220.
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (the final pixel)
+.. for-developers:: The final pixel in ``moon_bake.c``
 
-   int idx = (int)(A * L + 0.5f);
-   if (idx < 0) idx = 0; else if (idx > 255) idx = 255;
-   float out = MOON_TONE_LUT[idx] + earthshine(d);
-   c->row[x] = (uint8_t)(out < 0.0f ? 0.0f : (out > 255.0f ? 255.0f : out + 0.5f));
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (the final pixel)
+
+      int idx = (int)(A * L + 0.5f);
+      if (idx < 0) idx = 0; else if (idx > 255) idx = 255;
+      float out = MOON_TONE_LUT[idx] + earthshine(d);
+      c->row[x] = (uint8_t)(out < 0.0f ? 0.0f : (out > 255.0f ? 255.0f : out + 0.5f));
 
 Two properties of the LUT matter:
 

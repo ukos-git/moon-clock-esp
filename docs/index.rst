@@ -38,40 +38,52 @@ What the clock does
   about 7 brightness steps out of 255 (:doc:`the image gate
   <verification/image-gate>`).
 
-Find your way in
-----------------
+Three ways to read these docs
+-----------------------------
 
-Pick the path that matches what you want to do. Each one starts simple
-and links to the detail when you need it.
+The site is written at three levels. Start at the one that fits you.
+Each level stands on its own, and each page links one level up or
+down when you want more or less detail. A strip at the top of every
+page shows which level you are on.
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 70
+   :widths: 22 38 40
 
-   * - I want to…
-     - Start here
-   * - understand how it works
-     - :doc:`How the clock works <how-it-works>` explains moon phases,
-       how a small chip can draw the Moon, and how we check the result.
-       School maths and physics are enough.
-   * - try it without a board
-     - :doc:`Draw the Moon on your computer <try-the-simulator>` runs the
-       clock's Moon code on a Linux PC in about 15 minutes.
-   * - build one
-     - :doc:`Getting started <getting-started>` takes you from a new
-       board to a working clock on your desk: install the tools,
-       build, flash, connect to Wi-Fi.
-   * - use one
-     - :doc:`Using the clock <using-the-clock>` walks through the
-       screens, the settings, the alarm and the sleep modes.
-   * - change the firmware
-     - :doc:`The firmware <implementation/index>` explains how the code
-       is put together, then :doc:`the reference <reference/index>`
-       lists every setting, constant and API.
-   * - check the science
-     - :doc:`The science <science/index>` derives the geometry and the
-       lighting model; :doc:`verification <verification/index>` shows
-       the measurements behind every claim.
+   * - Level
+     - Written for
+     - Start with
+   * - **1 · The clock**
+     - Anyone. School maths and physics are enough: angles, a cosine,
+       the Earth going round the Sun.
+     - :doc:`How the clock works <how-it-works>`, then
+       :doc:`Using the clock <using-the-clock>`. To build one:
+       :doc:`Getting started <getting-started>`.
+   * - **2 · The science**
+     - Readers with a science or engineering background who want the
+       model: reference frames, the ephemeris, the reflectance model,
+       and how the result is tested against NASA.
+     - :doc:`The science <science/index>`. It uses vectors, the dot
+       product and some photometry, but no C.
+   * - **3 · The firmware**
+     - Developers who want to read, port or change the code: tasks,
+       buffers, the display path, the sleep machine, the build.
+     - :doc:`The firmware <implementation/index>`. It assumes C and
+       FreeRTOS, and links into the browsable source.
+
+If you have a task in mind rather than a level:
+
+- **Try it without a board.** :doc:`Draw the Moon on your computer
+  <try-the-simulator>` runs the clock's Moon code on a Linux PC in
+  about 15 minutes.
+- **Build one.** :doc:`Getting started <getting-started>` takes you
+  from a new board to a working clock: install the tools, build, flash,
+  connect to Wi-Fi.
+- **Check a claim.** :doc:`Verification <verification/index>` has the
+  measurement behind every number on this site.
+- **Look something up.** :doc:`The reference <reference/index>` lists
+  every setting, constant and API. :doc:`The glossary <glossary>`
+  explains the words.
 
 The boards
 ----------
@@ -105,10 +117,11 @@ three.
 About these docs
 ----------------
 
-The site has two layers. The pages under **Start here** assume no
-background beyond school. Everything under **In depth** is written for
-people who want to change or verify the clock, and it assumes you know
-some C and are happy to read equations.
+The three levels share one rule: a page says what it gives you in its
+first lines, and it does not depend on a deeper page to make sense.
+Level 2 pages keep the code out of the main text. Where a C excerpt
+helps a developer, it sits in a closed box marked *Level 3 · for
+developers* that you can open or read past.
 
 A few conventions hold throughout:
 
@@ -131,49 +144,34 @@ public-domain NASA imagery and the fonts, are in the ``NOTICE`` file.
 
 .. toctree::
    :hidden:
-   :caption: Start here
+   :caption: 1 · The clock
 
    how-it-works
+   using-the-clock
    try-the-simulator
    getting-started
-   using-the-clock
-
-.. toctree::
-   :hidden:
-   :caption: Build your own
-
    devices/index
    housing
 
 .. toctree::
    :hidden:
-   :caption: In depth: the screens
-
-   ui/index
-   keyboard
-   keyboard-lab
-
-.. toctree::
-   :hidden:
-   :caption: In depth: the science
+   :caption: 2 · The science
 
    science/index
 
 .. toctree::
    :hidden:
-   :caption: In depth: the firmware
+   :caption: 3 · The firmware
 
    implementation/index
-
-.. toctree::
-   :hidden:
-   :caption: In depth: verification
-
+   ui/index
+   keyboard
+   keyboard-lab
    verification/index
 
 .. toctree::
    :hidden:
-   :caption: Reference
+   :caption: Look it up
 
    reference/index
    glossary

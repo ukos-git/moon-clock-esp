@@ -2,14 +2,14 @@ Geometry and ephemeris
 ======================
 
 .. brief:
-   Reader: a developer or technical reader who has read How the clock works.
-   They already know: vectors, the dot and cross product, basic trigonometry.
+   Reader: a science or engineering reader who has read How the clock works or knows the phases already.
+   They already know: vectors, the dot and cross product, rotations, basic spherical astronomy (RA/Dec, Julian Date).
    After this page they can: trace how one UTC instant becomes the Sun, Earth and camera vectors in the Moon's body frame, and say why the cheap ephemeris is enough.
    Page type: explanation.
 
 This page explains how the clock turns a time into directions.
 :doc:`How the clock works <../how-it-works>` said that the clock evaluates published formulas for the Sun, Earth and Moon, and keeps only two directions seen from the Moon.
-Here are those formulas, the frame they are expressed in, and the C struct they end up in.
+Here are those formulas, the frames they are expressed in, and the size of the errors they leave.
 
 For any UTC instant the moon renderer needs three things in the Moon's *body frame*, the frame fixed to the rotating lunar surface:
 
@@ -44,13 +44,9 @@ The job has four steps:
 Vocabulary
 ----------
 
-Twelve terms carry the page.
-The :doc:`glossary <../glossary>` has the full definitions.
+Eight terms carry the page.
+The :doc:`glossary <../glossary>` has the full definitions, including the vector basics.
 
-- **Frame (reference frame)**: three numbered arrows used to state directions, like the axes on a graph.
-  "The Sun lies at direction (x, y, z)" means nothing until you say which frame.
-  Converting between frames re-expresses the same arrow in the other frame's arrows.
-- **Unit vector**: an arrow of length 1, so it carries direction only.
 - **ICRF**: the International Celestial Reference Frame.
   It is the near-non-rotating backdrop anchored to distant quasars, the standard "fixed stars" frame in which astronomy quotes positions.
 - **Body frame**: the frame fixed to the lunar surface, rotating with it.
@@ -61,66 +57,62 @@ The :doc:`glossary <../glossary>` has the full definitions.
 - **Julian Date (JD)**: astronomy's continuous day counter.
   The reference epoch J2000 is JD 2451545.0.
 - **Ephemeris**: any formula or table that says where the solar-system bodies are at a given time.
-- **Dot product**: ``A · B`` of two unit arrows is the cosine of the angle between them (``1`` same way, ``0`` at right angles, negative pointing apart).
-  It answers "how aligned are these two directions?" with three multiplies and two adds.
-- **Cross product**: ``A × B`` is the arrow perpendicular to both inputs (right-hand rule), the standard way to build a perpendicular direction.
 - **Libration**: the Moon's slow apparent wobble, which over time lets us see a little past each limb and each pole.
 - **Position angle**: how the lunar north pole is tilted on the sky, measured eastward from celestial north.
 
-The chain in one picture
-------------------------
+.. for-developers:: The chain in code: from one epoch to ``moon_geom_t``
 
-One ``int64`` epoch goes in and one ``moon_geom_t`` comes out.
-In between are five stations: a time conversion, two vendored ERFA calls, a two-number rotation, a camera basis, and a set of scalars (plus the eclipse-shadow triple the event classifier reads).
-The first figure shows the chain closed; the next three open its boxes one at a time.
+   One ``int64`` epoch goes in and one ``moon_geom_t`` comes out.
+   In between are five stations: a time conversion, two vendored ERFA calls, a two-number rotation, a camera basis, and a set of scalars (plus the eclipse-shadow triple the event classifier reads).
+   The first figure shows the chain closed; the next three open its boxes one at a time.
 
-.. graphviz:: ../_graphs/geometry-chain.dot
-   :alt: The moon_geometry chain as four boxes: epoch in, time and ERFA, calibrated body frame, camera basis and scalars, moon_geom_t out, fanning out to the bake, the gate and the classifier.
-   :align: center
-   :caption: ``moon_geometry`` as a black box. Blue is the path a value takes to the struct; grey dashed edges are reads of values already built.
+   .. graphviz:: ../_graphs/geometry-chain.dot
+      :alt: The moon_geometry chain as four boxes: epoch in, time and ERFA, calibrated body frame, camera basis and scalars, moon_geom_t out, fanning out to the bake, the gate and the classifier.
+      :align: center
+      :caption: ``moon_geometry`` as a black box. Blue is the path a value takes to the struct; grey dashed edges are reads of values already built.
 
-The grey dashed edges matter: the gate fields and the classifier re-project what the main path produced, they do not compute anything new.
+   The grey dashed edges matter: the gate fields and the classifier re-project what the main path produced, they do not compute anything new.
 
-.. graphviz:: ../_graphs/geometry-chain-time.dot
-   :alt: The time station opened: JD(UT), the TT offset, the ERFA split, eraEpv00 and eraMoon98, and the three unit directions.
-   :align: center
-   :caption: The first two stations: the TT conversion and the two vendored ERFA calls.
+   .. graphviz:: ../_graphs/geometry-chain-time.dot
+      :alt: The time station opened: JD(UT), the TT offset, the ERFA split, eraEpv00 and eraMoon98, and the three unit directions.
+      :align: center
+      :caption: The first two stations: the TT conversion and the two vendored ERFA calls.
 
-The TT conversion adds a 69.184 s offset; there is no leap second in the 2017–2035 window.
-A nonzero ``eraEpv00`` return aborts the whole geometry.
-The distances are thrown away when the vectors are squeezed to unit length, which is what makes the cheap ephemeris precisely adequate.
-The same day counter also turns the body wheel.
+   The TT conversion adds a 69.184 s offset; there is no leap second in the 2017–2035 window.
+   A nonzero ``eraEpv00`` return aborts the whole geometry.
+   The distances are thrown away when the vectors are squeezed to unit length, which is what makes the cheap ephemeris precisely adequate.
+   The same day counter also turns the body wheel.
 
-.. graphviz:: ../_graphs/geometry-chain-body.dot
-   :alt: The body frame opened: the calibrated pole, the W rotation angle, the Rodrigues rot_axis, and the dot products with the columns into the body frame.
-   :align: center
-   :caption: The two-number rotation: the calibrated pole is the axle, W is how far the wheel has turned.
+   .. graphviz:: ../_graphs/geometry-chain-body.dot
+      :alt: The body frame opened: the calibrated pole, the W rotation angle, the Rodrigues rot_axis, and the dot products with the columns into the body frame.
+      :align: center
+      :caption: The two-number rotation: the calibrated pole is the axle, W is how far the wheel has turned.
 
-The pole pair is the project's calibrated one, not the IAU nominal values.
-:math:`W` turns once in about 27.3 days.
-Rodrigues' three terms swing both equatorial arrows about the pole.
-The pole never moves, only :math:`W` turns, and that one rotation is the spin.
-The ICRF→body dot product asks the same arrow the same question three times.
-Because it is a pure rotation, it maps any vector without distortion.
+   The pole pair is the project's calibrated one, not the IAU nominal values.
+   :math:`W` turns once in about 27.3 days.
+   Rodrigues' three terms swing both equatorial arrows about the pole.
+   The pole never moves, only :math:`W` turns, and that one rotation is the spin.
+   The ICRF→body dot product asks the same arrow the same question three times.
+   Because it is a pure rotation, it maps any vector without distortion.
 
-.. graphviz:: ../_graphs/geometry-chain-view.dot
-   :alt: The camera basis, scalars and eclipse shadow opened: north onto the sky plane, the east-left flip, lon/lat, posangle, phase, and the umbra axis triple.
-   :align: center
-   :caption: The view and the gate fields. The two amber items are the east-left flip and the shadow axis.
+   .. graphviz:: ../_graphs/geometry-chain-view.dot
+      :alt: The camera basis, scalars and eclipse shadow opened: north onto the sky plane, the east-left flip, lon/lat, posangle, phase, and the umbra axis triple.
+      :align: center
+      :caption: The view and the gate fields. The two amber items are the east-left flip and the shadow axis.
 
-Celestial north is flattened onto the sky plane.
-Projecting it against the *non-unit* line of sight would tilt the disk; a guard comment in the code says so.
-East carries the east-left screen-right flip, one of the two things that are easy to get backwards.
-It has its own sign constant, and the 180° texture offset is the other one.
-The shadow axis is what the blood-moon classifier compares against the cone constants.
-The scalars are gate fields, not pixels: the longitude/latitude, position angle and phase feed the NASA cross-check at tolerances 0.6°, 0.6° and 2.0°.
+   Celestial north is flattened onto the sky plane.
+   Projecting it against the *non-unit* line of sight would tilt the disk; a guard comment in the code says so.
+   East carries the east-left screen-right flip, one of the two things that are easy to get backwards.
+   It has its own sign constant, and the 180° texture offset is the other one.
+   The shadow axis is what the blood-moon classifier compares against the cone constants.
+   The scalars are gate fields, not pixels: the longitude/latitude, position angle and phase feed the NASA cross-check at tolerances 0.6°, 0.6° and 2.0°.
 
-The distance is discarded at ``unit3`` and only recovered for the display field ``distance_km``.
-That is why the cheap ephemeris is not merely adequate but precisely adequate (see `The ephemeris`_).
+   The distance is discarded at ``unit3`` and only recovered for the display field ``distance_km``.
+   That is why the cheap ephemeris is not merely adequate but precisely adequate (see `The ephemeris`_).
 
-The pipeline around this chain (who calls ``moon_geometry``, where the finished frame goes, and the watchdogs around the panel write) is ``docs/_graphs/moon-core-flow.dot`` in :doc:`the C core <../implementation/core-c>`.
-What the bake does with the four arrows is :doc:`the lighting model <lighting>`.
-How much detail the textures behind these lookups can resolve is :ref:`the resolution funnel <sharpness-funnel-perf>`.
+   The pipeline around this chain (who calls ``moon_geometry``, where the finished frame goes, and the watchdogs around the panel write) is ``docs/_graphs/moon-core-flow.dot`` in :doc:`the C core <../implementation/core-c>`.
+   What the bake does with the four arrows is :doc:`the lighting model <lighting>`.
+   How much detail the textures behind these lookups can resolve is :ref:`the resolution funnel <sharpness-funnel-perf>`.
 
 Two frames, one rotation
 ------------------------
@@ -305,10 +297,12 @@ Neither convention is wrong: the Kit's equirectangular maps are georeferenced 18
 Column 0 of the texture is the map's own longitude 0, which is body longitude 180°.
 Every texture lookup therefore adds a constant offset:
 
-.. code-block:: c
-   :caption: components/moon/core/moon_bake.c (texture column)
+.. for-developers:: Where the offset sits in ``moon_bake.c``
 
-   float colf = (theta + MOON_TEX_LON_OFFSET) * c->per_deg;   // MOON_TEX_LON_OFFSET = 180.0
+   .. code-block:: c
+      :caption: components/moon/core/moon_bake.c (texture column)
+
+      float colf = (theta + MOON_TEX_LON_OFFSET) * c->per_deg;   // MOON_TEX_LON_OFFSET = 180.0
 
 Without it, every lookup lands on the opposite side of the map, and the disk shows the wrong craters.
 The image gate catches that at once, because the wrong features give a large per-pixel error.
@@ -325,47 +319,46 @@ The camera basis precesses with the line of sight.
 That wandering is the libration in longitude and latitude, including the nodal wobble that lets us see a little past each pole.
 The calibrated pole and prime-meridian constants make the wander follow the real 18.6-year nodal cycle.
 
-Where the numbers go
---------------------
+.. for-developers:: Where the numbers go: the ``moon_geom_t`` struct
 
-Everything above lands in one C struct, ``moon_geom_t``, in ``components/moon/include/moon.h``.
-It holds four body-frame unit arrows for the per-pixel work (:math:`\mathbf{S}`, :math:`\mathbf{E}` and the camera pair).
-It also holds scalars for the image gate and for debugging: the sub-solar and sub-Earth points, position angle, phase angle, illuminated fraction and distance.
-The last three fields are the eclipse-shadow triple that the ``moon_event`` classifier turns into the umbra test (the blood moon).
+   Everything above lands in one C struct, ``moon_geom_t``, in ``components/moon/include/moon.h``.
+   It holds four body-frame unit arrows for the per-pixel work (:math:`\mathbf{S}`, :math:`\mathbf{E}` and the camera pair).
+   It also holds scalars for the image gate and for debugging: the sub-solar and sub-Earth points, position angle, phase angle, illuminated fraction and distance.
+   The last three fields are the eclipse-shadow triple that the ``moon_event`` classifier turns into the umbra test (the blood moon).
 
-.. code-block:: c
-   :caption: components/moon/include/moon.h (the geometry struct, verbatim)
+   .. code-block:: c
+      :caption: components/moon/include/moon.h (the geometry struct, verbatim)
 
-   typedef struct {
-       float S[3];         /* Moon->Sun, unit, body frame (pole = +z) */
-       float E[3];         /* Moon->geocenter, unit (the visible pole) */
-       float right[3];     /* image +x (east left), body frame         */
-       float up[3];        /* image +y (celestial north up), body frame */
-       float subsolar_lon; /* deg (gate/debug only) */
-       float subsolar_lat;
-       float subearth_lon;
-       float subearth_lat;
-       float posangle;     /* deg, east of celestial north */
-       float phase_angle_deg;
-       float illum;        /* (1 + cos i) / 2 */
-       float distance_km;
-       /* Eclipse shadow axis (body frame, meters): shadow_dir = the
-        * geocentric ANTI-solar unit direction (the umbra cone's axis
-        * points away from the Sun); shadow_off = the closest point of
-        * that axis to the Moon's center (it is perp to shadow_dir);
-        * off_ax = the point's coordinate along the axis measured FROM
-        * THE EARTH (a = (p + mg) . shadow_dir for a Moon-frame point p
-        * -- see moon_event.h). The moon_event.c classifier turns these
-        * into the per-pixel umbra/penumbra occlusion (the blood moon). */
-       float shadow_dir[3];
-       float shadow_off[3];
-       float off_ax;
-   } moon_geom_t;
+      typedef struct {
+          float S[3];         /* Moon->Sun, unit, body frame (pole = +z) */
+          float E[3];         /* Moon->geocenter, unit (the visible pole) */
+          float right[3];     /* image +x (east left), body frame         */
+          float up[3];        /* image +y (celestial north up), body frame */
+          float subsolar_lon; /* deg (gate/debug only) */
+          float subsolar_lat;
+          float subearth_lon;
+          float subearth_lat;
+          float posangle;     /* deg, east of celestial north */
+          float phase_angle_deg;
+          float illum;        /* (1 + cos i) / 2 */
+          float distance_km;
+          /* Eclipse shadow axis (body frame, meters): shadow_dir = the
+           * geocentric ANTI-solar unit direction (the umbra cone's axis
+           * points away from the Sun); shadow_off = the closest point of
+           * that axis to the Moon's center (it is perp to shadow_dir);
+           * off_ax = the point's coordinate along the axis measured FROM
+           * THE EARTH (a = (p + mg) . shadow_dir for a Moon-frame point p
+           * -- see moon_event.h). The moon_event.c classifier turns these
+           * into the per-pixel umbra/penumbra occlusion (the blood moon). */
+          float shadow_dir[3];
+          float shadow_off[3];
+          float off_ax;
+      } moon_geom_t;
 
-   /* UTC epoch seconds -> body-frame geometry. Cheap ephemeris (eraEpv00 +
-    * eraMoon98), validated against NASA SVS 5415: max 0.43 deg subsolar /
-    * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set. */
-   void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
+      /* UTC epoch seconds -> body-frame geometry. Cheap ephemeris (eraEpv00 +
+       * eraMoon98), validated against NASA SVS 5415: max 0.43 deg subsolar /
+       * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set. */
+      void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
 
 Where to go next
 ----------------

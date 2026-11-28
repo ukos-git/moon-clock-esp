@@ -1,0 +1,83 @@
+/* Reading-level strip and the collapsible developer boxes
+ * (docs/extensions/moonlevel.py). Colours come from furo's own
+ * variables, so both themes work without extra rules. */
+
+.moonlevel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    margin: 0 0 1.25rem;
+    padding: 0.55rem 0.8rem;
+    border-left: 4px solid var(--moonlevel-accent);
+    border-radius: 0.25rem;
+    background: var(--color-background-secondary);
+    font-size: var(--font-size--small);
+    line-height: 1.4;
+}
+
+.moonlevel-1 { --moonlevel-accent: #c9a227; }  /* warm: the clock   */
+.moonlevel-2 { --moonlevel-accent: #3f8fbf; }  /* blue: the science */
+.moonlevel-3 { --moonlevel-accent: #7a7a7a; }  /* grey: the firmware */
+
+.moonlevel-what { font-weight: 600; }
+
+.moonlevel-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.moonlevel-pill,
+.moonlevel-pill:visited {
+    padding: 0.05rem 0.55rem;
+    border: 1px solid var(--color-background-border);
+    border-radius: 999px;
+    color: var(--color-foreground-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.moonlevel-pill:hover { color: var(--color-foreground-primary); }
+
+.moonlevel-pill.moonlevel-here {
+    border-color: var(--moonlevel-accent);
+    color: var(--color-foreground-primary);
+    font-weight: 600;
+}
+
+.moonlevel-need {
+    flex-basis: 100%;
+    color: var(--color-foreground-secondary);
+}
+
+details.for-developers {
+    margin: 1rem 0;
+    padding: 0 0.8rem;
+    border: 1px solid var(--color-background-border);
+    border-left: 4px solid #7a7a7a;
+    border-radius: 0.25rem;
+}
+
+details.for-developers > summary {
+    padding: 0.5rem 0;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+details.for-developers[open] > summary {
+    border-bottom: 1px solid var(--color-background-border);
+    margin-bottom: 0.5rem;
+}
+
+.for-developers-tag {
+    margin-right: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--color-background-secondary);
+    color: var(--color-foreground-secondary);
+    font-size: var(--font-size--small--2);
+    font-weight: 600;
+}
+
+.for-developers-body { padding-bottom: 0.5rem; }

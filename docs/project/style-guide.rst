@@ -7,22 +7,68 @@ How these docs are written
    After this page they can: write a page that fits the rest of the site.
    Page type: reference.
 
-These rules keep the site readable for its two audiences: newcomers
-with school-level background, and developers changing the firmware.
+These rules keep the site readable for its three audiences: anyone
+with a school education, readers with a science background, and
+developers changing the firmware.
 The research behind them, with sources, is in
-``docs/research/documentation-practices.md``.
+``docs/research/documentation-practices.md`` and, for the split into
+three levels, ``docs/research/documentation-levels.md``.
 
-Two layers
-----------
+Three levels
+------------
 
-The pages under **Start here** (the landing page, :doc:`/how-it-works`,
-:doc:`/try-the-simulator`, :doc:`/getting-started`,
-:doc:`/using-the-clock`) assume no background beyond school. They never
-depend on the in-depth pages to make sense, but they link to them.
+Every page belongs to one level. The level follows from the folder the
+page lives in, and the ``moonlevel`` extension
+(``docs/extensions/moonlevel.py``) prints it in a strip above the
+title, together with the page brief's *They already know* line.
 
-The **In depth** and **Reference** pages assume some C and some maths.
-They keep every detail, and each one opens with a short summary so a
-reader can decide quickly whether it is the right page.
+.. list-table::
+   :header-rows: 1
+   :widths: 20 30 50
+
+   * - Level
+     - Pages
+     - The reader and the rules
+   * - 1 · The clock
+     - :doc:`/how-it-works`, :doc:`/using-the-clock`,
+       :doc:`/try-the-simulator`, :doc:`/getting-started`, the boards,
+       the housing, the glossary
+     - School maths and physics only: angles, a cosine, the solar
+       system. No vectors, no code beyond commands to copy. Analogies
+       first, then the term. Every page makes sense without a deeper
+       one.
+   * - 2 · The science
+     - ``science/``
+     - A science or engineering degree: vectors, rotations, reference
+       frames, a reflectance model. The equations are the main text.
+       Prototype Python that reads like the maths may stay inline. C,
+       source line numbers, buffer and task names go into a
+       ``for-developers`` box. Do not explain dot products here; link
+       the glossary.
+   * - 3 · The firmware
+     - ``implementation/``, ``ui/``, ``verification/``,
+       ``reference/``, the keyboard pages
+     - C, FreeRTOS, ESP-IDF and LVGL. Name the files, functions,
+       tasks, locks and Kconfig options. Link to the source pages.
+
+A fact can appear on more than one level, told at the right depth for
+each, but it has one home: the deepest page owns the numbers, and the
+shallower pages link to it.
+
+Code detail on a level-2 page goes into a closed box:
+
+.. code-block:: rst
+
+   .. for-developers:: The displaced-normal term in ``moon_bake.c``
+
+      .. code-block:: c
+         :caption: components/moon/core/moon_bake.c (...)
+
+         ...
+
+The box renders closed, labelled *Level 3 · for developers*. A
+science reader reads past it; a developer opens it in place. If a
+number inside the box matters to the model, state it in the prose too.
 
 Before you write: the page brief
 --------------------------------
@@ -37,6 +83,10 @@ reader and its job. It does not render:
       They already know: <what>.
       After this page they can: <do or understand what>.
       Page type: <tutorial | how-to | explanation | reference>.
+
+The *They already know* line is shown to readers, in the level strip
+above the title, so write it as a plain list a reader can check
+themselves against.
 
 If you cannot fill in the third line, the page does not have a job
 yet. Keep each page to one type. Tutorials teach by doing, with one

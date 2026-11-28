@@ -29,7 +29,10 @@ the room. Turn slowly on the spot so the ball goes round your head.
 Facing the lamp, you see the ball's dark side. With the lamp behind you
 (keep your head out of its light), the ball is fully lit. In between
 you see a half or a crescent. You are the Earth, the ball is the Moon,
-and the lamp is the Sun.
+and the lamp is the Sun. The model gets one thing wrong: the scale.
+The real Sun is so far away that its light reaches the Earth and the
+Moon from the same direction, and the Moon is about 30 Earth widths
+away from us, not an arm's length.
 
 The Sun always lights exactly half of the Moon, the half that faces
 it. What changes during a month is how much of that lit half we can
