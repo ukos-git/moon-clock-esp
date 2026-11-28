@@ -15,17 +15,21 @@ This page is the flash budget log: the current sizes, the partition tables that 
 The current binaries
 --------------------
 
-The sizes below come from the bench build trees measured on 2026-11-28, after the boot-movie retirement: the ``moon_movie`` partition row, the flash-resident reader and the black-and-white quick phase disc are gone, and the boot now shows the newest stored TF hour — or boot black — while the now-frame bakes (:doc:`the compute progress <../implementation/compute-progress>`).
+The sizes below come from the bench build trees, measured on 2026-11-28.
 The three trees are configured at the ``0.2.0`` commitizen checkpoint.
-``esp_new_jpeg`` stays linked into the app: it is the TF hour cache's gray-JPEG decode.
+The app has no ``moon_movie`` partition row, flash-resident movie reader or black-and-white quick phase disc.
+While the now-frame bakes, the boot shows the newest stored TF hour, or black when there is none (:doc:`the compute progress <../implementation/compute-progress>`).
+``esp_new_jpeg`` stays linked into the app, because the TF hour cache decodes gray JPEGs with it.
 
-Each binary embeds the calcver ``0.2.0``: the root ``CMakeLists`` reads the commitizen ``version`` line from ``.cz.toml`` and stamps it into the compile options of every board's build — including the knob's (it runs the same file, ``-D KNOB_BOARD=ON``) — where it is the TF-cache folder prefix.
-``strings`` on any of the three binaries confirms it.
+Each binary embeds the calcver ``0.2.0``.
+The root ``CMakeLists`` reads the commitizen ``version`` line from ``.cz.toml`` and stamps it into the compile options of every board's build.
+That includes the knob, which runs the same file with ``-D KNOB_BOARD=ON``.
+In the firmware the calcver is the TF-cache folder prefix, and ``strings`` on any of the three binaries confirms it.
 The knob has no TF card, so its ``moon_tfcache.c`` is inert.
 Docs-only commits after these builds do not change a size.
-The knob builds the same tree with ``-D KNOB_BOARD=ON`` and its own
-build dir ``build/knob`` (gitignored like the clock's), so its binary
-is ``build/knob/moon-phase.bin``.
+
+The knob builds the same tree with ``-D KNOB_BOARD=ON`` into its own build dir, ``build/knob`` (gitignored like the clock's).
+Its binary is therefore ``build/knob/moon-phase.bin``.
 
 .. list-table::
    :header-rows: 1
@@ -53,13 +57,16 @@ is ``build/knob/moon-phase.bin``.
      - 2,700,448 B (64 %)
 
 The S3's 18 % is the number that matters.
-The S3 is the board the app grew into (see `The S3 ceiling's chronology`_), and the project rule is to check the binary size after every build and keep the S3 well under its ceiling.
+The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
+The project rule is to check the binary size after every build and keep the S3 well under its ceiling.
 The S3 is below the old 30 % comfort mark because of the family build: the shared hub, the sky events and the settings stack.
 The next large feature will probably need the partition widening in rule 3 of `The headroom policy`_.
 
-The P4's 9216 K ``factory`` partition is generous by design: the chip has 32 MB, and the DSI stack and LVGL 9 have never brought the P4 app near a wall.
-Its binary header is the family's 16 MB — smaller than the hardware's 32 MB, and the size-mismatch warning is expected (:ref:`see below <p4-header-32mb>`).
-The knob's 4096 K ceiling is twice the S3's, for a board that links the same components minus the codecs and sensors, and its binary has never come close to it.
+The P4's 9216 K ``factory`` partition is generous by design.
+The chip has 32 MB, and the DSI stack and LVGL 9 have never brought the P4 app near a wall.
+Its binary header declares the family's 16 MB, less than the hardware's 32 MB, so the size-mismatch warning is expected (:ref:`see below <p4-header-32mb>`).
+The knob's 4096 K ceiling is twice the S3's.
+The knob links the same components minus the codecs and sensors, and its binary has never come close to that ceiling.
 
 .. figure:: ../_static/figs/binary_budget.png
    :alt: Left, each board's current binary as a bar inside its factory partition. Right, the S3 binary size over time against its old and new ceilings.
@@ -72,7 +79,7 @@ The knob's 4096 K ceiling is twice the S3's, for a board that links the same com
 
 ``docs/tools/gen_binary_figs.py`` draws the left panel from the table above, which it parses from this page.
 :doc:`The docs drift check <../reference/build-system>` (``docs/tools/check_docs_drift.py``) compares the same table with the binaries on disk.
-The figure, the table and the files on disk are one chain, so a stale size fails the build.
+The figure, the table and the files on disk form one chain, so a stale size fails the build.
 
 To check a fresh build, compare its size with the table:
 
@@ -92,7 +99,7 @@ The partition diagrams come with them.
 
 The ``moon_assets`` row is the one the device loads.
 The relief cache's 4 MB build in :doc:`the C core <../implementation/core-c>` comes from that 2 MB DEM (digital elevation model).
-The DEM is why the S3's 16 MB chip is a requirement, not a convenience: the 2048×1024 relief DEM alone is 2,097,152 B.
+The DEM is why the S3's 16 MB chip is a requirement and not a convenience: the 2048×1024 relief DEM alone is 2,097,152 B.
 The 2 MB flash layout in the project's git history could not hold both the DEM and the app.
 The comment in ``partitions.csv`` records it:
 *"the 2MB layout in git history was a config choice, not a hardware limit — the 2048x1024 relief DEM (2,097,152 B) needed the headroom."*
@@ -103,26 +110,29 @@ The comment in ``partitions.csv`` records it:
 
 The three ``moon_assets`` rows hold per-board blobs.
 The asset pipeline (:doc:`the Python API <../reference/python-api>`) bakes one blob per board from the same LROC/LOLA sources, under ``assets/images/moon/out/{s3,p4,knob}/``.
-The S3 and the knob get the 864-wide albedo, the P4 the 2048-wide one (``MOON_ALBEDO_W``, :doc:`the moon constants <../reference/moon-consts>`), and the knob's DEM is halved to 1024×512.
+The S3 and the knob get the 864-wide albedo and the P4 the 2048-wide one (``MOON_ALBEDO_W``, :doc:`the moon constants <../reference/moon-consts>`).
+The knob's DEM is halved to 1024×512.
 The boards differ only in the display pipeline (the bake size and the strip geometry); the source data is the same.
 
-The root ``CMakeLists`` (and the knob's copy of its guards) checks the manifest width and the partition fit at configure time.
-A blob baked for another board is a build-time ``FATAL_ERROR``, not a surprise at boot (:doc:`the build system <../reference/build-system>`).
+The root ``CMakeLists`` checks the manifest width and the partition fit at configure time, in one guard block that all three boards run.
+A blob baked for another board is therefore a build-time ``FATAL_ERROR``, not a surprise at boot (:doc:`the build system <../reference/build-system>`).
 
 This page covers the app side of the flash budget.
-The data side (every row's occupancy against its reservation, the shipped blobs, and the what-ifs in the CSV comments) is :ref:`the storage ladder <storage-ladder-perf>`.
+The data side is :ref:`the storage ladder <storage-ladder-perf>`: every row's occupancy against its reservation, the shipped blobs, and the what-ifs in the CSV comments.
 
 .. _p4-header-32mb:
 
 The P4's 16 MB header
 ---------------------
 
-The P4 binary's header declares 16 MB of flash, though the chip is really 32 MB — esptool's size-mismatch warning on this board is **expected and harmless**.
+The P4 binary's header declares 16 MB of flash although the chip has 32 MB, so esptool's size-mismatch warning on this board is expected and harmless.
 The flash-size setting lives in the per-target defaults files: both ``sdkconfig.defaults.esp32s3`` and ``sdkconfig.defaults.esp32p4`` set 16 MB.
-The 2026-11-25 bump to 32 MB existed only for the ``moon_movie`` row (which started at 14464 K, above the 16 MB mark, and read back correctly on the real chip — bench-verified); the row retired with the boot movie on 2026-11-28, the table now ends at 0xE30000 (14464 K), and the header followed it back down.
+The P4 table ends at 0xE30000 (14464 K), inside the 16 MB the header declares.
 The knob needs no such note: its chip has 16 MB, and header and hardware agree.
 
-The P4 header declared 16 MB until :commit:`1703e278`, was bumped to 32 MB for the movie, and returned to 16 MB with the retirement; see :doc:`/project/history`.
+The header declared 16 MB until :commit:`1703e278`.
+On 2026-11-25 it went to 32 MB for the ``moon_movie`` row, which started at 14464 K and read back correctly on the real chip (bench-verified).
+It returned to 16 MB when that row was removed on 2026-11-28; see :doc:`/project/history`.
 
 The S3 ceiling's chronology
 ---------------------------
@@ -274,10 +284,10 @@ The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.
 The fix was not to shrink the app, because the coredump/trace facility could not shrink.
 The fix was to widen the partition, which the 16 MB chip made free.
-The other partitions (``moon_assets`` 2560 K, ``storage`` 64 K, and the fixed 64 K prefix) leave about 11 MB of the chip unallocated — the ``moon_movie`` row that used to own it retired with the boot movie on 2026-11-28.
+The other partitions (``moon_assets`` 2560 K, ``storage`` 64 K, and the fixed 64 K prefix) leave about 11 MB of the chip unallocated.
 
 The invariant in CLAUDE.md records the ceiling (S3 factory 2,097,152 B / 2048 K) and the rule to check the binary size after every build.
-The ceiling is a recorded number, not a hardware limit, and the check after every build is what keeps it honest.
+The ceiling is a recorded number, not a hardware limit, and only the check after every build keeps the S3 under it.
 
 The headroom policy
 -------------------
@@ -287,20 +297,20 @@ The S3 is the binding budget, and the project follows four rules for it:
 1. Check after every build.
    The binary size is a measured number (``ls -l build/moon-phase.bin``), recorded in the commit that produced it.
    A build that grows the S3 binary by more than a few KB without a recorded reason is a regression to investigate, not a fact to accept.
-2. Keep 30 % or more headroom as a trend alarm, and record honestly when you miss it.
-   The family build landed at 390,192 B (19 %) on 2026-11-15, under the comfort mark.
-   The chronology above records how it got there; it is not a number to sandbag.
+2. Treat 30 % headroom as a trend alarm, and record it when a build misses the mark.
+   The family build landed at 390,160 B (19 %) on 2026-11-15, under the comfort mark.
+   The chronology above records how it got there; the number is not there to be sandbagged.
    A build at 90 % of the ceiling signals that the next feature will hit the ceiling, as the 1,451,472 B production build did.
    That feature might be a new screen, a new font subset or a new animation; :ref:`the glyph ladder <glyph-ladder-perf>` prices the fonts glyph by glyph.
-   Rule 3 is the answer then, not a reluctant code shrink.
+   The answer then is rule 3, not a reluctant code shrink.
 3. Widen the partition, not the chip.
-   The S3 table leaves about 11 MB of the chip unallocated (the ``moon_movie`` row that used to own it retired 2026-11-28), so the ``factory`` ceiling is a configuration choice.
-   If the app outgrows it again, edit ``partitions.csv`` in a reviewed commit and widen ``factory`` — the unallocated space above ``moon_assets`` is the room it grows into.
+   The S3 table leaves about 11 MB of the chip unallocated, so the ``factory`` ceiling is a configuration choice.
+   If the app outgrows it again, edit ``partitions.csv`` in a reviewed commit and widen ``factory`` into the unallocated space above ``moon_assets``.
    Shrinking code is the last resort; the coredump/trace facility, the font subsets and the animation code are not optional.
 4. The P4 and the knob are not the budget.
-   The P4's 9216 K ceiling is generous by design, and the knob has had a 4096 K ceiling from the start.
-   Both binaries are checked (the rule is "check after every build", not "check the S3 after every build"), but neither is the binding constraint.
-   The S3 is the board the app has to fit; the P4 and the knob are boards the app fits into.
+   The P4's 9216 K ceiling is generous by design, and the knob's ceiling is 4096 K.
+   Both binaries are checked, because the rule is "check after every build", not "check the S3 after every build".
+   Neither is the binding constraint: the S3 is the board the app has to fit, and the P4 and the knob are boards the app fits into.
 
 Where to go next
 ----------------

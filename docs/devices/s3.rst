@@ -9,12 +9,12 @@ The S3 board
 
 This page is the reference for the Waveshare ESP32-S3-Touch-AMOLED-1.75, the clock's default board.
 It lists the hardware, the pin map, the build commands, the pre-configured defaults and every compile-time setting the S3 build uses.
-The facts that shape the firmware most are near the top: the PSRAM cannot do DMA, the panel has no alpha channel, and the RTC alarm line reaches no wake input.
+Three facts shape the firmware most, and they come first: the PSRAM cannot do DMA, the panel has no alpha channel, and the RTC alarm line reaches no wake input.
 
 What the board is
 -----------------
 
-The ESP32-S3-Touch-AMOLED-1.75 is a 1.75-inch round capacitive-touch AMOLED development board.
+The ESP32-S3-Touch-AMOLED-1.75 is a 1.75-inch round AMOLED development board with capacitive touch.
 It is the whole product.
 The panel, the touch controller, the motion sensor and the real-time clock (RTC) all sit on the same small board and share the ESP32-S3's QSPI, I²C and I²S buses.
 The clock body is a 3D-printed stand that holds the board and a battery (the panel render on the :doc:`start page <../index>`).
@@ -50,20 +50,22 @@ Hardware summary
 SoC and memory
 ~~~~~~~~~~~~~~
 
-The ESP32-S3's FPU is what the bake uses (:doc:`the C core <../implementation/core-c>`).
+The bake runs on the ESP32-S3's FPU (:doc:`the C core <../implementation/core-c>`).
 ``partitions.csv`` splits the 16 MB flash into three partitions:
 
 - a 2 MB ``factory`` app partition;
 - a 64 KB SPIFFS ``storage`` partition (credentials and alarm rules);
-- a 2.5 MB ``moon_assets`` data partition with the equirectangular albedo and the int8 relief DEM;
+- a 2.5 MB ``moon_assets`` data partition with the equirectangular albedo and the int8 relief DEM.
 
-and leaves the chip's headroom (11648 K) unallocated — the former ``moon_movie`` row (the boot-movie leftover, 2026-11-25) retired 2026-11-28 with the boot movie; consumers find every partition by label, so offsets are free to move.
+The rest of the chip (11648 K) stays unallocated.
+Consumers find every partition by label, so offsets are free to move.
+A ``moon_movie`` row added on 2026-11-25 held that space until 2026-11-28 (:doc:`/project/history`).
 
-The DEM's 2 MB size is what forced the 16 MB chip (:doc:`performance <../verification/performance>`).
+The DEM's 2 MB size forced the 16 MB chip (:doc:`performance <../verification/performance>`).
 
 The S3's octal PSRAM is not SPI-DMA-capable.
 Every DMA transfer the display stack makes must land in internal SRAM.
-This one fact explains two settings that look arbitrary otherwise.
+This fact explains two settings that otherwise look arbitrary.
 The LVGL flush strips are staged through internal RAM at 25 rows high, under the 32 KiB S3 SPI DMA cap (:doc:`the display pipeline <../implementation/display>`).
 The 2 MB relief DEM lives in PSRAM and the CPU reads it; it is never sent by DMA.
 
@@ -81,8 +83,9 @@ To fade out a screen, the firmware ramps the panel's hardware brightness registe
 Brightness is a register, not a backlight PWM.
 The CO5300 has a per-panel brightness value.
 The screen-switch fade to black and the light-sleep dim (:doc:`the clock and sleep machine <../implementation/clock-sleep>`) are slow writes to that register while the pixels stay constant.
-That is why they are cheap.
-It is also why a lost QSPI write shows up as a frozen frame, not a dimmed one (the GPSPI-stall incident, :doc:`on-device verification <../verification/device-verify>`).
+That makes them cheap.
+It also means a lost QSPI write shows up as a frozen frame, not a dimmed one.
+:doc:`On-device verification <../verification/device-verify>` records this as the GPSPI-stall incident.
 
 The 466 panel draws the family's baseline type tier.
 ``components/ui/fonts/`` bakes the seven faces at 96/48/32 px (237 glyphs, 85 KiB of 4 bpp raster).
@@ -96,12 +99,13 @@ The CST9217 capacitive touch controller sits on I²C.
 The UI's input-device layer polls it.
 The settings screens (:doc:`the round keyboard <../keyboard>`) and the clock-roll gesture (:doc:`the clock and sleep machine <../implementation/clock-sleep>`) both depend on it.
 
-The QMI8658C IMU (accelerometer and gyro) sits on I²C and drives two behaviours that a photo does not show.
+The QMI8658C IMU (accelerometer and gyro) sits on I²C and drives two behaviours that a photo cannot show.
 The tilt wake wakes the device when it leaves a settled pose.
 The clock roll counter-rotates the clock face so it stays upright as you tilt the board.
 Both are described in :doc:`the clock and sleep machine <../implementation/clock-sleep>`.
 Both run on the 1 s monitor tick, not the chip's stream.
-The firmware asks 86,400 times a day while the chip produces samples at its 1000 Hz output data rate, so the firmware reads one sample in a thousand (:ref:`the silicon ladder <silicon-ladder-perf>`).
+The firmware reads 86,400 samples a day, while the chip produces them at its 1000 Hz output data rate.
+So the firmware reads one sample in a thousand (:ref:`the silicon ladder <silicon-ladder-perf>`).
 
 The PCF85063A RTC sits behind a TCA9554 IO expander on I²C.
 The RTC keeps the clock running through light sleep.
@@ -109,7 +113,8 @@ The product's deep sleep is app-level (backlight off, CPU still running), so the
 It fires by polling, not by a wake line.
 The PCF's ALM output is wired to pin 3 of the TCA9554, and the running CPU reads that pin every 1.3 s (the ``lv_timer`` interrupt handler).
 The firmware arms the alarm through the RTC's hardware alarm (``clock_clear_alarm`` and re-arm).
-:doc:`The clock and sleep machine <../implementation/clock-sleep>` documents the bug where a stale armed ALM fired a phantom alarm, which is why a boot with zero rules disarms it.
+A boot with zero rules disarms it.
+:doc:`The clock and sleep machine <../implementation/clock-sleep>` explains why: a stale armed ALM once fired a phantom alarm.
 
 Power
 ~~~~~
@@ -168,7 +173,8 @@ Wiring and pin map
 ------------------
 
 The overview below draws each bus as one closed box.
-The two sketches after it open the bus bars (every GPIO number) and trace the one wiring detail that constrains the sleep machine: the RTC's alarm line never reaches a wake input.
+The two sketches after it open the bus bars to every GPIO number.
+They also trace the wiring detail that constrains the sleep machine: the RTC's alarm line never reaches a wake input.
 
 .. graphviz:: ../_graphs/s3-wiring.dot
    :alt: The S3 board's parts grouped by bus: QSPI to the panel, I²C to touch, IMU, expander and RTC, I²S to the codec.
@@ -246,13 +252,20 @@ The board has no SDMMC wiring.
 The TF hour cache (``UI_MOON_TFCACHE``, :doc:`the animation pipelines <../implementation/animations>`) mounts the card with ``esp_vfs_fat_sdspi_mount`` on SPI3_HOST.
 It does not use the vendored BSP's ``bsp_sdcard_mount()``, because that attaches to SPI2_HOST.
 SPI2 is already the QSPI panel's bus (``BSP_LCD_SPI_NUM``), and sharing it starves the card into a 0x107 timeout.
-So ``moon_tfcache`` initializes the SPI3 bus itself (under the SDSPI contract the caller owns ``spi_bus_initialize``) and attaches the card there.
+So ``moon_tfcache`` initializes the SPI3 bus itself and attaches the card there.
+Under the SDSPI contract the caller owns ``spi_bus_initialize``.
 A missing card is a silent no-op, and the hourly refresh then bakes on the device.
 
-The cache serves two producers: the boot producer (the boot-bake section, :doc:`the compute progress <../implementation/compute-progress>`) and the hourly refresh.
-At boot the producer publishes the NEWEST stored hour as the old frame (boot black when the card has none), the live now-frame bakes in parallel, and the finished frame lands as ONE atomic whole-panel flush.
-The card mounts lazily, on the first producer that runs: with a card holding stored hours that is the boot producer — the only boot path that touches the SD bus, and only it pays the ~1 s SD probe (the card-less boot pays it once, then keeps the boot black).
-Without a card (or the cache off) the first hourly refresh mounts nothing and bakes on the device.
+The cache serves two producers: the boot producer and the hourly refresh.
+The boot producer is described in the boot-bake section of :doc:`the compute progress <../implementation/compute-progress>`.
+At boot it publishes the newest stored hour as the old frame, or black when the card has none.
+The live now-frame bakes in parallel, and the finished frame lands as one atomic whole-panel flush.
+
+The card mounts lazily, on the first producer that runs.
+With a card that holds stored hours, that is the boot producer.
+It is the only boot path that touches the SD bus, so only it pays the ~1 s SD probe.
+A boot without a card pays the probe once, then keeps the screen black.
+Without a card, or with the cache off, the first hourly refresh mounts nothing and bakes on the device.
 
 Build and flash
 ---------------
@@ -325,18 +338,18 @@ The shared file (``sdkconfig.defaults``) adds the board-neutral values:
 
 - ``CONFIG_PARTITION_TABLE_CUSTOM=y`` (the S3 keeps the default ``partitions.csv``);
 - ``CONFIG_SPIRAM=y``;
-- ``CONFIG_FATFS_LFN_HEAP`` (FATFS long filenames, because the TF hour cache's hour keys exceed 8.3);
+- ``CONFIG_FATFS_LFN_HEAP`` (FATFS long filenames, because the TF hour cache's hour keys are longer than 8.3);
 - the LVGL 9.6 setup, notably ``CONFIG_LV_USE_CLIB_MALLOC=y``: the clock roll's full-screen PSRAM transform layer needs the libc allocator, not LVGL's 64 KB static pool;
 - the hardware brightness fade and the once-per-hour refresh (``CONFIG_UI_SCREEN_SWITCH_FADE=240``, ``CONFIG_UI_MOON_HOURLY_ENABLE=y``);
 - ``CONFIG_UI_CLOCK_ALPHA_PCT=20``;
 - ``CONFIG_LV_USE_SNAPSHOT=n`` (nothing on the device captures the screen).
 
-The flash size header is per board: the S3 file sets the 16 MB header, the P4 file the 32 MB one.
+The flash size header is set per board, in the per-target files; the S3 file and the P4 file both set the 16 MB header.
 
 Compile-time settings
 ---------------------
 
-The full Kconfig reference that the S3 build compiles against follows: the board choice, the esp_hosted guard keys, the clock keys, the full UI menu, the moon constants and the S3 partition table.
+This section is the full Kconfig reference the S3 build compiles against: the board choice, the esp_hosted guard keys, the clock keys, the full UI menu, the moon constants and the S3 partition table.
 The esp_hosted guard keys are defined in the board Kconfig and sit in the same menu, but only the P4's esp_hosted dependency set evaluates them.
 These tables come from the same fragments as :doc:`the reference section <../reference/index>`, so the two cannot drift.
 

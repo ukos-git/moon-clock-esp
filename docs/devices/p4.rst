@@ -9,16 +9,18 @@ The P4 4C port
 
 This page is the reference for the Waveshare ESP32-P4-WIFI6-Touch-LCD-XC ("4C"), the clock's second board.
 It lists the hardware, the wiring, the build commands, the pre-configured defaults and every compile-time setting the P4 build uses.
-The P4 is a full port, not a configuration toggle: its panel uses a different technology (MIPI-DSI instead of QSPI), a different controller, a different pixel format and a different DMA path.
-It also has no real-time clock (RTC) chip, so an alarm keeps the board in light sleep.
+The P4 is a full port, not a configuration toggle.
+Its panel uses a different technology (MIPI-DSI instead of QSPI), a different controller, a different pixel format and a different DMA path.
+It also has no real-time clock (RTC) chip, so a pending alarm keeps the board in light sleep.
 
 What the board is
 -----------------
 
-The 4C has a 720×720 round IPS panel driven by a JD9365 MIPI-DSI controller, GT911 touch, a remote ESP32-C6 Wi-Fi chip over SDIO (ESP-Hosted), 32 MB flash, and an ESP32-P4 with a 400 MHz dual-core RISC-V CPU.
+The 4C is built around an ESP32-P4 with a 400 MHz dual-core RISC-V CPU and 32 MB flash.
+It has a 720×720 round IPS panel driven by a JD9365 MIPI-DSI controller, GT911 touch, and a remote ESP32-C6 Wi-Fi chip over SDIO (ESP-Hosted).
 Like the S3, it is a single board: the panel, the touch, the Wi-Fi and the ES8311 audio codec all hang off the P4's peripheral buses.
 
-The S3 AMOLED is the product's face, but its panel is 466×466 with a 25-row flush-strip ceiling (:doc:`the S3 board <s3>`).
+The S3 AMOLED is the product's face, but its panel is 466×466 and its flush strips stop at 25 rows (:doc:`the S3 board <s3>`).
 The P4's 720×720 panel shows the same moon larger, and the RISC-V cores give the bake real headroom.
 The port follows two design rules:
 
@@ -26,7 +28,8 @@ The port follows two design rules:
   ``components/moon/core`` has no P4 changes; the same translation units compile for both targets.
   Board differences live in the UI layer (panel scale, fonts, the DSI flush path) and in the board shim.
 - One Kconfig board choice, three config files.
-  ``sdkconfig.defaults`` (shared) plus ``sdkconfig.defaults.esp32s3`` / ``sdkconfig.defaults.esp32p4`` (per target, appended when present; the later file wins).
+  ``sdkconfig.defaults`` is shared; ``sdkconfig.defaults.esp32s3`` and ``sdkconfig.defaults.esp32p4`` are per target.
+  The build appends the per-target file when it exists, and the later file wins.
   The P4 build sets ``CONFIG_BOARD_P4=y`` from its per-target file.
   The root ``CMakeLists`` cross-checks the target against the board choice and stops the build with a ``FATAL_ERROR`` if they disagree.
 
@@ -77,16 +80,16 @@ How the panel differs from the S3's
      - RGB888
    * - Flush path
      - QSPI strip writes (25-row internal-RAM strips, 32 KiB DMA cap)
-     - DSI async DMA. The async-DMA2D throughput floor shows up as "previous draw not finished" rejects, which the ``moon_panel_draw_wait`` retry absorbs (:doc:`the display pipeline <../implementation/display>`)
+     - DSI async DMA. When DMA2D cannot keep up, the driver rejects a draw with "previous draw not finished"; the ``moon_panel_draw_wait`` retry absorbs these rejects (:doc:`the display pipeline <../implementation/display>`)
    * - Moon scale
      - MOON_PX 400, MOON_R 200
      - MOON_PX 650, MOON_R 325
    * - Tear control
      - n/a
-     - 1-FB ``LV_COLOR_FORMAT`` single-buffer with ``LV_DISPLAY_RENDER_MODE_NONE``. With 3 frame buffers, the scanout flips between buffers and a partial flush can land on a buffer the scanout has left (:doc:`the display pipeline <../implementation/display>`)
+     - One ``LV_COLOR_FORMAT`` frame buffer with ``LV_DISPLAY_RENDER_MODE_NONE``. With 3 frame buffers the scanout flips between them, and a partial flush can land on a buffer the scanout has left (:doc:`the display pipeline <../implementation/display>`)
 
 ``MOON_STRIP_ROWS`` is 130 on the P4.
-It only paces the LVGL invalidations that the atomic frame displays use (:doc:`the P4 port <../implementation/p4-port>`).
+It only paces the LVGL invalidations that the atomic frame updates use (:doc:`the P4 port <../implementation/p4-port>`).
 The gray-to-RGB conversion is an identity swap, because the 888 panel has no 5-6-5 quantization.
 The art pass's warm lookup table (LUT) still applies, because it is a color choice, not a quantization artifact.
 
@@ -96,7 +99,8 @@ It is ``#define MOON_PX 650`` in ``components/ui/moon_ui.c``, behind ``#if defin
 The UI scales to 720 through ``ui_px.h``, which scales about 70 literals in ``screens.c``.
 The S3 stays byte-identical at 466 through the ``--panel``-aware build.
 The P4 fonts (148/74/50 px) carry the same ``lv_font_t`` symbols, and CMake selects them on ``CONFIG_BOARD_P4`` (238 glyphs, 222 KiB of raster).
-The ``fonts_p4/`` tier also carries the clock icon U+F017, which the S3's regular set lacks, because the 7th entry of the P4 hub ring uses it (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
+The ``fonts_p4/`` tier also carries the clock icon U+F017, because the 7th entry of the P4 hub ring uses it.
+The S3's regular set lacks that icon (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
 Measured on the device
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -104,7 +108,7 @@ Measured on the device
 On-device captures ran clean (0 WDT, 0 panic):
 
 - The final bake takes about 959 ms at 650 px.
-- The async-DMA rejects are absorbed: 0 dropped strips after the ``moon_panel_draw_wait`` retry, which the atomic flushes use on the same path.
+- The ``moon_panel_draw_wait`` retry absorbs the async-DMA rejects, with 0 dropped strips. The atomic flushes use the retry on the same path.
 
 :doc:`The binary-size chronology <../verification/binary>` tracks the current P4 and S3 binary sizes.
 Older captures (the boot sweep, the dusk, the spin-era rejects) are in :doc:`/project/history`.
@@ -113,7 +117,7 @@ Wiring and pin map
 ------------------
 
 The overview below draws each bus as one closed box.
-The two sketches after it open the bus bars (every GPIO number) and show the main difference from the S3 in the wake-up story.
+The two sketches after it open the bus bars to every GPIO number and show how waking differs from the S3.
 The board carries no RTC IC and no IO expander, so ``board_io_expander_init()`` returns ``NULL`` and the only wake source is a software ``esp_timer`` one-shot.
 
 .. graphviz:: ../_graphs/p4-wiring.dot
@@ -143,18 +147,26 @@ The TF card slot
 ~~~~~~~~~~~~~~~~
 
 The 4C has an onboard microSD slot on its own 4-bit SDMMC host, separate from the Wi-Fi link.
-Its pins are CLK GPIO43, CMD GPIO44 and D0–D3 GPIO39–42 (the official Waveshare ``08_SD_Card`` / ``05_sdmmc`` examples; callout #18 of the board's docs page).
+Its pins are CLK GPIO43, CMD GPIO44 and D0–D3 GPIO39–42.
+They come from the official Waveshare ``08_SD_Card`` and ``05_sdmmc`` examples and from callout #18 of the board's docs page.
 The registry BSP exposes it as ``bsp_sdcard_mount()`` with those pins (``BSP_SD_*``, ``width = 4``), the same call shape as the S3's 1-bit socket.
 
 So the TF hour cache (``UI_MOON_TFCACHE``, :doc:`the animation pipelines <../implementation/animations>`) works the same on both boards.
 It caches one gray JPEG per hour and prunes to the current synodic month at each new moon.
-It serves two producers: the boot producer (the boot-bake section, :doc:`the compute progress <../implementation/compute-progress>`) and the hourly refresh.
-At boot the producer publishes the NEWEST stored hour as the old frame (boot black when the card has none), the live now-frame bakes in parallel, and the finished frame lands as ONE atomic whole-panel flush.
-The card mounts lazily, on the first producer that runs: with a card holding stored hours that is the boot producer — the only boot path that touches the SD bus, and only it pays the ~1 s SD probe (the card-less boot pays it once, then keeps the boot black).
+It serves two producers: the boot producer and the hourly refresh.
+The boot producer is described in the boot-bake section of :doc:`the compute progress <../implementation/compute-progress>`.
+At boot it publishes the newest stored hour as the old frame, or black when the card has none.
+The live now-frame bakes in parallel, and the finished frame lands as one atomic whole-panel flush.
+
+The card mounts lazily, on the first producer that runs.
+With a card that holds stored hours, that is the boot producer.
+It is the only boot path that touches the SD bus, so only it pays the ~1 s SD probe.
+A boot without a card pays the probe once, then keeps the screen black.
 Every card failure falls back silently to baking on the device.
 
-The card pins are disjoint from the C6's SDIO link (CLK 18 / CMD 19 / D0–3 14–17); the two are different SDMMC hosts.
-The bench confirmed it: runs with Wi-Fi connected and the card mounted brought the card up at t≈40 s with the C6 link already at 4-bit/40 MHz, with zero SDIO, esp_hosted or sdmmc errors.
+The card pins are disjoint from the C6's SDIO link (CLK 18, CMD 19, D0–3 14–17), and the two use different SDMMC hosts.
+The bench confirmed it with Wi-Fi connected and the card mounted.
+The card came up at t≈40 s with the C6 link already at 4-bit/40 MHz, with zero SDIO, esp_hosted or sdmmc errors.
 
 Build and flash
 ---------------
@@ -190,7 +202,8 @@ Before you start, identify the port and confirm the chip (:doc:`the board index 
    idf.py -D IDF_TARGET=esp32p4 -B build/p4 -D SDKCONFIG=sdkconfig.p4 flash -p <port>
    idf.py -D IDF_TARGET=esp32p4 -B build/p4 -D SDKCONFIG=sdkconfig.p4 monitor -p <port>
 
-The first ``set-target esp32p4`` pulls the P4's component set: the vendored 4C BSP, and esp_hosted + esp_wifi_remote for the remote C6 over SDIO, pinned in ``main/idf_component.yml``.
+The first ``set-target esp32p4`` pulls the P4's component set, pinned in ``main/idf_component.yml``.
+It is the vendored 4C BSP plus esp_hosted and esp_wifi_remote for the remote C6 over SDIO.
 The three ``int`` ``ESP_HOSTED_HOST_USB_*_MANIFEST`` guard keys (:doc:`board selection <../reference/kconfig-board>`) keep the component manager's version solver from aborting on that set.
 
 Pre-configured defaults
@@ -214,15 +227,13 @@ The P4 file in full:
    # IDF picks the CSV through the Kconfig value (the partition_table component's
    # project hook re-derives PARTITION_CSV_PATH from it, clobbering any plain
    # cmake set). The S3 keeps its default "partitions.csv" (2048K factory);
-   # the P4 takes its own table (9216K factory; the rows end at
-   # 0xE30000, 14464 K, leaving the 32 MB chip's headroom unallocated).
+   # the P4 takes the 32 MB table with the 9216K factory.
    CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_p4.csv"
-   # Flash size header: the inherited 16 MB header STAYS (the 2026-11-25
-   # bump to 32 MB existed only for the moon_movie row, which crossed the
-   # 16 MB mark and retired 2026-11-28 with the boot movie -- the table
-   # now ends at 0xE30000, 14464 K). The chip is really 32 MB, so
-   # esptool's size-mismatch warning on this board is EXPECTED and
-   # harmless (header 16 MB, chip 32 MB).
+   # Flash size header: the inherited 16 MB header STAYS (2026-11-28: the
+   # 2026-11-25 bump to 32 MB existed only for the moon_movie row, which
+   # retired with the boot movie -- the table now ends at 0xE30000, 14464 K).
+   # The chip is really 32 MB, so esptool's size-mismatch warning on this
+   # board is EXPECTED and harmless (header 16 MB, chip 32 MB).
    CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
    # Silicon: the attached board is rev v1.3 (legacy profile). 5.5.1 has no
    # ESP32P4_SELECTS_REV_LESS_V3 / REV_MIN_300 — 100..199 is the rev1_3 band.
@@ -303,14 +314,15 @@ The P4 file in full:
    # accurate and is unusable as a clock time base.
    CONFIG_RTC_CLK_SRC_EXT_CRYS=y
 
-What ``-B build/p4`` builds is what the live ``sdkconfig.p4`` pins (the file that ``-D SDKCONFIG=sdkconfig.p4`` selects).
+``-B build/p4`` builds what the live ``sdkconfig.p4`` pins, the file that ``-D SDKCONFIG=sdkconfig.p4`` selects.
 A stale line there shadows every defaults-file default.
 You can verify the built binary's clock source in ``build/p4/config/sdkconfig.h``; the bench note is in :doc:`the clock and the sleep machine <../implementation/clock-sleep>`.
 
 The watchdog comment above has a second half in the LVGL adapter config.
 The S3 BSP pins the LVGL painter to core 0 itself (:cfile:`components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c:581-590`).
 The P4 branch of ``main.cpp`` passes ``ESP_LV_ADAPTER_DEFAULT_CONFIG()`` through and overrides only ``task_stack_size = 12288`` (:cfile:`main/main.cpp:558-570`).
-So the 4C's painter keeps the adapter default ``task_core_id = -1`` ("no affinity"), and on this board the producers' pinning alone carries the split.
+So the 4C's painter keeps the adapter default ``task_core_id = -1`` ("no affinity").
+On this board the producers' pinning alone splits the work across the cores.
 :ref:`The crew sketch <task-roster-arch>` draws the affinity split, the spawn edges and the chip queries of all the tasks.
 
 This file carries ``CONFIG_BOARD_P4=y``.
@@ -321,16 +333,20 @@ The shared file (``sdkconfig.defaults``) adds the board-neutral values:
 
 - ``CONFIG_PARTITION_TABLE_CUSTOM=y`` (the P4 file then selects ``partitions_p4.csv`` through ``CONFIG_PARTITION_TABLE_CUSTOM_FILENAME``);
 - ``CONFIG_SPIRAM=y``;
-- ``CONFIG_FATFS_LFN_HEAP`` (FATFS long filenames, because the TF hour cache's hour keys exceed 8.3);
-- the LVGL 9.6 setup, notably ``CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=y``, which the P4 file sets to ``n`` above because on the RISC-V P4 ``IRAM_ATTR`` would overflow the scarce ``sram_low``;
+- ``CONFIG_FATFS_LFN_HEAP`` (FATFS long filenames, because the TF hour cache's hour keys are longer than 8.3);
+- the LVGL 9.6 setup, notably ``CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=y``. The P4 file sets it to ``n`` above, because on the RISC-V P4 ``IRAM_ATTR`` would overflow the scarce ``sram_low``;
 - the same UI seeds the S3 page lists.
 
-The flash size header is the same for both boards (16 MB): the P4's real 32 MB chip still prints esptool's expected size-mismatch warning on flash (header 16 MB, chip 32 MB).
+The flash size header is the same for both boards (16 MB).
+The P4's real chip has 32 MB, so flashing prints esptool's expected size-mismatch warning (header 16 MB, chip 32 MB).
 
 Compile-time settings
 ---------------------
 
-The full Kconfig reference that the P4 build compiles against follows: the board choice (with the ``CONFIG_BOARD_P4=y`` line above), the esp_hosted guard keys, the clock keys (with ``CLOCK_USE_PCF85063A`` off, because the board has no RTC IC), the full UI menu, the moon constants and the P4 partition table.
+This section is the full Kconfig reference the P4 build compiles against.
+It covers the board choice (with the ``CONFIG_BOARD_P4=y`` line above), the esp_hosted guard keys and the clock keys.
+``CLOCK_USE_PCF85063A`` is off there, because the board has no RTC IC.
+The UI menu, the moon constants and the P4 partition table follow.
 The P4 is the target whose esp_hosted dependency set the guard keys' ``if:`` clauses evaluate against.
 These tables come from the same fragments as :doc:`the reference section <../reference/index>`, so the two cannot drift.
 
@@ -373,7 +389,7 @@ Known limits
 ------------
 
 - The board has no RTC chip and no deep-sleep wake. A pending alarm keeps it in light sleep.
-- Time depends on SNTP and the 32 kHz crystal. The fallback for a clock that cannot sync is the manual time entry screen (:doc:`/ui/settings-time`), opened by the settings hub's clock icon and reachable only on the P4.
+- Time depends on SNTP and the 32 kHz crystal. If the clock cannot sync, set it on the manual time entry screen (:doc:`/ui/settings-time`). The settings hub's clock icon opens it, and only the P4 has it.
 - The board has no motion sensor, so there is no tilt wake and no clock roll.
 - Every P4 command needs ``-D SDKCONFIG=sdkconfig.p4``; without it the configure aborts.
 - ``CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM`` must stay ``n`` on the P4, or the link overflows ``sram_low``.
