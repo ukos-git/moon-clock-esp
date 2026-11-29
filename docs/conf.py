@@ -4,15 +4,9 @@
 #   docs/.venv/bin/sphinx-build -b html docs docs/_build/html
 #
 # The project lives directly under docs/ (a standard Sphinx layout).
-# Three local extensions in docs/extensions/ are loaded by bare name
+# Two local extensions in docs/extensions/ are loaded by bare name
 # (the extensions directory is on sys.path below):
 #
-#   mooncode  — generates browsable C source pages under code/gen/ and
-#               provides the :cfile: / :cfunc: / :clabel: roles
-#               (doc → code) plus a "Referenced from" index on every
-#               code page (code → doc). The code/ entry must stay the
-#               LAST toctree entry in index.rst so the reverse index
-#               can see every doc's resolved references first.
 #   moonmedia — registers the ``media`` builder (regenerates the uisim
 #               screenshots, the annotated shots, and the device
 #               composites) and warns during html builds when a
@@ -22,6 +16,15 @@
 #               firmware): a level strip above every hand-written page's
 #               title, and the ``for-developers`` directive, a closed
 #               box for level-3 code detail on a level-2 page.
+#
+# The C API reference is Breathe (the third-party ``breathe`` extension):
+# it renders the Doxygen XML (doxygen Doxyfile → docs/_build/doxygen,
+# run by the docs Makefile's ``doxygen`` target) into the api-core.rst /
+# api-device.rst pages. Prose references C symbols through the C-domain
+# roles (``:c:func:`` / ``:c:type:`` / ``:c:expr:``, which Breathe's
+# emitted declarations resolve) and links whole files through the local
+# ``:csrc:`` GitHub role. Code is referenced by symbol, never by line
+# number (the house rule — see project/style-guide).
 
 import os
 import sys
@@ -50,10 +53,20 @@ extensions = [
     "sphinx.ext.imgconverter",
     "sphinx.ext.graphviz",
     "sphinx_copybutton",
-    "mooncode",
+    "breathe",
     "moonmedia",
     "moonlevel",
 ]
+
+# Breathe (the Doxygen XML → Sphinx C API reference): the XML is produced
+# by `doxygen Doxyfile` (the docs Makefile's doxygen target, which html and
+# media depend on) into docs/_build/doxygen. The project name must match
+# Doxyfile's PROJECT_NAME. The domain map defaults only know py / cs
+# extensions; the C sources must be declared in the C domain explicitly, or
+# the members get no cross-reference target and :doxyref: breaks.
+breathe_projects = {"MoonPhaseClock": os.path.join(_HERE, "_build", "doxygen")}
+breathe_default_project = "MoonPhaseClock"
+breathe_domain_by_extension = {"c": "c", "h": "c"}
 
 # The hardware-wiring schematics and other structural diagrams are
 # authored as Graphviz ``.dot`` files and rendered to inline SVG at
@@ -68,15 +81,12 @@ html_theme = "furo"
 html_static_path = ["_static"]
 # Furo's built-in per-page source buttons (the top-of-page "Edit"/"View"
 # links): with the VCS keys below, furo derives the per-page URL from the
-# source file's path relative to the docs root. Caveat: the code reference
-# pages under code/gen/ are GENERATED at build time by the mooncode
-# extension and have no path in the repo, so the View link on a code page
-# 404s (every hand-written page links correctly).
-# _templates/page.html head-injects _static/theme_sync.js (the file://
-# theme carry; see the html_js_files note below). page.html is the
-# right override point for furo: its page.html extends base.html
-# directly (its layout.html is a decoy), and genindex/search/domainindex
-# all extend page.html.
+# source file's path relative to the docs root (every page is a hand-written
+# RST in the repo, so every View link resolves). _templates/page.html
+# head-injects _static/theme_sync.js (the file:// theme carry; see the
+# html_js_files note below). page.html is the right override point for
+# furo: its page.html extends base.html directly (its layout.html is a
+# decoy), and genindex/search/domainindex all extend page.html.
 templates_path = ["_templates"]
 html_title = "The Moon Phase Clock"
 
@@ -143,13 +153,23 @@ from docutils import nodes
 from docutils.parsers.rst import roles as _roles
 
 _GITHUB_COMMIT = "https://github.com/ukos-git/moon-clock-esp/commit/"
+_GITHUB_BLOB = "https://github.com/ukos-git/moon-clock-esp/blob/main/"
 
 
 def _commit_role(name, rawtext, text, lineno, inliner, options=None, content=None):
     return [nodes.reference(rawtext, text, refuri=_GITHUB_COMMIT + text.strip())], []
 
 
+def _csrc_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+    # A source file path (repo-relative) -> its GitHub blob page. Prose
+    # references code by symbol (:c:func: / :c:type: for the in-scope API,
+    # a backticked name otherwise); csrc links the FILE itself, so the
+    # reader can open it in the repository.
+    return [nodes.reference(rawtext, text, refuri=_GITHUB_BLOB + text.strip())], []
+
+
 _roles.register_local_role("commit", _commit_role)
+_roles.register_local_role("csrc", _csrc_role)
 
 # autodoc: the moon package is small and fully documented; show everything.
 autodoc_default_options = {
@@ -165,10 +185,8 @@ copybutton_prompt_text = r">>> |\.\.\. |\$ |esp32s3-moon~ |host:"
 copybutton_prompt_is_regexp = True
 
 master_doc = "index"
-# code/gen/ is written at build time by the mooncode extension at
-# ``builder-inited`` — i.e. BEFORE the source scan — so the generated
-# RST is picked up normally (it must NOT be excluded, or the gen/index
-# toctree entry would dangle).
+# ``_build`` excludes the Doxygen XML (docs/_build/doxygen) and every built
+# site; it is never RST.
 exclude_patterns = ["_build", ".venv", "Thumbs.db", ".DS_Store"]
 
 latex_elements = {

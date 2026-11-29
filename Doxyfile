@@ -1,0 +1,82 @@
+# Doxygen configuration for the Moon Phase Clock docs.
+#
+# Produces ONLY the XML that Breathe renders into the Sphinx site's C API
+# reference (docs/reference/api-core.rst, api-device.rst). No HTML, no LaTeX.
+# Run from the repo root (the docs Makefile's `doxygen` target does this):
+#
+#   doxygen Doxyfile
+#
+# Output lands in docs/_build/doxygen (gitignored: docs/_build/ is a build
+# dir). Breathe finds it via breathe_xml_path in docs/conf.py.
+#
+# Scope: the portable moon core (the 3 public headers + the 6 core .c units)
+# and the heavily-referenced device headers. Everything else is referenced in
+# the docs by backticked symbol name (still no line numbers) rather than a
+# Breathe :doxyref:.
+#
+# Note: the device headers #include ESP-IDF / LVGL headers (esp_err.h,
+# lvgl.h, freertos/...), which are not in INPUT, so Doxygen prints a
+# "cannot open include" warning for each. That is expected and harmless —
+# Doxygen still parses the header's own declarations, and the doxygen step
+# carries no -W gate.
+
+# --- The project --------------------------------------------------------
+PROJECT_NAME           = "MoonPhaseClock"
+# PROJECT_NUMBER is left empty; the docs carry their own release.
+OPTIMIZE_OUTPUT_FOR_C  = YES
+
+# --- What to emit -------------------------------------------------------
+GENERATE_HTML          = NO
+GENERATE_LATEX         = NO
+GENERATE_MAN           = NO
+GENERATE_XML           = YES
+XML_OUTPUT             = docs/_build/doxygen
+# Breathe reads the symbol docs, not the source listings: keep the XML small.
+XML_PROGRAMLISTING     = NO
+
+# --- Input --------------------------------------------------------------
+# The moon core (headers + the .c definitions so Doxygen links each
+# declaration to its definition) and the device headers. The per-target
+# generated moon_consts.h is NOT an input (it is derived, gitignored, and
+# absent on a fresh clone before the asset pipeline runs) — moon_event.h's
+# #include of it yields one harmless unresolved-include warning.
+INPUT                  = \
+    components/moon/include \
+    components/moon/core \
+    components/ui/moon_ui.h \
+    components/ui/alarm_audio.h \
+    components/clock/include \
+    components/wifi/include/wifi.h \
+    components/knob_ui/include
+RECURSIVE              = YES
+FILE_PATTERNS          = *
+
+# Vendored public-domain ERFA (the ephemeris math) and the generated LVGL
+# font tables are not project API and are kept out of the reference.
+EXCLUDE_PATTERNS       = */erfa/* ui_font_*.c
+EXCLUDE_SYMBOLS        = *erfa* era*
+
+# --- What to extract ----------------------------------------------------
+# Only documented symbols make the reference (a clean public surface, and
+# "document it or it is not in the API"). EXTRACT_STATIC=YES is deliberate:
+# the header-inline moon_event.h trio (moon_event_any / _signature / _occ)
+# is static inline and IS part of the API; EXTRACT_ALL=NO still keeps every
+# UNDOCUMENTED static helper and file-local out.
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = NO
+EXTRACT_ANON_NSPACES   = NO
+
+# --- Warnings / verbosity -----------------------------------------------
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_UNDOC_ENUM_VAL = NO
+# The doxygen step has no -W gate; warnings (the ESP-IDF/LVGL includes) are
+# noise, not failures. Keep them on stderr only.
+WARN_AS_ERROR          = NO
+
+# --- Misc ---------------------------------------------------------------
+# Doxygen resolves #include paths relative to each file's own directory by
+# default; the ESP-IDF / LVGL includes are simply not present and are
+# skipped. No extra include paths are added (keeps a fresh clone clean).
+JAVADOC_AUTOBRIEF      = NO

@@ -48,10 +48,10 @@ jobs:
           # committed README exception; docs/tools/waveshare-*-hero.webp
           # feed the device composites) are LFS pointers in the tree.
           lfs: true
-      - name: System tools (graphviz dot, ImageMagick for the --refs crops, ffmpeg for the films)
+      - name: System tools (graphviz dot, doxygen for the C API XML, ImageMagick for the --refs crops, ffmpeg for the films)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq graphviz imagemagick ffmpeg
+          sudo apt-get install -y -qq graphviz doxygen imagemagick ffmpeg
       # The three housing renders docs/housing.rst embeds
       # (render_hero_s3/render_hero_p4/render_chassis) are gitignored
       # Blender output (hardware/housing/renders/) — the 0-warning html
@@ -237,6 +237,12 @@ jobs:
           cmake --build host_sim/build-p4   -j"$(nproc)"
           cmake -DMOON_ASSETS_TARGET=knob  -B host_sim/build-knob -S host_sim
           cmake --build host_sim/build-knob -j"$(nproc)"
+      - name: "Doxygen (the XML Breathe renders into the C API reference)"
+        # Runs from the repo root against the checked-out C tree (components/
+        # + main/); needs no device build. Writes docs/_build/doxygen/*.xml.
+        # The ESP-IDF/LVGL includes in the device headers warn (harmless —
+        # Doxygen still extracts the declarations); this step has no -W gate.
+        run: doxygen Doxyfile
       - name: "Media (the canonical regen: figs + NASA art + uisim x3 + annotations + composites + films)"
         env:
           MEDIA_NASA: "1" # docs/img/nasa/: five .. figure:: refs

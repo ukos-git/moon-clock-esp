@@ -65,8 +65,6 @@ host_sim/build-knob
 docs/.venv
 host_sim/.venv
 docs/_build/
-# mooncode's generated source pages (code/gen/ is rebuilt at build time)
-docs/code/gen/
 # composite_dark.py intermediate frames (vendored output is
 # _static/photos/sim_*.png; the scratch dir is a byproduct)
 docs/tools/scratch/

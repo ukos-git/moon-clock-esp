@@ -7,14 +7,23 @@
 SELF     := $(lastword $(MAKEFILE_LIST))
 HERE     := $(abspath $(dir $(SELF)))
 DOCS     := $(HERE)
+REPO     := $(abspath $(HERE)/..)
 VENV     := $(HERE)/.venv
 SPHINX   := $(VENV)/bin/sphinx-build
 BUILD    := $(HERE)/_build
+DOXYGEN  ?= doxygen
 
-.PHONY: html media serve clean
+.PHONY: html media serve clean doxygen
+
+## doxygen: run `doxygen Doxyfile` from the repo root, writing the XML
+##          Breathe renders to docs/_build/doxygen. html and media depend
+##          on it so the C API reference is always current with the tree.
+##          (doxygen is a system binary — apt install doxygen.)
+doxygen:
+	cd $(REPO) && mkdir -p $(BUILD)/doxygen && $(DOXYGEN) Doxyfile
 
 ## html: build the site (0 warnings is the bar; use -W for acceptance)
-html:
+html: doxygen
 	$(SPHINX) -b html $(DOCS) $(BUILD)/html
 
 ## serve: browse the built site at http://127.0.0.1:$(DOCS_PORT)/ (one
@@ -29,9 +38,9 @@ serve:
 
 ## media: regenerate screenshots + annotations + device composites
 ##        (the moonmedia builder; MEDIA_VIDEOS=1 includes the mp4 set)
-media:
+media: doxygen
 	$(SPHINX) -b media $(DOCS) $(BUILD)/media
 
-## clean: remove generated build output (code/gen/ is gitignored too)
+## clean: remove generated build output (the Doxygen XML under _build/ too)
 clean:
-	rm -rf $(BUILD) $(DOCS)/code/gen
+	rm -rf $(BUILD)
