@@ -42,14 +42,16 @@ title, together with the page brief's *They already know* line.
      - A science or engineering degree: vectors, rotations, reference
        frames, a reflectance model. The equations are the main text.
        Prototype Python that reads like the maths may stay inline. C,
-       source line numbers, buffer and task names go into a
-       ``for-developers`` box. Do not explain dot products here; link
-       the glossary.
+       source references (by symbol, never by line number) and buffer
+       and task names go into a ``for-developers`` box. Do not explain
+       dot products here; link the glossary.
    * - 3 · The firmware
      - ``implementation/``, ``ui/``, ``verification/``,
        ``reference/``, the keyboard pages
      - C, FreeRTOS, ESP-IDF and LVGL. Name the files, functions,
-       tasks, locks and Kconfig options. Link to the source pages.
+       tasks, locks and Kconfig options — by symbol, never by line
+       number (the *Code references* rule). The Breathe API pages and
+       the GitHub source are the source pages.
 
 A fact can appear on more than one level, told at the right depth for
 each, but it has one home: the deepest page owns the numbers, and the
@@ -171,6 +173,32 @@ dropped:
 .. code-block:: bash
 
    docs/.venv/bin/python docs/tools/check_rewrite_preserved.py docs/<page>.rst
+
+Code references
+---------------
+
+Reference C code **by symbol, never by line number**. A line number
+rots with the next reflow and nothing but this rule catches it; the
+name does not.
+
+- A symbol in the Doxygen scope (the moon core and the device
+  headers — see the ``Doxyfile``) may use the ``:doxyref:`` role or
+  simply its backticked name; the Breathe API pages
+  (``reference/api-core.rst``, ``reference/api-device.rst``) render
+  the same symbols from the Doxygen XML, so the docs and the
+  signatures cannot drift apart.
+- A symbol outside that scope gets its backticked name with the file
+  it lives in. Still no number.
+- A region inside a function that must be named is a signal to split
+  the function into a named one — the reference then names what it
+  means.
+- Times (``7:00``), CSS values (``min-height:560px``), USB ids
+  (``303a:1001``) and format specs (``{h+1:04d}``) are not line
+  references and stay.
+
+``docs/tools/check_docs_drift.py`` enforces the rule across every
+RST page and ``_graphs`` figure: any ``:NNN`` or ``file.c:NNN`` that
+is not one of the exempt shapes above is a drift hit.
 
 Figures
 -------

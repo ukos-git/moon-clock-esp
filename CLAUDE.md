@@ -49,7 +49,14 @@ system, build steps) **update the site** — do not let it drift:
    (timings, sizes, options, flow, limits). The reference tables (Kconfig,
    constants, partitions) are single-sourced; regenerate them from the current
    sources, and keep the per-board pages (`docs/devices/{s3,p4}.rst`) in sync
-   with their `sdkconfig.defaults*` files.
+   with their `sdkconfig.defaults*` files. Reference C code **by symbol, never
+   by line number** (the style-guide level-3 rule): the named function or the
+   backticked symbol + file is the reference — a `:NNN` rots with the next
+   reflow, and a region that must be named is a split, not a number. The
+   moon-core + device-header API surface renders from the Doxygen XML
+   (`docs/reference/api-core.rst`, `api-device.rst`; `make -C docs doxygen`
+   regenerates `docs/_build/doxygen`, gitignored) — keep the `/**` doc comment
+   in the same commit as a signature change.
 2. If the change adds/reworks a screen, UI geometry, or figure, regenerate the
    media — `docs/.venv/bin/sphinx-build -b media` (the `moonmedia` builder: the
    scripted figs — every `docs/tools/gen_*.py` + the node isomorphic pipeline
@@ -89,15 +96,20 @@ system, build steps) **update the site** — do not let it drift:
    film is pinned to the S3 466 uisim set — run `host_sim/uisim/build.sh run`
    first, or run the `media` builder with `MEDIA_VIDEOS=1`, which does exactly
    that in the right pipeline slot).
-4. Verify clean: `docs/.venv/bin/sphinx-build -b html docs docs/_build/html`
-   must finish with **0 warnings** (the `moonmedia` staleness check warns at
-   build time if a generated screenshot or film is missing or older than its
-   render inputs — media are build outputs, so "missing" = `-b media` was never
-   run on the tree), and `docs/.venv/bin/python docs/tools/check_docs_drift.py`
-   must exit **0** — it is the drift gate for the hand-kept-in-sync
-   single-sourced fragments (Kconfig/consts/partitions), the UI reachability
-   matrix and its screenshots, and the binary-size rows. Commit docs with the
-   code change (the generated media stays out — it is gitignored).
+4. Verify clean: run `doxygen Doxyfile` first (the Breathe input —
+   `make -C docs html/media` already depends on it; the raw `sphinx-build`
+   commands do not, so a stale or missing `docs/_build/doxygen` is a warning).
+   Then `docs/.venv/bin/sphinx-build -b html docs docs/_build/html` must finish
+   with **0 warnings** (the `moonmedia` staleness check warns at build time if
+   a generated screenshot or film is missing or older than its render inputs —
+   media are build outputs, so "missing" = `-b media` was never run on the
+   tree), and `docs/.venv/bin/python docs/tools/check_docs_drift.py` must exit
+   **0** — it is the drift gate for the hand-kept-in-sync single-sourced
+   fragments (Kconfig/consts/partitions), the UI reachability matrix and its
+   screenshots, the binary-size rows, and the no-line-ref rule (check 9: any
+   `:NNN` / `file.c:NNN` that is not a time, CSS value, USB id, format spec or
+   URL is a `DRIFT:` line). Commit docs with the code change (the generated
+   media stays out — it is gitignored).
 
 ## Hard invariants (violations ship visible bugs)
 
@@ -255,13 +267,18 @@ host_sim/uisim/build.sh run --panel 720        # the P4 set (720, the 2048 textu
 host_sim/uisim/build.sh run --panel 360        # the knob set (360, CONFIG_BOARD_KNOB, fonts_knob tier)
 python3 docs/gen_media.py                      # docs films: fade.mp4 + promo.mp4 (from the S3 466 out/ set; the
                                                    # promo frames go in the round product case)
+doxygen Doxyfile                                             # the C API XML (docs/_build/doxygen,
+                                                               # gitignored) — Breathe's input; html +
+                                                               # media depend on it, run BEFORE the two
+                                                               # (make -C docs html does this for you)
 docs/.venv/bin/sphinx-build -b html docs docs/_build/html       # the docs site (0 warnings is the gate)
 docs/.venv/bin/python docs/tools/check_docs_drift.py           # drift gate: the single-sourced
                                                                # fragments (Kconfig/consts/
                                                                # partitions), the UI reachability
-                                                               # matrix + its screenshots, and the
+                                                               # matrix + its screenshots, the
                                                                # binary-size rows vs the live
-                                                               # sources (exit 1 = DRIFT: lines)
+                                                               # sources, and the no-line-ref rule
+                                                               # (check 9) (exit 1 = DRIFT: lines)
 docs/.venv/bin/sphinx-build -b media docs docs/_build/media     # THE media regen: scripted figs + all three
                                                                # boards' screens/annot + composites
                                                                # (MEDIA_VIDEOS=1 adds the film, MEDIA_NASA=1

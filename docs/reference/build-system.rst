@@ -28,7 +28,8 @@ This page covers the build layer:
 - the ``sdkconfig.defaults`` split: one shared file, one file per target, and the knob's explicitly passed file;
 - the P4 and knob target blocks in the root CMakeLists;
 - the two flash-data partitions, SPIFFS and the moon assets blob;
-- the Kconfig conventions the project follows.
+- the Kconfig conventions the project follows;
+- the docs' C API reference: the Doxygen + Breathe pipeline that renders the moon-core and device-header symbols from the Doxygen XML.
 
 The sdkconfig defaults split
 ----------------------------
@@ -157,7 +158,7 @@ The blocks before ``project()`` sit at the top of the root ``CMakeLists``, ahead
 .. code-block:: cmake
    :caption: Root CMakeLists.txt: the esp32p4, S3-clock and KNOB_BOARD blocks (abridged)
 
-   # P4 block (:15-33). The vendored S3 BSP is S3-only (its manifest
+   # P4 block. The vendored S3 BSP is S3-only (its manifest
    # declares targets: [esp32s3]); EXCLUDE_COMPONENTS keeps it out of
    # the P4 build AND of the component manager's local-manifest list
    # (which would otherwise FATAL_ERROR on the target mismatch). The
@@ -170,7 +171,7 @@ The blocks before ``project()`` sit at the top of the root ``CMakeLists``, ahead
            "${CMAKE_CURRENT_SOURCE_DIR}/dependencies.lock.p4")
    endif()
 
-   # S3 clock block (:35-46). The knob component is an esp32s3 TARGET
+   # S3 clock block. The knob component is an esp32s3 TARGET
    # with a manifest that resolves the knob-only managed deps on that
    # target; the S3 clock shares the target, so the manifest cannot
    # discriminate by target alone — the exclusion does.
@@ -178,7 +179,7 @@ The blocks before ``project()`` sit at the top of the root ``CMakeLists``, ahead
        set(EXCLUDE_COMPONENTS "knob_board")
    endif()
 
-   # Knob block (:48-67). The knob IS an esp32s3 (same target as the
+   # Knob block. The knob IS an esp32s3 (same target as the
    # S3 clock), so it is selected by -D KNOB_BOARD=ON rather than a
    # different IDF_TARGET.
    if(KNOB_BOARD)
@@ -419,7 +420,7 @@ Every quoted line was read out of ``CMakeLists.txt`` and the shared components' 
 
 .. graphviz:: ../_graphs/build-seam-projects.dot
    :alt: One project, three builds opened: the P4 target that excludes the vendored S3 BSP and the knob_board component and pins its own lock before project(), the S3 clock that excludes knob_board, and the knob build whose KNOB_BOARD flag is promoted into the early pass before project() because the component manager runs there, pre-Kconfig
-   :caption: One project, three builds. The P4 is a sibling target (``-D IDF_TARGET=esp32p4 -B build/p4``). Its target block's ``EXCLUDE_COMPONENTS`` keeps the vendored S3 BSP and the ``knob_board`` component (manifest targets: ``[esp32s3]``) "out of the P4 build AND of the component manager's local-manifest list" (:15-33). It pins ``DEPENDENCIES_LOCK dependencies.lock.p4`` before ``project()`` (:31, "which runs the component manager"); the tracked root ``dependencies.lock`` stays the S3's. The S3 clock block (:35-46) excludes ``knob_board``, so its knob-only managed dependencies never enter the S3 lock. The knob is a third build of the same tree on the esp32s3 target (``-D KNOB_BOARD=ON -B build/knob``, inside the repo). Its block (:63-67) excludes the vendored S3 BSP, pins ``DEPENDENCIES_LOCK dependencies.lock.knob``, and promotes ``KNOB_BOARD`` into the component manager's early requirements pass via ``idf_build_set_property`` (:67), because "a plain ``-D`` cache variable does NOT [reach that pass]".
+   :caption: One project, three builds. The P4 is a sibling target (``-D IDF_TARGET=esp32p4 -B build/p4``). Its target block's ``EXCLUDE_COMPONENTS`` keeps the vendored S3 BSP and the ``knob_board`` component (manifest targets: ``[esp32s3]``) "out of the P4 build AND of the component manager's local-manifest list". It pins ``DEPENDENCIES_LOCK dependencies.lock.p4`` before ``project()`` ("which runs the component manager"); the tracked root ``dependencies.lock`` stays the S3's. The S3 clock block excludes ``knob_board``,` so its knob-only managed dependencies never enter the S3 lock. The knob is a third build of the same tree on the esp32s3 target (``-D KNOB_BOARD=ON -B build/knob``, inside the repo). Its block excludes the vendored S3 BSP, pins ``DEPENDENCIES_LOCK dependencies.lock.knob``, and promotes ``KNOB_BOARD`` into the component manager's early requirements pass via ``idf_build_set_property``, because "a plain ``-D`` cache variable does NOT [reach that pass]".
    :align: center
 
 .. graphviz:: ../_graphs/build-seam-passes.dot
@@ -434,7 +435,7 @@ Every quoted line was read out of ``CMakeLists.txt`` and the shared components' 
 
 .. graphviz:: ../_graphs/build-seam-guards.dot
    :alt: The configure guards opened: one FATAL_ERROR trio in the root CMakeLists run by all three boards (even-width, manifest-width, partition-fit), the missing blob as warning only, the knob running the same block with only the width check skipped, and the sdkconfig.defaults files as the source of CONFIG_ symbols
-   :caption: The guards. One guard block in the root ``CMakeLists`` (:138-204) runs for all three boards. It holds the ``FATAL_ERROR`` trio of even width, manifest width and partition fit ("All three mismatches have historically surfaced as obscure build/boot failures … so they are FATAL_ERRORs here"; the fit message names the KiB, "they need >= X K"). A missing blob is only a warning for every board, and the app boots without the moon. The knob runs the same block on its esp32s3 target, with one difference: the manifest-width cross-check is skipped for the knob target. It has no ``MOON_ALBEDO_W`` Kconfig mirror, and the knob code reads the width from the generated header and the manifest. ``CONFIG_`` symbols come from the ``sdkconfig.defaults`` files instead: ``sdkconfig.defaults.esp32p4`` and ``sdkconfig.defaults.knob`` pin their board row and partition CSV, and the knob's file is passed explicitly via ``-D SDKCONFIG_DEFAULTS``. The root's target/board mismatch guard (:116-121) and the knob-flag guard (:132) are the referees.
+   :caption: The guards. One guard block in the root ``CMakeLists`` (runs for all three boards. It holds the ``FATAL_ERROR`` trio of even width, manifest width and partition fit ("All three mismatches have historically surfaced as obscure build/boot failures … so they are FATAL_ERRORs here"; the fit message names the KiB, "they need >= X K"). A missing blob is only a warning for every board, and the app boots without the moon. The knob runs the same block on its esp32s3 target, with one difference: the manifest-width cross-check is skipped for the knob target. It has no ``MOON_ALBEDO_W`` Kconfig mirror, and the knob code reads the width from the generated header and the manifest. ``CONFIG_`` symbols come from the ``sdkconfig.defaults`` files instead: ``sdkconfig.defaults.esp32p4`` and ``sdkconfig.defaults.knob`` pin their board row and partition CSV, and the knob's file is passed explicitly via ``-D SDKCONFIG_DEFAULTS``. The root's target/board mismatch guard (and the knob-flag guard (are the referees.
    :align: center
 
 The seam's runtime side is :doc:`the knob display implementation <../implementation/knob-display>`: ``knob_moon_render.c`` implementing ``moon_ui.h``, the reentrant mutex and the deep-sleep ladder.
@@ -632,6 +633,27 @@ So the checker parses both sides and compares:
 
 The figure on :doc:`the binary-size page <../verification/binary>` closes the chain in the other direction.
 It parses that same table (``docs/tools/gen_binary_figs.py``), so checker, page and figure can never disagree about the flash budget.
+
+Check 9 of that same script enforces the :doc:`style guide's <../project/style-guide>` no-line-ref rule across every RST page and ``_graphs`` figure: a ``:NNN`` or ``file.c:NNN`` that is not a time, a CSS value, a USB id, a format spec or part of a URL is a drift hit.
+Code is referenced by symbol, never by line number.
+
+The C API reference (Doxygen + Breathe)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The reference pages :doc:`api-core <api-core>` and :doc:`api-device <api-device>` render the firmware's C symbols from Doxygen, so the docs and the signatures cannot drift apart.
+The pipeline is two tools and one XML tree:
+
+1. ``doxygen`` (1.9.8) runs the repo-root ``Doxyfile``.
+   It parses the moon core (``components/moon/include``, ``components/moon/core``) and the device headers (``moon_ui.h``, ``alarm_audio.h``, the ``clock/`` includes, ``wifi.h``, ``knob_ui.h``) and writes XML only (``GENERATE_XML=YES``, everything else off) to ``docs/_build/doxygen`` — gitignored, like the other ``_build`` output.
+   Vendored (``erfa``) and generated (``ui_font_*.c``, ``components/moon/generated``) sources are excluded.
+2. ``breathe`` (5.1.0, pinned in ``docs/requirements.txt``) reads that XML at source-read time and renders the ``doxygen-symbols`` / ``doxygen-function`` directives in the two API pages.
+   The project name ``MoonPhaseClock`` (``PROJECT_NAME`` in the ``Doxyfile``) must match ``breathe_default_project`` in ``docs/conf.py``.
+
+The ``make -C docs doxygen`` target runs step 1, and the ``html`` and ``media`` targets depend on it — so a ``make -C docs html`` always re-reads a fresh XML.
+The CI docs job installs ``doxygen`` alongside graphviz and runs the same step before the media and ``-W`` html builds.
+
+The doc comments are the source of the rendered text: every function in scope carries a ``/**`` block in its header (the moon core's 24 exported functions and the device headers' surfaces), and a signature change is a comment change in the same commit.
+That is what makes the API pages single-sourced — there is no hand-typed function table to re-edit, and the no-line-ref rule above is what keeps the rest of the site on the same footing.
 
 Where to go next
 ----------------

@@ -45,6 +45,15 @@ Checks
    (``moon.h``): the fragment twin of check 2 for the numbers that
    live in page prose (darkside, the art pass, geometry, the image
    gate, the C API, the glossary) instead of a table.
+9. the no-line-ref house rule across ``docs/**/*.rst`` and
+   ``docs/_graphs/*.dot``: no C line reference (bare ``:NNN`` or
+   ``file.c:NNN``, one digit and up — the 1-digit refs are the ones a
+   hand sweep misses) — code is referenced by symbol, never by line
+   number (``docs/project/style-guide.rst``, level 3). Times
+   (``7:00``, ISO ``…T12:00``), CSS values (``width:100%``,
+   ``min-height:560px``, ``margin:0 0 18px``), USB vendor:product ids
+   (``303a:1001``, ``1a86:55d3``), Python format specs (``{h+1:04d}``)
+   and URLs are exempt.
 
 Exit 0 = no drift; exit 1 = drift (each line printed as ``DRIFT:``).
 
@@ -558,10 +567,107 @@ def check_pinned_numbers() -> None:
                       f"the page no longer states it")
 
 
+# A C line reference: a colon + 1-4 digits, with optional ``[-/]:NNN``
+# continuations (ranges, pairs). One digit and up — the 1-digit refs are
+# the ones a hand sweep misses. The negative lookahead keeps a run that
+# is the head of a longer digit group from matching early.
+_LINE_REF = re.compile(r":\d{1,4}(?:[-/]:\d{1,4})*(?:[-/]\d{1,4})?(?!\d)")
+_FMT_CHARS = set("Xxodfegcs%b")          # {x:04d} / {cp:04X} specs
+_HEX4 = re.compile(r"[0-9a-fA-F]{4}")    # USB vendor:product ids
+
+
+def _line_ref_keep(s: str, i: int, e: int) -> bool:
+    """True when the match at colon index ``i`` (digits ending just before
+    ``e``) is NOT a C line reference.
+
+    Exempts the shapes the no-line-ref rule is not about:
+      * clock / ISO times — ``7:00`` and ``…T12:00`` (a digit run before
+        the colon; the ``T`` keeps the ISO hour out of the identifier
+        rule, while ``esp32p4:39`` stays a line ref because its run is
+        preceded by a letter);
+      * CSS lengths / percents — ``min-height:560px``, ``width:100%``;
+      * USB ``vendor:product`` ids — 4 hex chars either side (``303a:1001``);
+      * Python format specs — a conversion char right after the digits.
+    """
+    if i >= 1 and s[i - 1].isdigit():
+        j = i - 1
+        while j >= 0 and s[j].isdigit():
+            j -= 1
+        if j >= 0 and s[j] == "T":
+            return True                      # …T12:00
+        if not (j >= 0 and s[j].isalpha()):
+            return True                      # H:MM / HH:MM
+    if s[e:e + 2] in ("px", "pt") or (e < len(s) and s[e] == "%"):
+        return True                          # CSS
+    if i >= 4 and _HEX4.fullmatch(s[i - 4:i]) \
+            and _HEX4.fullmatch(s[i + 1:i + 5]):
+        return True                          # USB id
+    if e < len(s) and s[e] in _FMT_CHARS:
+        return True                          # format spec
+    return False
+
+
+def _rst_lines(p: Path):
+    """Yield ``(n, line, in_block)`` for each RST line; ``in_block`` is True
+    inside a verbatim body (``.. raw::`` / ``.. code-block::`` /
+    ``.. literalinclude::``) whose content ships as-is and so is not a
+    documentation reference. Other directives (figure, image, for-developers)
+    keep their ``:option:`` lines and bodies checked."""
+    in_block, base = False, 0
+    for n, line in enumerate(p.read_text().splitlines(), 1):
+        stripped = line.strip()
+        if not in_block:
+            if re.match(r"\.\. (raw|code-block|literalinclude)::", stripped):
+                in_block, base = True, len(line) - len(line.lstrip())
+            yield n, line, False
+            continue
+        if not stripped or len(line) - len(line.lstrip()) <= base:
+            if not stripped:
+                yield n, line, True
+            else:
+                in_block = False
+                yield n, line, False
+            continue
+        yield n, line, True
+
+
+def check_line_refs() -> None:
+    """The no-line-ref house rule (check 9).
+
+    Code is referenced by symbol, never by line number — a line number rots
+    with the next reflow and nothing but this check catches it. Scans every
+    RST page (prose; verbatim block bodies excluded) and every ``_graphs``
+    figure for a C line reference and reports each hit. The exempt shapes
+    (times, CSS, USB ids, format specs, URLs) are handled in
+    ``_line_ref_keep``; a URL is exempt when the text behind the colon still
+    sits inside an ``http(s)://`` span.
+    """
+    for p in sorted(DOCS.rglob("*.rst")) + sorted((DOCS / "_graphs").glob("*.dot")):
+        if "_build" in p.parts or ".venv" in p.parts:
+            continue
+        if p.suffix == ".dot":
+            lines = [(n, ln, False)
+                     for n, ln in enumerate(p.read_text().splitlines(), 1)]
+        else:
+            lines = list(_rst_lines(p))
+        for n, line, in_block in lines:
+            if in_block:
+                continue
+            for m in _LINE_REF.finditer(line):
+                i, e = m.start(), m.end()
+                if re.search(r"https?://\S*$", line[max(0, i - 80):i]):
+                    continue                   # inside a URL
+                if _line_ref_keep(line, i, e):
+                    continue
+                drift(f"{p.relative_to(REPO)}:{n}: C line reference "
+                      f"{m.group(0)!r} — reference the symbol instead "
+                      f"(no-line-ref rule)")
+
+
 def main() -> int:
     for fn in (check_kconfig, check_moon_consts, check_partitions,
                check_ui_matrix, check_binary_sizes, check_figure_orphans,
-               check_raw_blocks, check_pinned_numbers):
+               check_raw_blocks, check_pinned_numbers, check_line_refs):
         fn()
     for d in drifts:
         print(f"DRIFT: {d}")
