@@ -8,8 +8,8 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,728,000 B against a 2,097,152 B (2048 K) ceiling, which leaves 18 % headroom.
-The P4 binary is 1,895,664 B against 9216 K (80 % free), and the knob's is 1,494,272 B against 4096 K (64 % free).
+Today the S3 binary is 1,728,448 B against a 2,097,152 B (2048 K) ceiling, which leaves 18 % headroom.
+The P4 binary is 1,896,176 B against 9216 K (80 % free), and the knob's is 1,494,688 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
@@ -42,19 +42,19 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,728,000 B (0x1a5e00)
+     - 1,728,448 B (0x1a5fc0)
      - 2,097,152 B (2048 K)
-     - 369,152 B (18 %)
+     - 368,704 B (18 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,895,664 B (0x1cecf0)
+     - 1,896,176 B (0x1ceef0)
      - 9,437,184 B (9216 K)
-     - 7,541,520 B (80 %)
+     - 7,541,008 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,494,272 B (0x16cd00)
+     - 1,494,688 B (0x16cea0)
      - 4,194,304 B (4096 K)
-     - 2,700,032 B (64 %)
+     - 2,699,616 B (64 %)
 
 The S3's 18 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
@@ -264,7 +264,7 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               (+7,392 B net — the glyph's
                                               three raster tiers dominate);
                                               17% under the ceiling
-   binary    1,728,000 B  (0x1a5e00)  current (measured 2026-11-28) — the
+   binary    1,728,000 B  (0x1a5e00)  the 2026-11-28 take — the
                                               boot-movie retirement: the
                                               ``moon_movie`` reader module,
                                               the flash-resident movie's
@@ -279,6 +279,16 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               — the reader + ladder + disc
                                               against the single producer;
                                               18% under the ceiling
+   binary    1,728,448 B  (0x1a5fc0)  current (measured 2026-11-29) — the
+                                              seconds-arc fast-forward (user
+                                              2026-11-29): a seconds-arc value
+                                              jump of more than one position
+                                              (a time re-latch or the
+                                              seconds ↔ bake-progress
+                                              hand-off) eases forward at 5 ms
+                                              per position instead of
+                                              snapping (``UI_ARC_SLEW_ENABLE``);
+                                              +448 B net; 18% under the ceiling
 
 The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.

@@ -107,13 +107,13 @@ Putting frames on the screen
   It uses the CO5300's hardware brightness ramp (0x51, 12 steps, 240 ms), which writes no pixels; the new frame's one atomic flush runs while the panel is still black.
   Two flows use it: the screen switch (``UI_SCREEN_SWITCH_FADE``) and the light-sleep dim/wake ramp.
   The hourly refresh does not; the old frame stays up the whole cycle (:doc:`the display pipeline <implementation/display>` and :doc:`the animation pipelines <implementation/animations>`).
-- **Hourly refresh** (``UI_MOON_HOURLY_ENABLE``): once an hour the clock draws a fresh Moon; it is the only live motion on the home screen.
+- **Hourly refresh** (``UI_MOON_HOURLY_ENABLE``): once an hour the clock draws a fresh Moon; it is the only live motion of the Moon on the home screen (the seconds arc's fast-forward is motion on the arc, not on the Moon).
   A core-1 producer rebuilds the current-phase frame at the hour centre, from a TF hour-cache fetch or else a full bake.
   The old frame stays up the whole cycle, with no fade and no 0x51 traffic, and the finished frame lands as one atomic whole-panel flush in the bright panel.
   On a cache miss the seconds arc shows the bake's rows watermark as a progress bar; a hit runs no strip loop, so the arc shows real seconds (:doc:`the animation pipelines <implementation/animations>`).
 - **Compute progress**: while a new Moon is being computed, the seconds ring shows how far the work has got, and the old picture stays on screen.
   The producer bakes in strip chunks and publishes a rows-completed watermark.
-  The home and Wi-Fi **seconds arc** reads it as a progress bar (``progress * 60 / 100``; a plain LVGL invalidate that snaps back to real seconds on the next tick).
+  The home and Wi-Fi **seconds arc** reads it as a progress bar (``progress * 60 / 100``; a plain LVGL invalidate that fast-forwards back to the real seconds on the next tick — the arc never snaps, :doc:`the animation pipelines <implementation/animations>`).
   Where the panel would otherwise be dark, the last known frame stands in: the newest stored hour at boot, or the knob's saved frame.
   On the knob's very first boot a caption says a Moon is being computed; a clock without a card boots black.
   Every image that lands is one atomic whole-panel flush, and the partial bounce buffer is never displayed, so there is no heal path (:doc:`the compute progress <implementation/compute-progress>`).

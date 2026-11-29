@@ -270,8 +270,18 @@ Clock widget
        exactly when the seconds arc completes its cycle and read as a
        spurious ARC animation (user 2026-11-13) — pairs hard-swap in
        one frame. The path stays compiled for an opt-in build (the
-       hard-swap branch is exactly what a disabled roll takes; LVGL's
-       ``lv_arc_set_value`` itself is instant — the arc never animated).
+       hard-swap branch is exactly what a disabled roll takes).
+   * - ``UI_ARC_SLEW_ENABLE``
+     - ``y``
+     - Seconds arc fast-forward: the home/wifi seconds arc never jumps
+       (user 2026-11-29) — a value change larger than one position (a
+       time re-latch: manual commit, NTP step, wake/sleep re-latch,
+       screen-switch attach; or the seconds ↔ bake-progress hand-off)
+       fast-forwards the arc with a forward ease-out sweep over the
+       forward distance, 5 ms per position (300 ms at most around the
+       full circle, the clock roll's budget). The one-position-per-
+       second tick and each progress strip step stay instant. OFF
+       restores the plain snap as the bench kill switch.
 
 Alarm
 -----

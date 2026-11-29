@@ -132,7 +132,8 @@ BSP_SOURCE = "BSP (vendored)"
 
 EXPECTED = {
     "UI": ["UI_DEEP_SLEEP_COUNTDOWN_SEC", "UI_LIGHT_SLEEP_TICK_MS",
-           "UI_LIGHT_SLEEP_DIM_PCT", "UI_CLOCK_ALPHA_PCT", "UI_CLOCK_ROLL_ENABLE", "UI_ALARM_RING_MAX_MIN",
+           "UI_LIGHT_SLEEP_DIM_PCT", "UI_CLOCK_ALPHA_PCT", "UI_CLOCK_ROLL_ENABLE",
+           "UI_ARC_SLEW_ENABLE", "UI_ALARM_RING_MAX_MIN",
            "UI_DEMO_MODE", "UI_DEMO_SCREEN_SEC", "UI_DEMO_FULL_TOUR",
            "UI_MOON_HOURLY_ENABLE", "UI_MOON_HOURLY_TFCACHE",
            "TEST_HOURLY_FORCE_S", "UI_MOON_TFCACHE",
@@ -319,8 +320,8 @@ def category(name: str, menu: str) -> str:
 CAT = {"alive": "alive", "clock-only": "silent", "dead": "dead",
        "configure": "configure", "registry": "registry", "s3-only": "s3-only"}
 EXPECTED_CAT = {
-    # 42 UI (the compute-progress repurpose retired UI_MOON_HOURLY_FADE_MS,
-    # UI_MOON_BAKE_REVEAL and TEST_BAKE_REVEAL_TRACE): twelve are read by
+    # 40 UI (the compute-progress repurpose retired UI_MOON_HOURLY_FADE_MS,
+    # UI_MOON_BAKE_REVEAL and TEST_BAKE_REVEAL_TRACE): thirteen are read by
     # files every build compiles (actions.c,
     # screens.c, settings_store.c, and — fade — even the knob's own
     # knob_moon_render.c); the moon/orbit/reveal block and the main-only
@@ -331,6 +332,9 @@ EXPECTED_CAT = {
     # the ring cap self-silences in the dropped alarm_audio.c play_task, but
     # the UI-tick auto-dismiss in the shared actions.c keeps it alive
     "UI_ALARM_RING_MAX_MIN": "alive",
+    # the shared arc writer's own gate: screens.c (every build) reads the
+    # #ifndef seed, so the knob honours it through the shared tree
+    "UI_ARC_SLEW_ENABLE": "alive",
     "UI_CLOCK_ROLL_SIGN": "alive", "UI_ORI_BASE_V10": "alive",
     "UI_IMU_ENABLE": "alive", "TEST_ROLL_TILT_SEC": "alive",
     # the knob reads the fade flag too: knob_moon_render.c gates its own

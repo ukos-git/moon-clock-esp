@@ -303,13 +303,98 @@ void create_screen_modem_sleep() {
  * in the same steps the producer finishes strips (~10/13 rows per
  * ~50 ms tick: 40/50 updates over the ~1.3 s bake -- "reasonable update
  * steps"), and the very next tick after the finished frame lands
- * (active -> false) restores the actual seconds value -- the arc snaps
- * back, never waits. Plain LVGL invalidates throughout: no whole-panel
- * flush, no drain witness (the atomic-flush invariant is untouched --
- * the dummy disc and the final frame each land atomically through the
- * moon layer's own show paths). The moon is on five screens but only
- * these two carry an arc object: progress is simply not shown on the
- * light/deep sleep and alarm screens. */
+ * (active -> false) shows the actual seconds again.
+ *
+ * The arc never JUMPS (user 2026-11-29): the value circle has 61
+ * positions (0..60; 60 = the full ring, 0 = empty, and 59 -> 0 is ONE
+ * position -- the minute rollover a real clock makes), and a change of
+ * more than one position -- a time re-latch (manual commit, NTP step,
+ * wake/sleep re-latch, the screen-switch attach) or the
+ * seconds <-> progress hand-off -- fast-forwards instead: a forward
+ * sweep (always clockwise, the way the seconds advance -- a manual
+ * commit sweeps through the top to 0, a bake end unwinds full -> empty
+ * -> the real seconds) over the forward distance, ease-out, 5 ms per
+ * position (300 ms at most around the full circle, the clock roll's
+ * CLOCK_ROLL_MS budget). The one-position change -- the normal seconds
+ * tick and each progress strip step -- stays instant, as before.
+ * UI_ARC_SLEW_ENABLE (default y) gates the fast-forward; disabled,
+ * every change takes the hard-set branch (today's snap behaviour, the
+ * bench kill switch). Plain LVGL invalidates throughout: no
+ * whole-panel flush, no drain witness (the atomic-flush invariant is
+ * untouched -- the dummy disc and the final frame each land atomically
+ * through the moon layer's own show paths). The moon is on five screens
+ * but only these two carry an arc object: progress is simply not shown
+ * on the light/deep sleep and alarm screens. */
+
+/* Fast-forward gate (UI_ARC_SLEW_ENABLE, default y): seed 0 for the
+ * Kconfig-less build (the host sim compiles this file unmodified --
+ * its arc is static anyway, the stubs pin clock_seconds, so the sim
+ * takes the hard-set branch invisibly). On the target an explicit 'n'
+ * also lands here: Kconfig 'n' leaves the macro UNDEFINED (only 'y'
+ * defines it =1), so the kill switch works on-device while the seed
+ * keeps the sim compiling -- the same shape as the hourly-enable gate's
+ * #ifndef seed in moon_ui.c. */
+#ifndef CONFIG_UI_ARC_SLEW_ENABLE
+#define CONFIG_UI_ARC_SLEW_ENABLE 0
+#endif
+
+/* One fast-forward step's time: the 61-position value circle at most
+ * 60 steps -> d * 5 = 300 ms over the full circle, the same budget as
+ * the clock roll's CLOCK_ROLL_MS. */
+#define ARC_SLEW_MS_PER_STEP 5
+
+/* The in-flight fast-forwards, one slot per arc (the two moon screens'
+ * arcs are separate objects, both ticked by arc_seconds_tick, so each
+ * holds at most one): obj = the arc (the lv_anim var), base = the
+ * displayed value the sweep started from (the exec cb writes
+ * (base + y) % 61 on the 61-position circle, so every intermediate
+ * value stays inside the arc's 0..60 range), target = the value the
+ * sweep is heading for (a newer target retargets it, the done cb
+ * re-asserts it). */
+#define ARC_SLEW_SLOTS 2
+static lv_obj_t *s_arc_slew_obj[ARC_SLEW_SLOTS];
+static int32_t s_arc_slew_base[ARC_SLEW_SLOTS];
+static int32_t s_arc_slew_target[ARC_SLEW_SLOTS];
+
+static int arc_slew_slot(lv_obj_t *obj) {
+    for (int i = 0; i < ARC_SLEW_SLOTS; i++)
+        if (s_arc_slew_obj[i] == obj)
+            return i;
+    return -1;
+}
+
+/* One fast-forward step (LVGL task, from the animation timer). The
+ * tick_value_change_obj guard keeps the arc's VALUE_CHANGED handlers
+ * (both arcs carry one) from echoing the sweep's intermediate values
+ * into the clock_seconds var -- the same guard the instant write below
+ * uses. */
+static void arc_slew_exec(void *obj, int32_t y) {
+    int i = arc_slew_slot(obj);
+    if (i < 0)
+        return; /* the slot is gone: no sweep owns this arc anymore */
+    tick_value_change_obj = obj;
+    lv_arc_set_value(obj, (s_arc_slew_base[i] + y) % 61);
+    tick_value_change_obj = NULL;
+}
+
+/* The fast-forward finished (LVGL task, from the animation timer):
+ * re-assert the exact target (the path's final value is already it;
+ * the write is the landing insurance) and release the slot. A retarget
+ * removes the running sweep through lv_anim_start's / lv_anim_delete's
+ * concurrent-anim removal -- LVGL 9.6 fires the deleted_cb only, never
+ * the completed_cb -- so the done cb only ever sees the sweep that
+ * still owns the slot. */
+static void arc_slew_done(lv_anim_t *a) {
+    lv_obj_t *obj = a->var;
+    int i = arc_slew_slot(obj);
+    if (i < 0)
+        return;
+    tick_value_change_obj = obj;
+    lv_arc_set_value(obj, s_arc_slew_target[i]);
+    tick_value_change_obj = NULL;
+    s_arc_slew_obj[i] = NULL;
+}
+
 static void arc_seconds_tick(lv_obj_t *obj) {
     int32_t new_val;
     if (moon_ui_compute_active()) {
@@ -318,11 +403,66 @@ static void arc_seconds_tick(lv_obj_t *obj) {
         new_val = get_var_clock_seconds();
     }
     int32_t cur_val = lv_arc_get_value(obj);
-    if (new_val != cur_val) {
+    if (new_val == cur_val)
+        return;
+    int slot = arc_slew_slot(obj);
+    /* The in-flight sweep already heads for this value: let it land
+     * (its done cb re-asserts the exact target and releases the slot)
+     * -- restarting it every tick would re-ease from a shrinking base. */
+    if (slot >= 0 && s_arc_slew_target[slot] == new_val)
+        return;
+    /* The forward distance on the 61-position circle (0..60): 1 = the
+     * normal seconds tick / one progress strip (instant, the pre-slew
+     * behaviour); more = a state transition that fast-forwards. */
+    int32_t d = new_val - cur_val;
+    if (d < 0)
+        d += 61;
+    if (!CONFIG_UI_ARC_SLEW_ENABLE || d <= 1) {
+        if (slot >= 0) {
+            /* A sweep is still running toward an OLDER target: stop it
+             * first, or its next step would overwrite the value about to
+             * be set (lv_anim_delete fires the deleted_cb only, so the
+             * slot is ours to clear -- the done cb never fires). */
+            lv_anim_delete(obj, arc_slew_exec);
+            s_arc_slew_obj[slot] = NULL;
+        }
         tick_value_change_obj = obj;
         lv_arc_set_value(obj, new_val);
         tick_value_change_obj = NULL;
+        return;
     }
+    if (slot < 0) {
+        for (int i = 0; i < ARC_SLEW_SLOTS; i++)
+            if (!s_arc_slew_obj[i]) {
+                slot = i;
+                break;
+            }
+    }
+    if (slot < 0) {
+        /* Both slots hold other arcs' sweeps (unreachable with two
+         * arcs): fall back to the hard set rather than queue. */
+        tick_value_change_obj = obj;
+        lv_arc_set_value(obj, new_val);
+        tick_value_change_obj = NULL;
+        return;
+    }
+    /* base = the value on screen NOW: a retarget mid-sweep starts from
+     * where the old sweep already got to (never a jump), and
+     * lv_anim_start removes the still-running sweep on the same
+     * var + exec_cb (see the done cb), so the slot just carries the
+     * new base/target. */
+    s_arc_slew_obj[slot] = obj;
+    s_arc_slew_base[slot] = cur_val;
+    s_arc_slew_target[slot] = new_val;
+    lv_anim_t anim;
+    lv_anim_init(&anim);
+    lv_anim_set_var(&anim, obj);
+    lv_anim_set_values(&anim, 0, d);
+    lv_anim_set_duration(&anim, (uint32_t)d * ARC_SLEW_MS_PER_STEP);
+    lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
+    lv_anim_set_exec_cb(&anim, arc_slew_exec);
+    lv_anim_set_completed_cb(&anim, arc_slew_done);
+    lv_anim_start(&anim);
 }
 
 void tick_screen_modem_sleep() {

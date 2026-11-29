@@ -674,9 +674,29 @@ arc completes its cycle, and on the bench it looked like a spurious
 arc animation ("the arc seems to have an animation active when
 completing the full cycle"). With the roll off, every pair change
 takes the mixed-jump hard-swap branch, and the label changes in one
-frame. The seconds arc itself never animates: LVGL 9.6's
-``lv_arc_set_value`` is instant, and the arc styles have no
-transitions.
+frame. The seconds arc's own motion is the separate fast-forward
+below.
+
+The seconds arc fast-forward (default)
+--------------------------------------
+
+The seconds arc never jumps (user 2026-11-29): a value change larger
+than one position — a time re-latch (manual commit, NTP step,
+wake/sleep re-latch, the screen-switch attach) or the seconds ↔
+bake-progress hand-off — fast-forwards the arc instead of snapping: a
+forward ease-out sweep over the forward distance on the 61-position
+value circle (0..60; 60 is the full ring and 59 → 0 is ONE position,
+the minute rollover a real clock makes), 5 ms per position — 300 ms
+at most around the full circle, the clock roll's ``CLOCK_ROLL_MS``
+budget. The sweep is always clockwise, the way the seconds advance: a
+manual commit sweeps through the top to 0, and a bake end unwinds
+full → empty → the real seconds. The one-position change — the steady
++1 seconds tick and each progress strip step — stays instant, and the
+steady tick never starts a sweep (unlike the roll above, which fired
+*at* the rollover and read as a spurious animation).
+``UI_ARC_SLEW_ENABLE`` (default on) gates it; off restores the plain
+snap as the bench kill switch. The sweep is plain LVGL invalidates,
+like the arc's whole life: no whole-panel flush, no drain witness.
 
 Where to go next
 ----------------

@@ -67,8 +67,8 @@ Elements
 
    * - 3
      - Seconds arc
-     - The thin ring at the outer edge (outer radius 223, 10 px from the panel rim). The indicator runs 0–60 s and is rotated 270° so 0 s sits at 12 o'clock. It is disabled and not clickable (the theme's ``add_style_moon_arc``).
-     - ``create_screen_modem_sleep`` (:csrc:`components/ui/screens.c`)
+     - The thin ring at the outer edge (outer radius 223, 10 px from the panel rim). The indicator runs 0–60 s and is rotated 270° so 0 s sits at 12 o'clock. It is disabled and not clickable (the theme's ``add_style_moon_arc``). The tick (``arc_seconds_tick``) advances one position per second; when the value jumps by more than one position (a time re-latch or the seconds ↔ bake-progress hand-off) it fast-forwards with a forward ease-out sweep instead of snapping (:doc:`the seconds arc fast-forward <../implementation/animations>`, ``UI_ARC_SLEW_ENABLE``).
+     - ``create_screen_modem_sleep``, ``arc_seconds_tick`` (:csrc:`components/ui/screens.c`)
 
    * - 4
      - Tap anywhere

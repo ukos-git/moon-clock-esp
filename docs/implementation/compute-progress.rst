@@ -45,6 +45,7 @@ The arcs are ``objects.arc_clock_seconds_modem`` and ``_wifi``, with a range of 
 While a compute is active the arc value is ``progress * 60 / 100``.
 The watermark advances per strip, so the arc sweeps in 40 steps on the S3 and 50 on the P4 over the final bake.
 On the first tick after the compute completes, the arc shows the real seconds again.
+The two source changes are state transitions, so the arc never snaps between them (:doc:`the seconds arc fast-forward <animations>`): when the compute starts, it fast-forwards from the real seconds to the head of the progress sweep, and on completion it fast-forwards from the end of the sweep (the full ring) to the real seconds.
 
 The arc update is a plain LVGL invalidate, with no whole-panel flush and no drain witness.
 It rides the normal LVGL refresh, which is why it can move per strip while the frame rule stays intact.

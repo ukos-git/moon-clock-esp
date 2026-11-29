@@ -71,8 +71,8 @@ Elements
 
    * - 3
      - Seconds arc
-     - Same ring as the airplane screen (outer r 223, 0–60 s).
-     - ``create_screen_wifi``
+     - Same ring as the airplane screen (outer r 223, 0–60 s), ticked by the same shared ``arc_seconds_tick`` (seconds, or the in-flight bake's progress, with the same fast-forward on a jump).
+     - ``create_screen_wifi``, ``arc_seconds_tick``
 
    * - 4
      - WiFi indicator

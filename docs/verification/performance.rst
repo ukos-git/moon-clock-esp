@@ -1720,16 +1720,16 @@ build census counts. It has three panels:
 A configuration option is the product's cheapest component and its
 most numerous, and an option can be silent in four different ways.
 
-**Left: what each menu hands over.** The shared 58 entries sit under
-every bar: UI 42, CLOCK 9, MOON 1 and BOARD 6, every name parsed from
+**Left: what each menu hands over.** The shared 56 entries sit under
+every bar: UI 40, CLOCK 9, MOON 1 and BOARD 6, every name parsed from
 the five first-party Kconfigs. The knob does not re-declare the board
 ``choice``. The shared ``components/board`` menu carries ``BOARD_S3``,
 ``BOARD_KNOB`` and ``BOARD_P4`` plus the three ``esp_hosted`` registry
 guards. On top of the shared entries, the S3 carries the vendored
-AMOLED BSP's 12 options for **70**. They are hatched, because the file
+AMOLED BSP's 12 options for **68**. They are hatched, because the file
 is upstream's and counted, not curated. The P4 excludes that BSP by
-name and lands at **58**. The knob adds 30 knob-native entries across
-its five ``knob_*`` component menus to the 58 shared ones, for **88**.
+name and lands at **56**. The knob adds 28 knob-native entries across
+its five ``knob_*`` component menus to the 56 shared ones, for **84**.
 The count is per file and name-for-name. The generator exits with
 ``SystemExit`` if any option is added, renamed or removed in any of the
 ten Kconfig files.
@@ -1747,8 +1747,8 @@ ten Kconfig files.
   registry's if-clause parser;
 - pale-grey dots: read by nobody anywhere.
 
-**28 of the 42 UI entries and 1 of the 9 CLOCK entries compile to
-silence on the knob**, so 29 of the 58 entries the knob inherits are
+**25 of the 40 UI entries and 1 of the 9 CLOCK entries compile to
+silence on the knob**, so 26 of the 56 entries the knob inherits are
 clock-private. Five entries are dead letters across the whole repo:
 
 - the two ``CLOCK_TIME_FORMAT_*`` entries. The 12/24 h choice is made
@@ -1766,7 +1766,8 @@ configures, so neither entry is stamped into a live ``sdkconfig``. The
 generator accepts that absence only when it can prove the gate is off
 everywhere. Being absent does not make the knob's entry a dead letter:
 ``knob_moon`` honours ``KNOB_DEMO_PHASE_SEC``, so it stays blue
-in the ledger. Only **twelve** UI entries are read by shared code. The
+in the ledger. Only **thirteen** UI entries are read by shared code.
+The
 most surprising of them is ``UI_SCREEN_SWITCH_FADE``, which the knob's
 own ``knob_moon_render.c`` uses to gate its fade-to-black.
 
@@ -1794,17 +1795,17 @@ in ``main.cpp``. Their seed dots are grey, because the ``#ifndef``
 beside them names a macro that no Kconfig defines.
 
 .. figure:: ../_static/figs/perf_config.png
-   :alt: three panels — stacked menuconfig-entry bars per board (S3 70 with the hatched vendored BSP, P4 58, knob 88 with its five knob_* menus), a per-menu ledger of who reads each entry (alive, amber knob-silent, configure-only, registry-only, vendored, dead letters), and a nine-key matrix of settings.txt (writer, seed origin, range, still-read) with the two ghost keys drawn dashed-grey
+   :alt: three panels — stacked menuconfig-entry bars per board (S3 68 with the hatched vendored BSP, P4 56, knob 84 with its five knob_* menus), a per-menu ledger of who reads each entry (alive, amber knob-silent, configure-only, registry-only, vendored, dead letters), and a nine-key matrix of settings.txt (writer, seed origin, range, still-read) with the two ghost keys drawn dashed-grey
    :figclass: align-center
 
-   **Left:** one bar per board (legend below the figure). The shared 58
+   **Left:** one bar per board (legend below the figure). The shared 50
    sit under every bar; the board ``choice`` lives in the shared menu,
    so the knob has no re-declaration. The S3's hatched BSP tail appears
    only on its bar, and the knob's five violet ``knob_*`` segments come
    at the end.
 
-   **Middle:** one row per menu, coloured by who reads it. The amber 29
-   (28 of them in the UI menu) are the majority that is inert on the
+   **Middle:** one row per menu, coloured by who reads it. The amber 26
+   (25 of them in the UI menu) are the majority that is inert on the
    knob. The hatched pale rows are the five dead letters, and the
    dark-grey ``///`` hatch marks the three registry guard keys.
 

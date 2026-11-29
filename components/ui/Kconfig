@@ -81,6 +81,27 @@ menu "UI Component Configuration"
             never-animated hard-swap branch is exactly what a
             disabled roll takes).
 
+    config UI_ARC_SLEW_ENABLE
+        bool "Seconds arc fast-forwards on value jumps (instead of snapping)"
+        default y
+        help
+            The home/wifi seconds arc never jumps (user 2026-11-29): a
+            value change larger than one position -- a time re-latch
+            (manual commit, NTP step, wake/sleep re-latch, the
+            screen-switch attach) or the seconds <-> bake-progress
+            hand-off -- fast-forwards the arc with a forward ease-out
+            sweep over the forward distance, at 5 ms per position
+            (300 ms at most around the full circle, the clock roll's
+            CLOCK_ROLL_MS budget). The one-position-per-second tick and
+            each progress strip step stay instant, as before. (This is
+            a deliberate transition animation, unlike the roll's
+            2026-11-13 spurious one: it fires only when a NEW absolute
+            value arrives, never on the steady +1 tick.) OFF restores
+            the plain snap (the pre-2026-11-29 behaviour) as the bench
+            kill switch; the path stays compiled either way (the
+            hard-set branch is exactly what a disabled fast-forward
+            takes).
+
     config UI_ALARM_RING_MAX_MIN
         int "Maximum alarm ring duration (minutes)"
         default 30
