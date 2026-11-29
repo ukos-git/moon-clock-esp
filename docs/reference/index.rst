@@ -34,7 +34,12 @@ firmware <../implementation/index>` and :doc:`the science
    * - :doc:`python-api`
      - The Python reference model used to validate the C code.
    * - :doc:`c-api`
-     - The public C headers of the Moon library.
+     - The Moon core's design contract and surface sketch.
+   * - :doc:`api-core`
+     - The core API, rendered from the Doxygen XML.
+   * - :doc:`api-device`
+     - The device-layer APIs (UI, clock, Wi-Fi, knob), rendered from the
+       Doxygen XML.
    * - :doc:`sources`
      - The papers, datasets and tools the docs cite.
 
@@ -53,4 +58,6 @@ The :doc:`glossary <../glossary>` defines the terms used across the site.
    spiffs-store
    python-api
    c-api
+   api-core
+   api-device
    sources

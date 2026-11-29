@@ -134,8 +134,11 @@ A few conventions hold throughout:
 - Every number comes from a named measurement: a benchmark, a serial
   log from a real board, or a size check. :doc:`Performance
   <verification/performance>` gives the commands that produce them.
-- Links such as :cfile:`components/moon/core/moon_bake.c` open the
-  source code inside this site (:doc:`the source code <code/index>`).
+- Code is referenced by symbol, never by line number: an API symbol
+  links into the generated C API reference (:doc:`the core API
+  <reference/api-core>`), and a file path such as
+  :csrc:`components/moon/core/moon_bake.c` opens the source in the
+  repository.
 
 The firmware is licensed under GPL-2.0-or-later (the ``LICENSE`` file
 in the repository root). This documentation is licensed under CC BY-SA
@@ -182,13 +185,3 @@ public-domain NASA imagery and the fonts, are in the ``NOTICE`` file.
 
    project/history
    project/style-guide
-
-.. toctree::
-   :hidden:
-   :caption: Source code
-
-   code/index
-
-.. The code/ entry must stay the LAST toctree entry: the "Referenced
-   from" index on the generated source pages needs every other page's
-   resolved references first (see the mooncode extension).
