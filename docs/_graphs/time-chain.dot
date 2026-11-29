@@ -4,22 +4,22 @@
 // never a wrong moon on the P4/knob, and never ring an alarm.
 // The internals, with every verified line reference, are in the
 // detail sketches:
-//   time-chain-bases.dot  the three bases + the fallback chain
-//   time-chain-trust.dot  the fixers, the trust flag, the gated
-//                         consumers, the asymmetry note
-// Every edge verified in components/clock/clock.c (:94 init, :113
-// pcf85063a_init, :121 expander, :149 sntp init, :155 boot NTP, :257
-// epoch, :271 validate, :294 set), components/clock/clock_sntp.c (:35
-// flag, :52/:75 15-min snapshot, :88 restore, :96 junk floor,
-// :109-122 sync cb, :134-137 TZ, :219/:227 fallback chain, :268
-// needs_sync), components/clock/clock_interrupt.c (:165-172 minute
-// tick + snapshot, :183 fire gate), components/clock/clock_tz.c
-// (:63-117 apply), components/ui/screens.c (:2890-2911 manual commit,
-// :3646-3658 unsynced dim), components/ui/moon_ui.c (:2744 start),
-// main/main_knob.c (:210-245 wall-arms, :278-292 rule gate),
-// components/knob_power/knob_power.c (:56 plausibility floor, :196
-// pre-sleep save) and main/main.cpp (:508 settings before clock_init,
-// :512 enable_ntp_sync, :532-541 airplane before the panel, :681 the
+// time-chain-bases.dot the three bases + the fallback chain
+// time-chain-trust.dot the fixers, the trust flag, the gated
+// consumers, the asymmetry note
+// Every edge verified in components/clock/clock.c (init,
+// pcf85063a_init, expander, sntp init, boot NTP,
+// epoch, validate, set), components/clock/clock_sntp.c (
+// flag, 15-min snapshot, restore, junk floor,
+// sync cb, TZ, fallback chain,
+// needs_sync), components/clock/clock_interrupt.c (minute
+// tick + snapshot, fire gate), components/clock/clock_tz.c
+// (apply), components/ui/screens.c (manual commit,
+// unsynced dim), components/ui/moon_ui.c (start),
+// main/main_knob.c (wall-arms, rule gate),
+// components/knob_power/knob_power.c (plausibility floor,
+// pre-sleep save) and main/main.cpp (settings before clock_init,
+// enable_ntp_sync, airplane before the panel, the
 // poll). The alarm internals around the S3's AF flag and the P4
 // one-shot are docs/_graphs/alarm-lifecycle.dot; the sync STARTERS and
 // their radio plumbing are docs/_graphs/wifi-sync.dot.

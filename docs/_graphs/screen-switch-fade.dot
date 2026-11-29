@@ -1,28 +1,28 @@
-// The fade-out leg, opened (moon_ui.c:3160 fade_out, :3086 fade_ramp;
+// The fade-out leg, opened (moon_ui.c fade_out, fade_ramp;
 // verified before drawing):
-//   moon_ui_fade_out is self-guarded: !s_ready || !moon_on_lvgl() ||
-//   FADE<=0 || s_orbit_baking -> RETURN WITHOUT PENDING (the switch
-//   paints plain). Otherwise s_fade_pending = true (the fade-in is
-//   owed EITHER way) and s_fade_busy = true (the other 0x51 writers
-//   hold off).
-//   from = s_panel_pct — the TRACKED level, so after the light-sleep
-//   dim the ramp starts at 25 % (a hard-coded 100 would flash the
-//   panel brighter).
-//   fade_ramp(from -> 0, UI_SCREEN_SWITCH_FADE = 240 ms), FADE_STEPS
-//   = 12 — each step ONE 0x51 SPI param transaction (~100 µs) under
-//   s_panel_mtx + a 20 ms wait.
-//   panel_hold_live() (the scan storm) -> DROP ALL STEPS: the panel
-//   stays at its tracked level; s_panel_pct untouched is the truthful
-//   bookkeeping.
-//   The loadScreen both-moon test (ui.c:57): fade every switch
-//   EXCEPT old != new && is_moon(old) && is_moon(new) — airplane /
-//   WiFi / the sleep screens share the one moon image: dimming it
-//   would be a fade with nothing to fade (moon_ui_screen_is_moon
-//   walks s_moon_roots, :3176).
-//   The reparent: lv_scr_load + ui_clock_attach_to(screenId) — the
-//   ONE shared clock widget reparents onto the new root and refreshes
-//   from the RTC while the panel is BLACK, so the wake shows the
-//   current minute in its one frame.
+// moon_ui_fade_out is self-guarded: !s_ready || !moon_on_lvgl() ||
+// FADE<=0 || s_orbit_baking -> RETURN WITHOUT PENDING (the switch
+// paints plain). Otherwise s_fade_pending = true (the fade-in is
+// owed EITHER way) and s_fade_busy = true (the other 0x51 writers
+// hold off).
+// from = s_panel_pct — the TRACKED level, so after the light-sleep
+// dim the ramp starts at 25 % (a hard-coded 100 would flash the
+// panel brighter).
+// fade_ramp(from -> 0, UI_SCREEN_SWITCH_FADE = 240 ms), FADE_STEPS
+// = 12 — each step ONE 0x51 SPI param transaction (~100 µs) under
+// s_panel_mtx + a 20 ms wait.
+// panel_hold_live() (the scan storm) -> DROP ALL STEPS: the panel
+// stays at its tracked level; s_panel_pct untouched is the truthful
+// bookkeeping.
+// The loadScreen both-moon test (ui.c): fade every switch
+// EXCEPT old != new && is_moon(old) && is_moon(new) — airplane /
+// WiFi / the sleep screens share the one moon image: dimming it
+// would be a fade with nothing to fade (moon_ui_screen_is_moon
+// walks s_moon_roots).
+// The reparent: lv_scr_load + ui_clock_attach_to(screenId) — the
+// ONE shared clock widget reparents onto the new root and refreshes
+// from the RTC while the panel is BLACK, so the wake shows the
+// current minute in its one frame.
 // The 0x51 rule (exception 1): the brightness ramp writes NO pixels —
 // the CO5300 scales everything on screen at once. s_fade_busy is the
 // 0x51 writers' multiplex: the hourly legs (bake-reveal.dot) and the

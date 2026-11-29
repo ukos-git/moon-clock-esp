@@ -9,42 +9,42 @@ rows, every value parsed from the live sources at figure time (the
 house pattern), on one log millisecond axis:
 
   lv_timer_create(seconds_increment_timer_cb, 1000, NULL)
-      components/ui/actions.c:945 (+1451/1526 siblings) — the
-      seconds var counts +1 per tick (actions.c:1144) and is
-      re-synced to the clock at the minute callback (:1038)
-  s_rtc_poll_interval_ms = 1300    components/clock/clock_interrupt.c:26
+      components/ui/actions.c (+1451/1526 siblings) — the
+      seconds var counts +1 per tick (actions.c) and is
+      re-synced to the clock at the minute callback
+  s_rtc_poll_interval_ms = 1300    components/clock/clock_interrupt.c
       (the poll that notices the wall-minute rollover — the code's own
       comment: "the 1.3 s poll cannot straddle one rollover twice";
       the digits then repaint from the callback the app registered at
-      main.cpp:616 -> action_update_clock_display (actions.c:1005))
-  (the minute tick's own reloads)   components/ui/actions.c:1042
+      main.cpp -> action_update_clock_display (actions.c))
+  (the minute tick's own reloads)   components/ui/actions.c
       (refresh_alarm_display at the minute tick — the weekday prefix
       flips at the 24 h boundary and lands within one minute)
   lv_timer_create(battery_timer_cb, 60000, NULL)
-      components/knob_ui/knob_battery_ui.c:204 (+205 first fill) —
+      components/knob_ui/knob_battery_ui.c (+205 first fill) —
       "the cell moves on the minute scale, not the second" (:6)
   #define CLOCK_NVS_SAVE_INTERVAL_SEC 900
-      components/clock/clock_sntp.c:52 (+76 gate, +116 FORCE on every
+      components/clock/clock_sntp.c (+76 gate, +116 FORCE on every
       SNTP fix) — the P4/knob boot floor's age ceiling
   CONFIG_CLOCK_NTP_SYNC_INTERVAL_HOURS (Kconfig default 1)
-      components/clock/Kconfig, × 3600 at components/clock/clock_sntp.c:268
+      components/clock/Kconfig, × 3600 at components/clock/clock_sntp.c
       (clock_sntp_needs_sync's correction cadence — what the radio
       corrects AGAINST; hardware drift between corrections is not a
       figure value, it is the 32k-crystal bench question in
       docs/devices/p4.rst)
   s_hourly_epoch = hour * 3600 + 1800
-      components/ui/moon_ui.c:1808 — the hour-centre pin: the shown
+      components/ui/moon_ui.c — the hour-centre pin: the shown
       frame depicts the hour centre, so it is "at most 30 min stale at
-      the show" (:1672, the code's own sentence); the cycle is the
-      hour (due = hour != s_baked_hour, :1790). The offset 1800 is
+      the show" (, the code's own sentence); the cycle is the
+      hour (due = hour != s_baked_hour). The offset 1800 is
       PARSED, not assumed.
-  (the TF hour cache)                components/ui/moon_ui.c:1671-1672
+  (the TF hour cache)                components/ui/moon_ui.c
       the same pin, but "byte-identical across boots and boards" — the
       content is a pure function of (hour-centre, calcver), so its
       age is never stale-by-accumulation (hatched row)
-  (sky events' calendar-day scan)   components/ui/moon_ui.c:1152
+  (sky events' calendar-day scan)   components/ui/moon_ui.c
       (s_ev_warm_day; probed from the minute path via
-      moon_ui_day_tick, components/ui/actions.c:1050 — "the one
+      moon_ui_day_tick, components/ui/actions.c — "the one
       untinted bake self-heals", the code's own words)
   #define CONFIG_LV_DEF_REFR_PERIOD 33   build/config/sdkconfig.h,
                               build/p4/config/sdkconfig.h,
@@ -55,8 +55,8 @@ house pattern), on one log millisecond axis:
 
 Two rows carry NO bar because the code has no timer for them (the
 honest *no such leg*, the bus ladder's precedent): the Wi-Fi state is
-on demand only (kickoffs at actions.c:816 screen change, :1495 wake,
-:1027 the modem-sleep minute-top sync — no poll), and the moon
+on demand only (kickoffs at actions.c screen change, wake,
+ the modem-sleep minute-top sync — no poll), and the moon
 albedo/DEM blob is a pure function of the pipeline vintage keyed by
 calcver + width guard (the CMake FATAL_ERRORs).
 
@@ -205,26 +205,26 @@ def main() -> None:
     # staleness_ms == None → the honest no-bar rows (no timer exists).
     rows = [
         (f"seconds arc\nseconds_increment_timer_cb", secs, secs, BLUE, False,
-         f"actions.c:945 (+{beat} ms beat)"),
+         f"actions.c (+{beat} ms beat)"),
         (f"clock digits HH:MM\ns_rtc_poll_interval_ms", poll, poll, BLUE,
-         False, f"clock_interrupt.c:26 (+{beat} ms beat)"),
+         False, f"clock_interrupt.c (+{beat} ms beat)"),
         (f"alarm row prefix\nwall-minute reload", MINUTE_MS, MINUTE_MS, BLUE,
-         False, "actions.c:1042 (24 h-boundary flip)"),
+         False, "actions.c (24 h-boundary flip)"),
         (f"battery gauge (knob)\nbattery_timer_cb", gauge, gauge, AMBER,
-         False, "knob_battery_ui.c:204"),
+         False, "knob_battery_ui.c"),
         (f"NVS epoch snapshot\nCLOCK_NVS_SAVE_INTERVAL_SEC", nvs_s * 1000,
-         nvs_s * 1000, TEAL, True, "clock_sntp.c:52 (force @116)"),
+         nvs_s * 1000, TEAL, True, "clock_sntp.c (force @116)"),
         (f"SNTP correction cadence\nCLOCK_NTP_SYNC_INTERVAL_HOURS",
          ntp_h * HOUR_MS, ntp_h * HOUR_MS, TEAL, True,
-         "clock/Kconfig × clock_sntp.c:268"),
+         "clock/Kconfig × clock_sntp.c"),
         (f"home moon disk\nhour-centre pin", centre_off_s * 1000, HOUR_MS,
-         VIOLET, False, "moon_ui.c:1808 (:1672 own words)"),
+         VIOLET, False, "moon_ui.c (own words)"),
         (f"TF hour cache\nsame pin, pure content", centre_off_s * 1000,
-         HOUR_MS, VIOLET, True, "moon_ui.c:1671-72 byte-identical"),
+         HOUR_MS, VIOLET, True, "moon_ui.c byte-identical"),
         (f"sky event tint\ncalendar-day scan", DAY_MS, DAY_MS, VIOLET, False,
-         "moon_ui.c:1152 via actions.c:1050"),
+         "moon_ui.c via actions.c"),
         (f"Wi-Fi connection state\nno timer at all", None, None, TEAL, False,
-         "on demand: actions.c:816/1495/1027"),
+         "on demand: actions.c/1027"),
         (f"moon albedo/DEM blob\npure function", None, None, MUTED, False,
          "calcver+width guard, CMake CONFIGURE"),
     ]

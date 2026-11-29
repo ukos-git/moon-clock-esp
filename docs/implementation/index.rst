@@ -86,8 +86,6 @@ The rest of level 3
   checks from serial logs, timings and binary sizes.
 - :doc:`The reference <../reference/index>`: the build system, every
   Kconfig option, the constants, the flash layout and the APIs.
-- :doc:`The source code <../code/index>`: every C file, browsable, with
-  links back to the pages that cite it.
 
 .. toctree::
    :hidden:

@@ -16,20 +16,20 @@ opposite intent.
 Every number is PARSED from the live sources at figure time (the
 house pattern):
 
-  #define FLUSH_WAIT_TIMEOUT_MS 2000       components/ui/moon_ui.c:471
+  #define FLUSH_WAIT_TIMEOUT_MS 2000       components/ui/moon_ui.c
       (the drain witness — moon_flush_wait_cb's gate on s_panel_mtx,
        the lost-trans-done hand of task #29/#30; docs/_graphs/
       flush-path.dot draws the machine this wait belongs to)
-  #define PANEL_IO_WATCHDOG_LIMIT_MS 3000  components/ui/moon_ui.c:625
+  #define PANEL_IO_WATCHDOG_LIMIT_MS 3000  components/ui/moon_ui.c
       (the true-stall case: the 3 s panel-io watchdog restart)
-  #define PANEL_TRAFFIC_HOLD_MS 15000      components/ui/moon_ui.c:369
-  #define PANEL_TRAFFIC_TAIL_MS 4000       components/ui/moon_ui.c:380
+  #define PANEL_TRAFFIC_HOLD_MS 15000      components/ui/moon_ui.c
+  #define PANEL_TRAFFIC_TAIL_MS 4000       components/ui/moon_ui.c
       (the scan-following traffic hold: a cap on the hold itself and
        the tail the last holder's drop lags behind)
-  #define ORI_RESYNC_PRESS_MS 2000         components/ui/actions.c:265
+  #define ORI_RESYNC_PRESS_MS 2000         components/ui/actions.c
       (the deliberate 2 s press that re-anchors the orientation)
-  const int WIFI_SCAN_MAX_ATTEMPTS = 4     components/wifi/wifi.c:478
-      + vTaskDelay(pdMS_TO_TICKS(1000))    components/wifi/wifi.c:531
+  const int WIFI_SCAN_MAX_ATTEMPTS = 4     components/wifi/wifi.c
+      + vTaskDelay(pdMS_TO_TICKS(1000))    components/wifi/wifi.c
       (the bounded first-scan retry, fef184e — the bar is the GAP,
        the annotation the attempt count)
   CLOCK_NTP_TIMEOUT_MS (Kconfig 10000)     components/clock/Kconfig
@@ -37,9 +37,9 @@ house pattern):
   KNOB_TIME_BOOT_SYNC_MS (Kconfig 20000)   components/knob_time/Kconfig
       (the knob's fix window; after it the glass arms on the NVS
        snapshot as "last known")
-  while (!connected) <= 15000              main/main_knob.c:225
+  while (!connected) <= 15000              main/main_knob.c
       (the join wait before any NTP attempt)
-  #define HOURLY_BUDGET_MS 5000            components/ui/moon_ui.c:1070
+  #define HOURLY_BUDGET_MS 5000            components/ui/moon_ui.c
   #define BOOT_CLOCK_WAIT_MS 30000         components/ui/moon_ui.c
       (the two budgets — the boot producer's bound on the wait for a
        trustworthy clock before its degraded exit; right panel draws
@@ -165,25 +165,25 @@ def main() -> None:
     # (label, ms, color, hatched?, provenance)
     rows = [
         (f"drain-witness gate\nFLUSH_WAIT_TIMEOUT_MS", flush, RED, False,
-         "moon_ui.c:471"),
+         "moon_ui.c"),
         (f"panel-io watchdog\nPANEL_IO_WATCHDOG_LIMIT_MS", wdg, RED, False,
-         "moon_ui.c:625"),
+         "moon_ui.c"),
         (f"traffic hold tail\nPANEL_TRAFFIC_TAIL_MS", tail, RED, False,
-         "moon_ui.c:380"),
+         "moon_ui.c"),
         (f"traffic hold cap\nPANEL_TRAFFIC_HOLD_MS", hold, RED, False,
-         "moon_ui.c:369"),
+         "moon_ui.c"),
         (f"orientation press\nORI_RESYNC_PRESS_MS", press, AMBER, False,
-         "actions.c:265"),
+         "actions.c"),
         (f"scan retry gap (x {attempts})\nWIFI_SCAN_MAX_ATTEMPTS @ 1 s", retry_gap,
-         TEAL, False, "wifi.c:478/531"),
+         TEAL, False, "wifi.c"),
         (f"boot NTP fix window\nCLOCK_NTP_TIMEOUT_MS", ntp, TEAL, True,
          "clock/Kconfig"),
         (f"knob join wait\nwhile (!connected) <=", join, TEAL, False,
-         "main/main_knob.c:225"),
+         "main/main_knob.c"),
         (f"knob NTP fix window\nKNOB_TIME_BOOT_SYNC_MS", knob_fix, TEAL, True,
          "knob_time/Kconfig"),
         (f"hourly producer budget\nHOURLY_BUDGET_MS", hourly, VIOLET, False,
-         "moon_ui.c:1070"),
+         "moon_ui.c"),
         (f"boot clock-wait budget\nBOOT_CLOCK_WAIT_MS", boot_wait, VIOLET, True,
          "moon_ui.c"),
     ]

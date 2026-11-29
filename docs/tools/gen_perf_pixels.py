@@ -17,7 +17,7 @@ Left panel — the work ONE published frame touches:
                                        write (moon_convert_to_rgb; the
                                        knob has NO such leg — its bake
                                        writes RGB565 straight into the
-                                       back buffer, knob_ui.c:600)
+                                       back buffer, knob_ui.c)
   hourly disk flush    MOON_PX²        the disk-only flush the hourly
                                        finish lands in the bright panel
                                        (only the moon image is
@@ -41,7 +41,7 @@ Left panel — the work ONE published frame touches:
                                        13 P4 — 40/50 steps per bake;
                                        the knob advances its watermark
                                        per ROW — the bake-row fence,
-                                       knob_moon.c:100)
+                                       knob_moon.c)
 
 Right panel — the pixel universe behind one moon (per board, log): the
 albedo texels (MOON_ALB_W×H, generated moon_consts.h), the DEM cells =
@@ -52,16 +52,16 @@ packed cell is read per bake pixel.
 
 Parsed at figure time (SystemExit-failing parsers, the house pattern):
 
-  #define MOON_PX 650 / 400 + MOON_R = MOON_PX/2   components/ui/moon_ui.c:174-178
-  #define MOON_STRIP_ROWS 130 / 25                  moon_ui.c:193-199 (+ divisibility, the code's own #error)
-  #define MOON_COMPUTE_ROWS 13 / 10                 moon_ui.c:1320-1327 (+ divisibility)
-  "always writes the BSP's 50-row buffer strips"    moon_ui.c:192-193 (P4 cited DPI rows)
+  #define MOON_PX 650 / 400 + MOON_R = MOON_PX/2   components/ui/moon_ui.c
+  #define MOON_STRIP_ROWS 130 / 25                  moon_ui.c (+ divisibility, the code's own #error)
+  #define MOON_COMPUTE_ROWS 13 / 10                 moon_ui.c (+ divisibility)
+  "always writes the BSP's 50-row buffer strips"    moon_ui.c (P4 cited DPI rows)
   #define BSP_LCD_H_RES (466) / _V_RES / _BITS      vendored S3 BSP include/bsp/display.h
   .max_transfer_sz = BSP_LCD_H_RES * 25 * ... / .buffer_height = 25  vendored S3 BSP .c (asserted EQUAL — the bus lesson)
   CONFIG_BSP_LCD_TYPE_720_720_4_INCH                build/p4/config/sdkconfig.h
   #define KNOB_LCD_H_RES / _V_RES / _ROWS_PER_BUF   components/knob_board/include/knob_board.h
   .max_transfer_sz = KNOB_LCD_H_RES * KNOB_LCD_ROWS_PER_BUF * sizeof(uint16_t)   knob_board_display.c (shape-asserted)
-  #define MOON_SIZE KNOB_LCD_H_RES + s_buf[2]       components/knob_ui/knob_ui.c:89/:107 (the bake square IS the panel)
+  #define MOON_SIZE KNOB_LCD_H_RES + s_buf[2]       components/knob_ui/knob_ui.c (the bake square IS the panel)
   knob_ui_set_disk_geom(150.0f, KNOB_LCD_H_RES / 2) components/knob_ui/knob_moon_render.c (the drawn disk, as gen_perf_sharp parses it)
   MOON_ALB_W/_H + MOON_DEM_W/_H                     components/moon/generated/{s3,p4,knob}/moon_consts.h (albedo asserted 2:1 equirect)
 
@@ -206,7 +206,7 @@ def main() -> None:
          "the knob's bake square is no longer the panel "
          "(#define MOON_SIZE KNOB_LCD_H_RES)")
     must(r"static uint16_t \*s_buf\[2\];", KNOB_UI_C,
-         "the knob's RGB565 double buffer moved (knob_ui.c:105)")
+         "the knob's RGB565 double buffer moved (knob_ui.c)")
     must(r"active while a bake is in flight, progress 0\.\.100",
          KNOB_UI_C,
          "the knob's compute-seam contract was reworded (knob_ui.c)")
@@ -280,10 +280,10 @@ def main() -> None:
     # buffer, no hourly, no SD socket (the bus ladder's *no such leg*)
     left += [
         ("knob · bake square", k_w * k_w, VIOLET, False,
-         "MOON_SIZE² — the bake square IS the panel (knob_ui.c:89)"),
+         "MOON_SIZE² — the bake square IS the panel (knob_ui.c)"),
         ("knob · publish/convert", None, None, False,
          "no such leg — the bake writes RGB565 straight into the back "
-         "buffer (knob_ui.c:604)"),
+         "buffer (knob_ui.c)"),
         ("knob · hourly disk flush", None, None, False,
          "no such leg — no hourly, no SD socket"),
         ("knob · whole-panel flush", k_w * k_w, VIOLET, False,
@@ -293,7 +293,7 @@ def main() -> None:
          f"{k_w}×{k_tx_rows} = max_transfer_sz/2 exactly · "
          f"{-(-k_w // k_tx_rows)} strips per panel"),
         ("knob · one compute step", k_w * 1, ORANGE, False,
-         "ONE row per watermark move (knob_moon.c:100)"),
+         "ONE row per watermark move (knob_moon.c)"),
     ]
 
     # ---- right panel: the pixel universe behind one moon ------------------

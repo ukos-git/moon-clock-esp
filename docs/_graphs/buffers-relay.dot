@@ -9,18 +9,18 @@
 // docs/_graphs/flush-path.dot (display.rst); the core's data flow into
 // the bounce to docs/_graphs/moon-core-flow.dot (core-c.rst) —
 // cross-refs kept reciprocal there too. Provenance of every quote (all
-// in components/ui/moon_ui.c unless named): buffers :281-82, keys
-// :316/:324, tick :187/:2677, bounce compute bake (the strip loop +
-// rows watermark, moon_bake_progress :1405-44 — the 2026-11-24
+// in components/ui/moon_ui.c unless named): buffers, keys
+// tick, bounce compute bake (the strip loop +
+// rows watermark, moon_bake_progress — the 2026-11-24
 // compute-progress shape; the reveal's bounce->s_rgb band edge retired
 // with it, and the 2026-11-28 boot re-source reuses the same bounce for
 // the boot producer's old frame and now-bake),
-// convert :1378/:1464-80, whole bake :1521-75, producer :1649-745,
-// done legs :3133-43/:2494-2507, show legs :2494-33, watchdog
-// :2728, wrapper :654-799, fade-in :3255-3333, fade_ramp :3108;
-// relief moon_esp_assets.c :84-88. FONTS: 12 pt everywhere = the
+// convert, whole bake, producer,
+// done legs /, show legs, watchdog
+// wrapper, fade-in, fade_ramp;
+// relief moon_esp_assets.c . FONTS: 12 pt everywhere = the
 // page's 16 px body text at 1:1, kept inside the content column so
-// object{max-width:100%} never scales it down.
+// object{max-width%} never scales it down.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
 digraph buffers_relay {
     rankdir=TB;

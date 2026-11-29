@@ -14,7 +14,7 @@
 // atomic flush), clock widget reparented, seconds arc, wifi glyph grey
 // = still connecting; tick_screen_wifi flips it WHITE on
 // wifi_manager_is_connected() — a state compare, not a per-tick style
-// set. The UI-tick hand-off (:733): !running && done && !demo — the only
+// set. The UI-tick hand-off: !running && done && !demo — the only
 // thing that leaves the screen, no poller thread; the DONE flag is
 // claimed HERE. But asleep after the handshake: hand-off DEFERRED — the
 // done flag is NOT claimed, the next wake re-triggers the sync. But
@@ -40,9 +40,9 @@ digraph wifi_sync_task {
 
     task [label="wifi_sync_task_fn\n— heap probe, mgr\ninit, SNTP 10 s\nbound, RTC kept",
           fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
-    air [label="airplane INSIDE —\nDTIM churn steals\nQSPI DMA (#29);\nscan-except :71",
+    air [label="airplane INSIDE —\nDTIM churn steals\nQSPI DMA (#29);\nscan-except ",
          fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
-    poll [label="UI-tick poll :733\n— !running && done\n&& !demo; claims\nthe DONE flag",
+    poll [label="UI-tick poll \n— !running && done\n&& !demo; claims\nthe DONE flag",
           fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     idle_defer [label="asleep → hand-off\nDEFERRED, flag not\nclaimed — wake\nre-triggers",
                 fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];

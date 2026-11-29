@@ -21,36 +21,36 @@ CITED (hatched) because the XC BSP is target-gated — managed_components/
 carries it only while a P4 build is the most recent component solve:
 
   #define BSP_LCD_BITS_PER_PIXEL (16)   components/esp32_s3_touch_amoled_1_75/
-      include/bsp/display.h:16  (+ BSP_LCD_H_RES/:V_RES :20/:21)
+      include/bsp/display.h  (+ BSP_LCD_H_RES/:V_RES)
   .max_transfer_sz = BSP_LCD_H_RES * 25 * BSP_LCD_BITS_PER_PIXEL / 8
-      components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c:501
-      and .buffer_height = 25  same file :530 (asserted equal — the
+      components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c
+      and .buffer_height = 25  same file (asserted equal — the
       "one strip = one buffer = one QSPI transfer" fact of the NO_MEM fix)
   CO5300_PANEL_BUS_QSPI_CONFIG(BSP_LCD_PCLK, BSP_LCD_DATA0..DATA3, ...)
-      same file :407 — four data lanes, the x4 in "QSPI"
+      same file — four data lanes, the x4 in "QSPI"
   .pclk_hz = 40 * 1000 * 1000           managed_components/espressif__esp_lcd_co5300/
-      include/esp_lcd_co5300.h:136 (inside CO5300_PANEL_IO_QSPI_CONFIG :131)
-  CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH 1    build/config/sdkconfig.h:1006
-      (set at esp32_s3_touch_amoled_1_75.c:412)
-  CONFIG_BSP_LCD_TYPE_720_720_4_INCH    build/p4/config/sdkconfig.h:1387
-      (curated sdkconfig.defaults.esp32p4:39) — the P4 panel size
-  CONFIG_BSP_LCD_DPI_BUFFER_NUMS 1      build/p4/config/sdkconfig.h:1384
-  the BSP's 50-row buffer strips        components/ui/moon_ui.c:193
-      (CITED from the moon_ui.c comment; the xc BSP is target-gated — its 50 rows live at esp32_p4_wifi6_touch_lcd_xc.c:1013 when a P4 build populates the tree)
-  #define MOON_PX 650 / 400             components/ui/moon_ui.c:175/:177
+      include/esp_lcd_co5300.h (inside CO5300_PANEL_IO_QSPI_CONFIG)
+  CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH 1    build/config/sdkconfig.h
+      (set at esp32_s3_touch_amoled_1_75.c)
+  CONFIG_BSP_LCD_TYPE_720_720_4_INCH    build/p4/config/sdkconfig.h
+      (curated sdkconfig.defaults.esp32p4) — the P4 panel size
+  CONFIG_BSP_LCD_DPI_BUFFER_NUMS 1      build/p4/config/sdkconfig.h
+  the BSP's 50-row buffer strips        components/ui/moon_ui.c
+      (CITED from the moon_ui.c comment; the xc BSP is target-gated — its 50 rows live at esp32_p4_wifi6_touch_lcd_xc.c when a P4 build populates the tree)
+  #define MOON_PX 650 / 400             components/ui/moon_ui.c
       (the hourly disk-only flush is MOON_PX² * 2 B)
   #define KNOB_LCD_H_RES 360, KNOB_LCD_ROWS_PER_BUF 30
-      components/knob_board/include/knob_board.h:22/:27
+      components/knob_board/include/knob_board.h
   .max_transfer_sz = KNOB_LCD_H_RES * KNOB_LCD_ROWS_PER_BUF * sizeof(uint16_t)
-      components/knob_board/knob_board_display.c:243
-  .data0_io_num .. .data3_io_num        same file :237 — four lanes
+      components/knob_board/knob_board_display.c
+  .data0_io_num .. .data3_io_num        same file — four lanes
   .pclk_hz = 40 * 1000 * 1000           managed_components/espressif__esp_lcd_sh8601/
-      include/esp_lcd_sh8601.h:102 (inside SH8601_PANEL_IO_QSPI_CONFIG :97)
+      include/esp_lcd_sh8601.h (inside SH8601_PANEL_IO_QSPI_CONFIG)
       — the knob's driver from the root union (the knob build shares the
       repo's managed_components; the figure-time state is the S3 set +
       gt911 + sh8601, as the CI workflow leaves it)
-  CONFIG_LV_DEF_REFR_PERIOD 33          build/config/sdkconfig.h:1087,
-      build/p4/config/sdkconfig.h:1308, build/knob/config/sdkconfig.h:1086
+  CONFIG_LV_DEF_REFR_PERIOD 33          build/config/sdkconfig.h,
+      build/p4/config/sdkconfig.h, build/knob/config/sdkconfig.h
       — parsed from ALL THREE and asserted equal (the same
       beat gen_perf_response.py and gen_perf_figs assert)
 
@@ -177,7 +177,7 @@ def main() -> None:
                   r" \* sizeof\(uint16_t\)", _read(KNOB_DISP_C))
     if not m:
         raise SystemExit("knob max_transfer_sz formula: not found in "
-                         "knob_board_display.c:243")
+                         "knob_board_display.c")
     k_lanes = len(re.findall(r"\.data\d_io_num = LCD_PIN_D\d", _read(KNOB_DISP_C)))
     k_pclk = regex_int(SH8601_H, r"#define SH8601_PANEL_IO_QSPI_CONFIG.*?"
                        r"\.pclk_hz = (\d+) \* 1000 \* 1000",
@@ -189,7 +189,7 @@ def main() -> None:
     m = re.search(r"#if defined\(CONFIG_BOARD_P4\)\s*\n#define MOON_PX (\d+)\s*"
                   r"\n#else\s*\n#define MOON_PX (\d+)", _read(MOON_UI))
     if not m:
-        raise SystemExit("MOON_PX pair: not found in moon_ui.c:174-177")
+        raise SystemExit("MOON_PX pair: not found in moon_ui.c")
     moon_p4, moon_s3 = int(m.group(1)), int(m.group(2))
     beats = [hdr_define(p, "CONFIG_LV_DEF_REFR_PERIOD")
              for p in (CFG_S3, CFG_P4, CFG_KNOB)]
@@ -209,21 +209,21 @@ def main() -> None:
         ("S3 hourly disk\nMOON_PX² x 2 B", moon_s3 * moon_s3 * 2, VIOLET, False,
          f"{moon_s3}² · 2 = the hourly finish's disk-only flush"),
         ("S3 one DMA transaction\n466 x 25 x 2", s3_h * s3_buf_rows * s3_bpp // 8,
-         TEAL, False, f"= max_transfer_sz exactly (BSP :501/:530) · queue "
+         TEAL, False, f"= max_transfer_sz exactly (BSP) · queue "
          f"depth {s3_qdepth}"),
         ("P4 full frame\n720x720x2 RGB565", p4_h * p4_v * 2, BLUE, False,
          f"{p4_h}·{p4_v}·2 (TYPE_{p4_h}_{p4_v}_, build/p4 header)"),
         ("P4 hourly disk\nMOON_PX² x 2 B", moon_p4 * moon_p4 * 2, VIOLET, False,
          f"{moon_p4}² · 2 = the hourly finish's disk-only flush"),
         ("P4 one DMA transaction\n720 x 50 x 2", p4_h * p4_buf_rows * 2, TEAL, True,
-         f"CITED {p4_buf_rows}-row DPI buffer (moon_ui.c:193; xc BSP target-gated) · "
+         f"CITED {p4_buf_rows}-row DPI buffer (moon_ui.c; xc BSP target-gated) · "
          f"DPI_BUFFER_NUMS {p4_dpi_bufs}"),
         ("knob full frame\n360x360x2 RGB565", k_h * k_v * 2, BLUE, False,
-         f"{k_h}·{k_v}·2 (knob_board.h:22/:23)"),
+         f"{k_h}·{k_v}·2 (knob_board.h)"),
         ("knob hourly disk", None, VIOLET, True,
          "no hourly leg — no SD socket, the knob never bakes to a card"),
         (f"knob one DMA transaction\n360 x {k_buf_rows} x 2", k_h * k_buf_rows * 2, TEAL, False,
-         f"= max_transfer_sz exactly (knob_board_display.c:244, "
+         f"= max_transfer_sz exactly (knob_board_display.c, "
          f"ROWS_PER_BUF {k_buf_rows})"),
     ]
 
@@ -265,7 +265,7 @@ def main() -> None:
     ax.axvline(32768 / 1024, color=RED, linestyle="--", linewidth=1.1)
     ax.text(32768 / 1024 + 2, -1.05,
             "32 KiB — the S3 family's SPI-DMA transaction cap "
-            "(SPI_LL_DMA_MAX_BIT_LEN\n= 1<<18, vendored BSP :522). Both QSPI "
+            "(SPI_LL_DMA_MAX_BIT_LEN\n= 1<<18, vendored BSP). Both QSPI "
             "boards keep ONE strip under it;\nthe P4's DPI transaction sits "
             "above the line — a cap its bus never has.",
             fontsize=6.2, color=RED, va="top")

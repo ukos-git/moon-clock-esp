@@ -60,7 +60,7 @@ Elements
    * - 1
      - Master (tap deactivates all)
      - The central 96 px regular alarm glyph. White means at least one rule is armed, grey means everything is off. A tap on the grey glyph does nothing; re-arming goes through the two entries.
-     - ``event_handler_cb_settings_alarm_master``, :cfunc:`settings_alarm_screen_refresh`
+     - ``event_handler_cb_settings_alarm_master``, ``settings_alarm_screen_refresh``
 
    * - 2
      - Pomodoro (stopwatch, solid)
@@ -75,7 +75,7 @@ Elements
    * - 4
      - Exit → hub
      - The shared bottom-centre exit (the 96 px circle-xmark), back to the calling level: the hub here.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``
 
 Implementation notes
 --------------------

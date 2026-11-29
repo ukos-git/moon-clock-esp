@@ -8,9 +8,9 @@ The timezone
    Page type: reference.
 
 The timezone screen is one roller over the curated zone table: the 67
-named IANA zones in :cfile:`components/clock/clock_tz.c`, shown by
+named IANA zones in :csrc:`components/clock/clock_tz.c`, shown by
 reference city ("Berlin", "Tokyo", "New York", …). The option list
-comes from :cfile:`components/clock/clock_tz.h`. You reach the screen
+comes from :csrc:`components/clock/clock_tz.h`. You reach the screen
 from the hub's globe icon on all three boards.
 
 Only named zones appear. A zone must carry a DST rule and the reference
@@ -72,14 +72,14 @@ Elements
    * - 1
      - Caption (TIMEZONE)
      - The 32 px SSID font.
-     - :cfunc:`create_screen_settings_tz`
+     - ``create_screen_settings_tz``
 
    * - 2
      - City roller
      - The 32 px SSID font, the only font covering letters and spaces. Centred and wide enough for the longest labels (Johannesburg, Buenos Aires). The selected index is the table index: the option strings are generated from the table in order, with no string parsing. Refresh selects ``clock_tz_index_of(settings_timezone())``. It falls back to the default index when the stored name is not in the table (a custom POSIX zone).
-     - ``event_handler_cb_settings_tz_commit`` → :cfunc:`clock_tz_apply` (:cfile:`components/clock/clock_tz.c`) → ``settings_set_timezone`` + ``settings_store_save`` + :cfunc:`moon_ui_tz_changed`. Key ``timezone`` (the store, the zone's IANA name), ``CLOCK_DEFAULT_TIMEZONE`` (the seed).
+     - ``event_handler_cb_settings_tz_commit`` → :c:func:`clock_tz_apply` (:csrc:`components/clock/clock_tz.c`) → ``settings_set_timezone`` + ``settings_store_save`` + :c:func:`moon_ui_tz_changed`. Key ``timezone`` (the store, the zone's IANA name), ``CLOCK_DEFAULT_TIMEZONE`` (the seed).
 
    * - 3
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``

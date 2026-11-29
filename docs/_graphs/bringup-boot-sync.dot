@@ -1,15 +1,15 @@
 // The FIRST-BOOT box, opened: the blocking sync resolves before the
 // panel exists, and both handshake outcomes leave the transient WiFi
 // screen on the one UI-tick hand-off. Every quoted line verified in
-// code before drawing: main/main.cpp (boot sync :494-515, "Airplane
-// before the panel ever wakes up" + the DTIM reasoning :532-541,
-// action_wake_screen :644-662 "never shown at boot on the success
-// path"), components/wifi/wifi.c ("credentials not configured" :299,
-// WIFI_CONNECTION_TIMEOUT_MS 8000 :28), components/ui/actions.c
-// (CONFIG_CLOCK_NTP_TIMEOUT_MS 10000 :65-67, action_start_wifi_sync
-// :793, the background task :71, "the ~8+10 s handshake" :796-797,
-// "a failure must not strand the device on the WiFi screen" :62-64,
-// ui_tick_timer_cb :718, the s_wifi_sync_done drop :733-734). The
+// code before drawing: main/main.cpp (boot sync, "Airplane
+// before the panel ever wakes up" + the DTIM reasoning,
+// action_wake_screen "never shown at boot on the success
+// path"), components/wifi/wifi.c ("credentials not configured",
+// WIFI_CONNECTION_TIMEOUT_MS 8000), components/ui/actions.c
+// (CONFIG_CLOCK_NTP_TIMEOUT_MS 10000, action_start_wifi_sync
+// the background task, "the ~8+10 s handshake",
+// "a failure must not strand the device on the WiFi screen",
+// ui_tick_timer_cb, the s_wifi_sync_done drop). The
 // sync task's own anatomy is docs/_graphs/wifi-sync.dot (ui/wifi);
 // the beginner's journey around this box is
 // docs/_graphs/bringup-overview.dot (this page). FONTS: 12 pt = the

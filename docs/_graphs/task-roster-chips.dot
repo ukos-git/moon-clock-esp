@@ -2,22 +2,22 @@
 // cadence (the cadence ladder numbers them — verification/performance.
 // rst). Every edge read out of the live source before drawing: the LVGL
 // indev layer reads the touch chip every LV_DEF_REFR_PERIOD = 33 ms
-// (lv_indev.c:105 read_timer; =33 in all three sdkconfigs); the 1 Hz
+// (lv_indev.c read_timer; =33 in all three sdkconfigs); the 1 Hz
 // lv_timer tilt monitor asks the QMI8658C (chip streams at 1000 Hz ODR
 // — one ask per 1000 asks); the clock tick reads PCF85063A @0x51 + the
 // TCA9554's INT pin (EXIO_RTC_INT_PIN = PIN_NUM_3) every
-// RTC_POLL_INTERVAL_MS 1300 (main.cpp:30; the P4 leg is compiled out by
+// RTC_POLL_INTERVAL_MS 1300 (main.cpp; the P4 leg is compiled out by
 // CLOCK_USE_PCF85063A=n); the hourly/boot producers interrogate the
 // microSD (S3 GPSPI3 sdspi, P4 4-bit SDMMC); play_task streams the
 // ES8311; the P4's sync crosses the SDIO to the remote C6. The knob:
 // knob_enc polls the EC1 quadrature dial every ENC_POLL_MS 3
-// (knob_board_encoder.c:32) but FREERTOS_HZ=100 makes pdMS_TO_TICKS(3)
+// (knob_board_encoder.c) but FREERTOS_HZ=100 makes pdMS_TO_TICKS(3)
 // = 0, so the clamp (poll < 1 ? 1 : poll) lands it at ONE tick = 10 ms;
 // knob_lvgl's indev polls the CST816S @0x15 at 33 ms (the INT line GPIO
 // 9 is wired but unused there — it is the EXT1 tap-wake instead); the
-// battery lv_timer asks the ADC every 60 s (knob_battery_ui.c:204);
+// battery lv_timer asks the ADC every 60 s (knob_battery_ui.c);
 // the knob has NO IMU (the imu component's stub, imu_stub.c, answers ready=false) and NO RTC
-// (the 1300 ms tick is software-synthesized, main/main_knob.c:694-695).
+// (the 1300 ms tick is software-synthesized, main/main_knob.c).
 // The crew in black boxes is docs/_graphs/task-roster.dot (this page);
 // the crews themselves are docs/_graphs/task-roster-clocks.dot and
 // task-roster-knob.dot. FONTS: 12 pt = the page's 16 px body text at

@@ -28,36 +28,36 @@ Every bar parsed at figure time (the house pattern):
                               build/p4/config/sdkconfig.h,
                               build/knob/config/sdkconfig.h
       (asserted EQUAL across all three, like the response ladder; the
-      indev read timer is created with it — lv_indev.c:105
+      indev read timer is created with it — lv_indev.c
       "indev->read_timer = lv_timer_create(lv_indev_read_timer_cb,
       LV_DEF_REFR_PERIOD" — so every touch chip is read once a beat)
   CST9217 (lock-only: dependencies.lock entry asserted present, the
       driver itself is never read — no address fabricated), GT911
-      @0x5D/0x14 (managed esp_lcd_touch_gt911.h:42-:43, on disk),
-      CST816S @0x15 polled (knob_board_touch.c:23 "the vendor demo
+      @0x5D/0x14 (managed esp_lcd_touch_gt911.h, on disk),
+      CST816S @0x15 polled (knob_board_touch.c "the vendor demo
       polls too"; its INT 9 is the EXT1 tap-wake, not a poll)
-  QMI8658C: probe 0x6A..0x6B + WHOAMI 0x05 (imu_qmi8658.c:205/:45),
+  QMI8658C: probe 0x6A..0x6B + WHOAMI 0x05 (imu_qmi8658.c),
       accel "@ 1000 Hz" / "1000 Hz = 3" (the parsed chip ODR), the
       not-found line "QMI8658 not found on the I2C bus (0x6A/0x6B);
-      moon tilt disabled" (:254), and the ask side — lv_timer_create
-      (moon_tilt_monitor_cb, 1000) at moon_ui.c:2729. P4 zero: the
+      moon tilt disabled" (), and the ask side — lv_timer_create
+      (moon_tilt_monitor_cb, 1000) at moon_ui.c. P4 zero: the
       chip is not on the board — asserted by docs/devices/p4.rst
       NEVER mentioning QMI8658 while docs/devices/s3.rst does; knob
       zero: imu_stub.c "imu_is_ready(void) { return false; }".
-  RTC: #define RTC_POLL_INTERVAL_MS 1300 (main/main.cpp:30) feeding
+  RTC: #define RTC_POLL_INTERVAL_MS 1300 (main/main.cpp) feeding
       lv_timer_create(clock_rtc_interrupt_handler_cb, RTC_POLL_INTERVAL_MS)
-      (:681); clock_interrupt.c EXIO_RTC_INT_PIN IO_EXPANDER_PIN_NUM_3,
+      (); clock_interrupt.c EXIO_RTC_INT_PIN IO_EXPANDER_PIN_NUM_3,
       the three #if !CONFIG_CLOCK_USE_PCF85063A legs, PCF85063A_ADDRESS
-      0x51 (managed pcf85063a.h:15). P4 zero: the macro UNDEFINED in
+      0x51 (managed pcf85063a.h). P4 zero: the macro UNDEFINED in
       build/p4/config/sdkconfig.h (and DEFINED in the S3 header); knob
       zero: NO pcf85063a token in the knob's OWN sources (the vendored
       managed_components package is never linked) AND the literal
       lv_timer_create(clock_rtc_interrupt_handler_cb, 1300) at
-      main/main_knob.c:526 ("RTC_POLL_INTERVAL_MS on the clocks is
-      1300", :525).
-  microSD: hour centre hour * 3600 + 1800 (moon_ui.c:1808, the hourly
+      main/main_knob.c ("RTC_POLL_INTERVAL_MS on the clocks is
+      1300").
+  microSD: hour centre hour * 3600 + 1800 (moon_ui.c, the hourly
       probe's own epoch); S3 legs SPI3_HOST x2 + GPIO_NUM_41 CS +
-      BSP_SD_CMD/D0/CLK (moon_tfcache.c:415-:440, "SPI2 is the QSPI
+      BSP_SD_CMD/D0/CLK (moon_tfcache.c, "SPI2 is the QSPI
       panel's"); P4 leg "#if defined(CONFIG_BOARD_P4) ... return
       bsp_sdcard_mount();" (4-bit SDMMC, verbatim); knob absence
       asserted through components/ui/CMakeLists.txt: UI_BOARD_SRCS is
@@ -65,18 +65,18 @@ Every bar parsed at figure time (the house pattern):
       empties it — the module never compiles there ("no SD socket").
   radio: the hourly airplane re-sync gate — current_time.minute == 0
       + clock_sntp_needs_sync + SCREEN_ID_MODEM_SLEEP (actions.c
-      ~:1023); P4 crosses to the C6 (CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE
+      ~); P4 crosses to the C6 (CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE
       =y in the P4 header, parsed); the knob cell stays open — the
       gate is shared code but fires on the airplane screen only.
-  EC1: #define ENC_POLL_MS 3 (knob_board_encoder.c:32 "vendor
-      TICKS_INTERVAL") + vTaskDelay(poll < 1 ? 1 : poll) (:73) +
+  EC1: #define ENC_POLL_MS 3 (knob_board_encoder.c "vendor
+      TICKS_INTERVAL") + vTaskDelay(poll < 1 ? 1 : poll) () +
       #define CONFIG_FREERTOS_HZ 100 (knob sdkconfig.h) -> the
       effective poll is 1 tick = 10 ms.
   battery: lv_timer_create(battery_timer_cb, 60000) at
-      knob_battery_ui.c:204; adc_oneshot on "GPIO 1 (ADC1_CH0"
+      knob_battery_ui.c; adc_oneshot on "GPIO 1 (ADC1_CH0"
       (knob_battery.c header comment).
   classify: xTaskCreatePinnedToCoreWithCaps "moon_event" at
-      configMAX_PRIORITIES - 4 with MALLOC_CAP_SPIRAM (moon_ui.c:2755,
+      configMAX_PRIORITIES - 4 with MALLOC_CAP_SPIRAM (moon_ui.c,
       "IDLE1 is not WDT-watched") — the 15-20 s day scan, 1/day; the
       knob has no worker (no moon_event_task token under knob/ —
       moon_ui.c is the excluded side of the CMake branch above).
@@ -356,7 +356,7 @@ def main() -> None:
         ("IMU gravity ask", "every 1000 ms", TEAL, {
             "S3": (imu_day, "1 burst read per ask", None),
             "P4": (0, "no QMI8658C mounted — 'moon tilt disabled' (probe "
-                      ":254)", "no chip on the board"),
+                      ")", "no chip on the board"),
             "knob": (0, "the imu shim answers ready=false", "shim: false")}),
         ("RTC + expander poll", f"every {rtc_ms} ms", SLATE, {
             "S3": (rtc_day, "2 chip reads/poll: TCA9554 P3 + PCF @0x51",

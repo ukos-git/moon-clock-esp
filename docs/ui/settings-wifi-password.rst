@@ -108,7 +108,7 @@ Elements
    * - 1
      - Letter ring (12 sectors)
      - The 26 letters of the active mode at r 168 (the reveal's letters at r 209). The transparent press band r 140..233 catches the touch-down. The inverse-transform idiom keeps the hit-test correct under the 90° orientation roll.
-     - ``wheel_point_to_slot`` (the ``WHEEL_*`` geometry in :cfile:`components/ui/screens.c`)
+     - ``wheel_point_to_slot`` (the ``WHEEL_*`` geometry in :csrc:`components/ui/screens.c`)
 
    * - 2
      - Register key (abc)
@@ -118,7 +118,7 @@ Elements
    * - 3
      - Commit (house circle-check)
      - Saves the credentials (``wifi_credentials_write``) and starts the WiFi sync (``action_start_wifi_sync``). The shot's "committed" variant lands on the transient WiFi screen. House circle-check at r 114 (LVGL ~31.5..88.5).
-     - ``event_handler_cb_wheel_commit``. The credentials land in :cfile:`spiffs/wifi_credentials.txt`.
+     - ``event_handler_cb_wheel_commit``. The credentials land in ``spiffs/wifi_credentials.txt``.
 
    * - 4
      - Discard (circle-xmark)
@@ -133,4 +133,4 @@ Elements
    * - 6
      - SSID preview
      - The prefilled SSID, or "SELECT A NETWORK" when there is none (the plain-run shot). After a commit, the last 6 characters of the running entry plus an ellipsis. While pressed, the lit letter and "release commits".
-     - :cfunc:`settings_wheel_prefill_ssid`, the ``s_wheel_ssid_label`` object
+     - ``settings_wheel_prefill_ssid``, the ``s_wheel_ssid_label`` object

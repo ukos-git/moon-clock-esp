@@ -10,7 +10,7 @@ The alarm sound
 The alarm sound screen is one roller over the four baked loops:
 two-tone, beep, bell and arpeggio. They belong to the ES8311 codec
 module (``ALARM_SOUND_COUNT`` = 4 in
-:cfile:`components/ui/alarm_audio.h`). The screen itself has no board
+:csrc:`components/ui/alarm_audio.h`). The screen itself has no board
 gate.
 
 Releasing the roller applies and persists the selection, then plays a
@@ -64,7 +64,7 @@ Elements
    * - 1
      - Caption (ALARM SOUND)
      - The 32 px SSID font.
-     - :cfunc:`create_screen_settings_alarm_sound`
+     - ``create_screen_settings_alarm_sound``
 
    * - 2
      - Sound roller (4 loops)
@@ -79,4 +79,4 @@ Elements
    * - 4
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``

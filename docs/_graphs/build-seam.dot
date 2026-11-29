@@ -10,18 +10,18 @@
 // (promoted into that pass) and only SRCS/INCLUDES branch on it. The
 // sealed shape is this sketch; the internals are opened in the detail
 // sketches:
-//   build-seam-projects.dot  the P4 block, the knob KNOB_BOARD block,
-//                            and the three locks
-//   build-seam-passes.dot    the two CMake passes, the literal
-//                            REQUIRES, the KNOB_BOARD SRCS branch
-//   build-seam-shims.dot     how the knob's board/imu rows + real
-//                            managed deps answer the shared REQUIRES
-//   build-seam-guards.dot    the one configure-time FATAL_ERROR trio,
-//                            run by all three boards
-// Every edge verified in CMakeLists.txt (P4 block :15-33, S3-clock
-// knob_board exclusion :35-46, knob KNOB_BOARD block :48-65,
-// board/target mismatch :115-121, knob-flag guard :126-136, asset
-// guards :138-204, spiffs :211, blob flash-vs-warn :214-228),
+// build-seam-projects.dot the P4 block, the knob KNOB_BOARD block,
+// and the three locks
+// build-seam-passes.dot the two CMake passes, the literal
+// REQUIRES, the KNOB_BOARD SRCS branch
+// build-seam-shims.dot how the knob's board/imu rows + real
+// managed deps answer the shared REQUIRES
+// build-seam-guards.dot the one configure-time FATAL_ERROR trio,
+// run by all three boards
+// Every edge verified in CMakeLists.txt (P4 block, S3-clock
+// knob_board exclusion, knob KNOB_BOARD block,
+// board/target mismatch, knob-flag guard, asset
+// guards, spiffs, blob flash-vs-warn),
 // components/ui/CMakeLists.txt (early-pass comment + FONT_DIR +
 // UI_BOARD_SRCS + unconditional REQUIRES),
 // components/board/CMakeLists.txt (BSP_COMPONENT knob_board / knob_include
@@ -31,7 +31,7 @@
 // the gate must evaluate in prepare_dependencies, BEFORE kconfig, so a
 // $CONFIG{} rule could not resolve on a fresh knob build),
 // components/board/Kconfig.projbuild (choice BOARD incl. BOARD_KNOB), and
-// ~/esp/esp-idf/tools/cmake/build.cmake:659-664
+// ~/esp/esp-idf/tools/cmake/build.cmake
 // (__component_get_requirements). The seam's RUNTIME side
 // (knob_moon_render's thirteen functions, the reentrant mutex) belongs
 // to docs/implementation/knob-display.rst; the blob the fit guard prices

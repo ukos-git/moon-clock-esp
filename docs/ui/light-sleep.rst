@@ -47,7 +47,7 @@ Screenshots
    :align: center
 
    Knob, 360×360. The ladder's last-lit frame: the family screen at the
-   clock's dimmed alpha, loaded by the ladder itself (``knob_power.c:370``)
+   clock's dimmed alpha, loaded by the ladder itself (``knob_power.c``)
    just before the real LCD backlight ramps down (LEDC, GPIO 47) to the
    same 25 % rung.
 
@@ -66,23 +66,23 @@ Elements
    * - 1
      - Moon at 25 % panel dim
      - The panel's hardware brightness (the CO5300's 0x51 register on the S3, the backlight PWM on the P4) ramps down while the pixel content is held. That is why a lost QSPI write shows a frozen frame, not a dimmed one (:doc:`the GPSPI-stall incident <../verification/device-verify>`).
-     - :cfunc:`moon_ui_screen_switched` (the 0x51 ramp under ``s_panel_mtx``)
+     - :c:func:`moon_ui_screen_switched` (the 0x51 ramp under ``s_panel_mtx``)
 
    * - 2
      - Clock at 20 % opacity
      - The shared widget's LVGL opacity in light sleep. Light sleep only: deep sleep hides the clock entirely.
-     - :cfunc:`create_screen_light_sleep`; options ``UI_CLOCK_ALPHA_PCT``, ``UI_LIGHT_SLEEP_DIM_PCT``
+     - ``create_screen_light_sleep``; options ``UI_CLOCK_ALPHA_PCT``, ``UI_LIGHT_SLEEP_DIM_PCT``
 
    * - 3
      - The wake paths
      - Tilt (``UI_IMU_WAKE_DEG``), touch (the idle-wake path) or the alarm. The wake ramps the brightness back to 100 and the clock back to full opacity in the same fade.
-     - :cfunc:`action_wake_screen`; options ``UI_IMU_WAKE_DEG``, ``UI_LIGHT_SLEEP_TICK_MS``
+     - ``action_wake_screen``; options ``UI_IMU_WAKE_DEG``, ``UI_LIGHT_SLEEP_TICK_MS``
 
 Implementation notes
 --------------------
 
 The knob loads the same family screen as the last-lit frame of its own
-dim ladder (``knob_power.c:370``), then dims its real LCD backlight
+dim ladder (``knob_power.c``), then dims its real LCD backlight
 (LEDC, GPIO 47) to the same 25 % rung — so the shot above is the frame
 the hardware keeps in panel RAM while the dimmed panel is dark
 (see :doc:`the UI index <index>`, :doc:`the knob display

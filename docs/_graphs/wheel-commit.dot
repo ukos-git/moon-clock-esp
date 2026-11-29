@@ -2,21 +2,21 @@
 // invisible press band, a sticky-sector reveal, commit ONLY on release —
 // press and zone-crossing never add a character. Every edge verified in
 // components/ui/screens.c: the inverse-transform hit-test
-// wheel_point_to_slot :1915, the sweep handler
-// event_handler_cb_wheel_sweep :2221 (PRESSED sticky reveal, PRESSING
-// clamp, RELEASED commit, CANCEL heal), set_hot :2034 / set_revealed
-// :2062, the register arc event_handler_cb_wheel_mode :2260 +
-// set_mode :2109, the three keys :2311/:2332/:2352, the build
-// create_screen_settings_wifi_password :2466 (annuli, angles, the
-// bar-built icons :2719/:2756), the knob press partition :2635, the
-// demo drive :2375-:2450. The centre long-press ages through LVGL's
+// wheel_point_to_slot, the sweep handler
+// event_handler_cb_wheel_sweep (PRESSED sticky reveal, PRESSING
+// clamp, RELEASED commit, CANCEL heal), set_hot / set_revealed
+// the register arc event_handler_cb_wheel_mode +
+// set_mode, the three keys, the build
+// create_screen_settings_wifi_password (annuli, angles, the
+// bar-built icons), the knob press partition, the
+// demo drive . The centre long-press ages through LVGL's
 // default LV_LONG_PRESSED_TIME 400 ms (uisim holds 600 ms,
-// host_sim/uisim/main.c:1143).
+// host_sim/uisim/main.c).
 // The press target: ONE transparent lv_arc, annulus r 140..233 (pad 0,
 // arc_width WHEEL_C-140, full-360 bg), ADV_HITTEST + PRESS_LOCK
-// (:2508) — without ADV_HITTEST lv_arc falls back to a bounding-box
+// — without ADV_HITTEST lv_arc falls back to a bounding-box
 // test and the LAST-created arc wins (the gotcha that ate a day). The
-// sweep machine (:2221) and its sticky sector are wheel-commit-sweep
+// sweep machine and its sticky sector are wheel-commit-sweep
 // .dot; the register arc, the four keys and the shared knob/demo/resync
 // notes are wheel-commit-keys.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

@@ -1,19 +1,19 @@
 // THE CONSUMERS opened: the repo-wide grep for "from moon." / "import
 // moon" leaves exactly five tracked importers, plus the pair that
-// deliberately imports NOTHING. host_sim/check_gate.py :53-59 imports
+// deliberately imports NOTHING. host_sim/check_gate.py imports
 // SIX modules — assets, constants, astro, metrics (to_gray +
 // disk_metrics), register (register_shift), validate (_iso +
 // select_frames); it drives the C leg through the moon_sim BINARY
 // (--list frames.txt --size 400 --neutral), bakes per-target textures
-// from constants.TARGETS (:104-106) and renders the Python leg with
-// assets.render_from_assets (:147). docs/tools/perf_measure.py
-// :152-155 imports astro (geometry), animation (render_frame — the
+// from constants.TARGETS and renders the Python leg with
+// assets.render_from_assets. docs/tools/perf_measure.py
+// imports astro (geometry), animation (render_frame — the
 // 47.6 ms at 400 px the performance page quotes), textures
-// (load_textures), constants. docs/nasa_figs.py :35 imports
-// register_shift; docs/tools/gen_nasa_quarters.py :45 astro.geometry;
-// docs/tools/gen_moonjs.py :41 constants. host_sim/render_demo.py
-// runs host_sim/build/moon_sim (:26/:61) and docs/gen_media.py stitches
-// host_sim/uisim/out PNGs with ffmpeg (:31/:47) — both import nothing
+// (load_textures), constants. docs/nasa_figs.py imports
+// register_shift; docs/tools/gen_nasa_quarters.py astro.geometry;
+// docs/tools/gen_moonjs.py constants. host_sim/render_demo.py
+// runs host_sim/build/moon_sim and docs/gen_media.py stitches
+// host_sim/uisim/out PNGs with ffmpeg — both import nothing
 // from the package. The sealed version is python-surface.dot; the
 // gate's dataflow is image-gate.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

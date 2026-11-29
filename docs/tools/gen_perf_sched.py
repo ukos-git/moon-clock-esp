@@ -17,9 +17,9 @@ the producer only fills a back buffer nobody is waiting on.
 Every number is PARSED at figure time (the house pattern):
 
   #define configMAX_PRIORITIES ( 25 )     $IDF/components/freertos/config/
-                                          include/freertos/FreeRTOSConfig.h:93
-  #define ESP_TASK_PRIO_MAX (configMAX_PRIORITIES)      esp_task.h:27
-  #define ESP_TASK_TIMER_PRIO (ESP_TASK_PRIO_MAX - 3)   esp_task.h:46
+                                          include/freertos/FreeRTOSConfig.h
+  #define ESP_TASK_PRIO_MAX (configMAX_PRIORITIES)      esp_task.h
+  #define ESP_TASK_TIMER_PRIO (ESP_TASK_PRIO_MAX - 3)   esp_task.h
       (so the esp_timer daemon lands in the PRODUCER band — drawn as
        the band note the two clusters share)
   configMAX_PRIORITIES - 3 / - 4                       components/ui/moon_ui.c
@@ -29,23 +29,23 @@ Every number is PARSED at figure time (the house pattern):
        at 2728)
   ESP_LV_ADAPTER_DEFAULT_TASK_PRIORITY 6 / _STACK_SIZE (8 * 1024) /
   _TASK_CORE_ID (-1)          managed_components/espressif__esp_lvgl_adapter/
-                              include/esp_lv_adapter.h:44-:46
+                              include/esp_lv_adapter.h
       (the clocks' "lvgl" worker's affinity is PER BOARD: the S3 BSP
        overrides the adapter default itself — "cfg->lv_adapter_cfg.
        task_core_id = 0;" components/esp32_s3_touch_amoled_1_75/
-       esp32_s3_touch_amoled_1_75.c:590, its comment :581-590 quoting
+       esp32_s3_touch_amoled_1_75.c, its comment quoting
        the starvation the default invites — while the P4 branch of
        main.cpp overrides ONLY the stack ("p4_lv_cfg.task_stack_size",
-       main/main.cpp:565) and its painter keeps core -1, "no affinity";
+       main/main.cpp) and its painter keeps core -1, "no affinity";
        the generator asserts the BSP line AND the absence of a P4-side
        task_core_id, so the split is re-read every figure time)
-  play_task 4 / wifi_scan 5 / wifi_sync 6144-prio-10   alarm_audio.c:337,
-                              wifi.c:551, actions.c:146
+  play_task 4 / wifi_scan 5 / wifi_sync 6144-prio-10   alarm_audio.c,
+                              wifi.c, actions.c
   knob_lvgl 10, knob_boot 6, swap 7, moon 5 (core 1, INTERNAL-RAM,
-  "unregistered from TWDT"), enc 5, dial 5, power 4      main/main_knob.c:663
-                              /:691, knob_ui.c:992/:993,
-                              knob_board_encoder.c:88, knob_dial.c:140,
-                              knob_power.c:389
+  "unregistered from TWDT"), enc 5, dial 5, power 4      main/main_knob.c
+                              /, knob_ui.c,
+                              knob_board_encoder.c, knob_dial.c,
+                              knob_power.c
   CONFIG_ESP_TASK_WDT_TIMEOUT_S 5, CHECK_IDLE_TASK_CPU0 1
                               (build/config/sdkconfig.h) — and the CPU1
                               check ABSENT on the clocks but =y on the
@@ -56,7 +56,7 @@ Every number is PARSED at figure time (the house pattern):
                               two generated headers
   CONFIG_FREERTOS_TIMER_TASK_PRIORITY 1, IDLE 0          same headers
 
-NOT drawn: hang_watch (xTaskCreate at main.cpp:748 sits under
+NOT drawn: hang_watch (xTaskCreate at main.cpp sits under
 #if CONFIG_TEST_HANG_WATCH — a test hook, not shipped); the knob's
 silent alarm stub creates no play_task; the S3 and P4 share the clock
 column (identical call sites; the two deltas — the P4's 12 KiB LVGL
@@ -294,69 +294,69 @@ def main() -> None:
         raise SystemExit(f"producers not one band: {pr_prios}")
     clocks.append((f"rebake + hourly + boot\nproducers (3 tasks)",
                    pr_prios.pop(), 12288, 1, VIOLET, "",
-                   "moon_ui.c:1607/:1801/:2840"))
+                   "moon_ui.c"))
     ev = task_at(MOON_UI, "moon_event", "sky-event worker")
     clocks.append(("classify worker\nmoon_event", resolve(ev["prio_expr"]),
                    ev["stack"], ev["core"], VIOLET,
                    "SPIRAM stack" if ev["spiram"] else "",
-                   "moon_ui.c:2747"))
+                   "moon_ui.c"))
     sync = task_at(ACTIONS, "wifi_sync", "wifi sync")
     clocks.append(("wifi sync\naction_start_wifi_sync",
                    resolve(sync["prio_expr"]), sync["stack"], None, TEAL, "",
-                   "actions.c:146"))
+                   "actions.c"))
     knob.append(("wifi sync\n(shared actions.c)",
                  resolve(sync["prio_expr"]), sync["stack"], None, TEAL, "",
-                 "actions.c:146"))
+                 "actions.c"))
     clocks.append(("LVGL worker\n(esp_lv_adapter)", lv_prio, lv_stack,
                    None, BLUE,
                    f"S3 core {s3_lv_core} (BSP :{s3_lv_line}) · P4 core "
                    f"{lv_core} · P4 stack {p4_lv_stack}",
-                   f"adapter :102-:104, main.cpp:{p4_lv_line}"))
+                   f"adapter, main.cpp:{p4_lv_line}"))
     klv = task_at(KNOB_MAIN, "knob_lvgl", "knob LVGL task")
     knob_prio = resolve(klv["prio_expr"])
     knob.append(("LVGL\nknob_lvgl_task", knob_prio, klv["stack"], None, BLUE,
-                 "own task", "main/main_knob.c:653"))
+                 "own task", "main/main_knob.c"))
     scan = task_at(WIFI, "wifi_scan", "wifi scan")
     clocks.append(("wifi scan\nbounded retry", resolve(scan["prio_expr"]),
-                   scan["stack"], None, TEAL, "", "wifi.c:551"))
+                   scan["stack"], None, TEAL, "", "wifi.c"))
     knob.append(("wifi scan\n(shared wifi.c)", resolve(scan["prio_expr"]),
-                 scan["stack"], None, TEAL, "", "wifi.c:551"))
+                 scan["stack"], None, TEAL, "", "wifi.c"))
     play = task_at(ALARM_AUDIO, "alarm_audio", "alarm ring")
     clocks.append(("alarm ring\nplay_task", resolve(play["prio_expr"]),
                    play["stack"], None, BLUE, "ES8311 stream",
-                   "alarm_audio.c:337"))
+                   "alarm_audio.c"))
     wdg = task_at(MOON_UI, "panel_wdg", "panel-io watchdog")
     clocks.append(("panel-io watchdog\n3 s limit", resolve(wdg["prio_expr"]),
-                   wdg["stack"], wdg["core"], RED, "", "moon_ui.c:2728"))
+                   wdg["stack"], wdg["core"], RED, "", "moon_ui.c"))
     enc = task_at(KNOB_ENC, "knob_enc", "dial encoder poller")
     knob.append(("dial encoder\nknob_enc 3 ms", resolve(enc["prio_expr"]),
                  enc["stack"], None, AMBER, "pulse-pair",
-                 "knob_board_encoder.c:88"))
+                 "knob_board_encoder.c"))
     dial = task_at(KNOB_DIAL, "knob_dial", "dial consumer")
     knob.append(("dial consumer\nknob_dial 20 ms", resolve(dial["prio_expr"]),
                  dial["stack"], None, AMBER, "step + dim",
-                 "knob_dial.c:140"))
+                 "knob_dial.c"))
     km = task_at(KNOB_UI, "knob_moon", "knob producer")
     knob.append(("knob producer\nknob_moon (back buffer)",
                  resolve(km["prio_expr"]), km["stack"], km["core"], VIOLET,
                  "TWDT-unregistered · "
                   + ("SPIRAM stack" if km["spiram"] else "internal-RAM stack"),
-                  "knob_ui.c:992"))
+                  "knob_ui.c"))
     swap = task_at(KNOB_UI, "knob_swap", "knob swap")
     knob.append(("swap publisher\nknob_swap", resolve(swap["prio_expr"]),
                  swap["stack"], None, BLUE, "registered on purpose",
-                 "knob_ui.c:993"))
+                 "knob_ui.c"))
     boot = task_at(KNOB_MAIN, "knob_boot", "boot arm")
     knob.append(("boot arm\nknob_boot (one-shot)", resolve(boot["prio_expr"]),
-                 boot["stack"], None, GRAY, "boot-only", "main/main_knob.c:691"))
+                 boot["stack"], None, GRAY, "boot-only", "main/main_knob.c"))
     sup = task_at(KNOB_POWER, "knob_power", "power supervisor")
     knob.append(("power supervisor\nknob_power", resolve(sup["prio_expr"]),
                  sup["stack"], None, GRAY, "ladder rungs",
-                 "knob_power.c:389"))
+                 "knob_power.c"))
     # system rows, drawn once spanning both columns
     syst = [
         ("esp_timer daemon", max_prio - esp_timer_off,
-         "prio = PRIO_MAX-3 (esp_task.h:46)"),
+         "prio = PRIO_MAX-3 (esp_task.h)"),
         ("timer daemon", timer_prio,
          "CONFIG_FREERTOS_TIMER_TASK_PRIORITY (sdkconfig.h)"),
         ("IDLE0 · IDLE1", 0,
@@ -417,13 +417,13 @@ def main() -> None:
     ax.text(DOT, -1.0, "the knob", ha="center", fontsize=8.5, color=INK)
     ax.text(0, -1.85,
             f"the producer band = configMAX_PRIORITIES−3 = {max_prio - 3} "
-            "(shaded) — the esp_timer daemon shares it (esp_task.h:46)",
+            "(shaded) — the esp_timer daemon shares it (esp_task.h)",
             ha="center", fontsize=6.0, color=VIOLET)
     ax.text(-TXT, n + 0.6,
-            "not drawn: hang_watch (main.cpp:748, #if CONFIG_TEST_HANG_WATCH —\n"
+            "not drawn: hang_watch (main.cpp, #if CONFIG_TEST_HANG_WATCH —\n"
             "test hook, never shipped); the knob's alarm is its silent stub\n"
             "(no play_task). Dotted edge = TWDT-unregistered (the knob's\n"
-            "producer, knob_ui.c:966 comment). S3 and P4 share the clock\n"
+            "producer, knob_ui.c comment). S3 and P4 share the clock\n"
             "column — its two deltas ride the LVGL row: the P4's 12 KiB\n"
             "stack, and the painter's core (S3 pinned to 0 by the BSP's own\n"
             "line, P4 kept at the adapter default).",

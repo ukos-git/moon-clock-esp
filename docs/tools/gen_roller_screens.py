@@ -91,7 +91,7 @@ WIFI_W, WIFI_W_KNOB = 430, 300
 WIFI_ROWS, WIFI_ROWS_KNOB = 3, 4
 # the tier 48-baseline SSID face's .line_height as generated in
 # components/ui/fonts*/ui_font_montserrat_regular_48_ssid.c — the device
-# truth lv_roller.c:241 multiplies by the row count
+# truth lv_roller.c multiplies by the row count
 WIFI_LINE_H = {466: 51, 720: 77, 360: 39}
 
 

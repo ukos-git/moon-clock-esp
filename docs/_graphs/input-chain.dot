@@ -8,7 +8,7 @@
 // press is docs/_graphs/tilt-pipeline.dot; the pins live in the
 // wiring sketches (s3/p4/knob-wiring.dot). FONTS: 12 pt everywhere =
 // the page's 16 px body text at 1:1, kept inside the content column
-// so object{max-width:100%} never scales it down.
+// so object{max-width%} never scales it down.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
 digraph input_chain {
     rankdir=LR;

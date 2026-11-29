@@ -73,7 +73,7 @@ Elements
    * - 1
      - Caption (IDLE TIMEOUT)
      - The 32 px SSID font. The deep-sleep screen's twin reads SLEEP COUNTDOWN.
-     - :cfunc:`settings_create_sleep_screen` (``screen = 0``)
+     - ``settings_create_sleep_screen`` (``screen = 0``)
 
    * - 2
      - Idle timeout (1–30 min)
@@ -88,12 +88,12 @@ Elements
    * - 4
      - Exit → hub
      - The shared bottom-centre exit, back to the hub.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``
 
 Implementation notes
 --------------------
 
-One parameterized builder, :cfunc:`settings_create_sleep_screen`, makes both sleep-settings screens; this one is ``screen = 0`` and :doc:`the sleep countdown <settings-deep-sleep>` is ``screen = 1``.
+One parameterized builder, ``settings_create_sleep_screen``, makes both sleep-settings screens; this one is ``screen = 0`` and :doc:`the sleep countdown <settings-deep-sleep>` is ``screen = 1``.
 The roller is centred on its row, and the row clears the exit button's band.
 The power-off glyph is 96 px solid, placed ``UI_PX`` 24 px to the right of the roller box.
 

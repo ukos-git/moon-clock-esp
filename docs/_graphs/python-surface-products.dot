@@ -7,9 +7,9 @@
 // COMPILES (pole, W0, the DEM range, the sizes); the entry point is
 // python -m moon.assets --target s3 p4 knob, choices from
 // constants.TARGETS. validate writes the fitted LUT file + the
-// render/ref/diff PNGs (:203-206) and prints "paste into constants.py
-// as TONE_LUT" (:170); calibrate PRINTS the pole + prime-meridian fit
-// (:231-240) — neither module ever rewrites constants.py by itself.
+// render/ref/diff PNGs and prints "paste into constants.py
+// as TONE_LUT"; calibrate PRINTS the pole + prime-meridian fit
+// — neither module ever rewrites constants.py by itself.
 // animation.make_frames -> anim.NNN.png + make_mp4 -> moon_anim.mp4
 // via SUBPROCESSED ffmpeg (libx264, yuv420p, crf 20). The root
 // CMakeLists' FATAL_ERROR trio referees both firmware ends

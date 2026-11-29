@@ -812,7 +812,7 @@ This axis is volume: what the ringing state costs the ear and the bus.
 As with the brightness ladder, every value is **parsed from the live
 sources at figure time**:
 
-- the eight ``#define``\ s of :cfile:`components/ui/alarm_audio.c`;
+- the eight ``#define``\ s of :csrc:`components/ui/alarm_audio.c`;
 - the header's ``ALARM_SOUND_COUNT``;
 - the stop fade's ``vol -= 5`` step;
 - the four ``loop_gen_all`` frequency arrays and ``ALARM_NAMES``.
@@ -902,7 +902,7 @@ constants:
 - ``configMAX_PRIORITIES`` (25) from the IDF FreeRTOSConfig;
 - the adapter's LVGL priority, stack and core from
   ``esp_lv_adapter.h``;
-- the P4's stack override from :cfile:`main/main.cpp`, with its line
+- the P4's stack override from :csrc:`main/main.cpp`, with its line
   number;
 - the WDT and timer-daemon baselines from **both** generated
   ``sdkconfig.h`` files, in the clocks' and the knob's build dirs.
@@ -940,7 +940,7 @@ The ladder makes visible how the two families invert the render path.
   aborts the boot.
 - **The radio tier is shared code, so its tie is shared too.**
   ``wifi_sync`` runs at priority 10 from the single
-  :cfile:`components/ui/actions.c` call site on all three boards. On
+  :csrc:`components/ui/actions.c` call site on all three boards. On
   the knob it ties with the renderer (co-equal, time-sliced). On the
   clocks it preempts the LVGL worker (+4), which is why the wake path
   runs the sync on that background task instead of on the UI tick. The
@@ -1095,20 +1095,21 @@ The figure's real content is the cap line. The transactions of both
 QSPI boards land under the family's 32 KiB SPI-DMA cap, by
 construction
 (``SPI_LL_DMA_MAX_BIT_LEN = 1<<18``, the vendored BSP's own comment at
-``esp32_s3_touch_amoled_1_75.c:522``).
+``esp32_s3_touch_amoled_1_75.c``).
 
 - The S3's ``max_transfer_sz`` is the literal ``BSP_LCD_H_RES * 25 *
-  BSP_LCD_BITS_PER_PIXEL / 8`` (``:501``), and ``buffer_height`` is the
-  same 25 (``:530``). The generator asserts that the two parses agree.
+  BSP_LCD_BITS_PER_PIXEL / 8`` in the BSP display header, and
+  ``buffer_height`` is the same 25. The generator asserts that the two
+  parses agree.
   That agreement is the "one strip = one buffer = one QSPI transfer"
   fact of the NO_MEM fix.
 - The knob's ``max_transfer_sz`` formula
-  (``knob_board_display.c:243``) carries the clock board's lesson in
+  (``knob_board_display.c``) carries the clock board's lesson in
   its own comment.
 - The P4's 72,000 B DPI transaction, the cited 50-row buffer
-  (``moon_ui.c:194``, hatched), stands far above the line. Its bus has
+  (``moon_ui.c``, hatched), stands far above the line. Its bus has
   no such cap, which is why its 130-row strip height is "a pacing
-  choice, not a hard limit" (in ``moon_ui.c:192``'s own words).
+  choice, not a hard limit" (in ``moon_ui.c``'s own words).
 
 Every parsed constant carries its ``file:line`` as a bar annotation.
 The raw floor excludes the per-transaction command overhead; the
@@ -1345,17 +1346,17 @@ the generator's parsers fail when a source drifts.
 - **The hourly producer causes the churn: 48 media operations a day.**
   ``UI_MOON_HOURLY_ENABLE``, ``UI_MOON_HOURLY_TFCACHE`` and
   ``UI_MOON_TFCACHE`` are all ``default y``
-  (``components/ui/Kconfig:153/:185/:287``). The steady state is
+  (``components/ui/Kconfig``). The steady state is
   therefore one ``tfcache_store`` write-through per new hour
-  (``components/ui/moon_ui.c:1723``). That is the only store call site,
+  (``components/ui/moon_ui.c``). That is the only store call site,
   and the parser asserts that it sits inside its ``#if
   CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE`` guard.
 
   Once the 709-file window is full, ~24 eviction unlinks a day come on
-  top. ``cache_floor`` (``moon_tfcache.c:693``) advances one hour per
+  top. ``cache_floor`` (``moon_tfcache.c``) advances one hour per
   hour, so one file per hour falls below it, and the producers call
-  ``tfcache_evict`` every hour (``moon_ui.c:1687/:1724``). The store's
-  own ``> 24``-hour gate (``moon_tfcache.c:684``, "one scan per day of
+  ``tfcache_evict`` every hour (``moon_ui.c``). The store's
+  own ``> 24``-hour gate (``moon_tfcache.c``, "one scan per day of
   new hours") only guarantees the scan when the producers are idle.
 
   ``meta.txt`` is rewritten at the new-moon crossing, **once per
@@ -1365,41 +1366,44 @@ the generator's parsers fail when a source drifts.
   fires once per fresh or wiped folder.
 - **The most frequent write is the cheapest, and the RTC decides who
   pays it.** The NVS epoch snapshot runs every 15 minutes
-  (``CLOCK_NVS_SAVE_INTERVAL_SEC`` 900, ``clock_sntp.c:51``; the code's
+  (``CLOCK_NVS_SAVE_INTERVAL_SEC`` 900, ``clock_sntp.c``; the code's
   comment says "one commit per quarter hour"). The minute tick
-  (``clock_interrupt.c:171``) is its only caller. That makes **96
+  (``clock_interrupt.c``) is its only caller. That makes **96
   commits/day** of an 8-byte ``int64`` (``nvs_set_i64`` +
   ``nvs_commit``), plus one forced save per SNTP sync, on the RTC-less
   boards only.
 
   The whole ``clock_nvs_*`` family sits under ``#if
-  !CONFIG_CLOCK_USE_PCF85063A`` (``clock_sntp.c:44``). The calling
+  !CONFIG_CLOCK_USE_PCF85063A`` (``clock_sntp.c``). The calling
   minute-tick branch lives in the RTC-less block of the same guard in
-  ``clock_interrupt.c`` (from :124 to the ``#else`` at :200). The S3's
+  ``clock_interrupt.c`` (from to the ``#else`` at). The S3's
   built ``sdkconfig.h`` defines the RTC, so **the S3's daily NVS bill is
   zero, compiled out**. The P4 (``sdkconfig.defaults.esp32p4`` pins
   ``=n``) and the knob (``sdkconfig.defaults.knob`` pins ``=n``; the
   board has no PCF85063A) each pay the 96.
 - **On the knob, the clock is the only scheduled writer.**
   ``moon_tfcache.c`` is a ``UI_BOARD_SRCS`` member that the
-  ``KNOB_BOARD`` branch empties (``components/ui/CMakeLists.txt:31-33``).
+  ``KNOB_BOARD`` branch empties (``components/ui/CMakeLists.txt``).
   The TF legs are not compiled, following the bus ladder's no-such-leg
   precedent.
 
   ``alarm.txt``'s writer (``clock_alarm_scheduler_write``,
-  ``clock_alarm_scheduler.c:504``) has **zero call sites in the repo**.
+  ``clock_alarm_scheduler.c``) has **zero call sites in the repo**.
   The file belongs to the spiffs image, not to the runtime.
 
   ``settings.txt`` has 2 comment lines and 9 key lines, 329 B computed
   from the asserted ``fprintf`` template. Only five settings-screen
-  writers write it: the sleep-roller commit (``screens.c:1469``), the
-  sleep kill-switch toggle (``:1491``), timezone (``:3183``), alarm
-  sound (``:3260``) and display trim (``:3395``). The TEST settings demo
-  (``main.cpp:275``) writes it too.
+  writers write it: the sleep-roller commit
+  (``event_handler_cb_settings_sleep_roller_released``), the sleep
+  kill-switch toggle (``event_handler_cb_settings_sleep_toggle_clicked``),
+  timezone (``settings_tz_commit_value``), alarm sound
+  (``event_handler_cb_settings_alarm_sound_commit``) and display trim
+  (``event_handler_cb_settings_display_save``), all in ``screens.c``.
+  The TEST settings demo (``main.cpp``) writes it too.
 
   ``wifi_credentials.txt`` is written only by the provisioning wheel's
-  commit (``screens.c:2407``, its single caller), at 87 B with a sample
-  SSID. The knob's 64 K coredump partition (``partitions_knob.csv:26``)
+  commit (``screens.c``, its single caller), at 87 B with a sample
+  SSID. The knob's 64 K coredump partition (``partitions_knob.csv``)
   sees its first bytes on a crash. The coredump row that the storage
   ladder draws in italic as *no bytes until a crash* is a write target
   whose schedule is a flat zero.
@@ -1443,7 +1447,7 @@ add zero to the day bar.
    ``S²+S²/2+1024``: 241,024 B at 400 px and 634,774 B at 650. The last
    is hatched, because it is the storage ladder's twin and never a
    measured JPEG. alarm.txt gets a zero stub: its writer exists at
-   ``clock_alarm_scheduler.c:504`` but has no caller.
+   ``clock_alarm_scheduler.c`` but has no caller.
 
    The generator is ``docs/tools/gen_perf_writes.py``. It parses
    **from the live sources** at figure time the caps, the fprintf
@@ -1770,16 +1774,16 @@ own ``knob_moon_render.c`` uses to gate its fade-to-black.
 but **nine keys** in ``settings.txt``. Seven are live:
 
 - the two sleep timeouts, written by the shared sleep-roller commit
-  (``screens.c:1469``) and both clamped to 60..1800 s by the store's own
+  (``screens.c``) and both clamped to 60..1800 s by the store's own
   ``SETTINGS_TIMEOUT_MIN/MAX_SEC``;
 - the two **power-off kill switches**, which turn each timer off
-  entirely. The shared toggle (``screens.c:1491``) writes
+  entirely. The shared toggle (``screens.c``) writes
   ``idle_timeout_enable`` on the light-sleep screen and
   ``deep_sleep_countdown_enable`` on the deep-sleep screen;
-- the timezone (``screens.c:3183``);
-- the alarm sound (``screens.c:3260``), whose range is asserted against
+- the timezone (``screens.c``);
+- the alarm sound (``screens.c``), whose range is asserted against
   ``ALARM_SOUND_COUNT`` 4;
-- the display trim for the wall mount (``screens.c:3395``), parsed and
+- the display trim for the wall mount (``screens.c``), parsed and
   clamped to 0..359°, seeded from ``SETTINGS_DISPLAY_ROT_DEFAULT`` 0.
 
 Two keys are ghosts: ``boot_anim_enable`` and ``dusk_anim_enable``.
@@ -1876,7 +1880,7 @@ figure time:
   parsed and asserted equal in all three generated ``sdkconfig.h``
   files;
 - the wall-minute reload that flips the alarm row's 24 h-boundary
-  prefix (``actions.c:1042``);
+  prefix (``actions.c``);
 - the knob's 60 s gauge timer ("the cell moves on the minute scale, not
   the second", says the code's own comment);
 - the 900 s NVS snapshot gate of the two boards without an RTC, forced
@@ -1968,10 +1972,10 @@ Every value is parsed at figure time by parsers that fail with
 - ``MOON_ALB_W``/``MOON_ALB_H``/``MOON_DEM_W``/``MOON_DEM_H`` from all
   three generated ``moon_consts.h``, asserted equal to the widths the
   bake comment itself quotes;
-- the ``MOON_PX`` pair from ``moon_ui.c:175-179``, with the ``MOON_R =
+- the ``MOON_PX`` pair from ``moon_ui.c``, with the ``MOON_R =
   MOON_PX/2`` shape assert;
 - the knob's shared-home disk radius, parsed from
-  ``knob_ui_set_disk_geom(150.0f, …)`` (``knob_moon_render.c:194``):
+  ``knob_ui_set_disk_geom(150.0f, …)`` (``knob_moon_render.c``):
   150, not recalled;
 - the panel sizes from ``BSP_LCD_H_RES``, the P4's generated
   ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH`` and ``KNOB_LCD_H_RES``;
@@ -2143,15 +2147,15 @@ the finger's labour, movement, bytes, milliseconds. The generator
 counts the population from ``screens.c``. There are seventeen detached
 roots and **265 object instances** on the S3 (266 on the P4 and the
 knob). ``create_screens()``
-(``screens.c:4163``) builds them exactly once, inside ``ui_init``
-(``ui.c:77``), before the first ``loadScreen``.
+(``screens.c``) builds them exactly once, inside ``ui_init``
+(``ui.c``), before the first ``loadScreen``.
 
 The ladder then prices the build-once model that makes visiting them
-free. The code's own comment at ``screens.c:1412`` is the contract:
+free. The code's own comment at ``screens.c`` is the contract:
 *"The widgets are created once (loadScreen never destroys them), so the
 pointers live here."* The awake home **shows 17** objects; the other
 248 are hidden. A screen visit costs **zero creations and zero
-destructions**. ``loadScreen`` (``ui.c:51``) swaps roots, and the
+destructions**. ``loadScreen`` (``ui.c``) swaps roots, and the
 sub-screens pay only an entry refresh.
 
 The graph is not drawn by hand; the generator **parses the census from
@@ -2170,27 +2174,27 @@ or a registry entry appears or vanishes.
   claim is asserted, not quoted: add a ``*_create(`` inside it and the
   figure refuses to draw.
 * There are exactly 17 ``tick_screen_*`` definitions plus
-  ``tick_screen_funcs[]`` (``screens.c:4140``), in enum order.
-  ``ui_tick`` (``ui.c:87``) dispatches **only the current screen**, so
+  ``tick_screen_funcs[]`` (``screens.c``), in enum order.
+  ``ui_tick`` (``ui.c``) dispatches **only the current screen**, so
   the sixteen off-screen roots tick zero times.
 * Helper bodies are resolved **transitively**: the exit button is a
   container plus a glyph, the hub icon one label, the roller helper one
   roller. ``create_user_widget_clock`` counts toward the home. It is the
   single clock widget, called exactly once, from the airplane creator
   (layout contract 2); ``ui_clock_attach_to`` reparents it onto every
-  moon root (``screens.c:4095``).
+  moon root (``screens.c``).
 * Object creation inside a loop is priced by the parsed bound:
-  ``WHEEL_N_SECTORS`` 12 (``screens.c:1972``), literal bounds, and the
+  ``WHEEL_N_SECTORS`` 12 (``screens.c``), literal bounds, and the
   hub's ``sizeof(ring)`` loop at the parsed 7/8/8 ring table. **Any loop
   bound the generator cannot model causes a SystemExit**, so an
   unmodelled loop cannot ship a bar.
 * The structural tables re-derive the tap ladder's own. There are
   exactly 10 ``settings_sub_screen_prepare`` exits and exactly 11 cases
-  in ``settings_screen_refresh_for`` (``screens.c:771``, the 11
+  in ``settings_screen_refresh_for`` (``screens.c``, the 11
   sub-screens, no more). There are exactly **4** ``moon_screen_prepare``
-  call sites (``screens.c:243/:348/:443/:473``): the airplane, wifi,
+  call sites (``screens.c``): the airplane, wifi,
   light and deep roots, which share the single moon image through
-  ``moon_ui_create_image`` (``moon_ui.c:2752``). The knob's P2 dial
+  ``moon_ui_create_image`` (``moon_ui.c``). The knob's P2 dial
   block creates **zero** objects; the dial cursor only restyles
   existing ones.
 
@@ -2289,8 +2293,8 @@ The parsers fail with ``SystemExit`` on any mismatch:
   - digits ``0-9 : -`` (12) and digits ``+ .`` (13);
   - the two SSID faces, the full printable 0x20–0x7E (95 each);
   - the weekday face, **derived from the two weekday tables
-    themselves** (``s_day_abbr`` at ``actions.c:1070`` and
-    ``ALARM_DAY_ABBR`` at ``screens.c:1077``, plus ``-``), and asserted
+    themselves** (``s_day_abbr`` at ``actions.c`` and
+    ``ALARM_DAY_ABBR`` at ``screens.c``, plus ``-``), and asserted
     equal to the 12 baked codepoints in both directions;
   - the icon faces, from the decoded UTF-8 of the ``GLYPH_*`` defines
     (escape bytes checked against their own ``U+XXXX`` comments).
@@ -2300,7 +2304,7 @@ The parsers fail with ``SystemExit`` on any mismatch:
   distinct) must lie inside the 95 of the 32 SSID face. A register
   character outside it causes a ``SystemExit``. This is the charset bug
   the stopwatch define still records: *"was U+F9F2, absent -> a box"*
-  (``screens.c:87``).
+  (``screens.c``).
 * **Ask counts.** ``screens.c`` has 46 references and ``styles.c`` 4,
   per face exactly 12/7/15/3/2/6/5 across the seven faces. The digits
   faces do most of the work; the weekday face serves two labels. The
@@ -2330,7 +2334,7 @@ sets are **S3 2 · P4 3 · knob 3**, against carried sets of **2 · 3 ·
 3**. The regular icon face is the one tier-differentiated face: the
 S3's set omits the clock U+F017, because the ring's clock entry
 (``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``,
-``screens.c:620-622``) is live code on the P4 and the knob only.
+``screens.c``) is live code on the P4 and the knob only.
 
 .. figure:: ../_static/figs/perf_glyphs.png
    :alt: Left, grouped raster-byte bars for the seven faces across the three tiers; right, carried-vs-statically-asked glyph counts per face and per-board totals 237/238/238 glyphs at 85/222/47 KiB
@@ -2377,7 +2381,7 @@ time:
 
 - the shared beat ``CONFIG_LV_DEF_REFR_PERIOD``, asserted **equal
   across all three** generated headers. It is also the LVGL indev read
-  period (``lv_indev.c:105``), so every touch chip answers 2,618,181
+  period (``lv_indev.c``), so every touch chip answers 2,618,181
   reads a day;
 - the tilt monitor's 1 s ask, against the QMI8658C's parsed 1000 Hz
   ODR;
@@ -2607,8 +2611,8 @@ The graph is not drawn by hand; the generator **parses the whole census
 from the live sources**. Its parsers are the gate: they fail with
 ``SystemExit`` when a guard appears, vanishes or changes its timing.
 
-* There are exactly **3** mutex-creation sites (``moon_ui.c:2683-2684``
-  and the knob's ``main/main_knob.c:480``), and **zero** ``xQueueCreate``
+* There are exactly **3** mutex-creation sites (``moon_ui.c``
+  and the knob's ``main/main_knob.c``), and **zero** ``xQueueCreate``
   in app code. The zero is an assertion, not an absence of evidence.
 * All **16** ``s_rgb_mtx`` takes are ``portMAX_DELAY``. The
   ``s_panel_mtx`` take policies must match exactly the **multiset**
@@ -2647,10 +2651,10 @@ from the live sources**. Its parsers are the gate: they fail with
   ``clock.c`` and ``actions.c``, and 20000/2000 on the knob. The join
   waits 8000 ms.
 * The four fences sit in two files. Three are in ``knob_ui.c``: the
-  s_pub publish fence (:638), the owner-clear of the producer's
-  progress count (:625) and the swap reader's (:914). The fourth is the
-  row-count fence in ``knob_moon.c``.
-* The notify pair is at ``moon_ui.c:1271``/``:1245``.
+  s_pub publish fence and the owner-clear of the producer's progress
+  count (both in ``bake_publish``), and the swap reader's (in
+  ``swap_task``). The fourth is the row-count fence in ``knob_moon.c``.
+* The notify pair is at ``moon_event_classify_here`` and ``moon_event_task``.
 * The compiled-out facts come from the build, not from prose: four
   ``UI_BOARD_SRCS`` entries emptied by ``if(KNOB_BOARD)``, the S3
   header carrying ``CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH 1`` where the P4
@@ -2673,7 +2677,7 @@ into a restart that names the holder.
   empties ``moon_ui.c`` there.
 - The knob's mux is ``x`` on the clocks, because their seam takes the
   BSP's panel path, not the LVGL task's own mutex.
-- The adapter mutex is one app take on each clock (``main.cpp:579``,
+- The adapter mutex is one app take on each clock (``main.cpp``,
   boot build, ``-1``) and absent on the knob.
 - The three open circles on the ``xQueueCreate`` row show that the
   family hands off through fences and flags.

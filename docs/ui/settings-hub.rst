@@ -71,7 +71,7 @@ Elements
    * - 1
      - Exit (centre circle-xmark)
      - Back to the calling level: the airplane screen on the normal path. The exit loads the home screen only and starts no sync. The sync triggers are the hourly gate, the wake path on the clocks and the keyboard commit (:doc:`the transient WiFi screen <wifi>`).
-     - ``event_handler_cb_hub_exit``, :cfunc:`settings_hub_icon`'s sibling :cfunc:`settings_create_exit_button`
+     - ``event_handler_cb_hub_exit``, ``settings_hub_icon``'s sibling ``settings_create_exit_button``
 
    * - 2
      - Alarm sound (speaker, solid)

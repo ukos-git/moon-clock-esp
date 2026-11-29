@@ -477,7 +477,7 @@ def main() -> None:
             "hatched = the encoder's own file bound (the storage ladder's\n"
             "twin), never a measured JPEG — the real q90 file is far smaller,\n"
             "instrumented nowhere. meta/settings/wifi bytes computed from the\n"
-            "asserted fprintf templates. alarm.txt: clock_alarm_scheduler.c:504\n"
+            "asserted fprintf templates. alarm.txt: clock_alarm_scheduler.c\n"
             "fopen(\"w\") has no caller — the spiffs image owns the file.",
             transform=ax.transAxes, ha="right", va="bottom", fontsize=5.9,
             color=MUTED)

@@ -1,18 +1,18 @@
 // The moon_geometry chain — black-box view: one UTC epoch in, one
 // moon_geom_t out. Every node and edge verified in
-// components/moon/core/moon_astro.c (:19 TT_OFF_S 69.184, :21 AU_KM,
-// :26-38 rot_axis, :40-45 unit3, :48-59 body_ref_basis, :62-78
-// body_lonlat, :80 moon_geometry, :82 JD(UT), :83 TT, :87 eraEpv00,
-// :90 sun = -eh, :93 eraMoon98, :96-102 S/E/L + unit3, :104 W,
-// :108-111 the two rot_axis calls, :117-122 dot-with-the-columns,
-// :126-131 the four lon/lat fields, :133-153 the camera basis,
-// :155-190 the eclipse shadow block, :192-203 posangle, :206-213
-// phase/illum/distance), components/moon/include/moon.h (:29-53 the
-// struct incl. the shadow triple, :55-57 the NASA accuracy comment),
+// components/moon/core/moon_astro.c (TT_OFF_S 69.184, AU_KM,
+// rot_axis, unit3, body_ref_basis,
+// body_lonlat, moon_geometry, JD(UT), TT, eraEpv00,
+// sun = -eh, eraMoon98, S/E/L + unit3, W,
+// the two rot_axis calls, dot-with-the-columns,
+// the four lon/lat fields, the camera basis,
+// the eclipse shadow block, posangle,
+// phase/illum/distance), components/moon/include/moon.h (the
+// struct incl. the shadow triple, the NASA accuracy comment),
 // components/moon/generated/<board>/moon_consts.h (the calibrated
 // constants + MOON_POSANGLE_SIGN 1.0 + MOON_TEX_LON_OFFSET 180.0),
-// components/moon/core/moon_event.c (:255-281 the classifier reads the
-// shadow triple) and components/moon/include/moon_event.h (:47-49 the
+// components/moon/core/moon_event.c (the classifier reads the
+// shadow triple) and components/moon/include/moon_event.h (the
 // cone constants). The gate's tolerance numbers (0.6/0.6/2.0 deg) are
 // assets/images/moon/moon/constants.py GEO_*_TOL_DEG.
 // Four boxes in sequence: the time to TT (geometry-chain-time.dot

@@ -2,11 +2,11 @@
 // black-box view: baked loops in PSRAM, one short-lived player task
 // streaming blocking I2S chunks that self-pace the volume ramp; the
 // touch dismiss asks for a fade the task itself performs. Every edge
-// verified in components/ui/alarm_audio.c (:200 player, :279 init,
-// :306 ring_start, :326 ring_stop, :333 preview), components/ui/
-// actions.c (action_alarm_triggered :1109, action_wake_screen :1295)
-// and components/ui/screens.c (the sound screen :3140-3160). Boot:
-// main.cpp:601, AFTER settings_store_load — bsp_audio_codec_speaker_init
+// verified in components/ui/alarm_audio.c (player, init,
+// ring_start, ring_stop, preview), components/ui/
+// actions.c (action_alarm_triggered, action_wake_screen)
+// and components/ui/screens.c (the sound screen). Boot:
+// main.cpp, AFTER settings_store_load — bsp_audio_codec_speaker_init
 // (idempotent bsp_i2c_init — the touch/IMU/RTC ALREADY run on that bus,
 // the ES8311 just joins it — + bsp_audio_init: I2S master TX/RX, mono
 // 16-bit @22 050 + the ES8311 DAC with the amp PA pin); loop_gen_all
@@ -33,7 +33,7 @@ digraph alarm_audio {
           color="#525252", penwidth=1.2];
     edge [fontname="Helvetica", fontsize=12, color="#8a8a8a", penwidth=1.3];
 
-    init [label="boot init :279 —\nES8311 joins the\nI2C bus, I2S 22 050,\nfour loops baked\nto PSRAM",
+    init [label="boot init —\nES8311 joins the\nI2C bus, I2S 22 050,\nfour loops baked\nto PSRAM",
           fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     loops [label="the four baked 1 s\nloops — detail in\n-loops.dot",
            fillcolor="#efece4"];

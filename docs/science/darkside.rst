@@ -85,7 +85,7 @@ hard test, :math:`lns \le 0`, is used only by the gate.
    The bake's dark branch as an anatomy picture, then four details.
    The branch every display bake takes is neither hard night branch:
    it computes both sides and blends them, and returns before the
-   ``is_night`` test runs (``moon_bake.c:479-493``). The hard test is the
+   ``is_night`` test runs (the ``bake_px`` blend in ``moon_bake.c``). The hard test is the
    gate's path.
 
    .. graphviz:: ../_graphs/dark-side.dot
@@ -94,52 +94,52 @@ hard test, :math:`lns \le 0`, is used only by the gate.
       :caption: The dark branch. The boxes open below.
 
    **The per-pixel inputs.** :math:`d = r_{body}\cdot S` drives
-   earthshine (``moon_bake.c:7``). :math:`lns = (d - gs)/\sqrt{1+glon^2+glat^2}`
-   is the displaced-normal solar Lambert (:434); negative means the Sun
-   does not reach this ground. :math:`L = \mathrm{clip}(lns, 0, 1)` (:436)
+   earthshine (``earthshine`` in ``moon_bake.c``). :math:`lns = (d - gs)/\sqrt{1+glon^2+glat^2}`
+   is the displaced-normal solar Lambert; negative means the Sun
+   does not reach this ground. :math:`L = \mathrm{clip}(lns, 0, 1)`
    is the lit-side brightness. :math:`A` is the nearest-neighbour albedo
-   sample (:459-470), read for every pixel on the disk, because the night
-   side needs it as much as the lit side. :math:`es(d)` (:142-146) is
+   sample, read for every pixel on the disk, because the night
+   side needs it as much as the lit side. :math:`es(d)` is
    zero for :math:`d \ge 0`, so adding it on the lit side changes
-   nothing. The blood-moon pre-tint acts on the lit side only
-   (:448-452); its classifier is ``docs/_graphs/sky-events.dot``.
+   nothing. The blood-moon pre-tint acts on the lit side only;
+   its classifier is ``docs/_graphs/sky-events.dot``.
 
    .. graphviz:: ../_graphs/dark-side-inputs.dot
       :align: center
       :alt: Input boxes d, lns, A and the amber blood and body-frame notes on the left, es and L in the middle, all flowing right into the blue blend box.
       :caption: The inputs to the dark branch.
 
-   **The blend** (:479-493). ``litv = TONE_LUT[idx] + es(d)`` (:485);
-   ``darkv = moon_backlit_night(A, lns)`` (:486); ``t`` is a smoothstep
-   over :math:`lns \in \pm` ``MOON_TERM_SOFT`` (0.03, :193);
+   **The blend** (``bake_px`` in ``moon_bake.c``). ``litv = TONE_LUT[idx] + es(d)``.
+   ``darkv = moon_backlit_night(A, lns)``. ``t`` is a smoothstep
+   over :math:`lns \in \pm` ``MOON_TERM_SOFT`` (0.03).
    ``out = darkv + (litv - darkv)·t``. All three display bake sites pass
-   ``dark_zero=1, dk_sup=0`` and return here: ``moon_ui.c:1418`` (the
-   compute strip loop, used by the hourly bake and the replay's final
-   leg), ``:1550`` (the boot and day-tick whole bake) and ``:2144`` (the
-   orbit re-bake row loop).
+   ``dark_zero=1, dk_sup=0`` and return here: ``moon_hourly_task`` in
+   ``moon_ui.c`` (the compute strip loop, used by the hourly bake and the
+   replay's final leg), ``moon_bake_epoch`` (the boot and day-tick whole
+   bake) and ``moon_orbit_task`` (the orbit re-bake row loop).
 
    .. graphviz:: ../_graphs/dark-side-branch.dot
       :align: center
       :alt: The three display sites over litv, darkv and the smoothstep t, all flowing into the out box, whose return skips is_night.
       :caption: The shipped blend: both sides, one write, no test.
 
-   **The hard night test** (:496):
+   **The hard night test** (``bake_px``):
    ``int is_night = c->dark_zero ? (d < c->dk_sup) || (lns <= 0.0f) : (lns <= 0.0f);``.
-   Night with ``dark_zero`` (:501) is the backlit write; it only runs
+   Night with ``dark_zero`` is the backlit write; it only runs
    with ``dk_sup > 0``, so it is inert today (see the last box on this
-   page). Night without ``dark_zero`` (:505) is the earthshine side,
+   page). Night without ``dark_zero`` is the earthshine side,
    ``TONE_LUT[0] + es(d)``; it still loads the albedo and does not use
-   it, the header's "one dead load" (:50-53). The lit side (:517) is
-   ``TONE_LUT[idx] + es(d)``. The flag contract is in ``moon.h:86-122``
-   (signature :123). The gate runs ``dark_zero = 0, dk_sup = 0``
-   (``host_sim/main.c:228``; ``--darkzero`` opts into the display model).
+   it, the header's "one dead load". The lit side is
+   ``TONE_LUT[idx] + es(d)``. The flag contract is the
+   ``moon_bake`` signature in ``moon.h``. The gate runs ``dark_zero = 0, dk_sup = 0``
+   (``host_sim/main.c``; ``--darkzero`` opts into the display model).
 
    .. graphviz:: ../_graphs/dark-side-night.dot
       :align: center
       :alt: The gate and the dashed dusk boxes feeding the is_night node, which fans out to the dashed backlit write, the earthshine branch and the lit side.
       :caption: The hard night test: the gate's path.
 
-   **The backlit colour** (``moon_backlit_night``, :220-227): the sign
+   **The backlit colour** (``moon_backlit_night``): the sign
    flip, the clip, and the product with :math:`A` and :math:`K`.
 
    .. graphviz:: ../_graphs/dark-side-backlit.dot
@@ -261,7 +261,7 @@ choice. Neither affects the other.
    pieces of the bake were built for it. Every caller now passes
    ``dk_sup = 0``, so both are inert, and the gate's night test reduces
    to the plain :math:`lns \le 0`, byte-identical to the bake before the
-   backlit model existed (``moon.h:101-102``). The display never reaches
+   backlit model existed (``moon.h``). The display never reaches
    the test, because the blend returns first.
 
    **The rim sliver.** A pole spin never changes the view latitude. At

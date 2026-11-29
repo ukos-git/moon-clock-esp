@@ -4,7 +4,7 @@
 Every other ladder counts a resource a refresh CONSUMES — time, bytes,
 RAM, watts. This one counts the resource the picture is made OF: how
 finely each stage can speak. The bake samples the equirect albedo and
-the relief gradient cache NEAREST-NEIGHBOR (moon_bake.c:450-464:
+the relief gradient cache NEAREST-NEIGHBOR (moon_bake.c
 ``int col = (int)(colf + 0.5f)`` and ``(int)(row_frac * alb_h + 0.5f)``)
 and the bake's own header comment justifies it with a number — the
 per-board texture "is >= 1 texel per screen px on the disk ON AVERAGE"
@@ -32,17 +32,17 @@ pattern); nothing is measured, nothing is invented:
   #define MOON_ALB_W / _H, MOON_DEM_W / _H
       components/moon/generated/{s3,p4,knob}/moon_consts.h (generated
       from assets/images/moon/moon/constants.py — asserted equal to the
-      bake comment's own "864 on the S3 / 2048 on the P4" :62-63)
+      bake comment's own "864 on the S3 / 2048 on the P4")
   #define MOON_PX 650 / 400 + MOON_R = MOON_PX/2
-      components/ui/moon_ui.c:174-178/:185 (the disk radius on the
+      components/ui/moon_ui.c (the disk radius on the
       clocks: R = MOON_PX/2 = 325/200)
   knob_ui_set_disk_geom(150.0f, KNOB_LCD_H_RES / 2)
-      components/knob_ui/knob_moon_render.c:179 — the shared-home
+      components/knob_ui/knob_moon_render.c — the shared-home
       disk radius r = 150 at cy = 180 (parsed, not recalled)
-  #define BSP_LCD_H_RES (466)            components/esp32_s3_touch_amoled_1_75/include/bsp/display.h:20
+  #define BSP_LCD_H_RES (466)            components/esp32_s3_touch_amoled_1_75/include/bsp/display.h
   CONFIG_BSP_LCD_TYPE_720_720_4_INCH     build/p4/config/sdkconfig.h (P4 panel 720)
-  #define KNOB_LCD_H_RES 360             components/knob_board/include/knob_board.h:22
-  NN rounding shape asserts              components/moon/core/moon_bake.c:457/:460
+  #define KNOB_LCD_H_RES 360             components/knob_board/include/knob_board.h
+  NN rounding shape asserts              components/moon/core/moon_bake.c
   "is >= 1 texel per screen px on the disk ON AVERAGE" + "pick error is
       half a texel" shapes   components/moon/core/moon_bake.c header comment
       (the claim this figure audits — the parser fails if it is reworded away)
@@ -221,7 +221,7 @@ def main() -> None:
     ax.axvline(1.0, color=AMBER, linestyle="--", linewidth=1.2)
     ax.text(0.05, 5.7,
             "1 texel per screen px — the bar the bake comment claims "
-            "(moon_bake.c:63).\nAt the orthographic CENTRE it holds for the "
+            "(moon_bake.c).\nAt the orthographic CENTRE it holds for the "
             "relief caches and the P4\nalbedo (to 0.3 %), NOT for the S3 "
             "albedo (0.69; its 1.08 is the Ø-average)\nnor the knob albedo. "
             "The honest guarantee is the half-texel PICK error\non every bar: "

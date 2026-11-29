@@ -152,19 +152,19 @@ def main() -> None:
     # (label, ms, color, hatched?, provenance)
     rows = [
         (f"LVGL adapter park\ntask_min_delay_ms = {adapter}", adapter, BLUE, False,
-         "esp32_s3_touch_amoled_1_75.c:605"),
+         "esp32_s3_touch_amoled_1_75.c"),
         (f"UI tick (awake state)\nlv_timer_create(ui_tick_timer_cb)", uitick,
-         BLUE, False, "actions.c:939"),
+         BLUE, False, "actions.c"),
         (f"moon tick (compute strip loop)\nMOON_TICK_MS", moon_tick, VIOLET,
-         False, "moon_ui.c:186"),
+         False, "moon_ui.c"),
         (f"idle check\nCLOCK_IDLE_CHECK_INTERVAL_MS", idle_check, AMBER, True,
          "clock/Kconfig"),
         (f"tilt monitor\nlv_timer_create(moon_tilt_monitor_cb)", tilt, AMBER,
-         False, "moon_ui.c:2729"),
+         False, "moon_ui.c"),
         (f"seconds increment\nlv_timer_create(seconds_increment_timer_cb)",
-         seconds, BLUE, False, "actions.c:945"),
+         seconds, BLUE, False, "actions.c"),
         (f"RTC interrupt poll\nRTC_POLL_INTERVAL_MS", rtc, RED, False,
-         "main.cpp:30"),
+         "main.cpp"),
     ]
 
     fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.3))

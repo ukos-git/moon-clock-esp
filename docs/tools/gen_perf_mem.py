@@ -11,7 +11,7 @@ every runtime watermarks story stays on the device's own heap log lines):
 
   Left  — PSRAM working set, stacked per board:
     s_frame (MOON_PX^2 gray) + s_rgb (x2 RGB565) + s_hourly_gray
-      (x1, only when UI_MOON_HOURLY_ENABLE)  components/ui/moon_ui.c:2494
+      (x1, only when UI_MOON_HOURLY_ENABLE)  components/ui/moon_ui.c
     the LVGL draw buffers (S3: buffer_height 25, require_double_buffer,
       466*25*2 = 23,300 B each — the vendored BSP; P4: three 50-row
       MIPI buffers per the published strip-staging figure)

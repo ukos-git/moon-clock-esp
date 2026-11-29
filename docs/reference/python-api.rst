@@ -82,9 +82,9 @@ The modules import as follows:
 - ``textures`` → constants.
 - ``renderer`` → constants, sphere (``disk_grid``, ``equirect_bilinear``) and astro (``Geometry``).
 - ``animation`` → constants, astro (``geometry``), renderer (``tonemap``, ``to_uint8``, ``render``) and textures (``load_textures``).
-- ``calibrate`` → astro only (``body_basis``, ``body_lonlat``, :16).
+- ``calibrate`` → astro only (``body_basis``, ``body_lonlat``).
 - ``register`` and ``metrics`` are standalone leaves (numpy and skimage/scipy only).
-- ``validate`` → six modules, plus ``register_shift``, ``disk_metrics`` and ``earthshine`` (:12-14) and ``scipy.ndimage.uniform_filter1d`` (:133).
+- ``validate`` → six modules, plus ``register_shift``, ``disk_metrics`` and ``earthshine`` (and ``scipy.ndimage.uniform_filter1d``).
 - ``assets`` → seven, the widest import set in the tree.
 
 The third-party dependencies
@@ -103,8 +103,8 @@ The full pin list is the package's ``requirements.txt`` (see `Dependencies`_).
 - ``numpy`` is used by all twelve modules.
 - ``tifffile`` has one user, ``textures`` (the 16-bit LROC load).
 - PIL writes the PNGs in ``animation``, ``validate`` and ``assets``.
-- scikit-image provides ``register``'s phase cross-correlation (:13) and ``metrics``' ``structural_similarity`` (:15).
-- ``scipy.ndimage`` provides ``register``'s shift (:28/:34) and ``validate``'s ``uniform_filter1d`` (:133).
+- scikit-image provides ``register``'s phase cross-correlation (and ``metrics``' ``structural_similarity``).
+- ``scipy.ndimage`` provides ``register``'s shift (and ``validate``'s ``uniform_filter1d``).
 - ``ffmpeg`` is a tool, not a dependency: ``make_mp4`` runs it as a subprocess (libx264, yuv420p, crf 20).
 - ``imageio`` is in the pin list, but the package never imports it; it is scikit-image's transitive pin.
 
@@ -122,8 +122,8 @@ What the package writes
   The blob is 2,470,400 / 4,194,304 / 897,536 B for s3 / p4 / knob; the storage ladder owns those byte counts.
 - ``gen_consts_header`` writes ``components/moon/generated/<t>/moon_consts.h``, the header the firmware compiles (pole, W0, the DEM range, the sizes).
   The entry point is ``python -m moon.assets --target s3 p4 knob``; the choices come from ``constants.TARGETS``.
-- ``validate`` writes the fitted tone-curve (LUT) file and the render/ref/diff PNGs (:203-206), and prints "paste into constants.py as TONE_LUT" (:170).
-- ``calibrate`` prints the pole and prime-meridian fit (:231-240).
+- ``validate`` writes the fitted tone-curve (LUT) file and the render/ref/diff PNGs, and prints "paste into constants.py as TONE_LUT".
+- ``calibrate`` prints the pole and prime-meridian fit.
   Neither ``calibrate`` nor ``validate`` rewrites ``constants.py`` by itself.
 - ``animation.make_frames`` writes ``anim.NNN.png``, and ``make_mp4`` writes ``moon_anim.mp4``.
 
@@ -141,11 +141,11 @@ A repository-wide search for ``from moon.`` / ``import moon`` finds exactly thes
 
 The figure's line numbers, file by file:
 
-- ``host_sim/check_gate.py`` :53-59 imports six modules: assets, constants, astro, metrics (``to_gray`` + ``disk_metrics``), register (``register_shift``) and validate (``_iso`` + ``select_frames``).
-  It drives the C side through the ``moon_sim`` binary (``--list frames.txt --size 400 --neutral``), bakes per-target textures from ``constants.TARGETS`` (:104-106) and renders the Python side with ``assets.render_from_assets`` (:147).
-- ``docs/tools/perf_measure.py`` :152-155 imports astro, animation (``render_frame``, the 47.6 ms at 400 px on the performance page), textures and constants.
-- The three figure tools take one module each: ``docs/nasa_figs.py`` :35 (``register_shift``), ``docs/tools/gen_nasa_quarters.py`` :45 (``astro.geometry``) and ``docs/tools/gen_moonjs.py`` :41 (``constants``).
-- ``render_demo.py`` runs ``host_sim/build/moon_sim`` (:26/:61) and ``gen_media.py`` stitches ``host_sim/uisim/out`` PNGs with ffmpeg (:31/:47); neither imports the package.
+- ``host_sim/check_gate.py`` imports six modules: assets, constants, astro, metrics (``to_gray`` + ``disk_metrics``), register (``register_shift``) and validate (``_iso`` + ``select_frames``).
+  It drives the C side through the ``moon_sim`` binary (``--list frames.txt --size 400 --neutral``), bakes per-target textures from ``constants.TARGETS`` (and renders the Python side with ``assets.render_from_assets``).
+- ``docs/tools/perf_measure.py`` imports astro, animation (``render_frame``, the 47.6 ms at 400 px on the performance page), textures and constants.
+- The three figure tools take one module each: ``docs/nasa_figs.py`` (``register_shift``), ``docs/tools/gen_nasa_quarters.py`` (``astro.geometry``) and ``docs/tools/gen_moonjs.py`` (``constants``).
+- ``render_demo.py`` runs ``host_sim/build/moon_sim``, and ``gen_media.py`` stitches ``host_sim/uisim/out`` PNGs with ffmpeg; neither imports the package.
 
 Dependencies
 ------------
@@ -352,15 +352,15 @@ validate: the prototype gate
 It selects frames from NASA SVS 5415's ``mooninfo_2025.json``, checks the geometry against the published positions (the tolerance constants), fits the tone LUT, and computes the per-frame MAE and SSIM.
 
 ``moon.calibrate`` is the one-time body-frame fit (pole and prime meridian) that produced the ``constants`` values.
-It prints the fit (``calibrate.py:231-240``), and a person pastes it into ``constants.py``.
-Neither ``calibrate`` nor ``validate`` rewrites its own source; ``validate``'s LUT print says "paste into constants.py as TONE_LUT" (``validate.py:170``).
+It prints the fit (``calibrate.py``), and a person pastes it into ``constants.py``.
+Neither ``calibrate`` nor ``validate`` rewrites its own source; ``validate``'s LUT print says "paste into constants.py as TONE_LUT" (``validate.py``).
 
 ``moon.register`` is the pixel-registration fallback: it finds a rendered crop's shift onto the NASA crop.
 The gate's pixel-aligned convention makes it a no-op in the normal path.
 In the tree it has two consumers besides its two callers inside the package (``validate`` and ``assets``):
 
-- ``host_sim/check_gate.py:58`` calls ``register_shift`` before the C-vs-Python image diff;
-- ``docs/nasa_figs.py:35``, the NASA-comparison figure maker, registers the simulator's crop onto NASA's before it draws the strip.
+- ``host_sim/check_gate.py`` calls ``register_shift`` before the C-vs-Python image diff;
+- ``docs/nasa_figs.py``, the NASA-comparison figure maker, registers the simulator's crop onto NASA's before it draws the strip.
 
 assets: the device derivation
 -----------------------------
@@ -452,10 +452,10 @@ Five tracked files import the package; two more docs tools never touch it.
 
 - ``host_sim/check_gate.py`` (the C-vs-Python-vs-NASA gate, :doc:`the image gate <../verification/image-gate>`) imports the most: six modules.
   It uses ``moon.assets``, ``moon.constants`` and ``moon.astro`` the way this page's examples do, plus ``moon.metrics`` (``to_gray``, ``disk_metrics``), ``moon.register`` (``register_shift``) and ``moon.validate`` (``_iso``, ``select_frames``).
-  It reuses the Python reference's whole validation path instead of re-deriving it (``check_gate.py:53-59``).
+  It reuses the Python reference's whole validation path instead of re-deriving it (``check_gate.py``).
 - ``docs/tools/perf_measure.py`` compares six engines.
-  It times the Python engine itself through ``moon.animation.render_frame`` (the 47.6 ms at 400 px on the performance page is that call), on ``moon.astro`` geometry over ``moon.textures`` loads, at the benchmark's fixed epoch (``perf_measure.py:152-155``).
-- ``docs/nasa_figs.py`` registers crops with ``moon.register`` (:35), ``docs/tools/gen_nasa_quarters.py`` places them with ``moon.astro.geometry`` (:45), and ``docs/tools/gen_moonjs.py`` embeds the ``moon.constants`` numbers in the browser simulator (:41).
+  It times the Python engine itself through ``moon.animation.render_frame`` (the 47.6 ms at 400 px on the performance page is that call), on ``moon.astro`` geometry over ``moon.textures`` loads, at the benchmark's fixed epoch (``perf_measure.py``).
+- ``docs/nasa_figs.py`` registers crops with ``moon.register``; ``docs/tools/gen_nasa_quarters.py`` places them with ``moon.astro.geometry``; and ``docs/tools/gen_moonjs.py`` embeds the ``moon.constants`` numbers in the browser simulator.
 - ``host_sim/render_demo.py`` and ``docs/gen_media.py`` run binaries instead.
   The demo-film driver runs the ``moon_sim`` binary; it does not import ``moon.animation``, whose ``make_frames`` / ``make_mp4`` remain the host-side sweep API behind ``python -m moon.animation``.
   The docs films stitch uisim screenshots with ffmpeg (:doc:`the animation pipelines <../implementation/animations>`).

@@ -5,12 +5,12 @@
 // 2 kHz square, 3x200 ms bursts; 2 Bell — 880 Hz + 1760/2640/3520
 // partials, exponential decay tau = 350 ms; 3 Arpeggio — C5-E5-G5-C6,
 // 4x250 ms. s_selected = settings_alarm_sound_id(); the sound screen
-// (screens.c :3140/:3158) roller commit -> alarm_audio_select + save +
+// (screens.c) roller commit -> alarm_audio_select + save +
 // preview(sel), and the preview button re-plays the selection — ONE
 // PASS, 300 ms ramp, same player (s_busy makes ring-vs-preview
 // mutually exclusive). The knob's stub answers all four names as
-// "Silent" (not fake chime names). Boot init itself: main.cpp:601,
-// AFTER settings_store_load; alarm_audio_init :279; the ES8311 just
+// "Silent" (not fake chime names). Boot init itself: main.cpp,
+// AFTER settings_store_load; alarm_audio_init; the ES8311 just
 // joins the I2C bus the touch/IMU/RTC already run on (idempotent
 // bsp_i2c_init).
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

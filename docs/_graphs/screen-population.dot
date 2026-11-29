@@ -10,7 +10,7 @@
 // static footprint on verification/performance.rst. Every number is
 // re-derived by docs/tools/gen_perf_assembly.py (SystemExit on
 // drift). FONTS: 12 pt everywhere = the page's 16 px body text at
-// 1:1, kept inside the content column so object{max-width:100%}
+// 1:1, kept inside the content column so object{max-width%}
 // never scales it down.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
 digraph screen_population {

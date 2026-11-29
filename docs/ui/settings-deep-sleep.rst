@@ -81,7 +81,7 @@ Elements
    * - 1
      - Caption (SLEEP COUNTDOWN)
      - The deep-sleep entry's caption (the light-sleep screen reads IDLE TIMEOUT).
-     - :cfunc:`settings_create_sleep_screen` (``screen = 1``)
+     - ``settings_create_sleep_screen`` (``screen = 1``)
 
    * - 2
      - Sleep countdown (1–30 min)
@@ -96,4 +96,4 @@ Elements
    * - 4
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``

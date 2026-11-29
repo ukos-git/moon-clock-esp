@@ -1,26 +1,26 @@
 // THE CLOCKS' TWO KEYS opened (S3 + P4, one moon_ui.c): every
 // xSemaphoreTake site as an ask edge carrying its timeout on the wire,
 // the one-way order between the keys, the drain witness and the red
-// watchdog. Creations sit together at moon_ui.c:2683-2684 under the
-// code's own ownership comment (:2676-82); the draw_bitmap wrapper
-// lands at :2693-98. All EIGHTEEN s_rgb_mtx takes are portMAX_DELAY
+// watchdog. Creations sit together at moon_ui.c under the
+// code's own ownership comment; the draw_bitmap wrapper
+// lands in moon_ui_init. All EIGHTEEN s_rgb_mtx takes are portMAX_DELAY
 // ("a publish block never fails"). The NINE s_panel_mtx takes carry the
-// whole timeout policy of the app: wrapper :806 forever; the 0x51 legs
-// fade_ramp :3111 + brightness_set :3208 forever; the traffic-hold
-// quiesce :557 bounded 500 ms; moon_flush_wait_cb :473 bounded 2 s
-// ("observed quiescence only" :479); the drain verify :1048 forever —
+// whole timeout policy of the app: wrapper forever; the 0x51 legs
+// fade_ramp + brightness_set forever; the traffic-hold
+// quiesce bounded 500 ms; moon_flush_wait_cb bounded 2 s
+// ("observed quiescence only" ); the drain verify forever —
 // rule 3 holds across the WHOLE submit+witness window ("no drain call
-// site holds it -- audited 2026-11-13" :1012; the hold now ~50 ms -- one
-// grace :1049 + the 20 ms lead-in :1051-53, heal :1106; S3 nine takes, P4 EIGHT — drain_verify is
-// #if !defined(CONFIG_BOARD_P4)); watchdog probe :2586 bounded 3 s.
-// moon_ui_screen_switched :3252 is the both-keys case and takes them
-// SEQUENTIALLY — panel :3289-91, give :3317, then rgb :3327-29; no panel take ever
-// nests an rgb take. The heal branch runs tx_param(io, -1) at :1106
-// ("runs the driver's own drain loop over ALL" :1093). panel_wdg is born
-// at :2725 (prio 3, core 0 — "Low priority on core 0: it sleeps 3 s at
-// a time" :2721), its take is "the ONLY work" (:2577), and on timeout it
+// site holds it -- audited 2026-11-13"; the hold now ~50 ms -- one
+// grace + the 20 ms lead-in, heal; S3 nine takes, P4 EIGHT — drain_verify is
+// #if !defined(CONFIG_BOARD_P4)); watchdog probe bounded 3 s.
+// moon_ui_screen_switched is the both-keys case and takes them
+// SEQUENTIALLY — panel, give, then rgb; no panel take ever
+// nests an rgb take. The heal branch runs tx_param(io, -1) in
+// moon_panel_draw_wait ("runs the driver's own drain loop over ALL"). panel_wdg is born in
+// moon_ui_init (prio 3, core 0 — "Low priority on core 0: it sleeps 3 s at
+// a time" ), its take is "the ONLY work", and on timeout it
 // names the holder through xSemaphoreGetMutexHolder and restarts under
-// "PANEL IO STUCK" (:2610-14). The guards in black boxes is
+// "PANEL IO STUCK". The guards in black boxes is
 // docs/_graphs/guards.dot (this page); the knob's single key is
 // docs/_graphs/guards-knob.dot; the key-free band is
 // docs/_graphs/guards-flags.dot. The strip staging and the witnesses
@@ -41,22 +41,22 @@ digraph guards_keys {
     tick [label="tick — publish ·\ngather · show"];
     bootbake [label="boot / day-tick bake"];
     switcher [label="screen_switched"];
-    ramp [label="0x51 legs :3111/:3208"];
-    quiesce [label="traffic hold :557"];
-    fwait [label="flush-wait :473"];
-    drain [label="drain verify :1048"];
-    wrapper [label="wrapper :806"];
-    wdg [label="panel_wdg probe :2586", fillcolor="#f8e7e7", color="#b91c1c", fontcolor="#7f1d1d"];
+    ramp [label="0x51 legs "];
+    quiesce [label="traffic hold "];
+    fwait [label="flush-wait "];
+    drain [label="drain verify "];
+    wrapper [label="wrapper "];
+    wdg [label="panel_wdg probe ", fillcolor="#f8e7e7", color="#b91c1c", fontcolor="#7f1d1d"];
 
-    srgb [label="s_rgb_mtx (:2683)\nIMAGE key — 18 takes\nALL portMAX_DELAY",
+    srgb [label="s_rgb_mtx\nIMAGE key — 18 takes\nALL portMAX_DELAY",
           fillcolor="#e8ddf6", color="#7c3aed", penwidth=1.8];
-    spanel [label="s_panel_mtx (:2684)\nPANEL key — 9 S3 / 8 P4",
+    spanel [label="s_panel_mtx\nPANEL key — 9 S3 / 8 P4",
             fillcolor="#e8ddf6", color="#7c3aed", penwidth=1.8];
 
     tick -> srgb [label="forever"];
     bootbake -> srgb [];
-    switcher -> spanel [label=":3289-91"];
-    switcher -> srgb [label="then :3327-29"];
+    switcher -> spanel [label=""];
+    switcher -> srgb [label="then "];
     ramp -> spanel [label="forever"];
     quiesce -> spanel [label="500 ms"];
     fwait -> spanel [label="2 s"];

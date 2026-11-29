@@ -239,7 +239,7 @@ The observer viewport step
 --------------------------
 
 ``moon_viewport_rot_deg``
-(:cfile:`components/moon/core/moon_viewport.c`) turns the north-up
+(:csrc:`components/moon/core/moon_viewport.c`) turns the north-up
 frame into the view from the active timezone's reference city. The
 geometry step knows what the Moon looks like but not who is looking.
 This function takes a UTC instant and the zone's reference latitude
@@ -257,7 +257,7 @@ The step is astronomy, not rendering, and has three parts:
 
 It runs once per publish, takes microseconds, and is stateless like the
 rest of the core. Its golden test against astropy 8 (16 entries, max
-\|Δ\| 0.29°) lives in :cfile:`host_sim/viewport_test.c`
+\|Δ\| 0.29°) lives in :csrc:`host_sim/viewport_test.c`
 (:doc:`the observer view <observer-view>`).
 
 The lookup tables

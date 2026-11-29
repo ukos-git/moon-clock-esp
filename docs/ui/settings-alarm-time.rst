@@ -73,7 +73,7 @@ Elements
    * - 4
      - Hour / minute rollers
      - The time, at the home clock's position. The minute roller's options are 00..55 in steps of 5. The release saves through ``clock_alarm_set_clock_alarm``; the RTC reschedule stays off the drag path.
-     - :cfunc:`settings_create_roller`, ``event_handler_cb_settings_alarm_time_save``
+     - ``settings_create_roller``, ``event_handler_cb_settings_alarm_time_save``
 
    * - 5
      - Range summary (Mo-Fr)
@@ -83,7 +83,7 @@ Elements
    * - 6
      - Exit → alarm settings
      - The shared bottom-centre exit, back to the alarm screen.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``
 
 Implementation notes
 --------------------

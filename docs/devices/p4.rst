@@ -319,8 +319,8 @@ A stale line there shadows every defaults-file default.
 You can verify the built binary's clock source in ``build/p4/config/sdkconfig.h``; the bench note is in :doc:`the clock and the sleep machine <../implementation/clock-sleep>`.
 
 The watchdog comment above has a second half in the LVGL adapter config.
-The S3 BSP pins the LVGL painter to core 0 itself (:cfile:`components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c:581-590`).
-The P4 branch of ``main.cpp`` passes ``ESP_LV_ADAPTER_DEFAULT_CONFIG()`` through and overrides only ``task_stack_size = 12288`` (:cfile:`main/main.cpp:558-570`).
+The S3 BSP pins the LVGL painter to core 0 itself (``bsp_display_start_with_config`` in :csrc:`components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c`).
+The P4 branch of ``main.cpp`` passes ``ESP_LV_ADAPTER_DEFAULT_CONFIG()`` through and overrides only ``task_stack_size = 12288`` (``app_main`` in :csrc:`main/main.cpp`).
 So the 4C's painter keeps the adapter default ``task_core_id = -1`` ("no affinity").
 On this board the producers' pinning alone splits the work across the cores.
 :ref:`The crew sketch <task-roster-arch>` draws the affinity split, the spawn edges and the chip queries of all the tasks.

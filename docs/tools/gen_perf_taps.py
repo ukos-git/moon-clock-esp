@@ -12,26 +12,26 @@ Every number is PARSED at figure time (SystemExit on any disagreement —
 the house pattern), nothing hand-placed:
 
   the graph's TAP edges (components/ui/screens.c):
-    home -> hub            event_handler_cb_home_tap :115, guard
-                           `LV_EVENT_CLICKED && !clock_is_idle()` :117,
-                           loadScreen(SETTINGS_HUB) :118; registered on
-                           exactly TWO roots (the two home views, :291
-                           and :412); the handler's own comment: "the
+    home -> hub            event_handler_cb_home_tap, guard
+                           `LV_EVENT_CLICKED && !clock_is_idle()`,
+                           loadScreen(SETTINGS_HUB); registered on
+                           exactly TWO roots (the two home views,
+                           and); the handler's own comment: "the
                            wake tap itself never opens the hub -- a
                            deliberate second tap"
-    hub -> ring            the ring[] table :619-630; the CLOCK entry
+    hub -> ring            the ring[] table; the CLOCK entry
                            sits inside `#if defined(CONFIG_BOARD_P4)
                            || defined(CONFIG_BOARD_KNOB)` (the
                            per-variant difference: 7 icons S3, 8
                            P4/knob); one handler for the whole ring
-                           (:147)
-    hub -> home            event_handler_cb_hub_exit :215 (the central
-                           exit disk, loadScreen(MODEM_SLEEP) :219)
-    alarm -> subtree       the two user_data entries :844 (pomodoro)
-                           and :853 (alarm-time)
+                           ()
+    hub -> home            event_handler_cb_hub_exit (the central
+                           exit disk, loadScreen(MODEM_SLEEP))
+    alarm -> subtree       the two user_data entries (pomodoro)
+                           and (alarm-time)
     wifi -> password       event_handler_cb_wifi_roller's
-                           loadScreen(SETTINGS_WIFI_PASSWORD) :1683
-    password -> wifi       settings_wheel_exit_to_list :2432
+                           loadScreen(SETTINGS_WIFI_PASSWORD)
+    password -> wifi       settings_wheel_exit_to_list
     every sub-screen -> its exit target  the ten
                            settings_sub_screen_prepare(obj, SCREEN_ID_X)
                            sites (alarm->HUB, pomodoro->ALARM,
@@ -40,16 +40,16 @@ the house pattern), nothing hand-placed:
                            tz->HUB, alarm_sound->HUB, display->HUB)
     ACCOUNTING             EVERY literal loadScreen(SCREEN_ID_*) call in
                            screens.c must be one of the above or the
-                           demo hook settings_wheel_demo_open (:2556) —
+                           demo hook settings_wheel_demo_open —
                            an unexplained edge is a SystemExit
 
   the NO-tap-leg rows (components/ui/actions.c): the four machine-only
     views are loaded by the machine, never by a finger — alarm
-    (:1231/:1684 action_alarm_triggered), deep sleep (:1331), light
-    sleep (:1628), the transient WiFi sync screen (:885); MODEM_SLEEP
-    re-entries are machine bookkeeping (:730/:820/:1557). On the knob
+    (action_alarm_triggered), deep sleep, light
+    sleep, the transient WiFi sync screen; MODEM_SLEEP
+    re-entries are machine bookkeeping. On the knob
     the two sleep views are the ladder's last-lit frames (knob_power.c
-    :270 deep / :370 light) before the real dim and the real
+    deep / light) before the real dim and the real
     esp_deep_sleep_start. The bus
     ladder's italic "no such leg" precedent.
 
@@ -64,14 +64,14 @@ the house pattern), nothing hand-placed:
     matrix is a SystemExit.
 
   the wheel price (components/ui/screens.c + components/wifi/wifi.c):
-    4 registers parsed VERBATIM from s_wheel_sets[] :1977-1982 (slot
+    4 registers parsed VERBATIM from s_wheel_sets[] (slot
     counts from strlen — never hand-counted); letters is the register
-    the first set_mode draws (the s_wheel_mode comment, :1997); one
+    the first set_mode draws (the s_wheel_mode comment); one
     character = one press-and-release on a frequency sector
-    (wheel-commit.dot's machine, commit guard :2324 bounded by
-    WHEEL_PW_MAX 63 :1969); register key, commit key = 1 tap each;
-    wifi.c rejects password_len == 0 || >= MAX_PASSWORD_LEN 64 (:24,
-    :127) — so the firmware floor is 1 char, no 8-char minimum exists.
+    (wheel-commit.dot's machine, commit guard bounded by
+    WHEEL_PW_MAX 63); register key, commit key = 1 tap each;
+    wifi.c rejects password_len == 0 || >= MAX_PASSWORD_LEN 64 (,
+   ) — so the firmware floor is 1 char, no 8-char minimum exists.
 
 Right panel: taps vs password length (DERIVED, one sum): N chars +
 register hops + one commit. Lowercase-only = N + 1; a single register
@@ -357,10 +357,10 @@ ypos = list(range(len(ROWS)))[::-1]
 bar_h = 0.26
 for y, (label, slug, kind) in zip(ypos, ROWS):
     if kind == "machine":
-        drivers = {"alarm": "actions.c:1231/:1684",
-                   "wifi": "actions.c:885",
-                   "light-sleep": "actions.c:1628, knob_power.c:370",
-                   "deep-sleep": "actions.c:1331, knob_power.c:270"}[slug]
+        drivers = {"alarm": "actions.c",
+                   "wifi": "actions.c",
+                   "light-sleep": "actions.c, knob_power.c",
+                   "deep-sleep": "actions.c, knob_power.c"}[slug]
         axl.text(0.06, y, f"no tap leg — machine-driven ({drivers})",
                  va="center", ha="left", style="italic", color=GRAY,
                  fontsize=8.6)
@@ -443,8 +443,8 @@ fig.suptitle("The tap ladder — the ladder family's human side: after the "
              fontsize=12.5, color=INK, y=0.985)
 fig.text(0.5, 0.022,
          "left: BFS over the code-parsed graph (ring table screens.c:"
-         "619-630 with the P4/knob-guarded entry, alarm entries :844/"
-         ":853, roller :1683, home tap :115-118); bars cross-checked vs "
+         "619-630 with the P4/knob-guarded entry, alarm entries /"
+         ", roller, home tap); bars cross-checked vs "
          "the drift-gated ui/index.rst matrix (17/16/17). knob 'tap' = "
          "a dial-click.",
          ha="center", fontsize=7.2, color=MUTED)

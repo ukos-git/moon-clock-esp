@@ -74,7 +74,7 @@ First, the tier face and the border width must be set before
 file, baked per tier: 37 px on the knob, 48 px on the S3 and 74 px on
 the P4. ``lv_roller_set_visible_row_count`` sizes the roller's height
 from the font currently set on the MAIN part (LVGL 9.6
-``lv_roller.c:241``). Setting the fonts afterwards froze the height at
+``lv_roller.c``). Setting the fonts afterwards froze the height at
 the default font's and clipped the window to about 1.5 rows.
 
 Second, the clocks widen the roller to ``UI_PX(430)``, the round
@@ -123,19 +123,19 @@ Elements
    * - 1
      - Header (WiFi icon)
      - The 96 px solid WiFi glyph above the title.
-     - :cfunc:`create_screen_settings_wifi`
+     - ``create_screen_settings_wifi``
 
    * - 2
      - Title (NETWORKS)
      - The 32 px SSID font.
-     - :cfunc:`create_screen_settings_wifi`
+     - ``create_screen_settings_wifi``
 
    * - 3
      - Roller: centre tap → the wheel
      - The family ``lv_roller`` in NORMAL mode: it clamps at the ends like a real roller and does not wrap on a finite AP list. The window-centre tap prefills the raw SSID (case kept), loads the wheel screen and refreshes it. The handler's log line names the SSID length.
-     - ``event_handler_cb_wifi_roller``, :cfunc:`settings_wheel_prefill_ssid`. The credentials land in :cfile:`spiffs/wifi_credentials.txt` (gitignored, runtime-owned).
+     - ``event_handler_cb_wifi_roller``, ``settings_wheel_prefill_ssid``. The credentials land in ``spiffs/wifi_credentials.txt`` (gitignored, runtime-owned).
 
    * - 4
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``

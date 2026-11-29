@@ -3,12 +3,12 @@
 // blocking sync finds. Every edge verified in code before drawing:
 // components/ui/screens.c (home/WiFi shared root handler + "the wake
 // tap itself never opens the hub — a deliberate second tap does"
-// :108-118, hub ring[] GLYPH_WIFI entry :594-604 (:598), the scan
-// armed at screen ENTRY behind scan_panel_hold_arm() :1624-1631,
-// roller tap -> keyboard :1574-1577, the circle-check: empty password
-// REJECTED :2297-2300, commit :2313-2319), components/wifi/wifi.c
-// (the file path :22, wifi_credentials_write :117, wifi_scan_begin
-// :545), and the CLAUDE.md hard invariant that wifi_credentials.txt
+// hub ring[] GLYPH_WIFI entry, the scan
+// armed at screen ENTRY behind scan_panel_hold_arm(),
+// roller tap -> keyboard, the circle-check: empty password
+// REJECTED, commit), components/wifi/wifi.c
+// (the file path, wifi_credentials_write, wifi_scan_begin
+// ), and the CLAUDE.md hard invariant that wifi_credentials.txt
 // is gitignored. The transient screen's own anatomy is
 // docs/_graphs/wifi-sync.dot (ui/wifi); the sealed version of this
 // box is docs/_graphs/bringup-overview.dot (this page). FONTS: 12 pt

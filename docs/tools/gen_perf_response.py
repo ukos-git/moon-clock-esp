@@ -17,42 +17,42 @@ family (how OFTEN / how LONG allowed / how SOON noticed).
 Every number is PARSED from the live sources at figure time (the house
 pattern):
 
-  #define ENC_POLL_MS 3            components/knob_board/knob_board_encoder.c:32
+  #define ENC_POLL_MS 3            components/knob_board/knob_board_encoder.c
       (vendor TICKS_INTERVAL; the row's annotation owns the tick-safe
        floor: pdMS_TO_TICKS(3) == 0 at the knob's 100 Hz tick, so the
        vTaskDelay lands at 1 tick = 10 ms — the bench lesson that cost
-       a busy-spun WDT abort, :64-:73)
-  #define ENC_DEBOUNCE 2           .../knob_board_encoder.c:33
+       a busy-spun WDT abort)
+  #define ENC_DEBOUNCE 2           .../knob_board_encoder.c
       (edge accepted after DEBOUNCE_TICKS consecutive identical samples
-       — :11; right panel derives 2 x 3)
-  vTaskDelay(pdMS_TO_TICKS(20))    components/knob_ui/knob_dial.c:85
-      (dial_task period; xTaskCreate "knob_dial" prio 5 — :140; the
-       consumer of the encoder queue — knob_dial.c:140 era note in
+       — right panel derives 2 x 3)
+  vTaskDelay(pdMS_TO_TICKS(20))    components/knob_ui/knob_dial.c
+      (dial_task period; xTaskCreate "knob_dial" prio 5 — the
+       consumer of the encoder queue — knob_dial.c era note in
        docs/_graphs/input-chain.dot)
   #define CONFIG_LV_DEF_REFR_PERIOD 33   build/config/sdkconfig.h,
                               build/p4/config/sdkconfig.h,
                               build/knob/config/sdkconfig.h
-      (the ONE LVGL read+refresh beat: lv_indev.c:105 creates the
+      (the ONE LVGL read+refresh beat: lv_indev.c creates the
        indev timer at LV_DEF_REFR_PERIOD — parsed from ALL THREE
        generated headers and asserted equal; the CST9217's INT-mode IRQ
        wakes the read ONTO this timer, the P4's GT911 INT is NC and
        polls on it — input-chain.dot)
-  lv_timer_create(ui_tick_timer_cb, 10)  components/ui/actions.c:939
+  lv_timer_create(ui_tick_timer_cb, 10)  components/ui/actions.c
       (the UI tick under the beat)
-  UI_SCREEN_SWITCH_FADE (Kconfig default 240)  components/ui/Kconfig:680
+  UI_SCREEN_SWITCH_FADE (Kconfig default 240)  components/ui/Kconfig
       (the round-trip is fade-out + while-black flush + fade-in =
        2 x 240 — derived, screen-switch.dot)
-  #define ORI_SAMPLE_MS 100        components/ui/actions.c:197
-  #define ORI_WINDOW 10            components/ui/actions.c:198
+  #define ORI_SAMPLE_MS 100        components/ui/actions.c
+  #define ORI_WINDOW 10            components/ui/actions.c
       (the 90-deg step's visible cost is the code's OWN sentence: "the
        1 s window lags the step changes by ~1 s, and the sustained
-       confirmation needs a second ~1 s on top" — :314-:315 — so the
+       confirmation needs a second ~1 s on top" — — so the
        row is 2 x ORI_SAMPLE_MS x ORI_WINDOW, derived)
-  lv_timer_create(moon_tilt_monitor_cb, 1000) components/ui/moon_ui.c:2729
-  if (++s_motion_streak >= 2)      components/ui/moon_ui.c:2478
+  lv_timer_create(moon_tilt_monitor_cb, 1000) components/ui/moon_ui.c
+  if (++s_motion_streak >= 2)      components/ui/moon_ui.c
       (the wake's confirmation: two consecutive above-bar samples at
        the 1 Hz monitor — derived 1000 x 2)
-  #define ORI_RESYNC_PRESS_MS 2000 components/ui/actions.c:265
+  #define ORI_RESYNC_PRESS_MS 2000 components/ui/actions.c
       (the deliberate 2 s press — same constant as the patience
        ladder's row, drawn here with the human-intent colour)
 
@@ -195,25 +195,25 @@ def main() -> None:
     # (label, ms, color, hatched?, provenance)
     rows = [
         ("knob encoder poll\nENC_POLL_MS", enc_poll, AMBER, False,
-         f"knob_board_encoder.c:32 (≥1 tick = {tick_floor_ms} ms at "
+         f"knob_board_encoder.c (≥1 tick = {tick_floor_ms} ms at "
          f"{hz} Hz)"),
         ("knob encoder debounce\nENC_DEBOUNCE x poll", enc_deb * enc_poll,
-         AMBER, False, f"knob_board_encoder.c:33 (x {enc_deb})"),
+         AMBER, False, f"knob_board_encoder.c (x {enc_deb})"),
         ("knob dial_task period\npdMS_TO_TICKS", dial_ms, AMBER, False,
-         "knob_dial.c:85/:140"),
+         "knob_dial.c"),
         ("knob detent visible\ndial_task + repaint", dial_ms + beat, AMBER,
          False, "derived: dial + beat"),
         ("LVGL indev read timer\nCONFIG_LV_DEF_REFR_PERIOD", beat, BLUE,
          True, "sdkconfig.h x3, equal"),
-        ("UI tick\nui_tick_timer_cb", uitick, BLUE, False, "actions.c:939"),
+        ("UI tick\nui_tick_timer_cb", uitick, BLUE, False, "actions.c"),
         ("screen-switch round-trip\n2 x UI_SCREEN_SWITCH_FADE", 2 * fade,
-         VIOLET, True, "ui/Kconfig:680 (x2)"),
+         VIOLET, True, "ui/Kconfig (x2)"),
         ("tilt 90-degree step visible\n2 x ORI_SAMPLE_MS x ORI_WINDOW",
-         2 * ori_ms * ori_win, TEAL, False, "actions.c:197/:198 (x2)"),
+         2 * ori_ms * ori_win, TEAL, False, "actions.c (x2)"),
         ("tilt wake confirm\nmonitor x streak", tilt_ms * streak, TEAL,
-         False, f"moon_ui.c:2729 x :2478 ({streak})"),
+         False, f"moon_ui.c x ({streak})"),
         ("orientation press (held)\nORI_RESYNC_PRESS_MS", press, TEAL,
-         False, "actions.c:265"),
+         False, "actions.c"),
     ]
 
     fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.3))

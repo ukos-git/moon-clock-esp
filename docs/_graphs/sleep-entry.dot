@@ -2,9 +2,9 @@
 // ARMS the deep countdown at entry) -> the countdown -> the two
 // guards -> deep sleep -> the shared wake tail. Every edge verified
 // in components/clock/clock_idle.c, settings_store.c, main/main.cpp
-// (:625/:629) and components/ui/actions.c
-// (action_switch_to_light_sleep_screen :1476,
-// action_switch_to_deep_sleep_screen :1185). The guard internals are
+// and components/ui/actions.c
+// (action_switch_to_light_sleep_screen,
+// action_switch_to_deep_sleep_screen). The guard internals are
 // docs/_graphs/sleep-entry-guards.dot; the exit side — which doors
 // wake it and what the tail does — is docs/_graphs/wake-doors.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

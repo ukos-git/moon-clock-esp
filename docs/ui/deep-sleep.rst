@@ -41,7 +41,7 @@ Screenshots
    :alt: The deep-sleep screen on the knob's 360 px panel, the ladder's last-lit frame before the real deep sleep.
    :align: center
 
-   Knob, 360×360. The ladder's last-lit frame (``knob_power.c:270``):
+   Knob, 360×360. The ladder's last-lit frame (``knob_power.c``):
    the clock hidden, the panel RAM still holding this frame when the
    backlight goes off and the real ``esp_deep_sleep_start`` (RTC TIMER
    wake) follows.
@@ -61,17 +61,17 @@ Elements
    * - 1
      - Moon (the parked static frame)
      - The deep transition parks on the same static frame that light sleep holds. With the backlight off nothing shows, but the app layer keeps the image live for the alarm poll's wake.
-     - :cfunc:`create_screen_deep_sleep`; option ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` (the countdown that armed this transition)
+     - ``create_screen_deep_sleep``; option ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` (the countdown that armed this transition)
 
    * - 2
      - Clock (hidden at the full deep dim)
      - The widget is attached but the panel is off. The app-level sleep keeps the CPU running, so the alarm's poll still fires from the dark screen.
-     - :cfunc:`create_screen_deep_sleep`; option ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` (the countdown that armed this transition)
+     - ``create_screen_deep_sleep``; option ``UI_DEEP_SLEEP_COUNTDOWN_SEC`` (the countdown that armed this transition)
 
    * - 3
      - Sleep indicator
      - The small glyph below the clock at (185, 320), the alarm screen's companion (same position, ``GLYPH`` label).
-     - :cfunc:`create_screen_deep_sleep`
+     - ``create_screen_deep_sleep``
 
 Implementation notes
 --------------------
@@ -80,7 +80,7 @@ Whenever the shown phase has a dark side, that dark side is a computed, backlit 
 
 The knob is the exception the clocks' hardware cannot match: it loads
 the same family screen as the last-lit frame of its sleep countdown
-(``knob_power.c:270``), the panel RAM still holds it when the
+(``knob_power.c``), the panel RAM still holds it when the
 backlight goes off, and then it runs the real ``esp_deep_sleep_start``
 with an RTC TIMER wake (see :doc:`the UI index <index>`,
 :doc:`the knob display <../implementation/knob-display>`).

@@ -2,36 +2,36 @@
 // run moon from, and every site they call (blue edges are paths a
 // shipped frame took; amber prices the day-scan guard). Verified in
 // code before drawing (comment-stripped greps):
-//   components/ui/moon_ui.c: geometry six sites (inline/rebake
-//     moon_bake_epoch :1522, hourly producer :1694, boot producer's
-//     now-bake :2053, orbit :2133, plus the new-moon scan's two
-//     :1876/:1891);
-//     whole bake ONE site (:1550, moon_bake_epoch); bake_rows two
-//     (hourly bounce :1418, orbit rows :2150, both dark_zero 1); the
-//     s_rgb build is ONE leg — moon_fill_rgb_from_frame :1376,
-//     internally the plain LUT (moon_gray565) or the observer gather
-//     (moon_rotate :1382 at the q from moon_viewport_rot_deg :1362) —
-//     and FIVE legs run through it: convert :1464, hourly publish
-//     :1735, boot publish (boot_publish, old frame and final now-frame)
-//     :1955, orbit publish :2172, tz re-gather :2797; set_event four
-//     (moon_bake_epoch :1542, hourly producer :1662, the boot
-//     producer's neutral set_event(NULL) :2025, the boot final
-//     re-set :2067); classify is NEVER called directly on the LVGL
-//     task — the static wrapper moon_event_classify_here :1261 routes
-//     cold day scans to core 1 (boot producer :2048, day tick :2914);
-//     seam reads: screens.c arc_seconds_tick :315-16; eager warmup
-//     guard :2661 ("moon assets unavailable").
-//   components/knob_moon/knob_moon.c (the knob's whole moon
-//     caller): geometry :119, bake_rows row-by-row :129/:146
-//     (dark_zero 1), gray565 per row :134/:158, set_event :83,
-//     classify :82/:94, any :120, signature :85/:95 — its header
-//     comment :9-13 calls the bake path the identity moon_rotate
-//     "by construction, not hope"; the moon_ui_compute seam it serves
-//     forwards at knob_moon_render.c:139/:141.
-//   Only the clock calls moon_rotate + moon_viewport_rot_deg (the
-//     observer-view gather, moon_ui.c:1382/:1362) — the knob keeps its
-//     fixed north-up viewport. Neither device file calls
-//     moon_gray565_set_warm — warm is the shipped default.
+// components/ui/moon_ui.c: geometry six sites (inline/rebake
+// moon_bake_epoch, hourly producer, boot producer's
+// now-bake, orbit, plus the new-moon scan's two
+// );
+// whole bake ONE site (moon_bake_epoch); bake_rows two
+// (hourly bounce, orbit rows, both dark_zero 1); the
+// s_rgb build is ONE leg — moon_fill_rgb_from_frame,
+// internally the plain LUT (moon_gray565) or the observer gather
+// (moon_rotate at the q from moon_viewport_rot_deg) —
+// and FIVE legs run through it: convert, hourly publish
+// boot publish (boot_publish, old frame and final now-frame)
+// orbit publish, tz re-gather; set_event four
+// (moon_bake_epoch, hourly producer, the boot
+// producer's neutral set_event(NULL), the boot final
+// re-set); classify is NEVER called directly on the LVGL
+// task — the static wrapper moon_event_classify_here routes
+// cold day scans to core 1 (boot producer, day tick);
+// seam reads: screens.c arc_seconds_tick; eager warmup
+// guard ("moon assets unavailable").
+// components/knob_moon/knob_moon.c (the knob's whole moon
+// caller): geometry, bake_rows row-by-row
+// (dark_zero 1), gray565 per row, set_event,
+// classify, any, signature — its header
+// header comment calls the bake path the identity moon_rotate
+// "by construction, not hope"; the moon_ui_compute seam it serves
+// forwards at knob_moon_render.c.
+// Only the clock calls moon_rotate + moon_viewport_rot_deg (the
+// observer-view gather, moon_ui.c) — the knob keeps its
+// fixed north-up viewport. Neither device file calls
+// moon_gray565_set_warm — warm is the shipped default.
 // The sealed version is api-surface.dot (this page); the host tools
 // are api-surface-host.dot; the contract census is
 // api-surface-headers.dot.

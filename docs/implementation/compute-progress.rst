@@ -26,9 +26,9 @@ The two pieces
 The watermark and the arc
 .........................................
 
-The producer is the strip loop :cfunc:`moon_bake_progress` in :cfile:`components/ui/moon_ui.c`.
-It calls ``moon_bake_rows`` once per ``MOON_COMPUTE_ROWS``-row chunk into the PSRAM bounce buffer.
-The chunk is 10 rows on the S3 (**40 watermark steps**) and 13 rows on the P4 (**50**); a ``#error`` pins the divisibility (:clabel:`components/ui/moon_ui.c:1326`).
+The producer is the strip loop ``moon_bake_progress`` in :csrc:`components/ui/moon_ui.c`.
+It calls :c:func:`moon_bake_rows` once per ``MOON_COMPUTE_ROWS``-row chunk into the PSRAM bounce buffer.
+The chunk is 10 rows on the S3 (**40 watermark steps**) and 13 rows on the P4 (**50**); a ``#error`` on ``MOON_PX`` pins the divisibility against ``MOON_COMPUTE_ROWS``.
 After every chunk the producer raises the watermark (``s_compute_pub``, the number of rows done) under ``s_rgb_mtx``.
 It calls ``vTaskDelay(1)`` per strip so the IDLE1 task can feed the task watchdog (TWDT).
 The owner flag (``s_compute_owner``: ``COMPUTE_HOURLY`` or ``COMPUTE_REPLAY_FINAL``) is cleared last, under the same mutex.
@@ -40,7 +40,7 @@ Nothing on the display side converts the watermark; the screens read it through 
    bool    moon_ui_compute_active(void);   /* a compute bake is in flight */
    int32_t moon_ui_compute_progress(void); /* 0..100 (pub*100/MOON_PX) */
 
-The tick of the home and Wi-Fi screens, :cfunc:`arc_seconds_tick` in :cfile:`components/ui/screens.c`, drives the existing seconds arc from the seam.
+The tick of the home and Wi-Fi screens, ``arc_seconds_tick`` in :csrc:`components/ui/screens.c`, drives the existing seconds arc from the seam.
 The arcs are ``objects.arc_clock_seconds_modem`` and ``_wifi``, with a range of 0 to 60.
 While a compute is active the arc value is ``progress * 60 / 100``.
 The watermark advances per strip, so the arc sweeps in 40 steps on the S3 and 50 on the P4 over the final bake.
@@ -56,16 +56,16 @@ The hourly refresh keeps the old frame up
 .........................................
 
 The once-per-hour refresh sends no brightness (0x51) traffic.
-The probe's gates are in :cfunc:`moon_hourly_probe`; when they pass, the tick's start leg spawns the producer.
+The probe's gates are in ``moon_hourly_probe``; when they pass, the tick's start leg spawns the producer.
 The old frame stays on the panel for the whole bake.
-The finished frame then lands as one atomic whole-panel flush in the bright panel (the done leg of :cfunc:`moon_hourly_finish`).
+The finished frame then lands as one atomic whole-panel flush in the bright panel (the done leg of ``moon_hourly_finish``).
 On a TF (microSD) cache hit, the cached frame also lands atomically over the old frame, with no fade and no black.
 The arc sweeps during a cold bake; on a cache hit there is no compute, so the arc keeps showing seconds.
 
 Every exit path is simple because the old frame is always a consistent whole-panel state:
 
 * A blown deadline or a failed producer leaves the old frame up, so there is nothing to restore.
-* A sleep entry mid-bake sets ``s_compute_stop`` (in :cfunc:`moon_ui_pause`), and the producer deletes itself before the publish. The partial bounce is never shown, and the wake re-bakes on its next cycle.
+* A sleep entry mid-bake sets ``s_compute_stop`` (in :c:func:`moon_ui_pause`), and the producer deletes itself before the publish. The partial bounce is never shown, and the wake re-bakes on its next cycle.
 * The boot producer's final leg watches ``s_replay_abort`` the same way.
 
 There is no heal path, because the partial rows of an in-flight bake are never displayed.
@@ -85,7 +85,7 @@ The table lists each case:
      - On the panel while it computes
      - Notes
    * - Clock boot, TF hour cache on and a card holding stored hours
-     - the newest stored hour (:cfunc:`moon_boot_bake_task` publishes it via :cfunc:`boot_publish`, the boot-bake section)
+     - the newest stored hour (``moon_boot_bake_task`` publishes it via ``boot_publish``, the boot-bake section)
      - a q90 decode into the shared ``s_hourly_gray`` bounce, no bake (the 2026-11-14 old-frame-then-atomic posture); shown by the ordinary tick as one atomic flush; moves no ``s_baked_day``/``s_baked_hour`` bookkeeping (set from the real epoch); the finished now-bake replaces it atomically; the arc sweeps the final bake
    * - Clock boot, no card / no stored hours / cache off
      - boot black
@@ -97,7 +97,7 @@ The table lists each case:
      - the saved frame (≤ 2 days old, crc intact) stays up
      - the fresh bake swaps over it, old frame first and then one atomic swap; the arc sweeps
    * - Knob boot, no saved frame (first boot after a fresh flash)
-     - the disk stays hidden under the pre-frame caption (``moon unavailable``, :cfile:`components/knob_ui/knob_ui.c`)
+     - the disk stays hidden under the pre-frame caption (``moon unavailable``, :csrc:`components/knob_ui/knob_ui.c`)
      - the finished bake unhides the disk through the ordinary ``s_pub``/swap machinery; the arc sweeps the per-row watermark over the 360 rows
 
 The watermark contract
@@ -186,4 +186,4 @@ Where to go next
 * :doc:`knob-display`: the knob's boot posture (the saved-frame path, the hidden-disk pre-frame caption) and its seam.
 
 Other pages this one depends on: :doc:`display` (the drain witness, and why the design avoids a band display) and :doc:`../verification/performance` (the ladders; the pacing figure's tick row is the watermark's tick, and the hourly ladder owes no fade legs).
-The authoritative sources are :cfile:`components/ui/moon_ui.c` (the compute section, the boot-bake section and the seam), :cfile:`components/ui/screens.c` (:cfunc:`arc_seconds_tick`), and the knob's ``knob_ui.c`` / ``knob_moon.c``.
+The authoritative sources are :csrc:`components/ui/moon_ui.c` (the compute section, the boot-bake section and the seam), :csrc:`components/ui/screens.c` (``arc_seconds_tick``), and the knob's ``knob_ui.c`` / ``knob_moon.c``.

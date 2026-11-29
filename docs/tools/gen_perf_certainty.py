@@ -71,7 +71,7 @@ number, a name, or a verdict drifts between them:
   build/config/sdkconfig.h + the vendored LVGL indev
       #define CONFIG_LV_INDEV_DEF_LONG_PRESS_TIME 400 seeding
       "indev->long_press_time = LV_INDEV_DEF_LONG_PRESS_TIME"
-      (lv_indev.c:112) — the in-tree 400 ms the dwell row and the
+      (lv_indev.c) — the in-tree 400 ms the dwell row and the
       centre back-hold both run on.
   docs/keyboard-lab.rst (the record page)
       the nine "?only=N" embeds (N = 1..9 — the widgets the page

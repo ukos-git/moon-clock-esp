@@ -58,17 +58,17 @@ Elements
    * - 1
      - Moon (the current phase)
      - Baked at the current phase and shown static. The home screen shows this frame from the first frame of boot, and a wake shows it again without animation.
-     - :cfunc:`moon_screen_prepare` (the moon component), :cfunc:`tick_screen_modem_sleep`
+     - ``moon_screen_prepare`` (the moon component), ``tick_screen_modem_sleep``
 
    * - 2
      - Clock HH:MM
-     - The one shared clock widget (layout contract 2 in :cfile:`components/ui/screens.h`). One set of objects is reparented onto this screen's ``modem_sleep_clock`` container. The minute tick and the screen switch update it; the screen never ticks it locally.
-     - :cfunc:`create_user_widget_clock`, :cfunc:`tick_screen_modem_sleep`
+     - The one shared clock widget (layout contract 2 in :csrc:`components/ui/screens.h`). One set of objects is reparented onto this screen's ``modem_sleep_clock`` container. The minute tick and the screen switch update it; the screen never ticks it locally.
+     - ``create_user_widget_clock``, ``tick_screen_modem_sleep``
 
    * - 3
      - Seconds arc
      - The thin ring at the outer edge (outer radius 223, 10 px from the panel rim). The indicator runs 0–60 s and is rotated 270° so 0 s sits at 12 o'clock. It is disabled and not clickable (the theme's ``add_style_moon_arc``).
-     - :cfunc:`create_screen_modem_sleep` (:cfile:`components/ui/screens.c`)
+     - ``create_screen_modem_sleep`` (:csrc:`components/ui/screens.c`)
 
    * - 4
      - Tap anywhere
@@ -78,7 +78,7 @@ Elements
    * - 5
      - Alarm row (next fire)
      - The next scheduled alarm, under the clock. It is the third element of the shared clock widget and reads the scheduler cache, so the tick does no I2C. The hour drops its leading zero (a 07:05 rule reads "7:05"); minutes stay zero-padded, which reads cleaner against the HH:MM above. A fire more than 24 h away carries a two-letter weekday prefix ("Su 20:00" on Saturday); one inside 24 h reads plain. With no scheduled rule the row reads "--:--" with no prefix.
-     - ``refresh_alarm_display`` (:cfile:`components/ui/actions.c`), ``clock_alarm_get_next_scheduled`` (the ``clock`` component)
+     - ``refresh_alarm_display`` (:csrc:`components/ui/actions.c`), ``clock_alarm_get_next_scheduled`` (the ``clock`` component)
 
 Implementation notes
 --------------------

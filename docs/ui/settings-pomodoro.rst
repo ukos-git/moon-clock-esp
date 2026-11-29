@@ -59,22 +59,22 @@ Elements
    * - 1
      - Caption (REPEAT INTERVAL)
      - The 32 px SSID font. The clock label has no caption; this screen needs one to say what the value is.
-     - :cfunc:`create_screen_settings_pomodoro`
+     - ``create_screen_settings_pomodoro``
 
    * - 2
      - Hour roller (00–23)
      - The 96 px bold-numbers font, 110 px tall, in a 140 px wide box. Montserrat's digits are proportional: the widest pair, "44", advances 132 px, so the box needs the width.
-     - :cfunc:`settings_create_roller`, ``event_handler_cb_settings_pomodoro_released``
+     - ``settings_create_roller``, ``event_handler_cb_settings_pomodoro_released``
 
    * - 3
      - Minute roller (00–59)
      - Same style, in the minute slot. The release saves through ``clock_alarm_set_pomodoro_interval``; the RTC reschedule stays off the drag path.
-     - :cfunc:`settings_create_roller`
+     - ``settings_create_roller``
 
    * - 4
      - Exit → alarm settings
      - The shared bottom-centre exit, back to the calling level: the alarm screen, not the hub.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``
 
 Implementation notes
 --------------------
@@ -86,7 +86,7 @@ The cycle behind the rollers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The rollers are the top of a chain that ends in a hardware interrupt.
-A release rewrites the one rule file whole (:cfile:`components/clock/clock_alarm_scheduler.c`).
+A release rewrites the one rule file whole (:csrc:`components/clock/clock_alarm_scheduler.c`).
 The interval rule is ``*/N * * * *``: an alarm rule with a minute interval, not a separate subsystem.
 That is why the two entries on the alarm screen stay mutually exclusive by construction.
 

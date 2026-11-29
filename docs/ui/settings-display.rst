@@ -15,12 +15,12 @@ all three boards. On the knob, the dial steps the same roller in 5°
 detents and a tap commits.
 
 The value is persisted as the ``display_rotation_deg`` line of
-``settings.txt``. The accessors are :cfunc:`settings_display_rotation_deg`
-and :cfunc:`settings_set_display_rotation_deg`, and the store clamps
+``settings.txt``. The accessors are :c:func:`settings_display_rotation_deg`
+and :c:func:`settings_set_display_rotation_deg`, and the store clamps
 the value to 0..359.
 
 The trim is the user half of the orientation base.
-:cfunc:`action_orientation_set_user_base_deg` adds it to the build-time
+``action_orientation_set_user_base_deg`` adds it to the build-time
 ``UI_ORI_BASE_V10``, a single ``900`` shared by all three panels and
 multiplied by ``UI_CLOCK_ROLL_SIGN``. It then re-pushes
 ``transform_rotation`` to every screen root. The screen under your
@@ -71,12 +71,12 @@ Elements
    * - 1
      - Caption (ZERO ANGLE)
      - The 32 px SSID font, the theme's grey.
-     - :cfunc:`create_screen_settings_display`
+     - ``create_screen_settings_display``
 
    * - 2
      - Roller (0..359)
      - The house single-slot roller (``settings_create_roller``, ``LV_ROLLER_MODE_NORMAL``, one visible row, the 48 px numbers font) is the value display. The centred white entry is the working angle and the greyed neighbour the next detent. Scrolling moves the angle live; a release commits. On the knob the dial's ``dial_roller_pair`` maps this roller to focus 0 and steps it ±5° per detent.
-     - :cfunc:`settings_create_roller` + ``event_handler_cb_settings_display_roller`` (VALUE_CHANGED)
+     - ``settings_create_roller`` + ``event_handler_cb_settings_display_roller`` (VALUE_CHANGED)
 
    * - 3
      - Preview card + tip
@@ -86,7 +86,7 @@ Elements
    * - 4
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
-     - :cfunc:`settings_sub_screen_prepare`
+     - ``settings_sub_screen_prepare``
 
 Commit semantics
 ----------------
@@ -98,7 +98,7 @@ Scrolling only moves working state, and the release commits.
 1. ``settings_set_display_rotation_deg``;
 2. ``settings_store_save``, the SPIFFS write, logged as
    ``display base trim N deg saved``;
-3. :cfunc:`action_orientation_set_user_base_deg`, the immediate re-push
+3. ``action_orientation_set_user_base_deg``, the immediate re-push
    to all roots.
 
 The trim applies before the ``UI_CLOCK_ROLL_SIGN`` flip. It therefore
@@ -117,7 +117,7 @@ Durability
 The value survives power loss, both a plain unplug and a soft reset.
 Nothing formats the ``storage`` partition at boot, and
 ``settings_store_load`` re-reads the line before
-:cfunc:`action_orientation_init` seeds the pipeline from it.
+``action_orientation_init`` seeds the pipeline from it.
 
 This was bench-verified on the S3 on 2026-11-25. A ``read_flash`` of
 the storage partition showed the committed value, plus the SPIFFS

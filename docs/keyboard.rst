@@ -51,7 +51,7 @@ The widget below is the wheel's interaction at true 1:1 scale, with the same SVG
 You can operate it in the browser: press a sector, sweep, release.
 
 One difference from the firmware: the widget's bottom band shows the original proposal's keys, ⊗ for commit and a trash can for discard.
-The firmware draws a circle-check for commit and a circle-xmark for discard, in the wheel section of :cfile:`components/ui/screens.c`.
+The firmware draws a circle-check for commit and a circle-xmark for discard, in the wheel section of :csrc:`components/ui/screens.c`.
 The simulator captures further down show the real screen.
 
 .. raw:: html
@@ -69,8 +69,8 @@ How a press becomes a character
 -------------------------------
 
 The three sketches here show the state machine; the sections further down describe each part.
-The sketches are drawn from :cfile:`components/ui/screens.c`.
-The relevant functions are the sweep handler :cfunc:`event_handler_cb_wheel_sweep`, the hit-test :cfunc:`wheel_point_to_slot` (which uses the inverse transform), and the key handlers :cfunc:`event_handler_cb_wheel_mode`, :cfunc:`event_handler_cb_wheel_commit` and :cfunc:`event_handler_cb_wheel_discard`.
+The sketches are drawn from :csrc:`components/ui/screens.c`.
+The relevant functions are the sweep handler ``event_handler_cb_wheel_sweep``, the hit-test ``wheel_point_to_slot`` (which uses the inverse transform), and the key handlers ``event_handler_cb_wheel_mode``, ``event_handler_cb_wheel_commit`` and ``event_handler_cb_wheel_discard``.
 
 Keep one shape in mind.
 One invisible press arc feeds one reveal, and the reveal sticks to the sector you pressed.
@@ -228,7 +228,7 @@ The UI simulator (``host_sim/uisim``) verifies the wheel the same way as every o
 It re-drives the input-device read with simulated timestamps, so the long-press state machine ages.
 
 The ``--wheel`` flow taps the hub's Wi-Fi icon at its equal-arc ring position for each board: S3 n=6 i=3, P4 n=7 i=4.
-These are the ring indices of the array in :cfunc:`create_screen_settings_hub`.
+These are the ring indices of the array in ``create_screen_settings_hub``.
 The flow then drives touch-down, sweep and release commit.
 The ``wheel_hold`` variant drives the 400 ms centre long press back to the Wi-Fi list.
 The flow captures a 5-shot wheel set for all three panels, in ``docs/img/screens/``, ``docs/img/screens/p4/`` and ``docs/img/screens/knob/``.

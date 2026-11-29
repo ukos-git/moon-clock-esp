@@ -5,9 +5,9 @@
 // C core vendors. numpy is imported by all twelve. tifffile is the
 // package's ONLY in textures (the 16-bit LROC load). PIL writes the
 // PNGs in animation/validate/assets. scikit-image is register's
-// phase_cross_correlation (:13) and metrics' structural_similarity
-// (:15); scipy.ndimage is register's shift (:28/:34) and validate's
-// uniform_filter1d (:133). ffmpeg is not a pin at all — make_mp4
+// phase_cross_correlation and metrics' structural_similarity
+// scipy.ndimage is register's shift and validate's
+// uniform_filter1d. ffmpeg is not a pin at all — make_mp4
 // SUBPROCESSES it (libx264, yuv420p, crf 20). imageio sits in
 // requirements.txt with ZERO "import imageio" in the package: it is
 // scikit-image's transitive pin. The full pin list is the package's

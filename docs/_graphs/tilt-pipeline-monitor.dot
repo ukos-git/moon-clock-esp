@@ -1,34 +1,34 @@
 // Consumer A — the activity/wake monitor (moon_ui.c; 1 Hz, NEVER
 // paused; verified before drawing):
-//   moon_tilt_monitor_cb runs on its OWN 1 s lv_timer (:2678) —
-//   deliberately NOT the moon tick (the moon tick is PAUSED in sleep
-//   and the wake must run there); CONFIG_UI_IMU_ENABLE=n: the timer
-//   survives only to cache the LVGL task handle.
-//   Fast EMA (alpha 0.5) of the raw g -> s_pose_g, unit-normalized:
-//   the current pose with per-sample noise suppressed; the FIRST
-//   sample seeds both EMAs (zero departure).
-//   departure = acos(dot) between pose and settled reference, in
-//   degrees — NOT the delta of two raw samples (the p90 ~3.3 deg
-//   at-rest noise floor is why raw deltas fired "woke right after
-//   sleep entry").
-//   departure < UI_IMU_ACTIVITY_DEG (5 deg): SETTLED — the slow EMA
-//   (alpha 0.2) absorbs the pose into the reference (only while
-//   settled, so the ~0.4-0.7 deg/s at-rest drift is tracked, not
-//   fought; ceiling bar x alpha/(1-alpha) = 1.25 deg/s — alpha 0.1
-//   sat AT its ceiling on a hot board); streak reset.
-//   The TWO BARS are per-STATE thresholds on the same departure —
-//   awake: the activity bar (5 deg, holds the idle timer while the
-//   user manipulates the ball); asleep: the deliberate-pick-up wake
-//   bar UI_IMU_WAKE_DEG (20 deg) — table vibration and drift cannot
-//   clear it; the asleep 5..20 deg band is neither.
-//   A STREAK of two consecutive qualifying samples gates both bars
-//   (one residual spike cannot fire); the 1 Hz call site is the
-//   <= 1/s rate cap on notify.
-//   clock_idle_notify_tilt_activity (clock_idle.c:92): resets the
-//   idle activity stamp ALWAYS; if asleep, also
-//   clock_trigger_idle_wake() — the tilt door of wake-doors.dot.
-//   moon_ui_tilt_settled() exports the settled verdict for the
-//   orientation anchor (tilt-pipeline-orient.dot).
+// moon_tilt_monitor_cb runs on its OWN 1 s lv_timer —
+// deliberately NOT the moon tick (the moon tick is PAUSED in sleep
+// and the wake must run there); CONFIG_UI_IMU_ENABLE=n: the timer
+// survives only to cache the LVGL task handle.
+// Fast EMA (alpha 0.5) of the raw g -> s_pose_g, unit-normalized:
+// the current pose with per-sample noise suppressed; the FIRST
+// sample seeds both EMAs (zero departure).
+// departure = acos(dot) between pose and settled reference, in
+// degrees — NOT the delta of two raw samples (the p90 ~3.3 deg
+// at-rest noise floor is why raw deltas fired "woke right after
+// sleep entry").
+// departure < UI_IMU_ACTIVITY_DEG (5 deg): SETTLED — the slow EMA
+// (alpha 0.2) absorbs the pose into the reference (only while
+// settled, so the ~0.4-0.7 deg/s at-rest drift is tracked, not
+// fought; ceiling bar x alpha/(1-alpha) = 1.25 deg/s — alpha 0.1
+// sat AT its ceiling on a hot board); streak reset.
+// The TWO BARS are per-STATE thresholds on the same departure —
+// awake: the activity bar (5 deg, holds the idle timer while the
+// user manipulates the ball); asleep: the deliberate-pick-up wake
+// bar UI_IMU_WAKE_DEG (20 deg) — table vibration and drift cannot
+// clear it; the asleep 5..20 deg band is neither.
+// A STREAK of two consecutive qualifying samples gates both bars
+// (one residual spike cannot fire); the 1 Hz call site is the
+// <= 1/s rate cap on notify.
+// clock_idle_notify_tilt_activity (clock_idle.c): resets the
+// idle activity stamp ALWAYS; if asleep, also
+// clock_trigger_idle_wake() — the tilt door of wake-doors.dot.
+// moon_ui_tilt_settled() exports the settled verdict for the
+// orientation anchor (tilt-pipeline-orient.dot).
 // The sealed version is tilt-pipeline.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.

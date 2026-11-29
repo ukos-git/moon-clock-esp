@@ -1,28 +1,28 @@
 // One strip's journey, opened — the numbers that constrain it
 // (all verified in code before drawing):
-//   The LVGL draw buffer lives in octal PSRAM — NOT DMA-capable for
-//   SPI2_HOST (esp_ptr_dma_capable false below SOC_DMA_LOW), so
-//   everything must be staged before it flies.
-//   Adapter bridge ESP_LV_ADAPTER_PANEL_IF_OTHER:
-//   lv_draw_sw_rgb565_swap on the flush buffer -> bytes arrive in
-//   PANEL order.
-//   The draw_bitmap wrapper (installed on the panel vtable at init):
-//   LVGL flushes, drain probes and 0x51 ramp steps ALL reach the
-//   panel here, under s_panel_mtx. The accept retry absorbs the P4
-//   DPI panel's async-DMA2D ESP_ERR_INVALID_STATE rejects (the S3's
-//   QSPI writes synchronously, first attempt wins).
-//   buffer_height 25 rows -> 466x25x2 = 23.3 KiB strips; a 50-row
-//   strip's 32 KiB first chunk exceeds the largest DMA-capable
-//   internal block (~31 KiB) and EVERY full-panel flush fails
-//   ESP_ERR_NO_MEM ("the 50-row failure" — hardware invariant, not
-//   tuning; strip math moon_ui.c:124, BSP :493-:530).
-//   esp_driver_spi stages each strip into an internal-RAM DMA copy
-//   (S3 SPI DMA cap 32 KiB = SPI_LL_DMA_MAX_BIT_LEN); the vendored
-//   BSP's max_transfer_sz 23,300 B keeps even the direct writes
-//   inside the proven chunk size.
-//   Queue DEPTH 1 — the depth-1 pool descriptor (trans_pool[0])
-//   carries the per-transaction completion flag; this is the slot
-//   the lost-completion family recycles under the ISR.
+// The LVGL draw buffer lives in octal PSRAM — NOT DMA-capable for
+// SPI2_HOST (esp_ptr_dma_capable false below SOC_DMA_LOW), so
+// everything must be staged before it flies.
+// Adapter bridge ESP_LV_ADAPTER_PANEL_IF_OTHER:
+// lv_draw_sw_rgb565_swap on the flush buffer -> bytes arrive in
+// PANEL order.
+// The draw_bitmap wrapper (installed on the panel vtable at init):
+// LVGL flushes, drain probes and 0x51 ramp steps ALL reach the
+// panel here, under s_panel_mtx. The accept retry absorbs the P4
+// DPI panel's async-DMA2D ESP_ERR_INVALID_STATE rejects (the S3's
+// QSPI writes synchronously, first attempt wins).
+// buffer_height 25 rows -> 466x25x2 = 23.3 KiB strips; a 50-row
+// strip's 32 KiB first chunk exceeds the largest DMA-capable
+// internal block (~31 KiB) and EVERY full-panel flush fails
+// ESP_ERR_NO_MEM ("the 50-row failure" — hardware invariant, not
+// tuning; strip math moon_ui.c, BSP).
+// esp_driver_spi stages each strip into an internal-RAM DMA copy
+// (S3 SPI DMA cap 32 KiB = SPI_LL_DMA_MAX_BIT_LEN); the vendored
+// BSP's max_transfer_sz 23,300 B keeps even the direct writes
+// inside the proven chunk size.
+// Queue DEPTH 1 — the depth-1 pool descriptor (trans_pool[0])
+// carries the per-transaction completion flag; this is the slot
+// the lost-completion family recycles under the ISR.
 // The sealed version is flush-path.dot; the witnesses on the wrapper
 // are flush-path-witness.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

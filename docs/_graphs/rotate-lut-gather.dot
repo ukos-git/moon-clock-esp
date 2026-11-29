@@ -1,32 +1,32 @@
 // THE GATHER opened — the trig pair (moon_fixp.c) and moon_rotate_range
-// (moon_render.c:130-163), with the rotation's ONLY customers. Every
+// (moon_render.c), with the rotation's ONLY customers. Every
 // quoted line verified in code before drawing:
-//   moon_fixp.c: :1 "1025-entry quarter-symmetric table", :6-7 the
-//     int32 "would wrap to -32768 and mirror the disk" warning, :13 NQ
-//     1024, :15 sin_tab[NQ+1], :20-21 double sin * 32768 + 0.5, :28-33
-//     red16, :40-49 the quadrant fold (q1 walks the table BACKWARDS,
-//     NQ − idx; q2 negates; q3 mirrors and negates), :52 cos = sin
-//     advanced a quarter; the linear step lands ~18 bits of angle,
-//     sub-pixel per frame.
-//   moon_render.c:130-163: 4-px unroll (:136-139) "keeps up to 4 PSRAM
-//     frame loads in flight so the gather is not latency-bound"
-//     (:137-138) — bandwidth-bound, the relief cache's lesson at 4 M;
-//     inverse map paid per GROUP of 4 (:144-145) fx = dx·c15 + dy·s15,
-//     fy = dy·c15 − dx·s15, "p = R(−theta) s", Q15.15; "|dx|, |dy| <
-//     234, max |fx| ~ 1.6e9 fits int32" (:147-148); shift floor +
-//     round-half-up (:149-152) (fx >> 15, then (fx & 32767) > 16383);
-//     unsigned-test bounds (:153-156), out-of-frame keeps gval = 0 —
-//     "Out of frame = black", no disk mask (header :6); fused LUT read
-//     row[x0+k] = g565[gval] (:157); incremental update fx += c15,
-//     fy -= s15 (:158-159) — "exact integer math" (:137), no multiply
-//     returns, no drift along the row. ~8 ms for 400×400.
-//   The customers: host_sim/main.c:144 (the gate's bake_to_png:
-//     moon_rotate(frame, ..., moon_cos15(th), moon_sin15(th)), the
-//     whole 400 px square per rendered PNG, angle from rot_deg) and
-//     host_sim/bench.c:119 (the same call in the timing loop), and on
-//     the device components/ui/moon_ui.c:1382 (moon_fill_rgb_from_frame,
-//     the observer tilt; its cos/sin pair comes from lroundf(cosf/sinf
-//     * 32768), not from moon_fixp).
+// moon_fixp.c header: "1025-entry quarter-symmetric table", the
+// int32 "would wrap to -32768 and mirror the disk" warning, NQ
+// 1024, sin_tab[NQ+1], double sin * 32768 + 0.5,
+// red16, the quadrant fold (q1 walks the table BACKWARDS,
+// NQ − idx; q2 negates; q3 mirrors and negates), cos = sin
+// advanced a quarter; the linear step lands ~18 bits of angle,
+// sub-pixel per frame.
+// moon_render.c: 4-px unroll "keeps up to 4 PSRAM
+// frame loads in flight so the gather is not latency-bound"
+// — bandwidth-bound, the relief cache's lesson at 4 M;
+// inverse map paid per GROUP of 4 fx = dx·c15 + dy·s15,
+// fy = dy·c15 − dx·s15, "p = R(−theta) s", Q15.15; "|dx|, |dy| <
+// 234, max |fx| ~ 1.6e9 fits int32"; shift floor +
+// round-half-up (fx >> 15, then (fx & 32767) > 16383);
+// unsigned-test bounds, out-of-frame keeps gval = 0 —
+// "Out of frame = black", no disk mask (moon_fixp.c header); fused LUT read
+// row[x0+k] = g565[gval]; incremental update fx += c15,
+// fy -= s15 — "exact integer math", no multiply
+// returns, no drift along the row. ~8 ms for 400×400.
+// The customers: host_sim/main.c (the gate's bake_to_png:
+// moon_rotate(frame, ..., moon_cos15(th), moon_sin15(th)), the
+// whole 400 px square per rendered PNG, angle from rot_deg) and
+// host_sim/bench.c (the same call in the timing loop), and on
+// the device components/ui/moon_ui.c (moon_fill_rgb_from_frame,
+// the observer tilt; its cos/sin pair comes from lroundf(cosf/sinf
+// * 32768), not from moon_fixp).
 // The sealed version is rotate-lut.dot; the dictionary is
 // rotate-lut-dict.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
@@ -43,9 +43,9 @@ digraph rotate_lut_gather {
           color="#525252", penwidth=1.2];
     edge [fontname="Helvetica", fontsize=12, color="#8a8a8a", penwidth=1.3];
 
-    tilt [label="moon_ui.c:1382 —\nthe observer tilt\n(device, libm trig)", fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70"];
-    mainrot [label="main.c:144 — the\ngate's bake_to_png", fillcolor="#d9e8e4", color="#0f766e", fontcolor="#0b5750"];
-    bench [label="bench.c:119 — the\ntiming loop", fillcolor="#d9e8e4", color="#0f766e", fontcolor="#0b5750"];
+    tilt [label="moon_ui.c —\nthe observer tilt\n(device, libm trig)", fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70"];
+    mainrot [label="main.c — the\ngate's bake_to_png", fillcolor="#d9e8e4", color="#0f766e", fontcolor="#0b5750"];
+    bench [label="bench.c — the\ntiming loop", fillcolor="#d9e8e4", color="#0f766e", fontcolor="#0b5750"];
 
     qtab [label="sin_tab[NQ+1] —\n1025 int32, 8 KB,\nbuilt once lazily"];
     fold [label="moon_sin15 — red16,\nthen quadrant\nunpacking mirrors"];

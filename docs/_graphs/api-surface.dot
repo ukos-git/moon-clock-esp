@@ -3,11 +3,11 @@
 // families, sealed; every quote and line number lives in the detail
 // sketches and the page caption. Every edge was verified in code
 // before drawing (comment-stripped greps — the tfcache "gray565" hit
-// is a COMMENT at components/ui/moon_tfcache.c:18, not a call):
-//   api-surface-headers.dot  the contract census — headers to entries,
-//     with the dashed islands nobody outside the core ever calls
-//   api-surface-device.dot   moon_ui.c and knob_moon.c, blue call edges
-//   api-surface-host.dot     the host tools, teal call edges
+// is a COMMENT at components/ui/moon_tfcache.c, not a call):
+// api-surface-headers.dot the contract census — headers to entries,
+// with the dashed islands nobody outside the core ever calls
+// api-surface-device.dot moon_ui.c and knob_moon.c, blue call edges
+// api-surface-host.dot the host tools, teal call edges
 // The bake's per-pixel model is moon-core-flow.dot; the dark-side
 // branch is dark-side.dot; the gray->RGB565 dictionary and the
 // rotation's last-mile internals are rotate-lut.dot; the compile

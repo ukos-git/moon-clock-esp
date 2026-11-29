@@ -1,30 +1,30 @@
 // The rule arithmetic opened (companion to pomodoro-cycle.dot), all in
 // clock_alarm_scheduler.c + actions.c. clock_alarm_set_pomodoro_interval
-// (:633): gate 1..1440 — a 0 or 25 h interval is ESP_ERR_INVALID_ARG
+// gate 1..1440 — a 0 or 25 h interval is ESP_ERR_INVALID_ARG
 // (the screen's 0-reject is the friendly half of this gate); renders
 // "# pomodoro: ring every N minutes\n*/N * * * *";
 // clock_alarm_scheduler_write -> the file IS the rule set (FULL
-// replace, :500-517), then reload (:523-571) re-parses and reschedules
-// from the current RTC time. The */N day grid (:95, :217-277) is the
+// replace, then reload re-parses and reschedules
+// from the current RTC time. The */N day grid is the
 // pomodoro's own corner of the parser: the MINUTE field's */N may span
 // the whole day (N up to 1440 — the max_value == 59 -> 1440 branch; the
 // hour field keeps its own 23 cap), and minute-and-hour intervals
-// together are REJECTED (:159-163). N > 59: the grid is ANCHORED AT
+// together are REJECTED. N > 59: the grid is ANCHORED AT
 // MIDNIGHT — next ring = the first total-minutes-of-day multiple of N
 // strictly after now; today's grid exhausted -> 00:00 of the next day.
 // N <= 59: multiples of N within the current hour (at most one ring per
 // hour). The rule writes "*" days — all days, no weekday mask.
-// clock_alarm_schedule_next (:394-481) is the single arming funnel:
+// clock_alarm_schedule_next is the single arming funnel:
 // nearest candidate across the rules (one rule here), CACHE it
 // (s_next_alarm + s_alarm_scheduled), then arm — S3 -> the PCF85063A ALM
 // registers + AIE; P4/knob (no PCF) -> clock_alarm_arm_esp_timer
 // one-shot. Finally clock_trigger_alarm_update -> the registered
-// home-row updater (main.cpp:617). The home alarm row (actions.c:1104-
+// home-row updater (main.cpp). The home alarm row (actions.c-
 // 1122): clock_alarm_get_next_scheduled ANSWERS THE CACHE — print
 // "%d:%02d" (hour WITHOUT leading zero, the 'Mo 7:00' rule); the
 // 2-letter weekday prefix appears only while the ring is MORE than 24 h
 // away (next_s - now_s > 86400); no scheduled rule -> "--:--". The
-// minute tick re-runs it (actions.c:1039-1042) because "the alarm's
+// minute tick re-runs it (actions.c) because "the alarm's
 // weekday prefix flips exactly at the 24 h boundary and the time after
 // a fire/re-arm" — the row is a VIEW of the cache, never a second
 // schedule. The FIRE is alarm-lifecycle.dot.

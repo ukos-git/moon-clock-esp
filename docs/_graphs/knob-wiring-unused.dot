@@ -1,18 +1,18 @@
 // The knob's other half, drawn because its ABSENCE is the story
 // (vendor schematic; "untouched" = wired, present, never driven by
 // this firmware):
-//   PDM mic: CLK 45, DATA 46.
-//   SDMMC: CMD 3, CLK 4, D0-D3 5/6/42/2 — the board has the pins, no
-//   socket; the TF hour cache the S3/P4 use does not exist here.
-//   Audio: I2S to a CH445P mux -> PCM5100APWR DAC.
-//   Native USB: D+/D- 19/20 = the 303a:1001 flash path.
-//   The inter-MCU UART (TX 38 / RX 48 <-> 23 / 18) is dashed: the
-//   two FACTORY demos talk over it; this firmware never does.
-//   ESP32-U4WDH is a PEER, not a peripheral: classic-ESP32 core,
-//   dual 240 MHz, 4 MB flash, its own EC2 (A 19 / B 22) and its own
-//   I2S (25/26/27), and the CH340-family bridge U10 (1a86:7523) on
-//   its UART0 = the working USB side in one plug orientation. It
-//   runs factory firmware.
+// PDM mic: CLK 45, DATA 46.
+// SDMMC: CMD 3, CLK 4, D0-D3 5/6/42/2 — the board has the pins, no
+// socket; the TF hour cache the S3/P4 use does not exist here.
+// Audio: I2S to a CH445P mux -> PCM5100APWR DAC.
+// Native USB: D+/D- 19/20 = the 303a flash path.
+// The inter-MCU UART (TX 38 / RX 48 <-> 23 / 18) is dashed: the
+// two FACTORY demos talk over it; this firmware never does.
+// ESP32-U4WDH is a PEER, not a peripheral: classic-ESP32 core,
+// dual 240 MHz, 4 MB flash, its own EC2 (A 19 / B 22) and its own
+// I2S (25/26/27), and the CH340-family bridge U10 (1a86:7523) on
+// its UART0 = the working USB side in one plug orientation. It
+// runs factory firmware.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
@@ -32,7 +32,7 @@ digraph knob_wiring_unused {
     pdm [label="PDM mic — CLK 45\n· DATA 46"];
     sd [label="SDMMC — CMD 3 ·\nCLK 4 · D0-3\n5/6/42/2"];
     aud [label="I²S → CH445P\nmux → PCM5100\nAPWR DAC"];
-    usb [label="USB D+/D- 19/20\n= 303a:1001\nflash path"];
+    usb [label="USB D+/D- 19/20\n= 303a\nflash path"];
     uart [label="inter-MCU UART —\nTX 38/RX 48 ↔\n23/18 — unused"];
     u4 [label="U4WDH peer —\ndual 240 MHz ·\nEC2 A19/B22 ·\nI²S 25–27", style="rounded,filled,dashed"];
 

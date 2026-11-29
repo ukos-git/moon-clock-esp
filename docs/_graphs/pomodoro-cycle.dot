@@ -1,14 +1,14 @@
 // The pomodoro cycle — black-box view: a roller release rewrites the
 // one rule file, the day-grid arithmetic caches the next ring, the home
 // row reads the cache. Every edge verified in components/ui/screens.c
-// (the entry cluster :821-857, the stopwatch entry :838-845, the
-// rollers + save :943-1009, the dial focus + commit :4227-4230/:4565-4577/
-// :4572), components/clock/clock_alarm_scheduler.c
-// (set_pomodoro_interval :633-646, the whole-file write :500-517,
-// reload :523-571, the field caps :95-123, the both-interval reject
-// :159-163, the day grid :217-277, the arming funnel :394-481) and
-// components/ui/actions.c (refresh_alarm_display :1104-1122, the
-// minute-tick refresh :1039-1042, the registration main.cpp:617). The
+// (the entry cluster, the stopwatch entry, the
+// rollers + save, the dial focus + commit //
+// ), components/clock/clock_alarm_scheduler.c
+// (set_pomodoro_interval, the whole-file write,
+// reload, the field caps, the both-interval reject
+// the day grid, the arming funnel) and
+// components/ui/actions.c (refresh_alarm_display, the
+// minute-tick refresh, the registration main.cpp). The
 // FIRE itself — poll, trigger, ring, dismiss, fire-then-reschedule — is
 // docs/_graphs/alarm-lifecycle.dot (the interval rule is just the other
 // rule kind that lands there); this family owns the settings-side

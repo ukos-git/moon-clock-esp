@@ -3,42 +3,42 @@
 // the two shipped-out ghosts dashed grey; the spawning call is named
 // inside each node. Every edge read out of the live source before
 // drawing (comment-stripped greps):
-//   boot spawns (main/main.cpp app_main): bsp_display_start runs the
-//     adapter's LVGL task (main.cpp:558-572 P4 branch, S3 falls through
-//     bsp_display_start); the S3 BSP pins it itself, cfg->lv_adapter_cfg.
-//     task_core_id = 0 at esp32_s3_touch_amoled_1_75.c:590 with the
-//     code's own reason ("The adapter default (core -1, no affinity)
-//     lets FreeRTOS park it on core 1, where the moon bake producer ...
-//     is pinned"); the P4 branch overrides ONLY task_stack_size = 12288,
-//     so the P4 painter keeps ESP_LV_ADAPTER_DEFAULT_TASK_CORE_ID (-1).
-//   moon_ui_init spawns panel_wdg ("panel_wdg" 4096, prio 3, core 0 —
-//     "Low priority on core 0: it sleeps 3 s at a time") and the
-//     classify worker ("moon_event" 12288, MAX_PRIORITIES-4, core 1,
-//     MALLOC_CAP_SPIRAM — "IDLE1 is not WDT-watched, so its 15-20 s
-//     scan can never trip the watchdog"); moon_ui_start spawns the boot
-//     producer under #if !UI_DEMO_MODE — ONE core-1 task owns the whole
-//     first frame (moon_boot / moon_boot_bake_task, 12288, MAX-3, core 1,
-//     moon_ui.c:2837): it publishes the newest stored TF hour as the old
-//     frame (a q90 decode; boot black when the card has none), waits for
-//     the clock sync, bakes the live now-frame into the shared
-//     s_hourly_gray bounce and lands it as ONE atomic whole-panel flush
-//     over the old frame — with the code's own inline-bake fall-through
-//     when the producer fails to start (the synchronous boot bake, static
-//     from the first frame; the B/W phase disc and the flash-resident
-//     boot movie retired 2026-11-28).
-//   Tick spawns (LVGL task): moon_hourly_service at the tick head
-//     spawns moon_hourly at hour*3600+1800; moon_rebake_request
-//     spawns moon_rebake from THREE tick callers — degraded hourly
-//     probe :1776, moon_ui_day_tick :2931, wake path :3002. moon_orbit
-//     is a GHOST: UI_MOON_ORBIT_ENABLE unset in BOTH sdkconfigs.
-//     hang_watch (main.cpp:748) is the TEST_HANG_WATCH
-//     ghost, never shipped.
-//   Wakes (dashed, all back into the painter): the producers publish
-//     into the shared PSRAM buffers and the tick's done leg shows each
-//     finished frame as ONE atomic whole-panel flush (hourly — done
-//     flag; rebake — published frame; boot — the old frame and the
-//     final now-frame, drain sites "boot old frame" / "boot now-frame"
-//     :2507); the classify worker warms the day the tick later reads.
+// boot spawns (main/main.cpp app_main): bsp_display_start runs the
+// adapter's LVGL task (main.cpp P4 branch, S3 falls through
+// bsp_display_start); the S3 BSP pins it itself, cfg->lv_adapter_cfg.
+// task_core_id = 0 at esp32_s3_touch_amoled_1_75.c with the
+// code's own reason ("The adapter default (core -1, no affinity)
+// lets FreeRTOS park it on core 1, where the moon bake producer ...
+// is pinned"); the P4 branch overrides ONLY task_stack_size = 12288,
+// so the P4 painter keeps ESP_LV_ADAPTER_DEFAULT_TASK_CORE_ID (-1).
+// moon_ui_init spawns panel_wdg ("panel_wdg" 4096, prio 3, core 0 —
+// "Low priority on core 0: it sleeps 3 s at a time") and the
+// classify worker ("moon_event" 12288, MAX_PRIORITIES-4, core 1,
+// MALLOC_CAP_SPIRAM — "IDLE1 is not WDT-watched, so its 15-20 s
+// scan can never trip the watchdog"); moon_ui_start spawns the boot
+// producer under #if !UI_DEMO_MODE — ONE core-1 task owns the whole
+// first frame (moon_boot / moon_boot_bake_task, 12288, MAX-3, core 1,
+// moon_ui.c): it publishes the newest stored TF hour as the old
+// frame (a q90 decode; boot black when the card has none), waits for
+// the clock sync, bakes the live now-frame into the shared
+// s_hourly_gray bounce and lands it as ONE atomic whole-panel flush
+// over the old frame — with the code's own inline-bake fall-through
+// when the producer fails to start (the synchronous boot bake, static
+// from the first frame; the B/W phase disc and the flash-resident
+// boot movie retired 2026-11-28).
+// Tick spawns (LVGL task): moon_hourly_service at the tick head
+// spawns moon_hourly at hour*3600+1800; moon_rebake_request
+// spawns moon_rebake from THREE tick callers — degraded hourly
+// probe, moon_ui_day_tick, wake path . moon_orbit
+// is a GHOST: UI_MOON_ORBIT_ENABLE unset in BOTH sdkconfigs.
+// hang_watch (main.cpp) is the TEST_HANG_WATCH
+// ghost, never shipped.
+// Wakes (dashed, all back into the painter): the producers publish
+// into the shared PSRAM buffers and the tick's done leg shows each
+// finished frame as ONE atomic whole-panel flush (hourly — done
+// flag; rebake — published frame; boot — the old frame and the
+// final now-frame, drain sites "boot old frame" / "boot now-frame"
+// ); the classify worker warms the day the tick later reads.
 // The priority ladder is the scheduler ladder
 // (verification/performance.rst); the same crew's cadence over the
 // chips is docs/_graphs/task-roster-chips.dot (this page); the crew in

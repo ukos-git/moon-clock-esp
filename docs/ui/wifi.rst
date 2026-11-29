@@ -15,7 +15,7 @@ How it behaves
 
 Three things start a sync and show this screen:
 
-- the hourly gate, at rest on the home screen (``CLOCK_NTP_SYNC_INTERVAL_HOURS``, checked at the top of a minute by :cfunc:`action_update_clock_display`);
+- the hourly gate, at rest on the home screen (``CLOCK_NTP_SYNC_INTERVAL_HOURS``, checked at the top of a minute by ``action_update_clock_display``);
 - the wake path, on the two clocks;
 - the wheel keyboard's commit.
 
@@ -62,22 +62,22 @@ Elements
    * - 1
      - Moon (shared image)
      - The same moon image object as the airplane screen. The switch between the two is one atomic flush, never a moon re-bake.
-     - :cfunc:`create_screen_wifi`
+     - ``create_screen_wifi``
 
    * - 2
      - Clock HH:MM
      - The shared widget's parent container (``wifi_clock``). The widget itself is reparented here at the switch (layout contract 2).
-     - :cfunc:`ui_clock_attach_to`
+     - ``ui_clock_attach_to``
 
    * - 3
      - Seconds arc
      - Same ring as the airplane screen (outer r 223, 0–60 s).
-     - :cfunc:`create_screen_wifi`
+     - ``create_screen_wifi``
 
    * - 4
      - WiFi indicator
      - Below the clock at (185, 320). Grey means still connecting, white means connected. The tick recolours it when ``wifi_manager_is_connected()`` flips (a state compare, not a style set on every tick). It is not clickable, so a tap on it still opens the settings hub.
-     - :cfunc:`tick_screen_wifi`, ``event_handler_cb_home_tap``; option ``CLOCK_NTP_TIMEOUT_MS`` (the sync's bound)
+     - ``tick_screen_wifi``, ``event_handler_cb_home_tap``; option ``CLOCK_NTP_TIMEOUT_MS`` (the sync's bound)
 
    * - 5
      - Tap anywhere
@@ -100,7 +100,7 @@ The three figures below draw the whole lifecycle from the code: the three starte
 The hourly gate fires only at rest: at minute 0, not idle, not in demo mode, not connected, SNTP due per ``CLOCK_NTP_SYNC_INTERVAL_HOURS``, and on the airplane screen.
 That keeps a sleeping clock from waking for a 30 s radio fetch and keeps a settings session from being pulled away.
 The wake path runs on the wake task itself, and the keyboard commits credentials first.
-All three enter the one guarded :cfunc:`action_start_wifi_sync`.
+All three enter the one guarded ``action_start_wifi_sync``.
 It checks a re-entry guard, disables the idle ladder (so no sleep transition races the task's init), sets the panel dim to 100, holds display traffic before the radio starts, and starts the task (6144 B stack, priority 10).
 
 .. graphviz:: ../_graphs/wifi-sync-start.dot

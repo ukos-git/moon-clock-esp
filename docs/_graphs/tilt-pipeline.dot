@@ -4,15 +4,15 @@
 // default. The monitor's settled state gates the orientation anchor's
 // re-tracking: the one edge between the two consumers. Every edge
 // verified in components/imu/imu_qmi8658.c (burst read, |g| band),
-// components/ui/moon_ui.c (monitor cb :2405, timer :2718,
-// moon_imu_tick :2282), components/clock/clock_idle.c:92 and
-// components/ui/actions.c (screen_orientation_apply :467, ori_apply_v10
-// :350, ORI_* defines :197-:210). The internals are in the details:
-//   tilt-pipeline-monitor.dot  both EMAs, the departure, the two
-//                              bars, the streak, the sink
-//   tilt-pipeline-orient.dot   the 100 ms gate, int4 quantization,
-//                              the window, quadrant, confirm, apply,
-//                              the 2 s press re-sync
+// components/ui/moon_ui.c (monitor cb, timer,
+// moon_imu_tick), components/clock/clock_idle.c and
+// components/ui/actions.c (screen_orientation_apply, ori_apply_v10
+// ORI_* defines). The internals are in the details:
+// tilt-pipeline-monitor.dot both EMAs, the departure, the two
+// bars, the streak, the sink
+// tilt-pipeline-orient.dot the 100 ms gate, int4 quantization,
+// the window, quadrant, confirm, apply,
+// the 2 s press re-sync
 // The wake door itself and its shared tail are
 // docs/_graphs/wake-doors.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

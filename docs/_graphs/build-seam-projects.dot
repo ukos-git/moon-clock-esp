@@ -1,24 +1,24 @@
 // One project, three builds, opened (verified before drawing):
-//   The root CMakeLists is the single project: S3 is the default
-//   target; the P4 is a sibling TARGET (-D IDF_TARGET=esp32p4 -B
-//   build/p4) whose target block EXCLUDE_COMPONENTS the vendored S3
-//   BSP + the knob_board component (manifest targets: [esp32s3]) 'out
-//   of the P4 build AND of the component manager's local-manifest
-//   list' (:15-33), and pins DEPENDENCIES_LOCK dependencies.lock.p4
-//   BEFORE project() (:31-32, 'which runs the component manager',
-//   :29-30); the tracked root dependencies.lock stays the S3's.
-//   The knob is a third BUILD of the same tree on the esp32s3 TARGET
-//   (Waveshare ESP32-S3-Knob-Touch-LCD-1.8), selected by
-//   -D KNOB_BOARD=ON: own build dir (-B build/knob — INSIDE the
-//   repo), own gitignored lock dependencies.lock.knob and live
-//   sdkconfig.knob. The knob block (:63-65) EXCLUDE_COMPONENTS the
-//   vendored S3 BSP, pins DEPENDENCIES_LOCK dependencies.lock.knob,
-//   and promotes KNOB_BOARD into the component manager's early
-//   requirements pass via idf_build_set_property — 'a plain -D cache
-//   variable does NOT [reach that pass]', so the board/imu/knob_*
-//   `if(KNOB_BOARD)` branches resolve in BOTH the early pass and the
-//   target pass (:48-62). The S3-clock block (:35-46) EXCLUDE_COMPONENTS
-//   knob_board so its knob-only managed deps stay out of the S3 lock.
+// The root CMakeLists is the single project: S3 is the default
+// target; the P4 is a sibling TARGET (-D IDF_TARGET=esp32p4 -B
+// build/p4) whose target block EXCLUDE_COMPONENTS the vendored S3
+// BSP + the knob_board component (manifest targets: [esp32s3]) 'out
+// of the P4 build AND of the component manager's local-manifest
+// list', and pins DEPENDENCIES_LOCK dependencies.lock.p4
+// BEFORE project() ('which runs the component manager',
+// ); the tracked root dependencies.lock stays the S3's.
+// The knob is a third BUILD of the same tree on the esp32s3 TARGET
+// (Waveshare ESP32-S3-Knob-Touch-LCD-1.8), selected by
+// -D KNOB_BOARD=ON: own build dir (-B build/knob — INSIDE the
+// repo), own gitignored lock dependencies.lock.knob and live
+// sdkconfig.knob. The knob block EXCLUDE_COMPONENTS the
+// vendored S3 BSP, pins DEPENDENCIES_LOCK dependencies.lock.knob,
+// and promotes KNOB_BOARD into the component manager's early
+// requirements pass via idf_build_set_property — 'a plain -D cache
+// variable does NOT [reach that pass]', so the board/imu/knob_*
+// `if(KNOB_BOARD)` branches resolve in BOTH the early pass and the
+// target pass. The S3-clock block EXCLUDE_COMPONENTS
+// knob_board so its knob-only managed deps stay out of the S3 lock.
 // The sealed version is build-seam.dot; the passes are
 // build-seam-passes.dot, the knob pieces build-seam-shims.dot, the guards
 // build-seam-guards.dot.
@@ -40,11 +40,11 @@ digraph build_seam_projects {
            fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     p4sib [label="the P4 BUILD —\n-D IDF_TARGET=esp32p4\n-B build/p4, own\nlock dependencies.lock.p4"];
     excl [label="EXCLUDE_COMPONENTS\nthe vendored S3 BSP +\nknob_board (P4);\njust the S3 BSP\n(knob build)"];
-    lockpin [label="DEPENDENCIES_LOCK\npinned BEFORE\nproject() :31-32",
+    lockpin [label="DEPENDENCIES_LOCK\npinned BEFORE\nproject()",
              fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
     knobp [label="the knob BUILD —\n-D KNOB_BOARD=ON on\nesp32s3, -B build/knob,\ngitignored lock + sdkconfig.knob",
            fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
-    knb [label="idf_build_set_property\n(KNOB_BOARD ON) :67\n— promoted into the\nEARLY requirements pass",
+    knb [label="idf_build_set_property\n(KNOB_BOARD ON) \n— promoted into the\nEARLY requirements pass",
          fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
     mgr [label="the component\nmanager runs inside\nproject() — before\nany CONFIG_ exists",
          fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];

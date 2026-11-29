@@ -42,8 +42,8 @@ seam's rules are removed:
       exclusion, asserted lock-for-lock (S3/P4 carry NO sh8601)
   UI_BOARD_SRCS / UI_CORE_SRCS (ui)      exactly the four dropped TUs and
       the six unchanged ones; the KNOB branch must empty the four
-      (ui :40-42); every named file must exist
-  FONT_DIR branch (ui :22-28)            fonts/fonts_p4/fonts_knob map; the
+      (ui); every named file must exist
+  FONT_DIR branch (ui)            fonts/fonts_p4/fonts_knob map; the
       three tiers carry the SAME seven file names (the identical
       lv_font_t-symbol promise) — each build compiles exactly ONE tier
   REQUIRES names                         parsed from the four shared
@@ -488,7 +488,7 @@ for s in ("top", "right", "left", "bottom"):
 # one tier per build, as a text stack below the matrix (three tiers exist,
 # exactly one compiles — the FONT_DIR branch); placed below the rotated
 # x tick labels, inside the widened ylim:
-ax_r.text(-0.42, 3.95, "FONT_DIR (ui :22-28): one tier per build:",
+ax_r.text(-0.42, 3.95, "FONT_DIR (ui): one tier per build:",
           fontsize=6.4, color=INK, fontweight="bold", va="top")
 for i, (lab, d, col) in enumerate((("S3", "fonts", BLUE), ("P4", "fonts_p4", VERM),
                                    ("knob", "fonts_knob", VIOLET))):

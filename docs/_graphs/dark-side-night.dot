@@ -1,30 +1,30 @@
 // THE HARD NIGHT TEST opened — the path the GATE takes (and the dusk
 // took while it lived), never a shipping display bake while dk_sup is
 // 0. Every quoted line verified in code before drawing:
-//   int is_night = c->dark_zero ? (d < c->dk_sup) || (lns <= 0.0f)
-//   : (lns <= 0.0f);  (moon_bake.c:496, verbatim).
-//   night & dark_zero (:501): the backlit write — only ever used with
-//   dk_sup > 0, so DEAD since the dusk retired (dk_sup =
-//   √(1−(E·S)²), the comment's own endpoint formula :377 — the pole
-//   spin never changes view latitude).
-//   night & !dark_zero (:505): TONE_LUT[0] + es(d) — the validated
-//   earthshine side; still reads albedo A and never uses it ("one dead
-//   load", header :51-54).
-//   lit side (:517): TONE_LUT[idx] + es(d) — the tone LUT's domain,
-//   the lighting page's endpoint; es(d) adds zero at d ≥ 0.
-//   The isolation promise (moon.h:111-112): dark_zero = 0 is
-//   BYTE-IDENTICAL to the old earthshine bake for every d — the gate's
-//   numbers certify lit-side physics however the product's dark side
-//   is tuned.
-//   The caller knobs (moon.h:94-112, signature :123): the image gate
-//   runs dark_zero = 0, dk_sup = 0 (host_sim/main.c:228; g_darkzero
-//   default 0 :74 — --darkzero opts in to the product); every shipping
-//   display bake runs dark_zero = 1, dk_sup = 0.
-//   The dusk-era erosion, inert: the shade map writes the backlit side
-//   for d < dk_sup + MOON_DK_MARGIN (0.010, :208) at :743 — the
-//   re-project samples NEAREST-NEIGHBOR and a dark pixel's cell can be
-//   up to (pi/map_w + pi/(2*map_h)) ≈ 0.0073 away in d (:197-199), so
-//   the margin makes the wrong cell UNREACHABLE, not merely unlikely.
+// int is_night = c->dark_zero ? (d < c->dk_sup) || (lns <= 0.0f)
+// (lns <= 0.0f); (moon_bake.c, verbatim).
+// night & dark_zero: the backlit write — only ever used with
+// dk_sup > 0, so DEAD since the dusk retired (dk_sup =
+// √(1−(E·S)²), the comment's own endpoint formula — the pole
+// spin never changes view latitude).
+// night & !dark_zero: TONE_LUT[0] + es(d) — the validated
+// earthshine side; still reads albedo A and never uses it ("one dead
+// load", header).
+// lit side: TONE_LUT[idx] + es(d) — the tone LUT's domain,
+// the lighting page's endpoint; es(d) adds zero at d ≥ 0.
+// The isolation promise (moon.h): dark_zero = 0 is
+// BYTE-IDENTICAL to the old earthshine bake for every d — the gate's
+// numbers certify lit-side physics however the product's dark side
+// is tuned.
+// The caller knobs (moon.h, signature): the image gate
+// runs dark_zero = 0, dk_sup = 0 (host_sim/main.c; g_darkzero
+// default 0 — --darkzero opts in to the product); every shipping
+// display bake runs dark_zero = 1, dk_sup = 0.
+// The dusk-era erosion, inert: the shade map writes the backlit side
+// for d < dk_sup + MOON_DK_MARGIN (0.010, ) at — the
+// re-project samples NEAREST-NEIGHBOR and a dark pixel's cell can be
+// up to (pi/map_w + pi/(2*map_h)) ≈ 0.0073 away in d, so
+// the margin makes the wrong cell UNREACHABLE, not merely unlikely.
 // The sealed version is dark-side.dot (this page); the blend the
 // display takes is dark-side-branch.dot; the write behind nback is
 // dark-side-backlit.dot.
@@ -44,11 +44,11 @@ digraph dark_side_night {
 
     gate [label="the image gate —\ndark_zero 0, dk 0", fillcolor="#f2f2ef"];
     dusk [label="the dusk — RETIRED;\ndk_sup = bound", style="rounded,filled,dashed", fillcolor="#f2f2f2", color="#6b7280"];
-    isnight [label="is_night — ternary\nat :496, verbatim\nin the caption", fillcolor="#efece4", penwidth=1.6];
+    isnight [label="is_night — ternary\nat, verbatim\nin the caption", fillcolor="#efece4", penwidth=1.6];
 
-    nback [label="backlit write\n:501 — dead since\nthe dusk", style="rounded,filled,dashed", fillcolor="#f2f2f2", color="#6b7280"];
-    ngate [label="earthshine :505 —\nTONE_LUT[0] +\nes(d)", fillcolor="#efece4"];
-    lit [label="lit side :517 —\nTONE_LUT[idx]\n+ es(d)", fillcolor="#efece4"];
+    nback [label="backlit write\n — dead since\nthe dusk", style="rounded,filled,dashed", fillcolor="#f2f2f2", color="#6b7280"];
+    ngate [label="earthshine —\nTONE_LUT[0] +\nes(d)", fillcolor="#efece4"];
+    lit [label="lit side —\nTONE_LUT[idx]\n+ es(d)", fillcolor="#efece4"];
     byte [label="ISOLATION — 0 is\nBYTE-IDENTICAL to\nthe old bake", fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     margin [label="dk_sup margin\n0.010 — wrong NN\ncell UNREACHABLE", style="rounded,filled,dashed", fillcolor="#f2f2f2", color="#6b7280"];
 

@@ -1,24 +1,24 @@
 // THE KEY-FREE BAND opened: the hands-offs the app runs without any
-// key. s_sntp_event_group (clock_sntp.c:136) sets SNTP_SYNC_BIT :120
-// and waits :176 bounded BY CALLER — the clocks' boot fix and wake fix
+// key. s_sntp_event_group (clock_sntp.c) sets SNTP_SYNC_BIT
+// and waits bounded BY CALLER — the clocks' boot fix and wake fix
 // both pass CONFIG_CLOCK_NTP_TIMEOUT_MS 10000 (clock.c + actions.c),
 // the knob's boot fix 20000 with a 2 s retry (main/main_knob.c). s_wifi_event_group
-// (wifi.c:284) sets CONNECTED :183 / FAIL :171 and waits :329 for 8 s
+// (wifi.c) sets CONNECTED / FAIL and waits for 8 s
 // (WIFI_CONNECTION_TIMEOUT_MS). The FOUR SEQ_CST fences are the knob's
 // key-free publish hand-off (the boot movie's movie_publish producer
 // fence and the disc's retired with the movie/disc, 2026-11-28): the
-// producer's knob_moon.c:136 (row fence) and the knob_ui.c s_pub fence
-// :638 ("publish/acquire ordering across cores") — paired with the swap
-// reader's knob_ui.c:914 ("pair with the producer's publish fence") —
-// plus the watermark owner-clear fence :625. The app's ONE task-notify
+// producer's knob_moon.c (row fence) and the knob_ui.c s_pub fence
+// ("publish/acquire ordering across cores") — paired with the swap
+// reader's knob_ui.c ("pair with the producer's publish fence") —
+// plus the watermark owner-clear fence . The app's ONE task-notify
 // pair is the day-scan doorbell:
 // moon_event_classify_here rings xTaskNotifyGive(s_event_task) at
-// moon_ui.c:1271 and moon_event_task blocks on
-// ulTaskNotifyTake(pdTRUE, portMAX_DELAY) at :1245. xQueueCreate fires ZERO times in app code (the vendored BSP's
+// moon_ui.c and moon_event_task blocks on
+// ulTaskNotifyTake(pdTRUE, portMAX_DELAY) in moon_event_task. xQueueCreate fires ZERO times in app code (the vendored BSP's
 // trans queue is cited, never ours: CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH =
-// 1, S3 header, used at the BSP's :412 — the 32 KiB SPI DMA
+// 1, S3 header, used at the BSP's — the 32 KiB SPI DMA
 // invariant). The adapter's LVGL mutex is VENDORED — the app takes it
-// EXACTLY once, main.cpp:579 bsp_display_lock(-1). The guards in black
+// EXACTLY once, main.cpp bsp_display_lock(-1). The guards in black
 // boxes is docs/_graphs/guards.dot (this page); the clocks' keys are
 // docs/_graphs/guards-keys.dot; the knob's is docs/_graphs/guards-knob.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
@@ -37,18 +37,18 @@ digraph guards_flags {
 
     bootfix [label="boot + wake fixes\n(clock.c, actions.c)"];
     join [label="station join + FAIL\nevent handler"];
-    sntp [label="s_sntp_event_group (:136) — set :120\nwait :176, bounded BY CALLER:\n10 s clocks · 20 s knob + 2 s retry",
+    sntp [label="s_sntp_event_group — set \nwait, bounded BY CALLER:\n10 s clocks · 20 s knob + 2 s retry",
           fillcolor="#dfe6f1", color="#5c7fb8", fontcolor="#27405e"];
-    wifig [label="s_wifi_event_group (wifi.c:284) —\nCONNECTED :183 / FAIL :171, wait :329",
+    wifig [label="s_wifi_event_group (wifi.c) —\nCONNECTED / FAIL, wait ",
            fillcolor="#dfe6f1", color="#5c7fb8", fontcolor="#27405e"];
 
-    fences [label="4 SEQ_CST fences — the knob's key-free\npublish hand-off: knob_moon :136, s_pub\n:638, watermark :625 ↔ swap reader\n:914",
+    fences [label="4 SEQ_CST fences — the knob's key-free\npublish hand-off: knob_moon, s_pub\n, watermark ↔ swap reader\n",
             style="rounded,filled,dashed"];
-    notify [label="the ONE task-notify pair — day-scan doorbell:\nrings :1271, the worker blocks :1245",
+    notify [label="the ONE task-notify pair — day-scan doorbell:\nrings, the worker blocks ",
             style="rounded,filled,dashed"];
     zeroq [label="xQueueCreate: ZERO in app code — hands ride\nfences, flags and one notify (asserted)",
             style="rounded,filled,dashed"];
-    vendored [label="VENDORED, cited never modified — adapter\nmutex once (:579) + BSP one-deep trans queue\n(S3) — the 32 KiB DMA invariant",
+    vendored [label="VENDORED, cited never modified — adapter\nmutex once + BSP one-deep trans queue\n(S3) — the 32 KiB DMA invariant",
               style="rounded,filled,dashed", fillcolor="#e8e8ea"];
 
     bootfix -> sntp;

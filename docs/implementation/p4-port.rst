@@ -195,7 +195,7 @@ The async-DSI retry (``moon_panel_draw_wait``)
 The P4's DPI panel copies each strip with an **async DMA2D** and holds its draw semaphore until the copy lands.
 A ``draw_bitmap`` call that follows too closely returns ``ESP_ERR_INVALID_STATE`` ("previous draw operation is not finished"), and the strip is **dropped**.
 The S3's QSPI panel writes synchronously, so the first attempt always succeeds and the retry costs nothing there.
-The wrapper retries until the panel accepts the write (the listing is shortened; :cfunc:`moon_panel_draw_wait` has the full diagnostics):
+The wrapper retries until the panel accepts the write (the listing is shortened; ``moon_panel_draw_wait`` has the full diagnostics):
 
 .. code-block:: c
    :caption: components/ui/moon_ui.c (moon_panel_draw_wait)

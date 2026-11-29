@@ -108,7 +108,7 @@ A boot with zero rules must disarm any alarm still armed in the chip, or a stale
 
 The file is gitignored: the app owns it at runtime, and the tracked tree must not carry it.
 Lines are ``key = value``; ``#`` comments and blank lines are skipped.
-:cfunc:`settings_store_load` in :cfile:`components/clock/settings_store.c` parses the file and validates each key against its range.
+:c:func:`settings_store_load` in :csrc:`components/clock/settings_store.c` parses the file and validates each key against its range.
 A bad or missing value falls back to the Kconfig-seeded default, through an ``#ifndef``-seeded getter (the Kconfig-``n`` convention, :doc:`the build system <build-system>`).
 
 .. list-table::
@@ -133,7 +133,7 @@ A bad or missing value falls back to the Kconfig-seeded default, through an ``#i
    * - ``boot_anim_enable``
      - ``0``/``1``
      - none: legacy no-op, not shown in any screen.
-       Nothing reads it and no Kconfig key seeds it (an in-code fallback of 1 in :cfile:`components/clock/settings_store.c` stands in for the deleted ``UI_MOON_ANIM_ENABLE``).
+       Nothing reads it and no Kconfig key seeds it (an in-code fallback of 1 in :csrc:`components/clock/settings_store.c` stands in for the deleted ``UI_MOON_ANIM_ENABLE``).
        The store keeps it so the file round-trips unchanged.
    * - ``dusk_anim_enable``
      - ``0``/``1``
@@ -175,7 +175,7 @@ The knob's sleep-screen rollers (dial step, tap to commit) are therefore the rea
 The timezone
 ~~~~~~~~~~~~
 
-``timezone`` is the IANA name of one of the curated zones in :cfile:`components/clock/clock_tz.c`'s table.
+``timezone`` is the IANA name of one of the curated zones in :csrc:`components/clock/clock_tz.c`'s table.
 Every entry carries a city label, its daylight-saving rule and the reference latitude and longitude that drive the moon's observer view (:doc:`the timezone screen <../ui/settings-tz>`, :doc:`observer view <../implementation/observer-view>`).
 
 Applying a zone rewrites the POSIX ``TZ`` environment variable and calls ``tzset``.
@@ -203,7 +203,7 @@ A live change re-anchors every root by the difference, so the current tilt carri
 How the file is saved
 ~~~~~~~~~~~~~~~~~~~~~
 
-:cfunc:`settings_store_save` rewrites the whole file: a two-line header ("Runtime settings … do not edit by hand — a full flash resets this file") followed by the nine keys.
+:c:func:`settings_store_save` rewrites the whole file: a two-line header ("Runtime settings … do not edit by hand — a full flash resets this file") followed by the nine keys.
 The file therefore always describes itself.
 
 Where to go next

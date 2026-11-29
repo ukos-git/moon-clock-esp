@@ -174,12 +174,12 @@ the firmware, and how the Moon maps are made.
 .. graphviz:: _graphs/bringup-boot-sync.dot
    :alt: First boot — wifi_manager_init reads the credential file, NTP runs under its bound, the radio deinits before the panel, NTP-fixed wakes to the airplane screen, and the failed handshake shows the transient WiFi screen until the UI tick hands off
    :align: center
-   :caption: First boot. The boot sync runs synchronously **before the panel exists** (main.cpp :494-515). On a new board the credential file is missing, so ``wifi.c`` :299 logs "WiFi credentials not configured. Please set valid credentials." and the NTP leg runs into its 10 s bound (actions.c :65-67). ``wifi_manager_deinit()`` follows straight away, so the radio is off before the panel wakes (main.cpp :532-541; this stops the DTIM beacon wake-ups). On success the WiFi screen never appears (main.cpp :644-662). On failure it stays up through the ~8 s connect plus 10 s NTP handshake (actions.c :796), and one UI tick drops it on either outcome, so a failure cannot strand the device there (:62-64, :733-734). The sync task itself is ``wifi-sync.dot`` on :doc:`the WiFi screen <ui/wifi>` page.
+   :caption: First boot. The boot sync runs synchronously **before the panel exists** (main.cpp). On a new board the credential file is missing, so ``wifi.c`` logs "WiFi credentials not configured. Please set valid credentials." and the NTP leg runs into its 10 s bound (actions.c). ``wifi_manager_deinit()`` follows straight away, so the radio is off before the panel wakes (main.cpp; this stops the DTIM beacon wake-ups). On success the WiFi screen never appears (main.cpp). On failure it stays up through the ~8 s connect plus 10 s NTP handshake (actions.c), and one UI tick drops it on either outcome, so a failure cannot strand the device there. The sync task itself is ``wifi-sync.dot`` on :doc:`the WiFi screen <ui/wifi>` page.
 
 .. graphviz:: _graphs/bringup-provisioning.dot
    :alt: The provisioning chain — tap opens the hub, the WiFi ring entry arms the scan at entry, the roller tap opens the prefilled wheel keyboard, the circle-check writes both credential lines and re-runs the handshake
    :align: center
-   :caption: Provisioning. The home and the transient WiFi screen share one root touch handler, but a wake tap never opens the hub; only a second tap does (screens.c :108-118). The hub ring's ``GLYPH_WIFI`` entry (screens.c :598) starts the scan when the screen opens, behind the panel hold (screens.c :1624-1631, wifi.c :545). Tapping a network row opens the wheel keyboard with the SSID filled in (:1574-1577). The check mark refuses an empty password (:2297-2300); ``wifi_credentials_write`` writes **both** lines to ``/spiffs/wifi_credentials.txt`` (wifi.c :22, :117), and the same handshake runs again. That file is gitignored and must never be committed. ``idf.py flash`` rewrites the partition from ``spiffs/``, so the image carries only the tracked example file.
+   :caption: Provisioning. The home and the transient WiFi screen share one root touch handler, but a wake tap never opens the hub; only a second tap does (screens.c). The hub ring's ``GLYPH_WIFI`` entry (screens.c) starts the scan when the screen opens, behind the panel hold (screens.c, wifi.c). Tapping a network row opens the wheel keyboard with the SSID filled in. The check mark refuses an empty password; ``wifi_credentials_write`` writes **both** lines to ``/spiffs/wifi_credentials.txt`` (wifi.c), and the same handshake runs again. That file is gitignored and must never be committed. ``idf.py flash`` rewrites the partition from ``spiffs/``, so the image carries only the tracked example file.
 
 Where the Moon maps come from
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -233,7 +233,7 @@ The texture width is the Kconfig option ``MOON_ALBEDO_W`` (the height is
 half the width; the value must be even). Its default is the largest
 size each board's flash and PSRAM allow: 864 on the S3 and 2048 on the
 P4, through the first-match-wins line ``default 2048 if BOARD_P4`` in
-:cfile:`components/moon/Kconfig`. The **knob** (:doc:`its page
+:csrc:`components/moon/Kconfig`. The **knob** (:doc:`its page
 <devices/knob>`) has no Kconfig mirror. Its sizes (albedo 864, the
 relief DEM halved to 1024 × 512 to fit its PSRAM) live only in the
 pipeline's ``TARGETS["knob"]`` row, which is written into its generated

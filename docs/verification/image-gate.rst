@@ -127,12 +127,12 @@ The first is the MAE; the second is a content-windowed SSIM (structural similari
 It then prints the table below.
 
 The Python leg makes the gate the prototype's heaviest user in the repo.
-:cfile:`host_sim/check_gate.py` imports six of the package's twelve modules: it is the blue hub of :ref:`the package in one picture <python-surface>`.
+:csrc:`host_sim/check_gate.py` imports six of the package's twelve modules: it is the blue hub of :ref:`the package in one picture <python-surface>`.
 
 This is the current output, from a run on 2026-11-02 with the art pass in the tree:
 
 .. code-block:: text
-   :caption: Host image gate, 32-frame set (2026-11-02). The check_gate imports are at host_sim/check_gate.py:53-59.
+   :caption: Host image gate, 32-frame set (2026-11-02). The check_gate imports are at host_sim/check_gate.py.
 
    == C-simulator gate (32-frame set) ==
      frame  phase    C-NASA   SSIM   C-Python

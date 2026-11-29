@@ -6,13 +6,13 @@
 // constants + sphere (disk_grid, equirect_bilinear) + astro (Geometry);
 // animation -> constants + astro (geometry) + renderer (tonemap,
 // to_uint8, render) + textures (load_textures); calibrate -> astro
-// (body_basis, body_lonlat :16) ONLY; register -> nothing intra-package
-// (numpy + skimage .registration :13 + scipy.ndimage.shift :28/:34);
+// (body_basis, body_lonlat) ONLY; register -> nothing intra-package
+// (numpy + skimage .registration + scipy.ndimage.shift);
 // metrics -> nothing intra-package (numpy + skimage
-// .structural_similarity :15); validate -> constants + astro +
-// renderer (REF_*, earthshine :12-14) + register (register_shift) +
+// .structural_similarity); validate -> constants + astro +
+// renderer (REF_*, earthshine) + register (register_shift) +
 // metrics (disk_metrics) + textures + scipy.ndimage.uniform_filter1d
-// :133; assets -> constants + astro + renderer + register + metrics +
+// assets -> constants + astro + renderer + register + metrics +
 // sphere (disk_grid) + textures (load_albedo, load_height) — the widest
 // import set in the tree. The package is lazy: __init__.py carries no
 // imports; the entry points are the modules themselves. The layout

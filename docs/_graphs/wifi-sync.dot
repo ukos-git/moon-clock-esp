@@ -1,10 +1,10 @@
 // The transient WiFi screen's lifecycle — black-box view: three
 // starters, one radio session on its own task, one UI-tick poll does
 // the hand-off; the screen is never menu-reachable. Every edge verified
-// in components/ui/actions.c (action_start_wifi_sync :793,
-// wifi_sync_task_fn :71, the ui-tick hand-off :733, the hourly gate
-// :940, the wake tail) and components/ui/screens.c (tick_screen_wifi).
-// The three starters: the HOURLY GATE (actions.c ~:940, minute tick —
+// in components/ui/actions.c (action_start_wifi_sync,
+// wifi_sync_task_fn, the ui-tick hand-off, the hourly gate
+// the wake tail) and components/ui/screens.c (tick_screen_wifi).
+// The three starters: the HOURLY GATE (actions.c ~, minute tick —
 // minute == 0 && !clock_is_idle() && !demo && !connected &&
 // clock_sntp_needs_sync() (CLOCK_NTP_SYNC_INTERVAL_HOURS) && on the
 // AIRPLANE screen — "at rest" only: never wake a sleeper for a 30 s
@@ -14,7 +14,7 @@
 // never does); and the WHEEL KEYBOARD commit (credentials written,
 // then the sync — the knob reaches the screen only through these legs,
 // never its background boot SNTP join, boot_arm_task shows nothing).
-// Start: :793 — re-entry guard s_wifi_sync_running, idle disabled,
+// Start: — re-entry guard s_wifi_sync_running, idle disabled,
 // loadScreen(WIFI), panel dim 100, traffic hold BEFORE the storm, task
 // 6144 B prio 10. Details: wifi-sync-start.dot (the starters + guards)
 // and wifi-sync-task.dot (the task, airplane-first teardown, hand-off).
@@ -34,13 +34,13 @@ digraph wifi_sync {
 
     starters [label="three starters, no\nmenu entry — hourly\ngate · wake path ·\nkeyboard commit",
               fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
-    start [label="action_start_wifi\n_sync :793 — re\n-entry guard, idle\noff, hold, 6 KiB",
+    start [label="action_start_wifi\n_sync — re\n-entry guard, idle\noff, hold, 6 KiB",
            fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     shown [label="the WiFi screen —\ngrey glyph until\nconnected",
            fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70"];
     task [label="the sync task —\nSNTP bound 10 s,\nairplane inside,\ndetail in -task",
           fillcolor="#efece4"];
-    poll [label="the UI-tick poll\n:733 — the ONLY\nthing that leaves\nthe screen",
+    poll [label="the UI-tick poll\n — the ONLY\nthing that leaves\nthe screen",
           fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     home [label="back on airplane —\none atomic flush;\nidle re-arms UN-\nLESS replaying",
           fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70"];

@@ -16,7 +16,7 @@ fabricated device measurements):
   #define FADE_STEPS 12                         components/ui/moon_ui.c
   each step = one 0x51 SPI param transaction, fade_ramp's own comment
       puts it at ~100 us — the single writes (deep-sleep backlight
-      off actions.c:1347, wake relight :1388) are ONE such step.
+      off actions.c, wake relight) are ONE such step.
 
 Left panel: the brightness timeline — awake 100 %, the light-sleep
 entry RAMPING to UI_LIGHT_SLEEP_DIM_PCT (moon_ui_panel_dim_ramp: the
@@ -182,9 +182,9 @@ def main() -> None:
         (f"wake ramp back\n(sleep screens are both-moon:\nthis IS the restore)",
          fade_ms, AMBER, fade_prov),
         ("deep-sleep backlight off\nmoon_ui_panel_brightness_set(0)", step_us,
-         AMBER, "actions.c:1347"),
+         AMBER, "actions.c"),
         ("alarm/wake relight\nbrightness_set(100)", step_us, BLUE,
-         "actions.c:1388"),
+         "actions.c"),
     ]
     ys = range(len(rows))
     for y, (label, ms, color, prov) in enumerate(rows):

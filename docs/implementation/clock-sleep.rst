@@ -237,7 +237,7 @@ The digits never slide sideways, because each character lives in its own fixed-w
 
 ``action_update_clock_display`` fires when the displayed minute changes.
 It writes the clock label and refreshes the seconds arc.
-A 1.3 s poll notices the rollover (``clock_interrupt.c:26``); how late the update can land is drawn in :ref:`the freshness ladder <freshness-ladder-perf>`.
+A 1.3 s poll notices the rollover (``clock_interrupt.c``); how late the update can land is drawn in :ref:`the freshness ladder <freshness-ladder-perf>`.
 
 The backlight gate skips the update while the panel is off in deep sleep (``g_backlight_off``).
 The RTC crystal runs through the app-level deep sleep, so time stays correct.
@@ -270,9 +270,9 @@ As a result, a never-fixed clock can show the moon on the S3, never rings an ala
 Four facts from the code carry the chain.
 
 The boot order is the trust order (``main.cpp``).
-WiFi comes first, then ``settings_store_load`` (:508).
+WiFi comes first, then ``settings_store_load``.
 The store loads before ``clock_init`` because the timezone comes from the store and must be set before any moon use, as the comment in ``clock.c``'s epoch function says.
-Then the boot NTP runs synchronously inside ``clock_init`` (:512, timeout ``CLOCK_NTP_TIMEOUT_MS`` = 10 s).
+Then the boot NTP runs synchronously inside ``clock_init`` (timeout ``CLOCK_NTP_TIMEOUT_MS`` = 10 s).
 The radio is dropped before the panel wakes, because an associated modem's DTIM beacon steals QSPI DMA completions.
 The boot sync is done and gone before the first flush.
 
@@ -283,7 +283,7 @@ The knob's deep-sleep alarm gate uses its own floor, ``EPOCH_PLAUSIBLE_MIN`` 160
 A restored but never-fixed instant arms the static moon through the wall bool ("a restore happened"), never through the raw clock's plausibility.
 The trust flag stays down until an SNTP fix; the code's own words are that "a factory default clock never shows a silently-wrong moon".
 
-The moon reads time through one function, ``clock_get_utc_epoch`` (``clock.c:270``).
+The moon reads time through one function, ``clock_get_utc_epoch`` (``clock.c``).
 It reads the digits (an I2C transaction on the S3, ``time()`` on the P4 and knob) and runs ``validate_time`` (year 2000..2099 plus the field ranges).
 An implausible answer returns ``ESP_ERR_INVALID_STATE``.
 Otherwise ``mktime`` turns the local digits into the UTC epoch under the TZ that ``clock_sntp_init`` set from the store.
@@ -292,9 +292,9 @@ The function's comment states the reason: "Reject implausible dates so callers (
 The visible half is a black panel on a blank RTC.
 
 The flag gates what hurts to get wrong.
-The P4's software alarm poll fires only while trusted, so the default 2026-01-24 12:00 can never ring a phantom alarm (``clock_interrupt.c:183``).
-The P4's time label sits at ``LV_OPA_50`` until the flag flips (``screens.c:3916-3928``, compiled out on the S3).
-The manual-entry commit (``screens.c:3013-3016``) sets the time, the flag and the day tick together.
+The P4's software alarm poll fires only while trusted, so the default 2026-01-24 12:00 can never ring a phantom alarm (``clock_interrupt.c``).
+The P4's time label sits at ``LV_OPA_50`` until the flag flips (``screens.c``, compiled out on the S3).
+The manual-entry commit (``screens.c``) sets the time, the flag and the day tick together.
 ``clock_tz_apply`` rewrites the S3's RTC local digits epoch-consistently (``mktime`` before the environment change) or re-derives the P4's, then re-arms the scheduler.
 
 The three graphs below draw the chain from the code: first the overview, then the bases with their fallbacks, then the trust raisers.
@@ -302,30 +302,30 @@ The three graphs below draw the chain from the code: first the overview, then th
 .. graphviz:: ../_graphs/time-chain.dot
    :alt: Three time bases feed one system clock; only the fixers raise the trust flag.
    :align: center
-   :caption: The overview. Three bases feed one system clock, only the fixers raise the trust flag, and the moon reads time through ``clock_get_utc_epoch`` (``clock.c:270``) alone.
+   :caption: The overview. Three bases feed one system clock, only the fixers raise the trust flag, and the moon reads time through ``clock_get_utc_epoch`` (``clock.c``) alone.
 
-In the overview, TZ comes from the store before any moon use (``clock_sntp.c:130-133``; the default Europe/Berlin is ``CLOCK_DEFAULT_TIMEZONE``).
-``clock_get_utc_epoch`` calls ``clock_get_time`` (I²C read on the S3, ``time()`` on the P4 and knob), then ``validate_time`` (:271, year 2000..2099 plus field ranges).
+In the overview, TZ comes from the store before any moon use (``clock_sntp.c``; the default Europe/Berlin is ``CLOCK_DEFAULT_TIMEZONE``).
+``clock_get_utc_epoch`` calls ``clock_get_time`` (I²C read on the S3, ``time()`` on the P4 and knob), then ``validate_time`` (year 2000..2099 plus field ranges).
 Any implausible answer returns ``ESP_ERR_INVALID_STATE``; otherwise ``mktime`` reads the digits as local time (TZ, DST) and returns the UTC epoch.
 Every call site obeys the reject.
-``moon_ui_start`` (``moon_ui.c:2813``) with no time leaves the panel black ("a blank RTC leaves the moon black until a trustworthy time exists", ``main.cpp:675``).
+``moon_ui_start`` (``moon_ui.c``) with no time leaves the panel black ("a blank RTC leaves the moon black until a trustworthy time exists", ``main.cpp``).
 Boot replay's final leg, the core-1 event scan, the day tick and the wake stale re-bake each skip or defer, so nothing bakes from the default 2026 date.
 
 .. graphviz:: ../_graphs/time-chain-bases.dot
    :alt: The three time bases and the fallback chain.
    :align: center
-   :caption: The bases: the S3's PCF85063A, the P4's system clock with its NVS snapshot, the knob's NVS-only clock, and the fallback chain (``clock_sntp.c:214-240``).
+   :caption: The bases: the S3's PCF85063A, the P4's system clock with its NVS snapshot, the knob's NVS-only clock, and the fallback chain (``clock_sntp.c``).
 
-The S3's PCF85063A sits on the shared BSP I²C at address 0x51 (the RTC's own address, unrelated to the panel's 0x51 brightness command), with INT on TCA9554 EXIO3 (``clock.c:121/:128``).
+The S3's PCF85063A sits on the shared BSP I²C at address 0x51 (the RTC's own address, unrelated to the panel's 0x51 brightness command), with INT on TCA9554 EXIO3 (``clock.c``).
 It holds local digits, is battery-backed, and trusts itself by design: the flag is compiled out of its consumers.
 The P4 runs the system clock over the internal RTC timer plus SNTP (the curated pin is the external 32k crystal; see the bench note below).
 It saves the NVS ``clock``/``epoch`` snapshot on every SNTP fix and every 15 min from the minute tick (``CLOCK_NVS_SAVE_INTERVAL_SEC`` 900).
 That snapshot is its only memory across a power loss once the crystal domain dies.
 The knob has no RTC.
-It follows the same NVS discipline, adds a save before every deep-sleep entry (``knob_power.c:247``), and does a one-time adopt and promote of the older ``knob_time`` namespace (``main/main_knob.c:257-263``).
+It follows the same NVS discipline, adds a save before every deep-sleep entry (``knob_power.c``), and does a one-time adopt and promote of the older ``knob_time`` namespace (``main/main_knob.c``).
 The restored instant is the last known time, never trusted.
-The fallback chain (``clock_sntp.c:214-240``) runs: now < 1609459200 (pre-2021, junk), then the NVS restore (2021 or later, or nothing), then the default 2026-01-24 12:00.
-Both floors are parsed from the code; the knob's rule gate uses its own 1600000000 (``knob_power.c:79``).
+The fallback chain (``clock_sntp.c``) runs: now < 1609459200 (pre-2021, junk), then the NVS restore (2021 or later, or nothing), then the default 2026-01-24 12:00.
+Both floors are parsed from the code; the knob's rule gate uses its own 1600000000 (``knob_power.c``).
 The fallback's ``settimeofday`` does not raise the trust flag.
 
 .. graphviz:: ../_graphs/time-chain-trust.dot
@@ -333,16 +333,16 @@ The fallback's ``settimeofday`` does not raise the trust flag.
    :align: center
    :caption: The trust raisers (boot NTP, the SNTP callback, the P4's manual entry) and the legs the flag gates.
 
-Boot NTP is synchronous inside ``clock_init`` (``enable_ntp_sync`` at ``main.cpp:512``, timeout ``CLOCK_NTP_TIMEOUT_MS`` 10 s).
-It lands before the panel wakes; ``wifi_manager_deinit`` follows at :541, because an associated modem's DTIM beacon steals QSPI DMA completions.
+Boot NTP is synchronous inside ``clock_init`` (``enable_ntp_sync`` in ``main.cpp``, timeout ``CLOCK_NTP_TIMEOUT_MS`` 10 s).
+It lands before the panel wakes; ``wifi_manager_deinit`` follows after it, because an associated modem's DTIM beacon steals QSPI DMA completions.
 The success path writes the S3's RTC and brings up home with a fresh clock.
-``sntp_sync_time_cb`` (``clock_sntp.c:108``) raises the flag, force-snapshots the epoch on non-PCF builds and releases the waiter.
+``sntp_sync_time_cb`` (``clock_sntp.c``) raises the flag, force-snapshots the epoch on non-PCF builds and releases the waiter.
 ``needs_sync()`` (``CONFIG_CLOCK_NTP_SYNC_INTERVAL_HOURS``, 1 h) re-arms the hourly gate.
 Manual entry exists on the P4 and the knob (the hub's clock icon, P4 + knob guard).
-Its commit runs ``clock_set_time``, ``clock_sntp_set_time_trusted(true)`` and ``moon_ui_day_tick`` (``screens.c:3013-3016``); a user-entered time is trusted, and the rejected path logs "manual time … rejected".
+Its commit runs ``clock_set_time``, ``clock_sntp_set_time_trusted(true)`` and ``moon_ui_day_tick`` (``screens.c``); a user-entered time is trusted, and the rejected path logs "manual time … rejected".
 Two legs read the flag.
 The knob arms its static phase on the wall bool ("a restore happened") rather than raw plausibility.
-The P4's ring needs ``clock_sntp_time_trusted()`` and either the one-shot flag or ``now >= next_epoch``, so the default 2026-01-24 can never ring a phantom alarm (``clock_interrupt.c:183``).
+The P4's ring needs ``clock_sntp_time_trusted()`` and either the one-shot flag or ``now >= next_epoch``, so the default 2026-01-24 can never ring a phantom alarm (``clock_interrupt.c``).
 
 A bench note on the P4's clock source.
 The curated ``sdkconfig.defaults.esp32p4`` pins ``CONFIG_RTC_CLK_SRC_EXT_CRYS=y``.
@@ -531,7 +531,7 @@ The two graphs draw the entry order, the arm at entry, both guards and the wake 
    :align: center
    :caption: The ladder: the idle timeout fires the light-sleep entry, the entry arms the deep countdown, and the countdown fires the deep entry.
 
-``main.cpp:625`` registers ``action_switch_to_light_sleep_screen`` on the idle timeout.
+``main.cpp`` registers ``action_switch_to_light_sleep_screen`` on the idle timeout.
 The period is ``settings_idle_timeout_sec`` (``CLOCK_IDLE_TIMEOUT_SEC``, default 60 s, 60..1800), reset by any tap or tilt.
 The rung itself is gated live by its kill switch, ``idle_timeout_enable``, in ``clock_idle_check_cb``, so a switched-off idle timer never starts the ladder.
 The light entry sets ``g_asleep`` true and calls ``wifi_manager_deinit`` (the radio down: the airplane half of the name).
@@ -550,7 +550,7 @@ The backlight is off (``g_backlight_off``), and the RTC clock update is gated on
    :align: center
    :caption: The guards on the deep entry: demo mode refuses it, and the P4 with a pending alarm returns to the light screen.
 
-``main.cpp:629`` dispatches ``action_switch_to_deep_sleep_screen`` on the LVGL task when ``settings_deep_sleep_countdown_sec`` expires (``UI_DEEP_SLEEP_COUNTDOWN_SEC``, default 60 s, 60..1800; the settings-deep-sleep picker writes it).
+``main.cpp`` dispatches ``action_switch_to_deep_sleep_screen`` on the LVGL task when ``settings_deep_sleep_countdown_sec`` expires (``UI_DEEP_SLEEP_COUNTDOWN_SEC``, default 60 s, 60..1800; the settings-deep-sleep picker writes it).
 Demo mode refuses the transition and calls ``clock_timer_disable``, because a black panel mid-recording would ruin the take.
 The P4 with a pending alarm returns to the light screen instead.
 Its deep state is app-level (the crystal keeps running), so the software one-shot could otherwise ring from a dark panel.
@@ -703,7 +703,7 @@ The QMI8658C sits on the shared I²C (0x6A/0x6B).
 The knob ships ``imu_stub.c`` (ready=false) and excludes ``moon_ui.c`` entirely, so its UI sits at the base orientation and tilt never wakes it.
 Each sample is banded on ``|g|``: outside 0.5..1.5 g it is a shake or drop and the firmware drops it.
 A NACK-stuck bus logs the first and every 20th consecutive failure.
-The third consumer, the moon's out-of-plane orbit (``moon_imu_tick``, ``moon_ui.c:2282``: asin(−gz), low-pass, dead zone, clamp, quantize, re-bake), is off by default.
+The third consumer, the moon's out-of-plane orbit (``moon_imu_tick``, ``moon_ui.c``: asin(−gz), low-pass, dead zone, clamp, quantize, re-bake), is off by default.
 ``UI_MOON_ORBIT_ENABLE`` is ``n`` because the ~2 s relief-DEM re-bake cannot keep up with the tilt cadence on the S3, so orientation is the tilt's only UI coupling.
 
 .. graphviz:: ../_graphs/tilt-pipeline-monitor.dot
@@ -711,7 +711,7 @@ The third consumer, the moon's out-of-plane orbit (``moon_imu_tick``, ``moon_ui.
    :align: center
    :caption: The 1 Hz monitor (``moon_tilt_monitor_cb``): two EMAs, the departure angle, the two bars and the 2-sample streak.
 
-``moon_tilt_monitor_cb`` runs its own 1 s ``lv_timer`` (``moon_ui.c:2718``), deliberately separate from the moon tick.
+``moon_tilt_monitor_cb`` runs its own 1 s ``lv_timer`` (``moon_ui.c``), deliberately separate from the moon tick.
 The moon tick is paused in sleep, and the wake check must run there.
 With ``CONFIG_UI_IMU_ENABLE=n`` the timer survives only to cache the LVGL task handle.
 A fast EMA (α 0.5) gives ``s_pose_g``, unit-normalized; the first sample seeds both EMAs, so the first departure is zero.
@@ -724,7 +724,7 @@ The two bars are per-state thresholds on the same departure.
 Awake, the 5° activity bar holds the idle timer.
 Asleep, the deliberate pick-up bar ``UI_IMU_WAKE_DEG`` (20°) cannot be cleared by table vibration or drift; the band from 5 to 20° does neither.
 A streak of 2 consecutive qualifying samples gates both bars.
-The 1 Hz call site caps ``clock_idle_notify_tilt_activity`` (``clock_idle.c:92``) at one call per second.
+The 1 Hz call site caps ``clock_idle_notify_tilt_activity`` (``clock_idle.c``) at one call per second.
 That function always resets the idle stamp and, when asleep, opens the tilt door of ``wake-doors.dot``.
 
 .. graphviz:: ../_graphs/tilt-pipeline-orient.dot
@@ -785,7 +785,7 @@ The graphs show the overview plus its two ends.
    :align: center
    :caption: The guards on the touch, tilt and alarm doors.
 
-The touch door is ``indev_read_cb`` (LV_EVENT_PRESSED/PRESSING, registered by ``clock_idle_init``, ``clock_idle.c:70/:71``).
+The touch door is ``indev_read_cb`` (LV_EVENT_PRESSED/PRESSING, registered by ``clock_idle_init``, ``clock_idle.c``).
 PRESSED while idle triggers the wake; while awake the same tap only resets the idle timer, and that asymmetry is the one-way door.
 The tilt door wakes only on departure from the settled-pose EMA.
 It uses the two per-state bars (5° activity awake, 20° ``UI_IMU_WAKE_DEG`` asleep) and a 2-sample streak, at most once per second from the 1 Hz call site.

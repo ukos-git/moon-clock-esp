@@ -68,7 +68,7 @@ Elements
    * - 1
      - Caption (SET TIME / DATE)
      - The 32 px SSID font (this screen shows a value the clock label would not).
-     - :cfunc:`create_screen_settings_time`
+     - ``create_screen_settings_time``
 
    * - 2
      - Time row HH:MM

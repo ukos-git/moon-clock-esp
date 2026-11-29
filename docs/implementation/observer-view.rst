@@ -15,12 +15,12 @@ The observer view makes the tilt real: the reference city is an input to the vie
 
 The zone list therefore has no generic UTC±hh:mm entries.
 A bare offset has no city, no latitude or longitude and no DST rule, so there is nothing to compute a view from.
-The zone table holds 67 curated named IANA zones (:cfile:`components/clock/clock_tz.c`, :doc:`the timezone screen <../ui/settings-tz>`), and every entry carries its reference ``lat_x10/lon_x10`` beside the POSIX rule.
+The zone table holds 67 curated named IANA zones (:csrc:`components/clock/clock_tz.c`, :doc:`the timezone screen <../ui/settings-tz>`), and every entry carries its reference ``lat_x10/lon_x10`` beside the POSIX rule.
 
 The math chain
 --------------
 
-:cfunc:`moon_viewport_rot_deg` (:cfile:`components/moon/core/moon_viewport.c`) answers one question.
+:c:func:`moon_viewport_rot_deg` (:csrc:`components/moon/core/moon_viewport.c`) answers one question.
 At this UTC instant, what is the Moon's parallactic angle for an observer at (lat, lon)?
 That is the angle at the Moon between the zenith and the celestial north pole, measured east of north:
 
@@ -53,7 +53,7 @@ The sign follows the astronomical convention (east of north, −180..180).
 Whether the *image* rotates by +q or −q is a question of display handedness.
 The core stays display-agnostic; the UI-side option ``UI_MOON_OBSERVER_SIGN`` (below) owns the answer.
 
-The golden test :cfile:`host_sim/viewport_test.c` compares the core with astropy 8.
+The golden test :csrc:`host_sim/viewport_test.c` compares the core with astropy 8.
 The reference is the position angle of the physical zenith as seen from the Moon's geocentric apparent position.
 Its 16-entry golden table spans both hemispheres, both seasons and high declinations.
 The result is **PASS 16/16, max \|Δ\| 0.29°**, inside the tolerance of astropy's own analytical-zenith reference.
@@ -64,11 +64,11 @@ The tilt is applied in the gather, not in a second bake
 
 The bake stays exactly what the gate validated: north-up and independent of the zone.
 The tilt rides the **gray→RGB565 gather**, the one leg every displayed frame already passes through.
-In :cfile:`components/ui/moon_ui.c` that leg is a single internal helper, :cfunc:`moon_fill_rgb_from_frame`, called with an epoch.
+In :csrc:`components/ui/moon_ui.c` that leg is a single internal helper, ``moon_fill_rgb_from_frame``, called with an epoch.
 It is the only way ``s_rgb`` is built:
 
 - Inside the observer's dead band, with the option off, or with no usable zone, it runs the exact pass: the module-wide ``moon_gray565`` LUT (look-up table) loop, byte for byte.
-- Otherwise it turns the same LUT into a rotation table and gathers ``s_frame`` through it with the Q15.15 **inverse gather** of :cfunc:`moon_rotate` (:doc:`rotation and the LUT <rotate-lut>`). The inverse map means every destination pixel samples exactly one source pixel, and reads outside the frame land on black. Because the gather uses the module's LUT, it keeps the event tint: a comet-red moon tilts red.
+- Otherwise it turns the same LUT into a rotation table and gathers ``s_frame`` through it with the Q15.15 **inverse gather** of :c:func:`moon_rotate` (:doc:`rotation and the LUT <rotate-lut>`). The inverse map means every destination pixel samples exactly one source pixel, and reads outside the frame land on black. Because the gather uses the module's LUT, it keeps the event tint: a comet-red moon tilts red.
 
 Every producer publishes through the helper, at the epoch the displayed frame was baked for:
 
@@ -112,9 +112,9 @@ Changing the zone re-gathers, it does not re-bake
 --------------------------------------------------
 
 The phase is a function of the instant, not of the zone; the zone only selects the view.
-:cfunc:`moon_ui_tz_changed` is the last call in the commit chain of the TIMEZONE screen (:doc:`the timezone screen <../ui/settings-tz>`).
+:c:func:`moon_ui_tz_changed` is the last call in the commit chain of the TIMEZONE screen (:doc:`the timezone screen <../ui/settings-tz>`).
 It does not mark the frame stale and does not re-bake.
-It re-runs :cfunc:`moon_fill_rgb_from_frame` at ``s_orbit_epoch`` under ``s_rgb_mtx`` and presents the same gray frame through the new angle.
+It re-runs ``moon_fill_rgb_from_frame`` at ``s_orbit_epoch`` under ``s_rgb_mtx`` and presents the same gray frame through the new angle.
 
 The atomic-frame rule holds.
 The function flushes only when the moon is on screen and the panel is free (no hold, no fade in flight, no busy producer).

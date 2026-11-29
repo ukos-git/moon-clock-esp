@@ -17,20 +17,20 @@ Any touch dismisses the alarm.
 A dedicated input-device callback handles the touch, not the idle-wake path.
 The idle-wake path fires only while the clock is idle; a tap while awake would only reset the idle timer.
 
-The sound is one of the four loops in :cfile:`components/ui/alarm_audio.h`, played through the ES8311 codec and chosen on :doc:`settings-alarm-sound <settings-alarm-sound>`.
+The sound is one of the four loops in :csrc:`components/ui/alarm_audio.h`, played through the ES8311 codec and chosen on :doc:`settings-alarm-sound <settings-alarm-sound>`.
 
 An alarm never rings forever.
 The ``UI_ALARM_RING_MAX_MIN`` hard cap (default 30 min, range 1–240) stops it, and the cap works in two layers:
 
-- The ``alarm_audio`` play task stops on its own elapsed deadline (``RING_CAP_MS``, defined at :clabel:`components/ui/alarm_audio.c:65` and checked at :clabel:`components/ui/alarm_audio.c:264`).
+- The ``alarm_audio`` play task stops on its own elapsed deadline (``RING_CAP_MS``, defined in :csrc:`components/ui/alarm_audio.c` and checked in the play task ``play_task``).
   This check is unconditional, so the audio stops even if the UI is parked in a sleep state.
-- The UI tick auto-dismisses at the same cap (:clabel:`components/ui/actions.c:789`, with the timestamp set at ring start, :clabel:`components/ui/actions.c:1190`).
+- The UI tick auto-dismisses at the same cap (``ui_tick_timer_cb`` in :csrc:`components/ui/actions.c`), with the timestamp set at ring start (``action_alarm_triggered``).
   It silences the ring and clears the alarm-active state.
   Only when someone is at the panel does the alarm screen hand over to the home screen.
   While the clock is idle the cap only silences the ring: no panel lights up for an empty room, and the sleep ladder keeps control.
 
 The stop is idempotent; usually the audio deadline gets there first.
-It uses the same stop path as the touch dismiss (the dedicated input-device callback ``alarm_indev_read_cb``, :clabel:`components/ui/actions.c:1247`; the asleep side goes through :cfunc:`action_wake_screen`, :clabel:`components/ui/actions.c:1377`).
+It uses the same stop path as the touch dismiss (the dedicated input-device callback ``alarm_indev_read_cb`` in :csrc:`components/ui/actions.c`; the asleep side goes through ``action_wake_screen``).
 
 Screenshots
 -----------
@@ -68,17 +68,17 @@ Elements
    * - 1
      - Clock HH:MM
      - The shared widget at its normal position. The minute tick keeps it current while the alarm rings.
-     - :cfunc:`create_screen_alarm`
+     - ``create_screen_alarm``
 
    * - 2
      - Alarm indicator
      - The glyph below the clock at (185, 320): the ``screen-indicator-alarm`` object, in the regular-weight font.
-     - :cfunc:`create_screen_alarm`
+     - ``create_screen_alarm``
 
    * - 3
      - Any touch dismisses
      - A dedicated input-device callback, not the idle-wake path. It disarms the alarm, fades out the audio and switches back to the current moon screen.
-     - ``action_register_alarm_touch`` (:cfile:`components/ui/actions.c`); option: the ``alarm.txt`` rules
+     - ``action_register_alarm_touch`` (:csrc:`components/ui/actions.c`); option: the ``alarm.txt`` rules
 
 Implementation notes
 --------------------
@@ -89,11 +89,11 @@ A boot with zero rules must disarm any stale armed ALM, or a stale time fires a 
 The ring chain (ES8311)
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-The audio side of the ringing state is :cfile:`components/ui/alarm_audio.c`.
+The audio side of the ringing state is :csrc:`components/ui/alarm_audio.c`.
 It holds four baked loops in PSRAM (the external pseudo-static RAM), starts one short-lived player task per ring or preview, and streams over blocking I2S, which paces its own volume ramp.
 
 The two AMOLED clocks have the codec and a speaker amplifier.
-The knob has neither: it answers the same header with silent no-ops (``components/knob_ui/knob_alarm_audio_stub.c``), so the shared :cfile:`actions.c` links on all three boards.
+The knob has neither: it answers the same header with silent no-ops (``components/knob_ui/knob_alarm_audio_stub.c``), so the shared :csrc:`actions.c` links on all three boards.
 Both init steps (opening the codec, allocating the loops) fail softly, like the IMU: on failure the alarm stays display-only and the sound selection still remembers its choice.
 
 .. graphviz:: ../_graphs/alarm-audio.dot

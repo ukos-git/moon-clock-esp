@@ -12,7 +12,7 @@
 // machine is wheel-commit.dot on keyboard.rst; the WPM arithmetic is
 // the certainty ladder (verification/performance.rst). FONTS: 12 pt
 // everywhere = the page's 16 px body text at 1:1, kept inside the
-// content column so object{max-width:100%} never scales it down.
+// content column so object{max-width%} never scales it down.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
 digraph keyboard_lab {
     rankdir=TB;

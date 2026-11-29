@@ -134,7 +134,7 @@ The coredump and the bench repro that proved it are in :ref:`the field-crash wit
 
 The swap task (an ordinary registered task) applies each frame as one atomic ``lv_refr_now`` under the main-injected LVGL mutex.
 It uses ``seq_cst`` fences around publish and apply, and an ack-before-reuse cap: the producer never rewrites a buffer the swap has not acknowledged (5 s timeout).
-The producer's bake publishes a rows-completed watermark per row (``knob_ui_compute_active`` / ``knob_ui_compute_progress``, ``knob_ui.c:657``/``:659``).
+The producer's bake publishes a rows-completed watermark per row (``knob_ui_compute_active`` / ``knob_ui_compute_progress`` in ``knob_ui.c``).
 The shared home's seconds arc reads it as the compute progress bar (:doc:`the compute progress <compute-progress>`).
 The swap applies only the finished frame, so the partial rows of an in-flight bake never reach the panel.
 There are no band flushes and no heal path.
@@ -458,7 +458,7 @@ That is harmless: the screens are exactly panel-sized, so nothing can scroll, an
 
 The screen side lives in ``components/ui/screens.c`` behind ``#ifdef CONFIG_BOARD_KNOB`` (the trio ``screens_dial_init`` / ``screens_dial_step`` / ``screens_dial_commit``).
 Only the knob's board-shim ``choice BOARD`` defines that symbol, so in the clocks' builds the preprocessor drops the block and their UI is structurally untouched.
-Even in the knob's own build the block adds no objects: between ``screens.c:4188`` and its ``#endif`` at :4610 there is not one ``lv_*_create``.
+Even in the knob's own build the block adds no objects: between ``screens.c`` and its ``#endif`` at there is not one ``lv_*_create``.
 The dial cursor only restyles the existing shared population (the 266-object build-once city it restyles is counted in :ref:`the assembly ladder <assembly-ladder-perf>`).
 
 The commit never duplicates handler logic: it re-sends the event the touch path already handles.
@@ -656,7 +656,7 @@ Building it showed two things:
 - erfa alone never fails (400 passes clean), so the crash needs the flash write, not only a hot core 1;
 - a loop without a ``vTaskDelay(1)`` per pass starves the core-1 idle and earns a naked ``TG1WDT_SYS_RST`` instead of the bug under test.
 
-Pinned to 400, the PSRAM-stack build asserted inside a single pass: ``assert failed: spi_flash_disable_interrupts_caches_and_other_cpu cache_utils.c:127 (esp_task_stack_is_sane_cache_disabled())``.
+Pinned to 400, the PSRAM-stack build asserted inside a single pass: ``assert failed: spi_flash_disable_interrupts_caches_and_other_cpu cache_utils.c (esp_task_stack_is_sane_cache_disabled())``.
 The internal-RAM build ran 200+ passes with no assert.
 That A/B is the regression test: re-pin the key, flip the stack cap back to ``MALLOC_CAP_SPIRAM``, and watch it fail.
 
