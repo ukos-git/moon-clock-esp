@@ -52,7 +52,7 @@
  * not a black hole). */
 #define MOON_EV_BLOOD_K 0.85f
 
-/* A UTC instant's moon events (moon_event_classify). All flags false =
+/** A UTC instant's moon events (moon_event_classify). All flags false =
  * an ordinary day (the bake takes a NULL / all-false event and is
  * byte-identical to the pre-event bake).
  *
@@ -106,26 +106,26 @@ typedef struct {
                      so a pixel's axial coordinate is off_ax + (p . dir) */
 } moon_event_t;
 
-/* Optional bake event (moon_bake / moon_bake_rows / moon_shade_map_rows):
+/** Optional bake event (moon_bake / moon_bake_rows / moon_shade_map_rows):
  * NULL (or an all-false event) = no event, byte-identical to the
  * pre-event bake. When blood, the bake multiplies the lit Lambert by
  * (1 - 0.85 * moon_event_occ(bev, r)) per pixel BEFORE the tone LUT. */
 typedef moon_event_t moon_bake_ev_t;
 
-/* Classify the UTC instant (see the struct for the rules). Cheap per
+/** Classify the UTC instant (see the struct for the rules). Cheap per
  * call: a handful of ephemeris evaluations plus the cached full-moon
  * peak search (the 60-day S . E scan runs once per calendar day, not
  * per call). */
 void moon_event_classify(int64_t utc_epoch, moon_event_t *ev);
 
-/* True when ANY of the instant's events is set (the device's
+/** True when ANY of the instant's events is set (the device's
  * "pass the event to the bake" test -- an all-false event is baked as
  * NULL, byte-identically). */
 static inline bool moon_event_any(const moon_event_t *ev) {
     return ev != NULL && (ev->blood || ev->harvest || ev->blue || ev->super_moon || ev->micro_moon);
 }
 
-/* The event's 5-bit signature (0 = an ordinary instant). The device's
+/** The event's 5-bit signature (0 = an ordinary instant). The device's
  * day-tick compares it against the last baked signature to re-bake when
  * an event STARTS or ENDS mid-day (a lunar eclipse happens at the hour
  * it happens, not at the UTC midnight the date-change tick sees). */
@@ -134,7 +134,7 @@ static inline int moon_event_signature(const moon_event_t *ev) {
            (ev->micro_moon ? 16 : 0);
 }
 
-/* One pixel's Earth-shadow occlusion, smooth 0..1: 1 fully inside the
+/** One pixel's Earth-shadow occlusion, smooth 0..1: 1 fully inside the
  * umbra, 0 outside the penumbra, a linear ramp between the two cone
  * edges (the partial-eclipse "bite"). d = the pixel's unit surface
  * direction, body frame (the bake's r). 0 for a non-blood event.

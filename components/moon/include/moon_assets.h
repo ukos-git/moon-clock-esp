@@ -20,15 +20,18 @@
 #include "moon.h"
 #include <stdint.h>
 
+/** The equirect 8-bit albedo (MOON_ALB_W x MOON_ALB_H, row 0 = north,
+ * col 0 = longitude 0). Device: the partition's bytes; host: the
+ * generated C array (moon_assets_gen.c). Lifetime: static / process. */
 const uint8_t *moon_albedo(void);
 
-/* The relief gradient cache (mountain shadows at the terminator): ONE
+/** The relief gradient cache (mountain shadows at the terminator): ONE
  * MOON_DEM_W x MOON_DEM_H uint16 array (glon low byte / glat high
  * byte). NULL if the partition is missing / too small, or the PSRAM
  * allocation fails. */
 const moon_grel_t *moon_relief(void);
 
-/* Device only: release the buffers. Host: no-op. */
+/** Device only: release the buffers. Host: no-op. */
 void moon_deinit(void);
 
 #endif /* MOON_ASSETS_H */

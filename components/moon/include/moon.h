@@ -27,7 +27,7 @@
 
 #include "moon_event.h"
 
-/* Body-frame geometry for one UTC instant (moon_consts.h for the math). */
+/** Body-frame geometry for one UTC instant (moon_consts.h for the math). */
 typedef struct {
     float S[3];         /* Moon->Sun, unit, body frame (pole = +z) */
     float E[3];         /* Moon->geocenter, unit (the visible pole) */
@@ -54,12 +54,12 @@ typedef struct {
     float off_ax;
 } moon_geom_t;
 
-/* UTC epoch seconds -> body-frame geometry. Cheap ephemeris (eraEpv00 +
+/** UTC epoch seconds -> body-frame geometry. Cheap ephemeris (eraEpv00 +
  * eraMoon98), validated against NASA SVS 5415: max 0.43 deg subsolar /
  * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set. */
 void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
 
-/* Observer-view disk tilt: the parallactic angle of the Moon (deg,
+/** Observer-view disk tilt: the parallactic angle of the Moon (deg,
  * -180..180, EAST of celestial north) for an observer at (lat_deg N +,
  * lon_deg E +) at one UTC instant — the angle at the Moon between the
  * observer's zenith and celestial north. The north-up baked frame is
@@ -72,7 +72,7 @@ void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
  * host_sim/viewport_test.c. */
 float moon_viewport_rot_deg(int64_t utc_epoch, float lat_deg, float lon_deg);
 
-/* The per-cell relief gradient cache (see moon_relief_build): ONE
+/** The per-cell relief gradient cache (see moon_relief_build): ONE
  * uint16 array of MOON_DEM_W x MOON_DEM_H packed cells, the DEM's
  * central-difference slopes quantized to int8 (see moon_bake.c for the
  * scale), glon (longitude/east) in the low byte and glat
@@ -84,7 +84,7 @@ typedef struct {
     const uint16_t *pack; /* packed glon (low) / glat (high) slope cells */
 } moon_grel_t;
 
-/* Bake one lit 8-bit grayscale frame (size x size, row-major) from an
+/** Bake one lit 8-bit grayscale frame (size x size, row-major) from an
  * equirect albedo (alb_w x alb_h u8, row 0 = north) and the relief
  * gradient cache (moon_grel_t, moon_relief_build output; NULL =
  * relief-free Lambert). alb_w/alb_h are the albedo's dimensions (the
@@ -124,7 +124,7 @@ void moon_bake(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *g
                float radius, float cx, float cy, int alb_w, int alb_h, int dark_zero, float dk_sup,
                const moon_bake_ev_t *bev);
 
-/* Row-range bake: identical per-pixel math as moon_bake() for rows
+/** Row-range bake: identical per-pixel math as moon_bake() for rows
  * [y0, y1). The device boot animation bakes row by row and converts each
  * row to RGB565 immediately, so the display can show finished rows (as
  * progressive strips) while the rest of the frame is still being
@@ -134,7 +134,7 @@ void moon_bake_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel
                     float radius, float cx, float cy, int alb_w, int alb_h, int y0, int y1, int dark_zero, float dk_sup,
                     const moon_bake_ev_t *bev);
 
-/* Constant-projection pass (the light-sleep dusk): the renderer's color
+/** Constant-projection pass (the light-sleep dusk): the renderer's color
  * depends only on the body direction and the epoch's fixed body-frame
  * sun -- the camera basis selects which direction is visible but never
  * enters the color -- so a pole spin at a fixed phase re-projects ONE
@@ -143,7 +143,7 @@ void moon_bake_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel
  * terminator flicker). moon_shade_map_* builds the map, moon_reproject_*
  * renders it through a (folded) camera basis. See moon_bake.c. */
 
-/* Build one row range [y0, y1) of the pre-shaded body-frame equirect map
+/** Build one row range [y0, y1) of the pre-shaded body-frame equirect map
  * (map_w x map_h bytes == the albedo's dimensions, row 0 = north, column
  * 0 = the texture column): map cell (c, r) = the full bake color (albedo
  * x displaced-normal Lambert x tone LUT + earthshine) of that cell's
@@ -185,13 +185,13 @@ void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon
                          uint8_t *map_dark, int map_w, int map_h, int y0, int y1, int dark_zero, float dk_sup,
                          const moon_bake_ev_t *bev);
 
-/* Build the whole shade map (see moon_bake.c): one-time per epoch.
+/** Build the whole shade map (see moon_bake.c): one-time per epoch.
  * dark_zero / dk_sup / bev / map_dark: see moon_shade_map_rows. */
 void moon_shade_map_build(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *map,
                           uint8_t *map_dark, int map_w, int map_h, int dark_zero, float dk_sup,
                           const moon_bake_ev_t *bev);
 
-/* Re-project the pre-shaded map (moon_shade_map_build) through the camera
+/** Re-project the pre-shaded map (moon_shade_map_build) through the camera
  * basis g into an 8-bit frame (size x size, row-major, 0 outside the
  * disk): per pixel the bake's base direction r = u*right + v*up + w*E,
  * the bake's (theta, row_frac) table pass, then the nearest-neighbor map
@@ -216,7 +216,7 @@ void moon_reproject_rows(const uint8_t *map, const uint8_t *map_dark, int map_w,
 void moon_reproject(const uint8_t *map, int map_w, int map_h, const moon_geom_t *g, uint8_t *frame, int size,
                     float radius, float cx, float cy);
 
-/* Build one output ROW r of the relief gradient cache from the three
+/** Build one output ROW r of the relief gradient cache from the three
  * DEM window rows the caller holds (row_n = DEM[r-1 clamped], row_m =
  * DEM[r], row_s = DEM[r+1 clamped]), each dem_w int8. Writes dem_w
  * packed uint16 cells to gpack (glon low byte / glat high byte). The
@@ -226,7 +226,7 @@ void moon_reproject(const uint8_t *map, int map_w, int map_h, const moon_geom_t 
 void moon_relief_row(const int8_t *row_n, const int8_t *row_m, const int8_t *row_s, int dem_w, int dem_h, int r,
                      uint16_t *gpack);
 
-/* Build the relief gradient cache (see moon_bake.c): the DEM's
+/** Build the relief gradient cache (see moon_bake.c): the DEM's
  * 4-neighbor central-difference slopes, quantized to int8, packed into
  * ONE MOON_DEM_W x MOON_DEM_H uint16 array (glon = longitude/east in
  * the low byte, glat = latitude/north in the high byte). Phase-
@@ -234,30 +234,30 @@ void moon_relief_row(const int8_t *row_n, const int8_t *row_m, const int8_t *row
  * the wake-sweep frames cheap). */
 void moon_relief_build(const int8_t *dem, int dem_w, int dem_h, uint16_t *pack);
 
-/* In-plane rotation of the baked 8-bit frame into an RGB565 output
+/** In-plane rotation of the baked 8-bit frame into an RGB565 output
  * (size x size). cos15/sin15 are Q15.15 in int32 (cos(0) = 32768);
  * nearest-neighbor gather (1 PSRAM read/px); out of frame = 0 (black). */
 void moon_rotate(const uint8_t *frame, int frame_size, uint16_t *out, int size, int cx, int cy, int f_cx, int f_cy,
                  int32_t cos15, int32_t sin15);
 
-/* Row-range rotation: identical per-pixel math as moon_rotate() for rows
+/** Row-range rotation: identical per-pixel math as moon_rotate() for rows
  * [y0, y1). The device orbit (peek) re-bake sweeps a freshly baked frame
  * into the display buffer 25 rows at a time, so the new viewport appears
  * as a top-to-bottom sweep instead of a pop. */
 void moon_rotate_rows(const uint8_t *frame, int frame_size, uint16_t *out, int size, int cx, int cy, int f_cx, int f_cy,
                       int32_t cos15, int32_t sin15, int y0, int y1);
 
-/* Gray 0..255 -> RGB565 (round-to-nearest 256-entry LUT; 1 lookup/px).
+/** Gray 0..255 -> RGB565 (round-to-nearest 256-entry LUT; 1 lookup/px).
  * The LUT is warm by default (R x1.038 / B x0.933, calibrated to the NASA
  * lit-region balance -- the artistic display choice); see moon_render.c. */
 uint16_t moon_gray565(uint8_t g);
 
-/* Rebuild the gray->565 LUT: on = the default warm display tint,
+/** Rebuild the gray->565 LUT: on = the default warm display tint,
  * off = neutral gray (the image gate runs the simulator with --neutral so
  * its metrics validate the physics, not the display tint). */
 void moon_gray565_set_warm(int on);
 
-/* Select the pre-calculated sky-event tint LUT (moon_event.h; the
+/** Select the pre-calculated sky-event tint LUT (moon_event.h; the
  * 2026-11-04 bugreport's "pre-calculate sky-event colors"). Each event
  * is ONE 256-entry RGB565 LUT built once (the bake stays 8-bit gray, so
  * the event costs a rebuild, not per-pixel color math):
@@ -272,7 +272,7 @@ void moon_gray565_set_warm(int on);
  * neutral gate LUT is never tinted (set_warm(0) wins over set_event). */
 void moon_gray565_set_event(const moon_event_t *ev);
 
-/* Q15.15 sin/cos, int32 (1025-entry quarter-symmetric table, moon_fixp.c). */
+/** Q15.15 sin/cos, int32 (1025-entry quarter-symmetric table, moon_fixp.c). */
 int32_t moon_sin15(float rad);
 int32_t moon_cos15(float rad);
 

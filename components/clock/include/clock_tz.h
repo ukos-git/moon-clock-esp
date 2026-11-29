@@ -40,7 +40,7 @@ extern "C" {
 
 #include "esp_err.h"
 
-/* One selectable timezone. lat_x10/lon_x10 are the reference city's
+/** One selectable timezone. lat_x10/lon_x10 are the reference city's
  * coordinates in degrees x10 (north/east positive). */
 typedef struct {
     const char *name;  /* IANA canonical name — persisted in settings.txt */
@@ -50,25 +50,25 @@ typedef struct {
     int16_t lon_x10;   /* reference-city longitude x10 (E +) */
 } clock_tz_zone_t;
 
-/* Number of selectable zones (the table size, clock_tz.c). */
+/** Number of selectable zones (the table size, clock_tz.c). */
 int clock_tz_count(void);
 
-/* The zone at idx, or NULL for a bad idx. Static storage. */
+/** The zone at idx, or NULL for a bad idx. Static storage. */
 const clock_tz_zone_t *clock_tz_get(int idx);
 
-/* Index of the zone with this IANA name, or -1. Empty/NULL -> -1. */
+/** Index of the zone with this IANA name, or -1. Empty/NULL -> -1. */
 int clock_tz_index_of(const char *name);
 
-/* The index of the DEFAULT zone: the zone whose IANA name matches
+/** The index of the DEFAULT zone: the zone whose IANA name matches
  * CONFIG_CLOCK_DEFAULT_TIMEZONE (a name outside the table falls back to
  * index 0). */
 int clock_tz_default_index(void);
 
-/* The index currently applied (clock_tz_apply / clock_tz_apply_stored
+/** The index currently applied (clock_tz_apply / clock_tz_apply_stored
  * set it; starts at the default). */
 int clock_tz_active_index(void);
 
-/* The reference city of the ACTIVE zone (for the moon observer view).
+/** The reference city of the ACTIVE zone (for the moon observer view).
  * false = unknown coordinates (a custom POSIX zone configured outside
  * the table) — the caller keeps the north-up viewport then. */
 bool clock_tz_observer(float *lat_deg, float *lon_deg);
