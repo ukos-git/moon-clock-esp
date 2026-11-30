@@ -262,7 +262,12 @@ jobs:
         # + main/); needs no device build. Writes docs/_build/doxygen/*.xml.
         # The ESP-IDF/LVGL includes in the device headers warn (harmless —
         # Doxygen still extracts the declarations); this step has no -W gate.
-        run: doxygen Doxyfile
+        # Doxygen creates the leaf dir but not its parents, and docs/_build/
+        # is gitignored — so a fresh checkout needs the mkdir the docs
+        # Makefile's doxygen target runs.
+        run: |
+          mkdir -p docs/_build/doxygen
+          doxygen Doxyfile
       - name: "Media (the canonical regen: figs + C4 exports + NASA art + uisim x3 + annotations + composites + films)"
         env:
           MEDIA_NASA: "1" # docs/img/nasa/: five .. figure:: refs
