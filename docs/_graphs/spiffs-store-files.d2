@@ -1,0 +1,40 @@
+# The three SPIFFS files, formats in full (companion to
+# spiffs-store.dot). wifi_credentials.txt — GITIGNORED, line 1 SSID,
+# line 2 password; the tracked example is what ships, so secrets never
+# enter the tree; wifi.c read_wifi_credentials takes the first
+# non-comment line as SSID and the second as password. alarm.txt —
+# tracked default (comments-only "# no alarms" since 2026-11-19 — a fresh
+# flash must not arm an unasked-for ring); five-field cron, one rule per
+# line (e.g. "0 7 * * 1-5" = 7:00 Mon–Fri); day_of_month + month are
+# ignored; a zero-rule boot MUST clock_clear_alarm or a stale time fires
+# a phantom alarm (memory cec0efd). settings.txt — GITIGNORED;
+# "key = value" pairs, # comments skipped; six range-validated keys,
+# each falling back to its #ifndef-seeded Kconfig default; the file
+# carries a two-line "do not edit by hand — a full flash resets this
+# file" header written by settings_store_save. All three live in the 64
+# K storage partition baked from spiffs/ on every build — but runtime-
+# owned: a full flash clobbers them and the settings screens
+# re-create the files.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+part: "the 64 K storage\npartition" {
+  shape: document
+  style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
+}
+creds: "wifi_credentials\n.txt — GITIGNORED:\nline 1 SSID,\nline 2 password" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+alarm: "alarm.txt —\nfive-field cron,\none rule per line;\ncomments-only =\nno alarms" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+set: "settings.txt —\n\"key = value\" ·\nsix range-checked\nkeys, Kconfig\nfallbacks" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+part  ->  creds { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+part  ->  alarm { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+part  ->  set { style: {stroke: "#8a8a8a"; stroke-width: 1} }

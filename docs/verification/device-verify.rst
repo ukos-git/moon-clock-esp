@@ -127,28 +127,31 @@ The dashed blind edges are the figure's point.
 Three of the four incidents (the silent lost DMA completion, the DPI-FIFO underrun, the seam lines) were invisible to the log.
 That is why the coredump, the scanout and the eye are verification surfaces in their own right.
 
-.. graphviz:: ../_graphs/device-verify.dot
+.. figure:: ../_graphs/device-verify.svg
    :alt: The device verification machine: the capture flow, the line grammar, the acceptance triple and the four surfaces.
-   :caption: The page's standard in one box. A pipeline is accepted when all four surfaces agree; a number without the eye's sign-off is a hypothesis, not a verification. The host half proves the math renders (:doc:`the image gate <image-gate>`); this machine is the device half.
    :align: center
 
-.. graphviz:: ../_graphs/device-verify-capture.dot
+   The page's standard in one box. A pipeline is accepted when all four surfaces agree; a number without the eye's sign-off is a hypothesis, not a verification. The host half proves the math renders (:doc:`the image gate <image-gate>`); this machine is the device half.
+
+.. figure:: ../_graphs/device-verify-capture.svg
    :alt: The boot-to-wake capture flow, with its three line classes feeding the acceptance triple.
-   :caption: Every line quoted against its ``ESP_LOG`` site: boot logs ``bake | phase %.1f%% illum, subsolar (…) | geo Xms bake Yms`` plus ``bake | rgb565 Xms (total Yms)`` (in ``moon_bake_epoch``, one pair per boot and per day-roll; a bake that never logs its rgb565 line stalled) behind ``panel-io watchdog armed (3000 ms stuck limit)`` (in ``moon_ui_init``); idle logs ``Idle monitoring enabled`` (``clock_idle.c``; re-arm variant ``actions.c``) then ``Idle timeout reached after X ms`` (in ``clock_idle_check_cb``) at ``CONFIG_CLOCK_IDLE_TIMEOUT_SEC`` = 60 s (``clock/Kconfig``); light sleep logs the switch (``actions.c``), the seconds pause (``actions.c``), ``panel dim ramp: brightness 100 -> 25% (240 ms)`` (``moon_ui.c``) and ``RTC countdown %u s to deep sleep armed`` (``actions.c``; the entry arms the RTC one-shot itself, ``actions.c``); deep sleep the trio at ``action_switch_to_deep_sleep_screen`` in ``actions.c``. Progress is witnessed by the boot pair, the dim+arm pair and the wake arc signature; timing reads the boot bake against the shown delta (~304 ms display-paced, not the ~1.3 s bake; backpressure failing would show bake-paced); failure means any WDT/panic line, ``PANEL IO STUCK`` (``moon_ui.c``), ``panel draw not accepted`` (in ``moon_panel_draw_wait``) or ``ESP_ERR_NO_MEM``, and the count over the window must be 0.
    :align: center
 
-.. graphviz:: ../_graphs/device-verify-surfaces.dot
+   Every line quoted against its ``ESP_LOG`` site: boot logs ``bake | phase %.1f%% illum, subsolar (…) | geo Xms bake Yms`` plus ``bake | rgb565 Xms (total Yms)`` (in ``moon_bake_epoch``, one pair per boot and per day-roll; a bake that never logs its rgb565 line stalled) behind ``panel-io watchdog armed (3000 ms stuck limit)`` (in ``moon_ui_init``); idle logs ``Idle monitoring enabled`` (``clock_idle.c``; re-arm variant ``actions.c``) then ``Idle timeout reached after X ms`` (in ``clock_idle_check_cb``) at ``CONFIG_CLOCK_IDLE_TIMEOUT_SEC`` = 60 s (``clock/Kconfig``); light sleep logs the switch (``actions.c``), the seconds pause (``actions.c``), ``panel dim ramp: brightness 100 -> 25% (240 ms)`` (``moon_ui.c``) and ``RTC countdown %u s to deep sleep armed`` (``actions.c``; the entry arms the RTC one-shot itself, ``actions.c``); deep sleep the trio at ``action_switch_to_deep_sleep_screen`` in ``actions.c``. Progress is witnessed by the boot pair, the dim+arm pair and the wake arc signature; timing reads the boot bake against the shown delta (~304 ms display-paced, not the ~1.3 s bake; backpressure failing would show bake-paced); failure means any WDT/panic line, ``PANEL IO STUCK`` (``moon_ui.c``), ``panel draw not accepted`` (in ``moon_panel_draw_wait``) or ``ESP_ERR_NO_MEM``, and the count over the window must be 0.
+
+.. figure:: ../_graphs/device-verify-surfaces.svg
    :alt: The four verification surfaces (log, WDT and bus lock, scanout, eye) with the four incidents and the blind edges.
-   :caption: Three of the four incidents were invisible to the log. The lost DMA completion was silent to both log and WDT (parked tasks keep the idles alive) and was rooted only by the coredump shape ``two tasks on one bus lock, no holder``. The P4 DPI-FIFO underrun logged nothing (the DPI controller does not log underruns by default) and showed as one tear per ~28 s of load, fixed by 103 → 65-row strips. The seam lines were invisible because the write path was correct and the per-strip QSPI re-latch was not; the eye caught it (:commit:`4d361afe`, one continuous window write). The log's one clear catch: ``ESP_ERR_NO_MEM`` mid-flush with a half-updated screen, fixed with 25-row strips and queue depth 1 (the 32 KiB SPI DMA cap; the host malloc has neither cap nor staging). The silent case's witness: the coredump's custom 32 B phdr + 588 B CORE notes; the TCB in the notes is the thread id; symbolize with the ROM-ELF, not the app ELF.
    :align: center
+
+   Three of the four incidents were invisible to the log. The lost DMA completion was silent to both log and WDT (parked tasks keep the idles alive) and was rooted only by the coredump shape ``two tasks on one bus lock, no holder``. The P4 DPI-FIFO underrun logged nothing (the DPI controller does not log underruns by default) and showed as one tear per ~28 s of load, fixed by 103 → 65-row strips. The seam lines were invisible because the write path was correct and the per-strip QSPI re-latch was not; the eye caught it (:commit:`4d361afe`, one continuous window write). The log's one clear catch: ``ESP_ERR_NO_MEM`` mid-flush with a half-updated screen, fixed with 25-row strips and queue depth 1 (the 32 KiB SPI DMA cap; the host malloc has neither cap nor staging). The silent case's witness: the coredump's custom 32 B phdr + 588 B CORE notes; the TCB in the notes is the thread id; symbolize with the ROM-ELF, not the app ELF.
 
 The flows the capture reads have their own diagrams:
 
-- the fade machine (``docs/_graphs/screen-switch.dot``);
-- the dim-and-arm machine (``sleep-entry.dot``);
+- the fade machine (``docs/_graphs/screen-switch.d2``);
+- the dim-and-arm machine (``sleep-entry.d2``);
 - the hourly refresh's producers and the compute watermark (:doc:`the compute progress <../implementation/compute-progress>`; the hour cache's producer flow is ``tf-hour-cache-dot``);
-- the wake doors (``wake-doors.dot``);
-- the bus lock (``flush-path.dot``, :doc:`the display pipeline <../implementation/display>`).
+- the wake doors (``wake-doors.d2``);
+- the bus lock (``flush-path.d2``, :doc:`the display pipeline <../implementation/display>`).
 
 The timing-class numbers live in :doc:`the ladders <performance>`.
 :ref:`The freshness ladder <freshness-ladder-perf>` draws the other side of the same currency: not how soon the device notices the user, but how old the shown moon may be.

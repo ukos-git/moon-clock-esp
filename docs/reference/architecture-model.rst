@@ -4,15 +4,22 @@ The C4 architecture model
 .. brief:
    Reader: a maintainer touching the architecture or build-system diagrams.
    They already know: the docs' figure conventions and the moonmedia builder.
-   After this page they can: find and extend the C4 model, regenerate its figures, and know which diagrams deliberately stay Graphviz.
+   After this page they can: find and extend the C4 model, regenerate its
+   figures, and know which diagrams deliberately stay D2 rather than
+   hand-drawn.
    Page type: reference.
 
-The project's C4 model is a single Structurizr DSL workspace,
-``docs/model/workspace.dsl``.
-It names the people and systems outside the clock, the containers one
-source tree builds, and opens two containers to component depth: the
+The project's C4 model is four D2 files under ``docs/model/c4/`` — one per
+view: ``syscontext.d2``, ``containers.d2``,
+``firmware-components.d2`` and ``build-verification.d2``.
+They name the person and the systems outside the clock, the containers
+one source tree builds, and open two containers to component depth: the
 device firmware's layer stack and the build-and-verification chain from
 the NASA dataset to the flashed ``moon_assets`` partition.
+The D2 files are the source of truth (the Structurizr workspace
+``docs/model/workspace.dsl`` and its CLI/MCP toolchain were retired in
+2026-12: a one-to-one hand port carried every element and description
+into the labels below).
 
 Why C4, and where it stops
 --------------------------
@@ -31,9 +38,9 @@ So the scope of the model is the C4-shaped surface of the docs:
   <build-system>`);
 - and the two outer views that frame both.
 
-Everything finer stays in the committed Graphviz ``.dot`` sources under
-``docs/_graphs/`` and the mermaid blocks the other pages use — same
-rendering machinery, unchanged.
+Everything finer stays in the D2 sources under ``docs/_graphs/`` and the
+mermaid blocks the other pages use — same rendering machinery,
+unchanged.
 
 The four views
 --------------
@@ -42,19 +49,19 @@ The four views
    :header-rows: 1
    :widths: 24 34 42
 
-   * - View (key)
+   * - View (file)
      - What it says
      - Embedded on
-   * - System context (``syscontext``)
+   * - System context (``syscontext.d2``)
      - Who uses the clock; the external systems it talks to (NTP time, the committed NASA dataset).
      - :doc:`the system architecture <../implementation/architecture>`
-   * - Containers (``containers``)
+   * - Containers (``containers.d2``)
      - One source tree, six deployables: firmware (three builds), asset bake, image gate, host simulator, docs site, housing pipeline.
      - :doc:`the system architecture <../implementation/architecture>`
-   * - Components — firmware (``firmware-components``)
+   * - Components — firmware (``firmware-components.d2``)
      - The layer stack: ``main`` → ``clock`` / ``wifi`` / ``ui`` → ``moon`` / ``board`` → vendored BSPs.
      - :doc:`the system architecture <../implementation/architecture>`
-   * - Components — build & verification (``build-verification``)
+   * - Components — build & verification (``build-verification.d2``)
      - Dataset and constants through the bake CLI to the tracked header and the three outputs; the ``FATAL_ERROR`` trio; the partition; the gate on the same bytes.
      - :doc:`the build system <build-system>`
 
@@ -62,72 +69,61 @@ Keeping the model honest is the same discipline as the rest of the
 docs: a change to a container's responsibility or a new dependency
 between two of them belongs in the same commit as the change, and the
 pages that embed the views carry the captions (the RST ``:caption:``
-is the figure's description; the view's own description line in the DSL
-is the fallback).
+is the figure's description; a view's own description text lives in its
+node labels, where the DSL's description lines used to be).
 
 The toolchain
 -------------
 
-Authoring — the MCP server (local Docker, offline).
-The workspace never leaves the machine: the ``structurizr/mcp`` image
-serves the DSL tools (validate, parse, inspect) and the per-view
-exports over a local port.
+Authoring — the ``.d2`` files themselves.
+D2 is a plain-text DSL (d2lang); each view is edited in place under
+``docs/model/c4/``. There is no separate model to keep in sync — the
+file *is* the model.
 
-.. code-block:: bash
+Rendering — the ``d2`` binary (v0.10.1).
+A single static Go binary with no dependencies (unlike the retired
+Structurizr CLI, which needed a JRE). The bench keeps it under
+``~/.local/share/d2/d2-v0.10.1/bin/d2`` (outside the tree); the render
+leg is the media builder's ``_regen_d2`` step (``docs/extensions/
+moonmedia.py``), which renders every tracked ``.d2`` to the same-named
+``.svg`` and points at the binary through the ``D2_CLI`` environment
+variable (defaulting to the bench path). CI fetches the release
+tarball ``d2-v0.10.1-linux-amd64.tar.gz`` (sha256-pinned in
+``.github/workflows/docs.yml``) and points ``D2_CLI`` at it.
 
-   docker run -d --name structurizr-mcp -e PORT=3000 -p 3001:3000 \
-     structurizr/mcp -dsl -plantuml -mermaid
-
-The Claude Code session registers it at local scope (``claude mcp
-add --transport http structurizr http://localhost:3001/mcp`` — a
-machine-local registration, not committed).
-Each DSL edit runs through the ``validate`` tool; a failing parse is a
-grammar fix, not a docs fix.
-The ``-server-*`` CRUD tools need a Structurizr server and an API key —
-the project uses neither, so nothing is hosted.
-
-Rendering — the Structurizr CLI (v2025.11.09).
-The render leg is the ``structurizr/cli`` release: a launcher script
-plus a ``lib/`` of jars, whose only dependency is a JRE (its bytecode
-is class-file 61 = Java 17; the bench and CI run 21).
-The bench keeps it under ``~/.local/share/structurizr-cli`` (outside
-the tree); the one-shot export of all four views:
-
-.. code-block:: bash
-
-   ~/.local/share/structurizr-cli/structurizr.sh export \
-     -f dot -w docs/model/workspace.dsl -o docs/_graphs/c4
-
-The CLI writes one ``.dot`` per view, named by the view key
-(``structurizr-syscontext.dot`` …), and the pages render it inline as
-SVG through the site's existing ``sphinx.ext.graphviz`` pipeline — the
-same mechanism as the hand-authored ``docs/_graphs`` dots.
+The ``.svg`` files are gitignored build output, like every other
+figure: the ``media`` builder runs the render, and the
+``builder-inited`` staleness check warns when a tracked ``.d2`` is
+newer than its ``.svg``. ``make -C docs media`` covers it.
+Each SVG's baked white background rect is stripped in the same step so
+the figures stay transparent on the furo dark-mode site (as the
+Graphviz SVGs were before the D2 migration).
 
 Regeneration — the media builder.
-``docs/_graphs/c4/`` is gitignored build output, like every other
-figure: the ``media`` builder's C4 step (``_regen_c4`` in
-``docs/extensions/moonmedia.py``) runs the export and strips the
-exporter's oversized graph-level title, and the ``builder-inited``
-staleness check warns when a committed ``workspace.dsl`` is newer than
-the exports.
-``make -C docs media`` covers it; CI (``.github/workflows/docs.yml``)
-fetches the sha256-pinned CLI zip and runs the same export before the
-Sphinx media build.
+As with the retired C4 export: ``docs/_graphs/`` carries the rendered
+``.svg`` files (the hand-authored ``docs/_graphs/*.d2`` sources sit in
+the same directory; the four C4 views render into
+``docs/_graphs/c4/``), and ``sphinx-build -b media`` re-renders every
+``.d2``. The pages embed the ``.svg`` with ``.. image::``.
 
-The house style of a DSL workspace
-----------------------------------
+House conventions of the D2 views
+---------------------------------
 
-The workspace DSL has a few local conventions the pages rely on:
+The four view files share local conventions the pages rely on:
 
-- elements are declared in the ``model`` block, nested under the
-  system and its containers; the ``views`` block only SELECTS them.
-- a view's description line is the caption fallback the renderer
-  carries into the figure.
-- text that contains ``<`` or ``>`` (a target placeholder like
-  ``out/<target>/``) is written entity-escaped (``&lt;`` ``&gt;``) —
-  the DSL parser rejects a raw ``<`` in any description, and the
-  Graphviz exporter passes the entity through to ``dot``, which
-  decodes it.
-- an external system is a plain ``softwareSystem`` carrying the
-  ``External`` tag — the parser has no ``externalSoftwareSystem``
-  keyword.
+- an element is a D2 shape whose label is ``Name — [Type]`` plus its
+  description on wrapped ``\n`` lines (the DSL's description text,
+  carried verbatim); external systems carry a dashed border
+  (``stroke-dash: 5``) instead of a tag.
+- containers (the system, the firmware container, the bake container)
+  are D2 containers with ``fill: transparent`` so only their border and
+  label read as the C4 grouping.
+- every edge states its style explicitly — D2 (v0.10.1) does not
+  cascade a top-level ``style:`` onto edges, so the house edge colour
+  (``#8a8a8a``) is stated per edge.
+- edges that cross container boundaries are written at TOP LEVEL with
+  absolute paths (``nasa -> moon_clock.bake``): nested inside a
+  container block, D2 mis-resolves the qualified targets and
+  auto-creates duplicate raw-id nodes.
+- ``direction: down`` keeps the views top-down, as the Graphviz
+  exports were.

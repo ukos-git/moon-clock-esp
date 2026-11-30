@@ -1,0 +1,56 @@
+# The portable core's data flow — black-box view: one int64 UTC epoch
+# in, one whole-panel frame out. components/moon/core is board-blind,
+# allocation-free and shared VERBATIM (device = host_sim = knob): the
+# same .c files run in the bench (C), in check_gate (NASA refs) and in
+# uisim (real screens, three PANEL_SIZEs). Inside the core box:
+# moon_geometry (moon_astro.c + vendored ERFA, O(1), < 0.05 ms host,
+# once per bake) -> moon_bake_rows (per-pixel Lambert + relief + art,
+# publishes ROWS as they finish) -> moon_render/moon_fixp (moon_rotate
+# Q15.15 gather + quarter table, moon_gray565 + warm flag), fed by the
+# pre-baked assets (albedo 864x432 S3/knob, 2048x1024 P4; DEM
+# 2048x1024, knob 1024x512), the boot-built relief gradient cache
+# (int8, 0.003 rad steps, ~1.3 s S3 / 727 ms knob) and moon_event
+# (classify once -> gray->RGB565 tint LUT — blood-moon occlusion rides
+# the LUT). Device side (components/ui/moon_ui.c), the ONLY panel
+# writer: core-1 producers (NEVER concurrent — the boot producer's
+# moon_ui_replaying() gate holds the hourly probe; hourly refresh,
+# deferred rebake (incl. the day tick), boot producer) bump a row
+# watermark under s_rgb_mtx that free-runs regardless of the tick; the
+# home screen's seconds arc reads that watermark as the compute progress
+# bar (the wifi screen carries no arc — no arc during the sync, 2026-11-28)
+# (the bake reveal retired 2026-11-24 — the partial bounce is never
+# displayed, so there is no heal path); publication is ONE atomic
+# whole-panel lv_refr_now under s_rgb_mtx + drain witness, s_frame
+# written whole. Details: moon-core-flow-core.dot and
+# moon-core-flow-panel.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+epoch: "UTC epoch\n(one int64)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+core: "the portable core —\nboard-blind, allocation-\nfree, shared VERBATIM" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+show: "ONE atomic whole-panel\nlv_refr_now under\ns_rgb_mtx + witness" {
+  style: {fill: "#f6e7dc"; stroke: "#b5643a"; font-color: "#8a3d18"; stroke-width: 2}
+}
+producers: "core-1 producers —\nNEVER concurrent" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+host: "host_sim — the same\n.c files: bench,\ncheck_gate, uisim" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+detail: "detail: -core and\n-panel" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+
+epoch  ->  core { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+core  ->  show: "gray rows →\ns_frame + s_rgb" { style: {stroke: "#b5643a"; stroke-width: 2} }
+producers  ->  core: "arm" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+producers  ->  show { style: {stroke: "#b5643a"; stroke-width: 1; stroke-dash: 5} }
+epoch  ->  host { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+core  --  detail { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

@@ -530,15 +530,17 @@ Battery gauge (P4)
 The gauge is the knob's only addition to the home screen.
 It is a knob-side overlay by design, so the shared home stays byte-identical.
 
-.. graphviz:: ../_graphs/knob-battery.dot
+.. figure:: ../_graphs/knob-battery.svg
    :alt: The knob battery read path, from ADC1 channel 0 behind a 10K/10K divider to a percent and a charging flag.
-   :caption: The read path. One ADC read on ``ADC1_CH0`` (ADC2 is unusable with the radio on) at 12 dB; an init failure turns the gauge off and makes every entry point inert. The eFuse calibration falls back to raw × 3100/4095 (placeholder accuracy either way), then the 10K/10K divider. The two amber boxes are placeholders waiting on the multimeter ritual: the 3300–4200 mV percent pair and the ≥ 4400 mV docked-USB charging heuristic (bench ~4522 mV). The hardware side is :doc:`the knob wiring <../devices/knob>`.
    :align: center
 
-.. graphviz:: ../_graphs/knob-battery-ui.dot
+   The read path. One ADC read on ``ADC1_CH0`` (ADC2 is unusable with the radio on) at 12 dB; an init failure turns the gauge off and makes every entry point inert. The eFuse calibration falls back to raw × 3100/4095 (placeholder accuracy either way), then the 10K/10K divider. The two amber boxes are placeholders waiting on the multimeter ritual: the 3300–4200 mV percent pair and the ≥ 4400 mV docked-USB charging heuristic (bench ~4522 mV). The hardware side is :doc:`the knob wiring <../devices/knob>`.
+
+.. figure:: ../_graphs/knob-battery-ui.svg
    :alt: The battery icon on the home screen and its four display states, refreshed once a minute.
-   :caption: The view. A capsule and nub at ``BOTTOM_MID`` minus ``UI_PX(26)``, added last and click-transparent so the home tap → hub gesture still owns every tap. A 60 s timer refreshes it after an immediate first fill. The four states: dead-chrome grey capsule, the hand-rasterised bolt over the theme's moon color while charging, red at or below ``KNOB_BATTERY_LOW_PCT``, and proportional white otherwise.
    :align: center
+
+   The view. A capsule and nub at ``BOTTOM_MID`` minus ``UI_PX(26)``, added last and click-transparent so the home tap → hub gesture still owns every tap. A 60 s timer refreshes it after an immediate first fill. The four states: dead-chrome grey capsule, the hand-rasterised bolt over the theme's moon color while charging, red at or below ``KNOB_BATTERY_LOW_PCT``, and proportional white otherwise.
 
 ``knob_battery_ui.c`` adds a status-bar battery icon (in the iPhone style) to the shared home root after everything else.
 It is a grey-outlined capsule with a right nub and a proportional fill, and it is click-transparent so the home tap → hub gesture keeps owning every tap.

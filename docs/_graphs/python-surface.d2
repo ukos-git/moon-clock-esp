@@ -1,0 +1,43 @@
+# THE PYTHON SIDE in one picture — the black-box pass: what the
+# twelve-module package at assets/images/moon/moon/ is sealed into,
+# and the four relationships the repo keeps honest (five tracked files
+# import it; two more deliberately do not; it writes the artifacts the
+# firmware compiles and flashes; six third parties are imported and
+# one pin is never touched). Every relationship was read out of the
+# source before drawing (comment-stripped greps — same discipline as
+# api-surface.dot); the internals live in the detail sketches, one per
+# sealed box:
+#   python-surface-imports.dot    the intra-package import arrows
+#   python-surface-deps.dot       which module pulls which third party
+#   python-surface-products.dot   writers -> artifacts -> firmware ends
+#   python-surface-consumers.dot  the five importers, module by module
+# The C half of the same interface is api-surface.dot; the gate's
+# dataflow is image-gate.dot; the pipeline flow through assets.py is
+# the C4 build-verification view (reference/build-system); the
+# compile/flash story is build-seam.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+consumers: "THE CONSUMERS — five files\nimport the package; two more\nimport nothing, they shell out" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+pkg: "THE PACKAGE — twelve modules\nconstants.py is the hub;\nassets.py imports seven" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+deps: "THIRD PARTIES — six imported\n+ ffmpeg subprocessed; the\nimageio pin is never imported" {
+  style: {fill: "#eceff1"; stroke: "#525252"; stroke-width: 1}
+}
+prods: "WHAT IT WRITES — the asset blob,\nthe compiled header, the fitted\nLUT, the sweep frames + mp4" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+fw: "THE FIRMWARE ENDS — the header\ncompiled into the core, the blob\nflashed into moon_assets" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+consumers  ->  pkg { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+pkg  ->  deps { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+pkg  ->  prods { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+prods  ->  fw { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

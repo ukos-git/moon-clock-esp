@@ -90,20 +90,23 @@ The three figures below draw the gate.
 The first is the whole gate as one box: one subject, two references, two thresholded comparisons, three board textures.
 The second opens the dataflow, and the third the thresholds and the verdict.
 
-.. graphviz:: ../_graphs/image-gate.dot
+.. figure:: ../_graphs/image-gate.svg
    :alt: The host image gate as one box. The C core is the subject, compared with two references by two MAE checks, with one verdict per board.
-   :caption: One subject (the x86 build of the device's own C core), two references, two thresholded MAE comparisons, three board textures. The gate runs on the 32-frame set at the reference geometry.
    :align: center
 
-.. graphviz:: ../_graphs/image-gate-references.dot
+   One subject (the x86 build of the device's own C core), two references, two thresholded MAE comparisons, three board textures. The gate runs on the 32-frame set at the reference geometry.
+
+.. figure:: ../_graphs/image-gate-references.svg
    :alt: Dataflow from the C core, the Python model and the NASA frames into the two MAE comparisons.
-   :caption: The subject is the device path (float32, the cheap ERFA ephemeris, the relief-gradient cache). It is compared with the float64 Python model (``moon.astro`` + ``moon.renderer``, the same low-order ephemeris, so a disagreement is a porting bug, not physics) and with NASA SVS 5415 CGI Moon Kit ground truth (8,760 frames). The ``final_400x400`` crops are pixel-aligned to the C frames, so the MAE needs no registration step.
    :align: center
 
-.. graphviz:: ../_graphs/image-gate-thresholds.dot
+   The subject is the device path (float32, the cheap ERFA ephemeris, the relief-gradient cache). It is compared with the float64 Python model (``moon.astro`` + ``moon.renderer``, the same low-order ephemeris, so a disagreement is a porting bug, not physics) and with NASA SVS 5415 CGI Moon Kit ground truth (8,760 frames). The ``final_400x400`` crops are pixel-aligned to the C frames, so the MAE needs no registration step.
+
+.. figure:: ../_graphs/image-gate-thresholds.svg
    :alt: The two MAE thresholds, the shared render geometry, the reported SSIM and the per-board check_gate verdict.
-   :caption: C vs Python (per-frame MAE ≤ 2, current mean 1.03) is the porting-fidelity gate; C vs NASA (≤ 12, mean 6.68) is the model-accuracy gate. All three implementations render one geometry (400×400, r 199.3, c 199.3/199.5) with ``--neutral`` and ``dark_zero = 0``. SSIM (mean 0.908) is reported, not gated. ``check_gate.py --target s3|p4|knob`` compares each board with its own texture; exit 2 means a stale simulator binary.
    :align: center
+
+   C vs Python (per-frame MAE ≤ 2, current mean 1.03) is the porting-fidelity gate; C vs NASA (≤ 12, mean 6.68) is the model-accuracy gate. All three implementations render one geometry (400×400, r 199.3, c 199.3/199.5) with ``--neutral`` and ``dark_zero = 0``. SSIM (mean 0.908) is reported, not gated. ``check_gate.py --target s3|p4|knob`` compares each board with its own texture; exit 2 means a stale simulator binary.
 
 The 32-frame set and the render configuration
 ---------------------------------------------
@@ -269,6 +272,6 @@ Where to go next
 ----------------
 
 - :doc:`On-device verification <device-verify>` is the other half of validation: not whether the math renders correctly, but whether the device runs correctly.
-  Its acceptance grammar (the capture flow, the three line classes, the acceptance triple, and the incidents the log could not see) is drawn there (``docs/_graphs/device-verify.dot``).
+  Its acceptance grammar (the capture flow, the three line classes, the acceptance triple, and the incidents the log could not see) is drawn there (``docs/_graphs/device-verify.d2``).
 - :doc:`The reference data <../science/reference-images>` describes the NASA frames the gate compares against.
 - :doc:`Performance <performance>` has the timing numbers the gate makes trustworthy.

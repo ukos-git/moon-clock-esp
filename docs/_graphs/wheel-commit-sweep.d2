@@ -1,0 +1,54 @@
+# The sweep machine opened (companion to wheel-commit.dot) — the
+# catch's LV_EVENT_* handler, event_handler_cb_wheel_sweep .
+# PRESSED -> wheel_point_to_slot: the indev point first rides
+# lv_obj_transform_point INVERSE over the screen root (the 90 deg
+# orientation roll — the alarm_time_point_to_day idiom), then band test
+# 140..WHEEL_C, then atan2 theta names the sector and
+# floor(Delta-ANGLE/SHARE) names the box — the EXACT box, no
+# nearest-centre tie-break. set_revealed(true, sec): ONLY the
+# pressed sector's 76 px non-rounded boxes (r 150..226) + its in-sector
+# dividers + its reveal letters r 209 appear; the sector's at-rest
+# twins HIDE (no double letter); the other sectors' boxes stay hidden.
+# set_hot: the lit box INVERTS (white 0xF2F3F5 fill, near-black
+# 0x101115 letter); centre shows the single letter + "release commits"
+# (32 px SSID, y -6; the hint is a SIBLING of the 110 px box — a child
+# would clip); unlit sectors' at-rest letters dim to 0x555555.
+# PRESSING: recompute the slot, then CLAMP to the sticky sector's
+# [lo..hi] — sliding across a sector boundary sweeps over the
+# pressed sector's boxes, it never re-keys the set. RELEASED: re-test
+# the band; IN-band -> add_slot(hot) bounds-checked WHEEL_PW_MAX 63
+# one below the Wi-Fi side's 64, which wifi.c rejects at >=
+# 64); ALWAYS heal: set_revealed(false) + the running entry (last 6
+# chars, "..." prefix, "...." empty). CANCEL: heal only — no
+# character is added.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+pressed: "PRESSED → slot \n— inverse root trans-\nform, band test,\natan2 → exact box" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+revealed: "set_revealed \n— ONLY the pressed\nsector's boxes +\nreveal letters" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+hot: "set_hot — lit\nbox INVERTS, cen-\ntre hint (sibling,\nnever a child)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+pressing: "PRESSING — reclamp\nto the sticky [lo..\nhi], never re-keys" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+released: "RELEASED — in-band\nadd_slot, PW_MAX 63;\nALWAYS heal, entry\nlast 6 chars" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+cancel: "CANCEL — heal only,\nno character" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+pressed  ->  revealed { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+revealed  ->  hot { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+hot  ->  pressing: "finger moves" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+pressing  ->  hot: "re-clamp" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+hot  ->  released: "finger lifts" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+released  ->  cancel { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

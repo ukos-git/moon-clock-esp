@@ -3,7 +3,7 @@
 
 The S3 (16 MB)
 ---------------
-.. graphviz:: ../_graphs/partition-s3.dot
+.. image:: ../_graphs/partition-s3.svg
    :alt: S3 partition layout
    :align: center
 

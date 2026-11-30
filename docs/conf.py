@@ -51,7 +51,6 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx.ext.mathjax",
     "sphinx.ext.imgconverter",
-    "sphinx.ext.graphviz",
     "sphinx_copybutton",
     "breathe",
     "moonmedia",
@@ -67,14 +66,6 @@ extensions = [
 breathe_projects = {"MoonPhaseClock": os.path.join(_HERE, "_build", "doxygen")}
 breathe_default_project = "MoonPhaseClock"
 breathe_domain_by_extension = {"c": "c", "h": "c"}
-
-# The hardware-wiring schematics and other structural diagrams are
-# authored as Graphviz ``.dot`` files and rendered to inline SVG at
-# build time (Sphinx-native ``.. graphviz::`` directives). ``dot``
-# (Graphviz) must be on PATH for a clean build — the ``.dot`` sources
-# are checked in so the SVG is reproducible.
-graphviz_output_format = "svg"
-graphviz_dot = "dot"
 
 html_theme = "furo"
 # SWAP → "sphinx_rtd_theme" (sphinx-rtd-theme is in requirements.txt).

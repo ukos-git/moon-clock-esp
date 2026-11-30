@@ -1,0 +1,44 @@
+# The screen-switch fade machine as a black box: loadScreen's
+# both-moon decision at the top, the 0x51 fade-out, the while-black
+# reparent, and the one branch that lands the frame. The numbers and
+# the branch internals are in the detail sketches:
+# screen-switch-fade.dot the self-guards, the owed fade-in, the
+# 12-step ramp, the storm drop rule
+# screen-switch-branches.dot the three branches of
+# moon_ui_screen_switched
+# Every edge verified in components/ui/ui.c (loadScreen — the
+# both-moon test and ui_clock_attach_to while black) and
+# components/ui/moon_ui.c (moon_ui_screen_is_moon,
+# moon_ui_fade_out, fade_ramp, moon_ui_screen_switched
+# — the #34 rescue branch, the while-black atomic flush, the
+# drain witnesses). The hourly refresh rides the SAME fade_ramp on
+# its own pair of legs — that flow is docs/_graphs/bake-reveal.dot;
+# the light-sleep dim is the same ramp to a floor
+# (docs/_graphs/sleep-entry.dot).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+dec: "loadScreen — the\nBOTH-MOON test:\nfade, or paint plain" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+fade: "FADE OUT — the 0x51\ndim to black; the\nfade-in is owed" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+rep: "REPARENT WHILE\nBLACK — the shared\nclock joins the root" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+branch: "THE BRANCH — ONE of\nthree; every frame is\nONE atomic flush" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+rulebox: "THE 0x51 RULE — it\nwrites NO pixels; its\nwriters queue behind" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+dec  ->  fade { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+dec  ->  rep { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+fade  ->  rep { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+rep  ->  branch { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+fade  ->  rulebox { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

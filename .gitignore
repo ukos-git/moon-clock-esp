@@ -79,8 +79,9 @@ bench/recordings/
 # docs media: regenerated build outputs (docs/.venv/bin/sphinx-build -b
 # media + the docs/tools gen scripts + MEDIA_NASA/MEDIA_VIDEOS slots).
 # Sources of truth are the generators + uisim + the vendored hero photos
-# (docs/tools/*.webp) + the hand-authored docs/_graphs SVGs — the media
-# itself is rebuilt, never committed. LFS now only serves the hero photos.
+# (docs/tools/*.webp) + the hand-authored docs/_graphs/*.d2 sources — the
+# media itself is rebuilt, never committed. LFS now only serves the hero
+# photos.
 docs/img/screens/
 docs/img/nasa/
 docs/img/fade.mp4
@@ -92,10 +93,13 @@ docs/img/promo.mp4
 docs/_static/photos/*
 !docs/_static/photos/sim_home.webp
 docs/_static/figs/
-# The C4 model's Graphviz exports: docs/model/workspace.dsl is the tracked
-# source, structurizr-cli (v2025.11.09) regenerates the four per-view .dot
-# files (moonmedia's _regen_c4 step; CI runs the same export). Rendered
-# inline as SVG by sphinx.ext.graphviz, like the hand-authored _graphs dots.
+# The D2 figures' rendered SVGs: docs/_graphs/*.d2 + docs/model/c4/*.d2
+# are the tracked sources (the four C4 views live under docs/model/c4/),
+# the d2 binary renders every .d2 to the same-named .svg (moonmedia's
+# _regen_d2 step; CI runs the same render). The SVGs are build output —
+# the white-background rect d2 bakes into each is stripped for the furo
+# dark-mode site; nothing here is committed.
+docs/_graphs/*.svg
 docs/_graphs/c4/
 .debug-touch/
 

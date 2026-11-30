@@ -1,0 +1,81 @@
+# The capture, opened — the defined flow and the grammar (every
+# quoted line verified against its emitting ESP_LOG call before
+# drawing):
+# boot: the bake pair "bake | phase %.1f%% illum, subsolar (…) |
+# geo Xms bake Yms" + "bake | rgb565 Xms (total Yms)"
+# (components/ui/moon_ui.c) — one pair per boot AND per
+# day-roll; a bake that never logs its rgb565 line is a bake that
+# stalled. First line of the boot: "panel-io watchdog armed
+# (3000 ms stuck limit)" (moon_ui.c).
+# idle: "Idle monitoring enabled" (components/clock/clock_idle.c,
+# re-arm variant components/ui/actions.c) then "Idle timeout
+# reached after X ms" (clock_idle.c) at
+# CONFIG_CLOCK_IDLE_TIMEOUT_SEC = 60 s (components/clock/Kconfig).
+# light sleep (static dim — nothing animates between the switch and
+# the arm): "Switching to light sleep screen" (actions.c),
+# "Seconds timer paused for light sleep", "panel dim ramp:
+# brightness 100 -> 25% (240 ms)" (moon_ui.c), "RTC countdown
+# %u s to deep sleep armed" (actions.c — the ENTRY arms the
+# RTC one-shot itself).
+# deep sleep: "Deep sleep: panel backlight off" (actions.c),
+# "UI tick timer paused for deep sleep", "Seconds timer
+# paused for deep sleep".
+# wake: shows the current phase STATIC; the acceptance SIGNATURE is
+# the seconds arc advancing WHILE the background wifi_sync reconnect
+# runs (task at actions.c) — the old freeze's signature was
+# the wake screen frozen for the sync's whole duration.
+# TIMING: the bake's wall time vs the atomic shown delta — a shown
+# delta that tracks the bake (~1.3 s) instead of the display
+# (~304 ms) is the backpressure failing (display-paced, not
+# bake-paced).
+# FAILURE lines: WDT reset / panic (the ROM's own lines),
+# "PANEL IO STUCK: panel mutex held X ms after a Y ms wait by task
+# Z" (moon_ui.c), "panel draw not accepted: …" (moon_ui.c),
+# ESP_ERR_NO_MEM from the flush (the BSP's return) — ANY one is a
+# verification failure; the count over the window must be 0.
+# The sealed box is device-verify.dot; the surfaces are
+# device-verify-surfaces.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+boot: "boot — the BAKE PAIR:\nthe phase+geo line, then\nthe rgb565 line\n(moon_ui.c)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+idle: "idle — monitoring on, then\nthe 60 s timeout\n(clock_idle.c)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+lsl: "light sleep — switch,\nseconds pause, dim to 25 %,\nRTC countdown armed at\nENTRY (actions.c)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+deep: "deep sleep — backlight off,\nUI tick + seconds timers\npaused (actions.c)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+wake: "wake — the phase shows\nSTATIC; SIGNATURE: the\nseconds arc advances WHILE\nbackground wifi_sync runs" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+progress: "PROGRESS — the pairs prove\nthe endpoints were reached" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+timing: "TIMING — shown delta\n~304 ms display-paced,\nnot the ~1.3 s bake" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+failure: "FAILURE — any WDT, PANEL IO\nSTUCK, draw-not-\naccepted, NO_MEM;\nthe window's count must be 0" {
+  style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
+}
+verdict: "endpoint ∧ rate ∧ zero\nfailures → ACCEPTED;\nprogress not timing = perf\nregression; timing + WDT\n= lifecycle bug" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+
+boot  ->  idle { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+idle  ->  lsl { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+lsl  ->  deep { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+deep  ->  wake { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+wake  ->  progress { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+progress  ->  timing { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+timing  ->  failure { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+progress  ->  verdict { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+timing  ->  verdict { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+failure  ->  verdict { style: {stroke: "#b91c1c"; stroke-width: 1} }

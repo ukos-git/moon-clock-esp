@@ -1,0 +1,55 @@
+# WHAT THE PACKAGE WRITES opened: the three writers, their artifacts,
+# and the two firmware ends the artifacts land in. assets.gen_assets_c
+# -> out/<t>/moon_assets.bin (+ albedo.bin/dem.bin and the manifest;
+# 2,470,400 / 4,194,304 / 897,536 B for s3 / p4 / knob — the storage
+# ladder owns those bytes); assets.gen_consts_header ->
+# components/moon/generated/<t>/moon_consts.h, the header the firmware
+# COMPILES (pole, W0, the DEM range, the sizes); the entry point is
+# python -m moon.assets --target s3 p4 knob, choices from
+# constants.TARGETS. validate writes the fitted LUT file + the
+# render/ref/diff PNGs and prints "paste into constants.py
+# as TONE_LUT"; calibrate PRINTS the pole + prime-meridian fit
+# — neither module ever rewrites constants.py by itself.
+# animation.make_frames -> anim.NNN.png + make_mp4 -> moon_anim.mp4
+# via SUBPROCESSED ffmpeg (libx264, yuv420p, crf 20). The root
+# CMakeLists' FATAL_ERROR trio referees both firmware ends
+# (build-seam.dot and the C4 build-verification view own that story).
+# The sealed version is python-surface.dot; the importers are
+# python-surface-consumers.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+w_assets: "assets.py —\ngen_assets_c +\ngen_consts_header" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+w_validate: "validate.py —\nthe LUT fit" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+w_animation: "animation.py —\nthe sweep" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+blob: "moon_assets.bin\n+ manifest" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+consts_h: "generated/<t>/\nmoon_consts.h" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+lut_out: "fitted LUT +\nrender/ref/diff PNGs" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+sweep: "anim.NNN.png +\nmoon_anim.mp4" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+fw: "THREE FIRMWARES\nheader in ·\nblob flashed" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+
+w_assets  ->  blob { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+w_assets  ->  consts_h { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+w_validate  ->  lut_out { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+w_animation  ->  sweep { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+blob  ->  fw { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+consts_h  ->  fw { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

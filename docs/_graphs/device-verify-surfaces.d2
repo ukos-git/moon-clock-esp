@@ -1,0 +1,65 @@
+# The four surfaces, opened (the CPU is not the whole device) — the
+# page's argument as a graph, with the incidents hanging off the only
+# surface that could see them. The dashed BLIND edges are the point:
+# three of the four incidents were invisible to the log, which is why
+# the coredump, the scanout and the eye are verification surfaces in
+# their own right. Facts (verified before drawing):
+#   NO_MEM mid-flush: the screen showed a HALF-UPDATED image and the
+#   log said ESP_ERR_NO_MEM with no context about WHICH transfer —
+#   fix: 25-row strips, queue depth 1 (the 32 KiB SPI DMA cap; the
+#   host malloc has neither cap nor staging).
+#   Lost DMA completion: SILENT — no WDT, no panic, no log (parked
+#   tasks keep the idles alive, so the WDT never fires either); the
+#   GPSPI lock's REQ/PEND stuck with NO HOLDER. The evidence was the
+#   COREDUMP shape: "two tasks on one bus lock, no holder"; the
+#   watchdog's restart is the cure. The silent case's witness: the
+#   coredump's custom 32 B phdr + 588 B CORE notes, and the TCB in
+#   the notes IS the thread id (symbolize with the ROM-ELF, not the
+#   app ELF).
+#   P4 DPI-FIFO underrun: one VISIBLE tear per ~28 s of load, NO log
+#   line at all (the DPI controller does not log underruns by
+#   default) — fix: 103 -> 65-row strips.
+#   Seam lines: serial-log-INVISIBLE — the write path was correct,
+#   the per-strip QSPI re-latch was not; the EYE caught it (fix
+#   1582ddb, one continuous window write; the spin retired
+#   2026-11-13, the write path underneath stays).
+# The sealed box is device-verify.dot; the flow + grammar are
+# device-verify-capture.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+log_s: "the CPU's\nLOG" {
+  style: {fill: "#efece4"; stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 2}
+}
+wdt_s: "the WDT /\nbus lock" {
+  style: {fill: "#efece4"; stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 2}
+}
+scan_s: "the panel's\nSCANOUT" {
+  style: {fill: "#efece4"; stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 2}
+}
+eye_s: "the user's\nEYE" {
+  style: {fill: "#efece4"; stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 2}
+}
+i_nomem: "NO_MEM mid-flush — half-\nupdated image; fix: 25 rows,\nqueue depth 1 (32 KiB cap)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+i_dma: "lost DMA — SILENT; GPSPI\nREQ/PEND stuck NO HOLDER;\nthe coredump rooted it" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+i_dpi: "P4 DPI-FIFO underrun —\ntear per ~28 s, no log;\nfix: 103 → 65-row strips" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+i_seam: "seam lines — log-invisible;\nthe EYE caught it; fix\n1582ddb one window write" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+log_s  ->  i_nomem: "saw it" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+log_s  ->  i_dma: "blind" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+wdt_s  ->  i_dma: "blind too — parked\ntasks keep idles alive" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+scan_s  ->  i_dpi: "saw the tear" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+log_s  ->  i_dpi: "blind: no log" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+eye_s  ->  i_seam: "caught it" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+log_s  ->  i_seam: "blind: the write\npath was correct" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

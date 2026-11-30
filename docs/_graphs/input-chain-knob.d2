@@ -1,0 +1,53 @@
+# THE KNOB'S INPUT BOX opened: our own tasks own both inputs — the
+# polled CST816S touch with its own indev, and the EC1 pulse-pair
+# dial behind its poller and dial task. Every edge verified in
+# main/main_knob.c, components/knob_board/knob_board_touch.c,
+# knob_board_encoder.c, components/knob_ui/knob_dial.c,
+# knob_ui.c and components/knob_power/knob_power.c; the pin
+# numbers, cadences, bench stories and line refs live in the page
+# caption. The chain in black boxes is docs/_graphs/input-chain.dot
+# (this page); the clocks side is input-chain-clocks.dot. The
+# on-home/off-home split is colour-coded (amber dim legs, blue
+# input legs) — the facts are in the caption. FONTS: 12 pt = the
+# page's 16 px body text at 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+cst: "CST816S polled\nnibble x/y" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+enc: "EC1: pulse pair,\nnot quadrature" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+ownindev: "our read_cb →\nown POINTER" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+tickfloor: "tick-safe floor\n3 ms = 1 tick" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+dialtask: "dial_task 20 ms\none detent" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+tapcommit: "root CLICKED →\ndial_commit" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+hit: "hit-test →\nCLICKED" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+homedim: "home turn: dim\n±5 %, not input" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+relock: "reentrant\nlock" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+cst  ->  ownindev { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+enc  ->  tickfloor { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+enc  ->  dialtask { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+ownindev  ->  tapcommit { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+ownindev  ->  hit { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+dialtask  ->  homedim { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
+dialtask  ->  hit { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+dialtask  ->  relock { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+ownindev  ->  relock { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

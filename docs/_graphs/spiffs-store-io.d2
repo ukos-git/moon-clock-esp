@@ -1,0 +1,61 @@
+# The SPIFFS writers — who writes what, and when (companion to
+# spiffs-store.dot). The wheel keyboard commit (screens.c) goes
+# through wifi_credentials_write — the ONLY runtime writer of
+# credentials; it fires on COMMIT only (wheel-commit.dot).
+# clock_alarm_scheduler_write is a FULL replace, one rule per line or
+# comments-only, driven by the alarm-settings screens.
+# settings_store_save rewrites the whole file: the two-line header
+# ("do not edit by hand — a full flash resets this file") + the six
+# keys, and every commit fires on RELEASED, never on the drag path.
+# Readers re-shown as ghosts: wifi.c boot read (first non-comment line
+# = SSID, second = password); clock_alarm_scheduler fopen("r") arms the
+# rule — PCF85063A ALM on S3, esp_timer one-shot on P4 + knob, and a
+# zero-rule boot MUST clock_clear_alarm or a stale time fires a phantom
+# alarm; settings_store_load runs at boot before the audio/roller
+# seeds (the banner quotes the REAL values); the knob's power ladder
+# reads the timeout pair LIVE — dim after idle_timeout_sec, deep sleep
+# one countdown later.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+kb: "wheel keyboard\ncommit" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+schedw: "scheduler\nfull replace" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+save: "settings_store\n_save — whole\nfile rewrite" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+creds: "wifi_credentials\n.txt" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+alarm: "alarm.txt" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+set: "settings.txt" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+wifi: "wifi.c boot\nread" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+schedr: "scheduler arms\n(PCF ALM /\nesp_timer)" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+load: "boot load,\naudio/roller\nseeds after" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+power: "knob power\nladder, live" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+
+kb  ->  creds: "the only\nruntime writer" { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+schedw  ->  alarm { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+save  ->  set { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+creds  ->  wifi { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+alarm  ->  schedr { style: {stroke: "#b07d10"; stroke-width: 1} }
+set  ->  load { style: {stroke: "#b07d10"; stroke-width: 1} }
+set  ->  power { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

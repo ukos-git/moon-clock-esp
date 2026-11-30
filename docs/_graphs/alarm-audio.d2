@@ -1,0 +1,55 @@
+# The alarm ring chain (both AMOLED clocks; docs/ui/alarm.rst) —
+# black-box view: baked loops in PSRAM, one short-lived player task
+# streaming blocking I2S chunks that self-pace the volume ramp; the
+# touch dismiss asks for a fade the task itself performs. Every edge
+# verified in components/ui/alarm_audio.c (player, init,
+# ring_start, ring_stop, preview), components/ui/
+# actions.c (action_alarm_triggered, action_wake_screen)
+# and components/ui/screens.c (the sound screen). Boot:
+# main.cpp, AFTER settings_store_load — bsp_audio_codec_speaker_init
+# (idempotent bsp_i2c_init — the touch/IMU/RTC ALREADY run on that bus,
+# the ES8311 just joins it — + bsp_audio_init: I2S master TX/RX, mono
+# 16-bit @22 050 + the ES8311 DAC with the amp PA pin); loop_gen_all
+# bakes the four 1 s loops into PSRAM (4 x 22 050 x 2 B = 176 400 B)
+# and s_selected = settings_alarm_sound_id(). SOFT FAIL twice over —
+# codec NULL or loops malloc failed (the IMU's rule): the alarm stays
+# DISPLAY-ONLY, ring/preview warn and return, the sound selection still
+# remembers its choice. The knob has no codec at all:
+# components/knob_ui/knob_alarm_audio_stub.c answers the same
+# header with silent no-ops and four honest "Silent" names. Details:
+# alarm-audio-loops.dot (the four loops) and alarm-audio-play.dot
+# (the player task + dismiss fade).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+init: "boot init —\nES8311 joins the\nI2C bus, I2S 22 050,\nfour loops baked\nto PSRAM" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+loops: "the four baked 1 s\nloops — detail in\n-loops.dot" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+ring: "an alarm fires —\ns_busy (ONE player),\nramp 2500 ms, vol\n75, task 6 KiB prio 4" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+play: "the player task —\ndetail in -play.dot" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+fade: "the player fades\nitself ~150 ms,\ncloses the DAC,\ndeletes itself" {
+  style: {fill: "#efece4"; stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 2}
+}
+softfail: "SOFT FAIL: NULL\ncodec / no PSRAM →\nDISPLAY-ONLY" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+knob: "the knob — codec-\nless silent stub,\nfour \"Silent\"" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+
+init  ->  loops: "bake once" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+init  ->  softfail { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+loops  ->  ring { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+ring  ->  play { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+play  ->  fade { style: {stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 1} }
+ring  ->  knob { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

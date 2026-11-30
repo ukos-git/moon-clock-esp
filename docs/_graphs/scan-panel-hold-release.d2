@@ -1,0 +1,39 @@
+# The release side of the scan hold (task #30) — the generic ui tick
+# owns the release, verified in code before drawing:
+#   screens_wifi_scan_hold_poll is registered BEFORE the repaint
+#   poll, so the release's stamp is seen by the same tick's expiry
+#   check.
+#   The poll watches wifi_scan_in_progress; the guard releases only
+#   when the radio session is REALLY over — with the sync path's
+#   proven 4 s esp_wifi_stop/deinit teardown tail.
+#   The release's whole-screen repaint: moon_ui_panel_repaint_pending
+#   -> lv_obj_invalidate(active) heals everything the storm ate,
+#   wherever the user went meanwhile.
+#   The first cut of the fix released from the settings screen's own
+#   tick and from loadScreen — which re-opened the drop exactly on
+#   the user's path (atomic flush into the live storm, no pending
+#   repaint to heal it). Hence: the SCREEN touches neither end.
+# The sealed version is scan-panel-hold.dot; the arm side is
+# scan-panel-hold-arm.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+radio: "the scan task —\nwifi_scan_in_progress\nis the watched flag" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+poll: "the tick's hold-poll\n— registered first, so\none tick sees it all" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+release: "release only when\nthe session is over\n— 4 s teardown tail" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+heal: "repaint pending →\ninvalidate(active)\n— heals the eaten\nstrips" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+radio  ->  poll { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+poll  ->  release { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+release  ->  heal { style: {stroke: "#8a8a8a"; stroke-width: 1} }

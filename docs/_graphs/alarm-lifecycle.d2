@@ -1,0 +1,42 @@
+# The alarm lifecycle as a black box — one scheduler writes both
+# boards' arms (the S3's ALM pin, the P4's esp_timer one-shot), both
+# lands converge on action_alarm_triggered in the LVGL task. Every
+# edge verified in components/clock/clock_alarm_scheduler.c,
+# clock_interrupt.c, clock_cb.c, main/main.cpp and components/ui/
+# actions.c; the internals live in the detail sketches:
+#   alarm-lifecycle-write.dot  the rule setters, the file, the
+#                              zero-rules disarm invariant, the row
+#   alarm-lifecycle-fire.dot   the two fire paths and the shared poll
+# The wake doors around a ring (and the dismiss bypass) are
+# docs/_graphs/wake-doors.dot; the trust gate in front of the P4 poll
+# is time-chain-trust.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+write: "THE RULE WRITE — the\nscheduler rewrites\nalarm.txt whole" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+arm: "ARMING — zero rules\ndisarm BOTH arms;\n≥ 1 arms the board" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+fire: "THE TWO FIRES — S3\nALM pin polled; P4\nsoftware one-shot" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+pollstep: "THE SHARED POLL — one\n1300 ms lv_timer,\nboth branches" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+act: "THE RING — action_\nalarm_triggered on\nthe LVGL task" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+dis: "THE DISMISS — touch\nends the show; the\nnext fire is armed" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+write  ->  arm { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+arm  ->  fire { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+fire  ->  pollstep { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+pollstep  ->  act { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+act  ->  dis { style: {stroke: "#8a8a8a"; stroke-width: 1} }

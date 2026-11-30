@@ -1,0 +1,56 @@
+# The pomodoro cycle — black-box view: a roller release rewrites the
+# one rule file, the day-grid arithmetic caches the next ring, the home
+# row reads the cache. Every edge verified in components/ui/screens.c
+# (the entry cluster, the stopwatch entry, the
+# rollers + save, the dial focus + commit //
+# ), components/clock/clock_alarm_scheduler.c
+# (set_pomodoro_interval, the whole-file write,
+# reload, the field caps, the both-interval reject
+# the day grid, the arming funnel) and
+# components/ui/actions.c (refresh_alarm_display, the
+# minute-tick refresh, the registration main.cpp). The
+# FIRE itself — poll, trigger, ring, dismiss, fire-then-reschedule — is
+# docs/_graphs/alarm-lifecycle.dot (the interval rule is just the other
+# rule kind that lands there); this family owns the settings-side
+# machine: pomodoro-cycle-edit.dot for the glyphs/rollers/dial,
+# pomodoro-cycle-grid.dot for the parser + arming funnel + home row.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+glyphs: "alarm-rules screen —\nthree glyphs, one\nrule kind" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+stopwatch: "stopwatch entry →\nthe pomodoro screen" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+released: "ONLY a RELEASED\npersists — total < 1\nis REJECTED" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+setter: "set_pomodoro_\ninterval → full\nreplace + reload" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+grid: "the */N day grid —\ncaches the next\nring" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+arm: "the arming funnel —\nPCF ALM or\nesp_timer" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+home: "the home alarm row —\na VIEW of the cache,\nnever a second\nschedule" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+fire: "the ring: the alarm\nlifecycle's — same\npoll, same fire-then-\nreschedule" {
+  shape: document
+  style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
+}
+
+glyphs  ->  stopwatch { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+stopwatch  ->  released: "lift the finger /\ndial commit" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+released  ->  setter: "total ≥ 1" { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+setter  ->  grid { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+grid  ->  arm { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+arm  ->  home { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+arm  ->  fire { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+home  --  fire { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

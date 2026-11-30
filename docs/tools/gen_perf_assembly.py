@@ -3,7 +3,7 @@
 the counting axis no other ladder prices: **how many LVGL objects every
 screen assembles, and what the build-once model then charges per visit
 (zero)**. The tap ladder counts taps (the finger's bill), the static
-footprint counts bytes (the RAM's bill), screen-switch.dot draws the
+footprint counts bytes (the RAM's bill), screen-switch.d2 draws the
 switch's fade — nobody has counted the *population*: the seventeen detached
 roots that ``create_screens()`` builds once at boot, before the first
 ``loadScreen``, and that ``loadScreen`` never destroys (the code's own

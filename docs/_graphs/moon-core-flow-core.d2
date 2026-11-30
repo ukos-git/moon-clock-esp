@@ -1,0 +1,57 @@
+# The portable core opened (companion to moon-core-flow.dot).
+# components/moon/core — board-blind, allocation-free, shared VERBATIM
+# (device = host_sim = knob). moon_geometry (moon_astro.c + vendored
+# ERFA): ephemeris — sun + moon vectors, phase; O(1), < 0.05 ms on the
+# host; called once per bake (the full chain is geometry-chain.dot).
+# assets: pre-baked blobs in flash — albedo 864x432 S3/knob,
+# 2048x1024 P4; DEM 2048x1024, knob 1024x512. moon_relief
+# (moon_bake.c): the gradient cache is built ONCE at boot — int8,
+# 0.003 rad steps, ~1.3 s on the S3 / 727 ms on the knob — fed by one
+# DEM pass, O(N_dem), size-independent. moon_bake_rows (moon_bake.c):
+# per-pixel Lambert + relief + art branch, O(N); backlit night, soft
+# terminator; publishes ROWS as they finish, each pixel one
+# nearest-neighbour albedo tap + one packed gradient load. moon_event.c
+# classifies once into a gray->RGB565 tint LUT (blood-moon occlusion
+# rides the LUT). moon_render.c / moon_fixp.c: moon_rotate (Q15.15
+# gather, quarter table) and moon_gray565 (+ warm flag). The finished
+# rows leave through the watermark in moon-core-flow-panel.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+epoch: "UTC epoch" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+geom: "moon_geometry —\nO(1), < 0.05 ms,\nonce per bake" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+asset: "assets — albedo\n864×432 · P4\n2048×1024 · DEM" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+relief: "relief cache —\nbuilt ONCE at boot,\n~1.3 s S3" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+bake: "moon_bake_rows —\nLambert + relief +\nart; publishes\nROWS as they finish" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+event: "moon_event —\nclassify once →\ntint LUT" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+render: "moon_render —\nrotate Q15.15 +\ngray565 (warm)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+out: "→ the panel side\n(panel.dot)" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+
+epoch  ->  geom { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+asset  ->  relief: "one DEM pass,\nboot" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+asset  ->  bake: "one NN tap\nper pixel" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+relief  ->  bake { style: {stroke: "#b07d10"; stroke-width: 1} }
+geom  ->  bake: "geom_t" { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+geom  ->  event { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+bake  ->  render: "finished rows" { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+event  ->  render: "tinted gray" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+bake  ->  out { style: {stroke: "#b5643a"; stroke-width: 1; stroke-dash: 5} }

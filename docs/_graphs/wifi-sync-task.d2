@@ -1,0 +1,57 @@
+# The sync task, the airplane-first teardown and the hand-off, in full
+# (companion to wifi-sync.dot). wifi_sync_task_fn ON ITS OWN TASK — the
+# 1.7 s wake-freeze fix: heap probe (task #29 leak watch),
+# wifi_manager_init, and only if clock_sntp_needs_sync() the SNTP with
+# CONFIG_CLOCK_NTP_TIMEOUT_MS (10 s) bound — an NTP failure KEEPS the
+# RTC time and still lands airplane (both outcomes leave the screen).
+# Airplane NOW INSIDE the task: an ASSOCIATED station keeps waking the
+# modem for DTIM beacons (~300 ms) and that RX churn steals QSPI DMA
+# completions on the S3 AMOLED (task #29) — so wifi_manager_deinit
+# immediately, EXCEPT when init deferred to an in-flight scan
+# (ESP_ERR_INVALID_STATE: the scan owns the radio — ce26a83); then the
+# traffic hold releases, the tail drains, the repaint rides the next
+# tick. The screen itself: moon SHARED with airplane (the switch is the
+# atomic flush), clock widget reparented, NO seconds arc (no arc during
+# the sync, user decision 2026-11-28), wifi glyph grey
+# = still connecting; tick_screen_wifi flips it WHITE on
+# wifi_manager_is_connected() — a state compare, not a per-tick style
+# set. The UI-tick hand-off: !running && done && !demo — the only
+# thing that leaves the screen, no poller thread; the DONE flag is
+# claimed HERE. But asleep after the handshake: hand-off DEFERRED — the
+# done flag is NOT claimed, the next wake re-triggers the sync. But
+# demo mode: the flag stays UNCLAIMED (the demo's own SYNC phase takes
+# it through action_sync_demo_done; the screen is handed off when the
+# demo ends). Back on airplane: loadScreen(MODEM_SLEEP) — one atomic
+# flush (shared moon, no re-bake) + ui_tick; the idle ladder re-arms
+# UNLESS moon_ui_replaying() (the boot replay holds it and the tick's
+# end leg re-arms — the P4's sync runs ~30 s through the boot).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+task: "wifi_sync_task_fn\n— heap probe, mgr\ninit, SNTP 10 s\nbound, RTC kept" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+air: "airplane INSIDE —\nDTIM churn steals\nQSPI DMA (#29);\nscan-except " {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+poll: "UI-tick poll \n— !running && done\n&& !demo; claims\nthe DONE flag" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+idle_defer: "asleep → hand-off\nDEFERRED, flag not\nclaimed — wake\nre-triggers" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+demo_defer: "demo → flag UN\nCLAIMED; the demo's\nSYNC phase takes\nit" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+home: "loadScreen(MODEM\n_SLEEP) atomic; idle\nre-arms UNLESS\nreplaying()" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+
+task  ->  air { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+air  ->  poll: "done flags" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+poll  ->  idle_defer: "idle" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+poll  ->  demo_defer: "demo" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+poll  ->  home: "awake" { style: {stroke: "#2b5fb0"; stroke-width: 2} }

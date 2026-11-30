@@ -1,0 +1,69 @@
+# THE THIRTEEN METHODS opened: the nine operable panels coloured by
+# their RECORDED verdict (the lab's CARDS/OFF tables,
+# docs/_static/keyboard/round-keyboard-lab.html — the device's own
+# timings run the widgets: multi-tap T 700 ms, dwell 400 ms, scan
+# 1 s), the four off-hardware cards, and the violet dashed keeps —
+# what the shipped sweep wheel took from the alternatives it
+# rejected. The pairing record: the keys are the house circle-check
+# commit and circle-xmark discard since 2026-11-08 (screens.c);
+# the frozen mock still draws the older xmark-on-commit / trash-on-
+# discard. The thirteen in black boxes is
+# docs/_graphs/keyboard-lab.dot (this page); vouches are
+# keyboard-lab-corpus.dot; strikes keyboard-lab-constraints.dot.
+# The wheel's own machine is wheel-commit.dot on keyboard.rst.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+multitap: "2 multi-tap 30 deg —\nSHIP · 2-4 KB" {
+  style: {fill: "#dff0dc"; stroke: "#2e7d32"; stroke-width: 1}
+}
+dwell: "3 dwell 400 ms —\nSHIP · tens of LOC" {
+  style: {fill: "#dff0dc"; stroke: "#2e7d32"; stroke-width: 1}
+}
+scan: "4 auto-scan 1 s —\nSHIP as setting" {
+  style: {fill: "#dff0dc"; stroke: "#2e7d32"; stroke-width: 1}
+}
+swipe: "5 9x4 swipe —\nHOLD · duplicate" {
+  style: {fill: "#faeecd"; stroke: "#b07d10"; stroke-width: 1}
+}
+qwerty: "6 QWERTY 6x6 —\nREJECTED · geometry" {
+  style: {fill: "#f8d7d7"; stroke: "#b91c1c"; stroke-width: 1}
+}
+glide: "7 glide · trace —\nREJECTED · no dict" {
+  style: {fill: "#f8d7d7"; stroke: "#b91c1c"; stroke-width: 1}
+}
+twist: "8 IMU twist —\nEXPERIMENTAL" {
+  style: {fill: "#e9ddf8"; stroke: "#7c3aed"; stroke-width: 1}
+}
+encoder: "9 dial + haptics —\nthe v2 BOARD" {
+  style: {fill: "#d7eef2"; stroke: "#0e7490"; stroke-width: 1}
+}
+voice: "voice —\nINFEASIBLE" {
+  style: {fill: "#eceff1"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+ocr: "OCR —\nINFEASIBLE" {
+  style: {fill: "#eceff1"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+handoff: "handoff —\nINFEASIBLE NOW" {
+  style: {fill: "#eceff1"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+t9dec: "T9 decode —\nREJECTED · task" {
+  style: {fill: "#f8d7d7"; stroke: "#b91c1c"; stroke-width: 1}
+}
+wheel: "1 sweep wheel v2 —\nTHE SHIP" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+
+multitap  ->  wheel: "kept: coarse press\n+ centre preview" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; stroke-dash: 5} }
+dwell  ->  wheel: "kept: the 400 ms\nas centre back-hold" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; stroke-dash: 5} }
+glide  ->  wheel: "kept: its double-entry,\nmade impossible" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; stroke-dash: 5} }
+swipe  ->  wheel: "HOLD — duplicates" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+qwerty  ->  wheel { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; opacity: 0} }
+twist  ->  wheel { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; opacity: 0} }
+voice  ->  wheel { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; opacity: 0} }
+ocr  ->  wheel { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; opacity: 0} }
+handoff  ->  wheel { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; opacity: 0} }
+t9dec  ->  wheel { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; opacity: 0} }

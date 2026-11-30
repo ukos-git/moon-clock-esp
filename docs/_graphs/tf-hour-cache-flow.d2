@@ -1,0 +1,67 @@
+# The two producers, opened (components/ui/moon_ui.c + moon_tfcache.c;
+# verified before drawing). They run on core 1 and are ONE caller at a
+# time BY CONSTRUCTION — the boot producer presents first, and while
+# it does (moon_ui_replaying()), the hourly probe/spawn holds off;
+# two producers are never concurrent. (The boot's source ladder —
+# flash movie, ascending card frames, the B/W phase disc — retired
+# 2026-11-28; what is drawn here is what survives.)
+#   The hourly producer: fetch the hour -> HIT: tint the LUT and
+#   publish in 185-235 ms (the frame lands atomically over the old
+#   frame, no fade); MISS: bake, then WRITE-THROUGH
+#   store so the next hour-centre fetch hits. It re-runs the new-moon
+#   scan + evict every hour.
+#   The boot producer (the boot-bake section): list_hours -> the
+#   NEWEST hour only, fetch + NEUTRAL tint + publish as the OLD
+#   frame (boot black when the card has none), then the now-bake
+#   FINAL leg (the tick clears show+final together; a stale final
+#   would strand moon_ui_replaying() forever).
+#   The mount is LAZY: init runs once, driven by the FIRST producer —
+#   a card-less boot pays one ~1 s probe, then never again; the codec
+#   scratch stays resident after that (the decode out-buffer is the
+#   task #38 lazy allocation, so a missing card never starves the
+#   slot floor).
+#   tfcache_ready() FALSE is the NORMAL posture, silent by design:
+#   missing card / failed mount / bad decode / card pulled mid-run —
+#   the refresh simply bakes every hour, exactly like a board with no
+#   card slot (the knob).
+# The sealed version is tf-hour-cache.dot; the card's contents are
+# tf-hour-cache-card.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+boot: "the boot producer —\nlist_hours → NEWEST only,\nneutral tint, publish\nas the OLD frame" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+hold: "boot presenting ⇒\nhourly probe/spawn\nHOLDS OFF" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+hourly: "the hourly producer —\nHIT: tint + publish,\n185–235 ms" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+final: "then the now-bake\nFINAL leg — ONE atomic\nflush; commit on show" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+miss: "MISS — bake, then\nWRITE-THROUGH store;\nnext fetch hits" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+black: "no card / no hours /\ncache off —\nBOOT BLACK" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+mount: "lazy mount — first\nproducer pays the\n~1 s probe once" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+ready: "not ready = NORMAL —\nsilent, bake every\nhour like a knob" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+boot  ->  hold { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+hold  ->  hourly { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+boot  ->  final { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+boot  ->  black { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+hourly  ->  miss { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+hourly  ->  mount { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+boot  ->  mount { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+mount  ->  ready { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

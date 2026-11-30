@@ -11,7 +11,7 @@ UI tick, the 2 x 240 ms fade round-trip every screen switch pays, and
 the three human-scale 2 s rows — orientation window+confirm, the
 wake's 2-sample streak, the deliberate press — same length, three
 intentions. This is the timing companion of docs/_graphs/
-input-chain.dot (who reads) and the third column of the pacing/patience
+input-chain.d2 (who reads) and the third column of the pacing/patience
 family (how OFTEN / how LONG allowed / how SOON noticed).
 
 Every number is PARSED from the live sources at figure time (the house
@@ -28,7 +28,7 @@ pattern):
   vTaskDelay(pdMS_TO_TICKS(20))    components/knob_ui/knob_dial.c
       (dial_task period; xTaskCreate "knob_dial" prio 5 — the
        consumer of the encoder queue — knob_dial.c era note in
-       docs/_graphs/input-chain.dot)
+       docs/_graphs/input-chain.d2)
   #define CONFIG_LV_DEF_REFR_PERIOD 33   build/config/sdkconfig.h,
                               build/p4/config/sdkconfig.h,
                               build/knob/config/sdkconfig.h
@@ -36,12 +36,12 @@ pattern):
        indev timer at LV_DEF_REFR_PERIOD — parsed from ALL THREE
        generated headers and asserted equal; the CST9217's INT-mode IRQ
        wakes the read ONTO this timer, the P4's GT911 INT is NC and
-       polls on it — input-chain.dot)
+       polls on it — input-chain.d2)
   lv_timer_create(ui_tick_timer_cb, 10)  components/ui/actions.c
       (the UI tick under the beat)
   UI_SCREEN_SWITCH_FADE (Kconfig default 240)  components/ui/Kconfig
       (the round-trip is fade-out + while-black flush + fade-in =
-       2 x 240 — derived, screen-switch.dot)
+       2 x 240 — derived, screen-switch.d2)
   #define ORI_SAMPLE_MS 100        components/ui/actions.c
   #define ORI_WINDOW 10            components/ui/actions.c
       (the 90-deg step's visible cost is the code's OWN sentence: "the

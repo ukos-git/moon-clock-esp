@@ -1,0 +1,103 @@
+# THE SILICON opened: which hand interrogates which chip, at which
+# cadence (the cadence ladder numbers them — verification/performance.
+# rst). Every edge read out of the live source before drawing: the LVGL
+# indev layer reads the touch chip every LV_DEF_REFR_PERIOD = 33 ms
+# (lv_indev.c read_timer; =33 in all three sdkconfigs); the 1 Hz
+# lv_timer tilt monitor asks the QMI8658C (chip streams at 1000 Hz ODR
+# — one ask per 1000 asks) — while the panel is dark the monitor skips
+# and the ask becomes an INTERRUPT: the chip in its own Wake-on-Motion
+# mode (in-chip 128 Hz, zero host I2C) toggles INT2 on GPIO21 per
+# motion event (armed at the dark-sleep entry, disarmed on every wake);
+# the clock tick reads PCF85063A @0x51 + the
+# TCA9554's INT pin (EXIO_RTC_INT_PIN = PIN_NUM_3) every
+# RTC_POLL_INTERVAL_MS 1300 (main.cpp; the P4 leg is compiled out by
+# CLOCK_USE_PCF85063A=n); the hourly/boot producers interrogate the
+# microSD (S3 GPSPI3 sdspi, P4 4-bit SDMMC); play_task streams the
+# ES8311; the P4's sync crosses the SDIO to the remote C6. The knob:
+# knob_enc polls the EC1 quadrature dial every ENC_POLL_MS 3
+# (knob_board_encoder.c) but FREERTOS_HZ=100 makes pdMS_TO_TICKS(3)
+# = 0, so the clamp (poll < 1 ? 1 : poll) lands it at ONE tick = 10 ms;
+# knob_lvgl's indev polls the CST816S @0x15 at 33 ms (the INT line GPIO
+# 9 is wired but unused there — it is the EXT1 tap-wake instead); the
+# battery lv_timer asks the ADC every 60 s (knob_battery_ui.c);
+# the knob has NO IMU (the imu component's stub, imu_stub.c, answers ready=false) and NO RTC
+# (the 1300 ms tick is software-synthesized, main/main_knob.c).
+# The crew in black boxes is docs/_graphs/task-roster.dot (this page);
+# the crews themselves are docs/_graphs/task-roster-clocks.dot and
+# task-roster-knob.dot. FONTS: 12 pt = the page's 16 px body text at
+# 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+lvgl: "the painter\n(clock crew)" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+mill: "the mill\nhourly · replay" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+shot1: "wifi_sync" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+shot2: "play_task" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+klvgl: "knob_lvgl" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+kenc: "knob_enc" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+co5300: "CO5300 · QSPI" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+jd9365: "JD9365 · MIPI-DSI" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+sh8601: "SH8601 · QSPI" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+cst9217: "CST9217 touch" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+gt911: "GT911 @0x5D/0x14" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+cst816: "CST816S @0x15\nINT GPIO 9 = EXT1 wake" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+imu: "QMI8658C @0x6A/0x6B\nstreams 1000 Hz" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+rtc: "PCF85063A @0x51\nbehind the TCA9554 INT" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+card: "microSD\nS3 sdspi · P4 SDMMC" {
+  style: {fill: "#e8e8ea"; stroke: "#525252"; stroke-width: 1}
+}
+es8311: "ES8311 — I2C + I2S" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+c6: "ESP32-C6 — remote radio" {
+  style: {fill: "#e0d7f0"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+ec1: "EC1 dial — quadrature" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+adc: "battery ADC1_CH0" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+lvgl  ->  co5300: "flush" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+lvgl  ->  jd9365: "flush" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+lvgl  ->  cst9217: "indev 33 ms" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+lvgl  ->  gt911: "indev 33 ms" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+lvgl  ->  imu: "1 Hz awake\n(WoM int on GPIO21 dark)" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+lvgl  ->  rtc: "1.3 s poll (S3)" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+mill  ->  card: "hour cache · replay" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+shot1  ->  c6: "P4 only, over SDIO" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+shot2  ->  es8311: "I2S" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+klvgl  ->  sh8601: "flush" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+klvgl  ->  cst816: "indev 33 ms" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+klvgl  ->  adc: "every 60 s" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+kenc  ->  ec1: "3 ms nominal,\n10 ms effective" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }

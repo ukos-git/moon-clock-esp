@@ -105,30 +105,35 @@ The knob is the family's only board with a real deep sleep.
 It has no RTC IC, so the alarm is an internal-RTC TIMER, which can never ring early.
 The wake inputs are the dial's A channel (EXT0), the touch INT (EXT1) and that TIMER.
 
-.. graphviz:: ../_graphs/knob-wiring.dot
+.. figure:: ../_graphs/knob-wiring.svg
    :alt: Knob board component wiring overview
    :align: center
-   :caption: The overview. The app MCU drives five things (SH8601 over QSPI x4, the GPIO 47 backlight PWM, the I²C touch, the EC1 dial, the battery ADC) and ignores two (the dashed peripherals, the dashed U4WDH peer). The green callout is the wake path the last sketch opens.
 
-.. graphviz:: ../_graphs/knob-wiring-display.dot
+   The overview. The app MCU drives five things (SH8601 over QSPI x4, the GPIO 47 backlight PWM, the I²C touch, the EC1 dial, the battery ADC) and ignores two (the dashed peripherals, the dashed U4WDH peer). The green callout is the wake path the last sketch opens.
+
+.. figure:: ../_graphs/knob-wiring-display.svg
    :alt: Knob display chain
    :align: center
-   :caption: The display chain. QSPI x4 CLK 13, CS 14, D0–D3 15–18, RST 21 to the SH8601 (RGB565; LEDA on 3V3, TE not wired). It is a backlit LCD, so the product name's "LCD" is literal. The backlight PWM on GPIO 47 drives an AO3400A PMOS, and LEDC is the only dimmer; there is no 0x51 register like the S3's CO5300.
 
-.. graphviz:: ../_graphs/knob-wiring-io.dot
+   The display chain. QSPI x4 CLK 13, CS 14, D0–D3 15–18, RST 21 to the SH8601 (RGB565; LEDA on 3V3, TE not wired). It is a backlit LCD, so the product name's "LCD" is literal. The backlight PWM on GPIO 47 drives an AO3400A PMOS, and LEDC is the only dimmer; there is no 0x51 register like the S3's CO5300.
+
+.. figure:: ../_graphs/knob-wiring-io.svg
    :alt: Knob inputs: touch, dial, battery
    :align: center
-   :caption: The inputs. The CST816S sits at 0x15 on I²C SDA GPIO11 / SCL GPIO12 with 5K1 pull-ups (INT 9, RST 10; polled, the INT otherwise unused). The EC1 dial uses A GPIO 8 / B GPIO 7 with 10K pull-ups, one channel per detent, decoded by a 3 ms software poll. The battery "voltage" is on GPIO 1 (ADC1_CH0) behind a 10K/10K divider whose top rail is drawn 5V; its calibration is a placeholder until the multimeter verdict. The DRV2605 haptics (LRA) on the bus is dashed: the firmware never drives it.
 
-.. graphviz:: ../_graphs/knob-wiring-unused.dot
+   The inputs. The CST816S sits at 0x15 on I²C SDA GPIO11 / SCL GPIO12 with 5K1 pull-ups (INT 9, RST 10; polled, the INT otherwise unused). The EC1 dial uses A GPIO 8 / B GPIO 7 with 10K pull-ups, one channel per detent, decoded by a 3 ms software poll. The battery "voltage" is on GPIO 1 (ADC1_CH0) behind a 10K/10K divider whose top rail is drawn 5V; its calibration is a placeholder until the multimeter verdict. The DRV2605 haptics (LRA) on the bus is dashed: the firmware never drives it.
+
+.. figure:: ../_graphs/knob-wiring-unused.svg
    :alt: Knob untouched peripherals and the U4WDH peer
    :align: center
-   :caption: Wired but untouched: PDM mic (CLK 45, DATA 46), SDMMC (CMD 3, CLK 4, D0–D3 5/6/42/2; pins only, no socket), I²S to the CH445P mux and the PCM5100APWR DAC, native USB D+/D− 19/20 (the 303a:1001 flash path). Across the dashed inter-MCU UART (TX 38 / RX 48 ↔ 23 / 18) sits the ESP32-U4WDH: a classic-ESP32 peer at dual 240 MHz with 4 MB flash, its own EC2 (A 19 / B 22), its own I²S (25/26/27) and the CH340-family bridge U10 (1a86:7523) on its UART0, the working USB side in one plug orientation. The two factory demos talk over that UART; this firmware never does.
 
-.. graphviz:: ../_graphs/knob-wiring-wake.dot
+   Wired but untouched: PDM mic (CLK 45, DATA 46), SDMMC (CMD 3, CLK 4, D0–D3 5/6/42/2; pins only, no socket), I²S to the CH445P mux and the PCM5100APWR DAC, native USB D+/D− 19/20 (the 303a:1001 flash path). Across the dashed inter-MCU UART (TX 38 / RX 48 ↔ 23 / 18) sits the ESP32-U4WDH: a classic-ESP32 peer at dual 240 MHz with 4 MB flash, its own EC2 (A 19 / B 22), its own I²S (25/26/27) and the CH340-family bridge U10 (1a86:7523) on its UART0, the working USB side in one plug orientation. The two factory demos talk over that UART; this firmware never does.
+
+.. figure:: ../_graphs/knob-wiring-wake.svg
    :alt: Knob deep-sleep wake inputs
    :align: center
-   :caption: The wake inputs of the real ``esp_deep_sleep_start``. The internal RTC TIMER carries the alarm: with no RTC IC it is a timer and can never ring early. EXT0 on dial-A GPIO 8, active-LOW, is the primary input; EXT1 is the CST816S INT on GPIO 9, ANY_LOW (``KNOB_TOUCH_WAKE``); the TIMER is the next fixed alarm rule (``KNOB_ALARM_TIMER_WAKE``). A detent that pulses only B (GPIO 7) does not wake; the next detent does.
+
+   The wake inputs of the real ``esp_deep_sleep_start``. The internal RTC TIMER carries the alarm: with no RTC IC it is a timer and can never ring early. EXT0 on dial-A GPIO 8, active-LOW, is the primary input; EXT1 is the CST816S INT on GPIO 9, ANY_LOW (``KNOB_TOUCH_WAKE``); the TIMER is the next fixed alarm rule (``KNOB_ALARM_TIMER_WAKE``). A detent that pulses only B (GPIO 7) does not wake; the next detent does.
 
 The U4WDH box is drawn as a peer, not a peripheral.
 It runs factory firmware and owns its encoder and the CH340-family USB bridge.

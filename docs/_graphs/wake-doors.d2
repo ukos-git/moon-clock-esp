@@ -1,0 +1,48 @@
+# The three wake doors and the one shared tail as a black box —
+# touch, tilt and the alarm ring all funnel through
+# clock_trigger_idle_wake into action_wake_screen; the guards are
+# per-door, the tail is shared. Every edge verified in
+# components/clock/clock_idle.c, clock_cb.c, main/main.cpp and
+# components/ui/actions.c. The internals are in the details:
+#   wake-doors-doors.dot  the per-door guards (indev asymmetry,
+#                         the WoM interrupt / departure bars,
+#                         the ring-screen bypass)
+#   wake-doors-tail.dot   what action_wake_screen runs — ring stop,
+#                         relight, stale-alarm branch, the replay
+#                         hold, the radio hand-off
+# The tilt signal chain is docs/_graphs/tilt-pipeline.dot; the entry
+# ladder is docs/_graphs/sleep-entry.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+tap: "the TOUCH door —\nPRESSED only while\nIDLE" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+tiltd: "the TILT door — WoM int\nin the dark (INT2 →\nGPIO21); bars otherwise" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+ringd: "the ALARM door —\nthe ring screen dis-\nmisses anyway" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+funnel: "clock_trigger_idle_\nwake — the ONE\nfunnel" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
+}
+tail: "action_wake_screen\n— the shared tail" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+hold: "the replay HOLD —\nre-arm waits for\nthe presentation" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+syncn: "the radio OFF the\nUI task — the 1.7 s\nfreeze fix" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+tap  ->  funnel { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+tiltd  ->  funnel { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+ringd  ->  tail { style: {stroke: "#b07d10"; stroke-width: 1} }
+funnel  ->  tail { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+tail  ->  hold { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+tail  ->  syncn { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

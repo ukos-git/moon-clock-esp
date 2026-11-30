@@ -1,0 +1,91 @@
+# The at-rest widgets, the register arc, the four keys, and the three
+# machines drawn elsewhere (companion to wheel-commit.dot) — all
+# components/ui/screens.c. At rest, every widget is pre-built ONCE at
+# boot; a press only toggles text/colour/angle. 26 at-rest letters r
+# 168 (32 px SSID font — the 48 px font is a digits subset), each
+# owning SHARE = 360/26 deg; 12 fixed frequency sectors [ab cd ef gh il
+# jkq mn op rs tu vxz wy] span n-SHARE — same boundaries in all four
+# registers. The register track is ONE arc: MAIN 150..390
+# (#222222) + INDICATOR the lit 60-degree key (150+60m..210+60m); the
+# INDICATOR's own pad pinned to 0 — the track-pad-on-indicator fix
+# dropped the radius and clamped the width into pie wedges from the
+# centre. The bottom 120-degree band: bar-built circle-CHECK
+# commit (LVGL 31.5..88.5, icon LVGL 60, r 114 — the FA subset has no
+# circle-check code point, the glyph is built not typed) +
+# bar-built circle-xmark discard (91.5..148.5, icon 120); centre
+# 110 px tap box r ~55 — never overlaps the band, so a hold cannot
+# start a letter. Register arc PRESSED: rel = theta-150
+# (wrapped); inside the 240-degree span the EXACT 60-degree key k =
+# rel/60 wins (not the nearest label) -> set_mode: no-op when
+# unchanged, re-string the slots, CLEAR the 25th slot of the 25-char
+# digit/symbol registers (the stray Z after a register switch). COMMIT
+# PRESSED: empty -> log + ignore; else wifi_credentials_write
+# (ssid, pw) -> action_start_wifi_sync() — past this node the picture
+# belongs to wifi-sync.dot. DISCARD PRESSED: entry non-empty ->
+# CLEAR it (the zero-input exit doubles as the X: an EMPTY entry EXITS
+# to the WiFi list). Centre box: SHORT_CLICKED -> BACKSPACE;
+# LONG_PRESSED -> back to the WiFi list, no write no sync — v2's only
+# in-ring exit (v1's in-ring X is gone); ages through LVGL's default
+# LV_LONG_PRESSED_TIME 400 ms (uisim drives a 600 ms hold to prove it).
+# Shared with the other machines (drawn there, named here):
+# CONFIG_BOARD_KNOB only — the catch is moved in Z-ORDER just
+# above the mode arc; at 360 px the arc's annulus answered presses on
+# the INNER half of the letter band as "mode 3"/"mode 0" and a register
+# rebuild ended in a task-WDT reset (bench 2026-11-11). The global 2 s
+# press orientation re-sync (actions.c, the indev callback)
+# fires on long sweeps too — pose-stability gated, transform-aware,
+# cannot move the letter under the finger (stated, not suppressed).
+# Demo mode: demo.c injects a SECOND virtual pointer through
+# the real touch path; the wheel only exposes its geometry (letters
+# aimed at the band middle (140+WHEEL_C)/2, keys at r 114) so the tour
+# taps never duplicate the layout. NOT drawn here: who READS the finger
+# (the 33 ms LVGL indev timer, CST9217 IRQ vs GT911 polling) is
+# input-chain.dot; everything AFTER credentials_write is wifi-sync.dot;
+# the hub-ring path INTO this screen is the reachability matrix in
+# ui/index.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+ring: "26 at-rest letters\nr 168, SHARE 360/26;\n12 frequency sectors,\nsame in all 4 regs" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+modearc: "register track —\none arc: MAIN 150..\n390 + INDICATOR lit\n60° key, pad 0" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+keys: "bottom 120° band —\nbar-built CHECK\n+ XMARK; centre box\nr ~55, no overlap" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+modepress: "arc PRESSED \n— exact k = rel/60,\nset_mode,\nclear 25th slot" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+commitpress: "COMMIT —\ncredentials_write\n→ wifi-sync; empty\nignored" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+discardpress: "DISCARD —\nnon-empty CLEAR;\nempty EXITS to\nthe list" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+centerpress: "centre — tap\nBACKSPACE, long-press\n(400 ms) → list,\nthe only in-ring exit" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+knobpath: "knob — catch\nZ-above mode arc;\ninner-half \"mode 3\"\nbug, WDT 2026-11-11" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+resync: "2 s press re-sync\n(actions.c, )\n— pose-gated, can-\nnot move the letter" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+demoptr: "demo — second\npointer, real touch\npath; wheel exposes\nband middle + r 114" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+ring  ->  modearc: "same sector\nboundaries" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+modearc  ->  modepress { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+modepress  ->  keys { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+keys  ->  commitpress { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+commitpress  ->  discardpress { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+keys  ->  centerpress { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+centerpress  ->  knobpath { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+knobpath  ->  resync { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+resync  ->  demoptr { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

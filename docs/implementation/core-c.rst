@@ -53,27 +53,30 @@ third opens the device side, which lands every published state as one
 atomic flush under ``s_rgb_mtx`` (the invariant on
 :doc:`the display pipeline <display>`).
 
-.. graphviz:: ../_graphs/moon-core-flow.dot
+.. figure:: ../_graphs/moon-core-flow.svg
    :alt: The portable core as a black box: UTC epoch in, one atomic whole-panel flush out, the same .c files on host and device
-   :caption: The core is board-blind and allocation-free, and the device, ``host_sim`` and the knob compile the same ``.c`` files. That shared source is what makes the :doc:`image gate <../verification/image-gate>` proof portable. The two figures below open the core's internals and the device side; the host tools (bench, ``check_gate``, uisim) start from the same epoch.
    :align: center
 
-.. graphviz:: ../_graphs/moon-core-flow-core.dot
+   The core is board-blind and allocation-free, and the device, ``host_sim`` and the knob compile the same ``.c`` files. That shared source is what makes the :doc:`image gate <../verification/image-gate>` proof portable. The two figures below open the core's internals and the device side; the host tools (bench, ``check_gate``, uisim) start from the same epoch.
+
+.. figure:: ../_graphs/moon-core-flow-core.svg
    :alt: The core opened: geometry, assets, relief cache, moon_bake_rows, event LUT, rotate and gray565
-   :caption: The assets and the geometry meet in the row bake. The relief gradient cache (int8, 0.003 rad, ~1.3 s on the S3, 727 ms on the knob) is built once at boot from one DEM pass. ``moon_bake_rows`` publishes rows as they finish; each pixel costs one nearest-neighbour albedo tap and one packed gradient load. The event classifier tints the gray→RGB565 LUT once (the blood-moon occlusion rides the LUT), and rotate (Q15.15) and gray565 finish the rows.
    :align: center
 
-.. graphviz:: ../_graphs/moon-core-flow-panel.dot
+   The assets and the geometry meet in the row bake. The relief gradient cache (int8, 0.003 rad, ~1.3 s on the S3, 727 ms on the knob) is built once at boot from one DEM pass. ``moon_bake_rows`` publishes rows as they finish; each pixel costs one nearest-neighbour albedo tap and one packed gradient load. The event classifier tints the gray→RGB565 LUT once (the blood-moon occlusion rides the LUT), and rotate (Q15.15) and gray565 finish the rows.
+
+.. figure:: ../_graphs/moon-core-flow-panel.svg
    :alt: The device side opened: core-1 producers, the row watermark, the seconds-arc progress, one atomic lv_refr_now
-   :caption: ``moon_ui.c`` is the only panel writer. Its core-1 producers (hourly, boot replay, day tick) never run concurrently, because the replay gate holds the hourly probe. After each strip the running producer records under ``s_rgb_mtx`` how many rows are done, whatever the tick does. The home screen's seconds arc reads that count as the compute progress bar (the transient Wi-Fi screen carries no arc — no arc during the sync, user decision 2026-11-28); it is a plain LVGL object, never a panel write. Publication is one atomic whole-panel ``lv_refr_now`` plus the drain witness. ``s_frame`` is written whole, and the partial bounce of an in-flight bake is never displayed, so no heal path exists (:doc:`the compute progress <compute-progress>`).
    :align: center
+
+   ``moon_ui.c`` is the only panel writer. Its core-1 producers (hourly, boot replay, day tick) never run concurrently, because the replay gate holds the hourly probe. After each strip the running producer records under ``s_rgb_mtx`` how many rows are done, whatever the tick does. The home screen's seconds arc reads that count as the compute progress bar (the transient Wi-Fi screen carries no arc — no arc during the sync, user decision 2026-11-28); it is a plain LVGL object, never a panel write. Publication is one atomic whole-panel ``lv_refr_now`` plus the drain witness. ``s_frame`` is written whole, and the partial bounce of an in-flight bake is never displayed, so no heal path exists (:doc:`the compute progress <compute-progress>`).
 
 Three other pages own parts of this picture. The left half, the black
 box ``moon_geometry`` and its internals edge by edge, is the geometry
 chain on :doc:`the science page <../science/geometry>`.
 :ref:`The resolution funnel <sharpness-funnel-perf>` audits the
 nearest-neighbour tap on the asset→bake edge. On the device side, the
-relay in ``docs/_graphs/buffers-relay.dot``
+relay in ``docs/_graphs/buffers-relay.d2``
 (:doc:`the architecture <architecture>`) shows which of the four PSRAM
 buffers each leg writes, and under which of the two keys.
 

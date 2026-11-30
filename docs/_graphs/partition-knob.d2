@@ -1,0 +1,45 @@
+# knob (16 MB flash) partition layout — partitions_knob.csv,
+# verified against the tracked CSV before drawing: bootloader +
+# partition table (nvs 24 K + phy 4 K), factory app 4096 K, storage
+# SPIFFS 512 K, moon_assets 2560 K (864x432 albedo + 1024x512 DEM =
+# 897,536 B combined — the row stays fat because the knob bakes
+# nothing it cannot flash), coredump 64 K (the crash witness of
+# task #27: esptool read_flash at the data offset + espcoredump.py).
+# The former moon_movie row (the boot-movie leftover, 2026-11-25)
+# retired 2026-11-28 with the boot movie: it sat AFTER moon_assets
+# and BEFORE the coredump ring, so the ring's auto-placed offset
+# moved (0xE00000 -> 0x710000; consumers find every partition by
+# label, so the move was free) and the chip's remaining headroom is
+# now unallocated. The knob build's partition-fit guard prices the
+# asset blob against the moon_assets row (mirrored from the root
+# CMake's guard).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+boot: "bootloader + table —\nnvs 24 K + phy 4 K" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+factory: "factory (app) —\n4096 K" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+storage: "storage (SPIFFS) —\n512 K" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+assets: "moon_assets — 2560 K\n(864×432 albedo +\n1024×512 DEM)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+coredmp: "coredump — 64 K\n(the crash witness)" {
+  style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 1}
+}
+free: "unallocated headroom — 9088 K\n(the rows are label-looked-up,\noffsets are free to move)" {
+  style: {fill: "#f7f7f5"; stroke: "#b8b8b4"; font-color: "#8a8a8a"; stroke-width: 1; stroke-dash: 5}
+}
+
+boot  --  factory { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+factory  --  storage { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+storage  --  assets { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+assets  --  coredmp { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+coredmp  --  free { style: {stroke: "#8a8a8a"; stroke-width: 1} }

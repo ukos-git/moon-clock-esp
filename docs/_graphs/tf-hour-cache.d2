@@ -1,0 +1,45 @@
+# The TF hour cache as a black box: what a warm hour is, where the
+# folder's key comes from, who may touch the card, and why a missing
+# card is a NORMAL path. The internals live in the two detail
+# sketches:
+#   tf-hour-cache-card.dot   the folder, the hour key, meta.txt, the
+#                            bounded window
+#   tf-hour-cache-flow.dot   the two producers, the holds-off rule,
+#                            the lazy mount and the ready posture
+# Every edge verified in components/moon/tfcache/moon_tfcache.c and
+# the core-1 producers in components/ui/moon_ui.c (hourly producer,
+# boot producer, tfcache_set_new_moon_floor). The prose on
+# implementation/animations.rst owns the cache POLICY details (the
+# commitizen-set calcver, the two bounded-window rules, the lazy
+# decode buffer from task #38); this sketch draws the SHAPE.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+producers: "THE TWO PRODUCERS —\ncore 1, ONE caller at\na time by construction" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+key: "THE FOLDER KEY —\ncalcver · target ·\nbakepx" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+card: "THE CARD — one gray\nJPEG per HOUR, one\nsynodic cycle ≈ 709" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+mount: "the lazy mount —\nfirst producer pays\nthe ~1 s probe once" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+evict: "the bounded window —\nevict past the floor,\nlist/store agree" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+ready: "tfcache_ready() false\n= NORMAL — bake every\nhour, silently" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+producers  ->  card { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+key  ->  card { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+producers  ->  mount { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+card  ->  evict { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+mount  ->  ready { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+ready  ->  producers { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

@@ -168,22 +168,25 @@ third shows the three witnesses on ``s_panel_mtx``: the 2 s flush-wait
 gate, the 3 s watchdog, and the drain verify, which either heals in
 place or restarts within a budget.
 
-.. graphviz:: ../_graphs/flush-path.dot
+.. figure:: ../_graphs/flush-path.svg
    :alt: The flush path overview: rule, the one no-pixel exception, draw path, BSP, witnesses
    :align: center
-   :caption: The overview. The rule: every moon-pipeline frame reaches the panel as one atomic whole-panel ``lv_refr_now`` under ``s_rgb_mtx`` (``moon_ui_screen_switched``), never a composite of old and new. The one exception is the 0x51 hardware brightness ramp, which writes no pixels: the fade-to-black screen switch ``UI_SCREEN_SWITCH_FADE`` and the light-sleep dim and wake ramp. The hourly refresh does not use the ramp (:commit:`ee4e3efd`): the old frame stays up the whole cycle and the new frame lands atomically in the bright panel. A computing frame keeps the old frame up for the whole bake. After each strip the producer records how many rows are done, and that count drives the seconds-arc progress bar; recording it never writes to the panel (:doc:`the compute progress <../implementation/compute-progress>`).
 
-.. graphviz:: ../_graphs/flush-path-strip.dot
+   The overview. The rule: every moon-pipeline frame reaches the panel as one atomic whole-panel ``lv_refr_now`` under ``s_rgb_mtx`` (``moon_ui_screen_switched``), never a composite of old and new. The one exception is the 0x51 hardware brightness ramp, which writes no pixels: the fade-to-black screen switch ``UI_SCREEN_SWITCH_FADE`` and the light-sleep dim and wake ramp. The hourly refresh does not use the ramp (:commit:`ee4e3efd`): the old frame stays up the whole cycle and the new frame lands atomically in the bright panel. A computing frame keeps the old frame up for the whole bake. After each strip the producer records how many rows are done, and that count drives the seconds-arc progress bar; recording it never writes to the panel (:doc:`the compute progress <../implementation/compute-progress>`).
+
+.. figure:: ../_graphs/flush-path-strip.svg
    :alt: One strip's journey from PSRAM to panel
    :align: center
-   :caption: One strip. The buffer is octal PSRAM (``esp_ptr_dma_capable`` is false below ``SOC_DMA_LOW``), so every strip is staged. The ``ESP_LV_ADAPTER_PANEL_IF_OTHER`` bridge runs ``lv_draw_sw_rgb565_swap`` so bytes arrive in panel order. The vtable wrapper takes LVGL flushes, drain probes and 0x51 ramp steps alike under ``s_panel_mtx``. Its accept retry absorbs the P4 DPI panel's async-DMA2D ``ESP_ERR_INVALID_STATE`` rejects; the S3's QSPI writes synchronously and the first attempt wins. ``buffer_height`` 25 rows = 466×25×2 = 23.3 KiB. A 50-row strip's 32 KiB first chunk exceeds the largest DMA-capable internal block (~31 KiB), so every full-panel flush fails ``ESP_ERR_NO_MEM``: a hardware invariant, not tuning. Staging obeys the 32 KiB ``SPI_LL_DMA_MAX_BIT_LEN`` cap and the vendored BSP's ``max_transfer_sz`` of 23,300 B. The queue depth is 1, because the depth-1 ``trans_pool[0]`` descriptor carries the per-transaction completion flag, the slot that the lost-completion family recycles under the ISR.
 
-.. graphviz:: ../_graphs/flush-path-witness.dot
+   One strip. The buffer is octal PSRAM (``esp_ptr_dma_capable`` is false below ``SOC_DMA_LOW``), so every strip is staged. The ``ESP_LV_ADAPTER_PANEL_IF_OTHER`` bridge runs ``lv_draw_sw_rgb565_swap`` so bytes arrive in panel order. The vtable wrapper takes LVGL flushes, drain probes and 0x51 ramp steps alike under ``s_panel_mtx``. Its accept retry absorbs the P4 DPI panel's async-DMA2D ``ESP_ERR_INVALID_STATE`` rejects; the S3's QSPI writes synchronously and the first attempt wins. ``buffer_height`` 25 rows = 466×25×2 = 23.3 KiB. A 50-row strip's 32 KiB first chunk exceeds the largest DMA-capable internal block (~31 KiB), so every full-panel flush fails ``ESP_ERR_NO_MEM``: a hardware invariant, not tuning. Staging obeys the 32 KiB ``SPI_LL_DMA_MAX_BIT_LEN`` cap and the vendored BSP's ``max_transfer_sz`` of 23,300 B. The queue depth is 1, because the depth-1 ``trans_pool[0]`` descriptor carries the per-transaction completion flag, the slot that the lost-completion family recycles under the ISR.
+
+.. figure:: ../_graphs/flush-path-witness.svg
    :alt: The three witnesses on s_panel_mtx
    :align: center
-   :caption: The witnesses. A legitimate hold is a strip (~10 ms) or a whole-panel flush (<500 ms), so only a stuck bus can cross the 3000 ms watchdog limit: the bus lock's REQ/PEND bit was never cleared. A lost DMA completion freezes ``dev_wait`` at ``portMAX_DELAY`` with no mutex holder, silently and invisible to the WDT, and the watchdog replaces the dead screen with a logged clean reboot. The drain verify (S3 and knob, ``#if !P4``) holds ``s_panel_mtx`` across the whole submit and witness window; no call site holds it (audited 2026-11-13). It writes the last panel row, waits a 20 ms lead-in (a strip DMAs in ~10 ms) and watches ``s_panel_done_cnt``. Post-flush probes lose their completion every time, so the build grants one 30 ms grace and heals at ~50 ms, a fraction of the watchdog's 3 s + 3 s. (An earlier ladder with two 300 ms poll windows cost ~640 ms per verified flush.) Accepted but silent means the ISR's ``en_trans_done_cb`` flag was lost: a stale ``ret_queue`` double-post lets the inflight count run ahead, and the unconditional ``pool[0]`` memset clears the flag. A no-op ``tx_param(-1)`` then runs the driver's own drain loop and re-arms the queue in place. Not accepted at all means a wedged queue and the budgeted restart at the site, ``drain_recovery``.
 
-The relay in ``docs/_graphs/buffers-relay.dot``
+   The witnesses. A legitimate hold is a strip (~10 ms) or a whole-panel flush (<500 ms), so only a stuck bus can cross the 3000 ms watchdog limit: the bus lock's REQ/PEND bit was never cleared. A lost DMA completion freezes ``dev_wait`` at ``portMAX_DELAY`` with no mutex holder, silently and invisible to the WDT, and the watchdog replaces the dead screen with a logged clean reboot. The drain verify (S3 and knob, ``#if !P4``) holds ``s_panel_mtx`` across the whole submit and witness window; no call site holds it (audited 2026-11-13). It writes the last panel row, waits a 20 ms lead-in (a strip DMAs in ~10 ms) and watches ``s_panel_done_cnt``. Post-flush probes lose their completion every time, so the build grants one 30 ms grace and heals at ~50 ms, a fraction of the watchdog's 3 s + 3 s. (An earlier ladder with two 300 ms poll windows cost ~640 ms per verified flush.) Accepted but silent means the ISR's ``en_trans_done_cb`` flag was lost: a stale ``ret_queue`` double-post lets the inflight count run ahead, and the unconditional ``pool[0]`` memset clears the flag. A no-op ``tx_param(-1)`` then runs the driver's own drain loop and re-arms the queue in place. Not accepted at all means a wedged queue and the budgeted restart at the site, ``drain_recovery``.
+
+The relay in ``docs/_graphs/buffers-relay.d2``
 (:doc:`the architecture <architecture>`) shows who hands pixels to this
 path: which leg fills which buffer, and under which key, before a strip
 reaches the wrapper. The strip staging and its witnesses are covered
@@ -320,7 +323,7 @@ user sees a ~3 s pause and a reboot. Without the watchdog the clock
 would stop being a clock. The three layers, plus the drain verify that
 later closed this family by separating in-place heals from budgeted
 restarts, form the witness cluster in the whole-path picture above
-(``docs/_graphs/flush-path.dot``).
+(``docs/_graphs/flush-path.d2``).
 
 .. _display-lost-dma:
 
@@ -499,20 +502,23 @@ The three figures below draw the lifecycle: first sealed, then opened
 at each end. The kickoff arms the hold, the end of the radio session
 releases it, and the screen itself touches neither end.
 
-.. graphviz:: ../_graphs/scan-panel-hold.dot
+.. figure:: ../_graphs/scan-panel-hold.svg
    :alt: The scan hold lifecycle overview
    :align: center
-   :caption: The overview. The settings screen arms the refcounted hold (45 s cap; re-entry extends it rather than guarding twice) and starts the scan task, the completion thief. While the hold is live, panel writers are stubbed and ``flush_cb`` answers READY. The generic UI tick owns the release, and the release repaints the whole screen wherever the user went meanwhile.
 
-.. graphviz:: ../_graphs/scan-panel-hold-arm.dot
+   The overview. The settings screen arms the refcounted hold (45 s cap; re-entry extends it rather than guarding twice) and starts the scan task, the completion thief. While the hold is live, panel writers are stubbed and ``flush_cb`` answers READY. The generic UI tick owns the release, and the release repaints the whole screen wherever the user went meanwhile.
+
+.. figure:: ../_graphs/scan-panel-hold-arm.svg
    :alt: The scan hold arm side
    :align: center
-   :caption: Arming. ``settings_wifi_screen_refresh`` calls ``scan_panel_hold_arm()`` before ``wifi_scan_begin``, because the storm starts when the scan task reaches ``esp_wifi_init``. Leaving mid-scan does not cut the guard, on purpose: the operator's path lands the home switch's atomic flush inside the running storm. (The first version of the fix released from the screen's own tick and from ``loadScreen``, which re-opened the drop exactly there.) Bench repro 2026-11-12: ~400 ``co5300`` write failures plus 2 silently dropped strips over the clock row (y 176..214 / 214..252) in ~3 s.
 
-.. graphviz:: ../_graphs/scan-panel-hold-release.dot
+   Arming. ``settings_wifi_screen_refresh`` calls ``scan_panel_hold_arm()`` before ``wifi_scan_begin``, because the storm starts when the scan task reaches ``esp_wifi_init``. Leaving mid-scan does not cut the guard, on purpose: the operator's path lands the home switch's atomic flush inside the running storm. (The first version of the fix released from the screen's own tick and from ``loadScreen``, which re-opened the drop exactly there.) Bench repro 2026-11-12: ~400 ``co5300`` write failures plus 2 silently dropped strips over the clock row (y 176..214 / 214..252) in ~3 s.
+
+.. figure:: ../_graphs/scan-panel-hold-release.svg
    :alt: The scan hold release side
    :align: center
-   :caption: Releasing. ``screens_wifi_scan_hold_poll`` is registered before the repaint poll, so one tick sees the release stamp. The guard drops only when ``wifi_scan_in_progress`` is false, with the sync path's proven 4 s ``esp_wifi_stop``/deinit teardown tail. The release queues ``moon_ui_panel_repaint_pending`` → ``lv_obj_invalidate(active)``, which heals every strip the storm ate.
+
+   Releasing. ``screens_wifi_scan_hold_poll`` is registered before the repaint poll, so one tick sees the release stamp. The guard drops only when ``wifi_scan_in_progress`` is false, with the sync path's proven 4 s ``esp_wifi_stop``/deinit teardown tail. The release queues ``moon_ui_panel_repaint_pending`` → ``lv_obj_invalidate(active)``, which heals every strip the storm ate.
 
 LVGL's flush wait
 -----------------

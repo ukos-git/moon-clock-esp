@@ -1,0 +1,63 @@
+# Build + flash sequence for ONE board (port = <port>, the
+# identified node — never hard-coded: plug one board, watch which
+# /dev/ttyACM* node appears, confirm the chip with
+# esptool.py --port <port> chip_id before flashing; the mapping does
+# not survive a re-plug). The seven steps, in order (verified against
+# the root build flow):
+#   source ~/esp/esp-idf/export.sh — ESP-IDF 5.5.1 in every build
+#   shell;
+#   the moon assets are baked locally (the bake is gitignored); the
+#   NASA ground truth (kit TIFs + gate/quarter frames, LFS) ships with
+#   the repo:
+#   python3 assets/images/moon/get_assets.py re-verifies the committed
+#   sources (sha256-pinned) and bakes; the bake alone is
+#   cd assets/images/moon && .venv/bin/python -m moon.assets, writing
+#   components/moon/generated/{s3,p4}/moon_consts.h and
+#   assets/images/moon/moon_assets.bin (the root CMakeLists
+#   FATAL_ERRORs on a width/manifest/partition mismatch — regenerate
+#   after touching the pipeline or MOON_ALBEDO_W);
+#   idf.py set-target merges the three sdkconfig.defaults files
+#   (later file wins) into the live sdkconfig — sdkconfig-merge.dot;
+#   idf.py build — the component manager resolves dependencies.lock
+#   (the P4 build: -D IDF_TARGET=esp32p4 -B build/p4, lock
+#   dependencies.lock.p4);
+#   CHECK the binary size against the factory partition: 2048 K S3 /
+#   9216 K P4 (the P4's 16 MB header warning from esptool is
+#   expected);
+#   idf.py flash -p <port> lands app + storage SPIFFS + the
+#   moon_assets blob;
+#   idf.py monitor -p <port> — serial console, 115200.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+env: "source the export.sh —\nESP-IDF 5.5.1 in every\nbuild shell" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+assets: "the moon assets —\nget_assets.py bake\n(the NASA sources ship\nwith the repo, LFS):\ngenerated header + board\nblob (local, gitignored)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+cfg: "set-target + the three\nsdkconfig.defaults merge\n(later file wins)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+build: "idf.py build — the\ncomponent manager reads\nthe target's lock" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+size: "check binary size vs the\nfactory partition\n(2048 K S3 / 9216 K P4)" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+flash: "idf.py flash -p <port> —\napp + storage SPIFFS +\nmoon_assets blob" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+mon: "idf.py monitor -p <port>\n(serial console, 115200)" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+
+env  ->  assets { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+assets  ->  cfg { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+cfg  ->  build { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+build  ->  size { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+size  ->  flash { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+flash  ->  mon { style: {stroke: "#8a8a8a"; stroke-width: 1} }

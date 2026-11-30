@@ -1,0 +1,44 @@
+# THE CLOCKS' INPUT BOX opened (S3 + P4): the BSP-created POINTER
+# indev from boot to the three co-located listeners. Every edge
+# verified in main/main.cpp, the vendored BSP
+# components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c
+# and managed_components/lvgl__lvgl/src/indev/lv_indev.c; the guard
+# line refs, chip chains and pin numbers live in the page caption.
+# The chain in black boxes is docs/_graphs/input-chain.dot (this
+# page); the knob side is input-chain-knob.dot; the wake side of the
+# idle listener is wake-doors.dot and the 2 s press is
+# tilt-pipeline.dot. FONTS: 12 pt = the page's 16 px body text at
+# 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+boot: "app_main —\nbsp_display_start\n(+ unlock)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+s3dev: "S3 — CST9217\nINT line wired:\nIRQ mode, ISR just\nsignals a semaphore" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+p4dev: "P4 — GT911\nINT = NC, pure\npolled" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+readtimer: "the ONE POINTER indev —\nLVGL's read timer,\n33 ms on every board" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+idlel: "idle door — resets\nalways, wakes only\nfrom IDLE" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+resil: "2 s press — acts\nonly stable AND\non-axis" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+alarml: "alarm tap — stops\nthe ring, heads home\n(only ringing+awake)" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+
+boot  ->  s3dev: "esp32s3" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+boot  ->  p4dev: "esp32p4" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3dev  ->  readtimer { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4dev  ->  readtimer { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+readtimer  ->  idlel { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+readtimer  ->  resil { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+readtimer  ->  alarml { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }

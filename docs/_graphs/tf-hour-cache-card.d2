@@ -1,0 +1,54 @@
+# What sits ON the card (components/moon/tfcache/moon_tfcache.c;
+# verified before drawing):
+#   The folder is /moon_cache/<calcver>_<target>_<bakepx>/ — one
+#   synodic cycle of hourly keys is ≈ 709 files. The hour key is
+#   hour·3600 + 1800 (the HOUR CENTRE): the gray JPEG at MOON_PX is
+#   stable across boots AND boards — one card seeded by one boot
+#   serves every later boot and even the sibling board.
+#   The calcver half of the name is set at CMake CONFIGURE from the
+#   repo version (commitizen's "version = ..." line in .cz.toml,
+#   falling back to git describe until the first bump) — so a
+#   deliberate version bump starts from an EMPTY folder BY DESIGN,
+#   while plain commits leave the card alone.
+#   meta.txt is self-describing: bake px, albedo width, relief, JPEG
+#   quality — any MISMATCH wipes and recreates the folder. Its
+#   new-moon floor line is NON-AUTHORITATIVE: it never invalidates
+#   the folder, so even a boot without a trustworthy clock prunes and
+#   replays on the last known new moon.
+#   The bounded window: the floor is the NEWER of one synodic back
+#   from the newest hour and the new-moon floor (the cache does not
+#   link the ephemeris, so the core-1 producers supply it via
+#   tfcache_set_new_moon_floor); list_hours / store / evict all agree
+#   on the same window, so a board that never reboots still prunes at
+#   the crossing.
+# The sealed version is tf-hour-cache.dot; the producers are
+# tf-hour-cache-flow.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+name: "the folder name —\n<calcver>_<target>_\n<bakepx>" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+meta: "meta.txt — bake px,\nalbedo W, relief, q" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+floor: "the floor — newer of\nsynodic-back, new\nmoon; never wipes" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+hour: "one image per HOUR —\nkey = hour·3600 +\n1800, gray JPEG" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+wipe: "mismatch ⇒ WIPE the\nfolder; the floor line\nnever does" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+win: "≈ 709 files = one\nsynodic cycle — list,\nstore, evict agree" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+name  ->  hour { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+meta  ->  wipe { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+hour  ->  win { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+floor  ->  win { style: {stroke: "#b07d10"; stroke-width: 1} }

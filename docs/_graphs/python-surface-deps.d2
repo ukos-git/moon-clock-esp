@@ -1,0 +1,82 @@
+# THE THIRD PARTIES opened: which module pulls which pin (the import
+# lines, comment-stripped). astropy is imported where the ephemeris
+# lives — astro, and calibrate/validate reach astropy.time.Time too;
+# PyERFA's builtin path runs eraEpv00 + eraMoon98, the SAME models the
+# C core vendors. numpy is imported by all twelve. tifffile is the
+# package's ONLY in textures (the 16-bit LROC load). PIL writes the
+# PNGs in animation/validate/assets. scikit-image is register's
+# phase_cross_correlation and metrics' structural_similarity
+# scipy.ndimage is register's shift and validate's
+# uniform_filter1d. ffmpeg is not a pin at all — make_mp4
+# SUBPROCESSES it (libx264, yuv420p, crf 20). imageio sits in
+# requirements.txt with ZERO "import imageio" in the package: it is
+# scikit-image's transitive pin. The full pin list is the package's
+# requirements.txt; matplotlib-free. The sealed version is
+# python-surface.dot; the import arrows inside are
+# python-surface-imports.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+m_astro: "astro" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+m_textures: "textures" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+m_animation: "animation" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+m_validate: "validate" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+m_register: "register" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+m_metrics: "metrics" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+m_assets: "assets" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+m_all: "all twelve" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+d_astropy: "astropy — PyERFA\neraEpv00 + eraMoon98" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+d_numpy: "numpy" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+d_tiff: "tifffile — here\nonly" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+d_pil: "PIL — the PNG\nwrites" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+d_sk: "scikit-image" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+d_scipy: "scipy.ndimage" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+d_ffmpeg: "ffmpeg — SUBPROCESSED\nby make_mp4" {
+  style: {fill: "#f2f2f2"; stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5}
+}
+d_imageio: "imageio — imported\nby NO module" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+m_astro  ->  d_astropy { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+m_all  ->  d_numpy { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+m_textures  ->  d_tiff { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+m_animation  ->  d_pil { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+m_validate  ->  d_pil { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+m_validate  ->  d_scipy { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+m_register  ->  d_sk { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+m_metrics  ->  d_sk { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+m_assets  ->  d_pil { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+m_animation  ->  d_ffmpeg { style: {stroke: "#b07d10"; stroke-width: 2; stroke-dash: 5} }
+m_all  ->  d_imageio { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

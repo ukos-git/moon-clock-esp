@@ -1,0 +1,66 @@
+# The scripted phases, opened (demo.c's phase machine, verified before
+# drawing): ten steps, every one driven through the real touch path
+# (a hit-tested second POINTER indev — see demo-tour.dot).
+#   moons: the five moon screens on a rotation — modem-sleep, WiFi,
+#   light-sleep, deep-sleep, alarm (s_moon_order).
+#   hub_walk: the scripted tap list home → hub → every icon → exits,
+#   with a dwell per step.
+#   wifi: hub WiFi icon → settings wifi → scan → the AP roller row.
+#   wheel: the keyboard drive + register tour — ABC + A, 123 + 1,
+#   back to abc — DISCARD only, never commits a credential.
+#   back: wifi exit → hub exit → home.
+#   home: lands home; drains an owed on-demand sync first.
+#   roll: the synthetic tilt script (clock orientation roll).
+#   sync: one bounded on-demand sync (home_drain_sync, 45 s cap).
+#   alarm LAST: the real ring script; dismiss is the real
+#   action_wake_screen flow, then the wake-sync drain closes the
+#   cycle.
+# The sealed box is demo-tour.dot; the action-layer refusals are
+# demo-tour-suppress.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+arm: "arm — armed on schedule;\nthe boot-animation gate\nretired 2026-11-13" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+moons: "moons — five screens on a\nrotation: modem-sleep,\nWiFi, light-sleep,\ndeep-sleep, alarm\n(s_moon_order)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+hub: "hub_walk — scripted taps:\nhome → hub → every icon →\nexits, dwell per step" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+wifi: "wifi — hub icon → settings\nwifi → scan → the AP\nroller row" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+wheel: "wheel — keyboard drive +\nregister tour: ABC + A,\n123 + 1, back to abc;\nDISCARD only — never\ncommits a credential" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+back: "back — wifi exit →\nhub exit → home" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+home: "home — lands home; drains\nan owed on-demand sync first" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+roll: "roll — the synthetic tilt\nscript (clock orientation\nroll)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+sync: "sync — one bounded on-demand\nsync (home_drain_sync,\n45 s cap)" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+alarm: "alarm — LAST: the real ring\nscript; dismiss is the real\naction_wake_screen flow,\nthen the wake-sync drain\ncloses the cycle" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+
+arm  ->  moons { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+moons  ->  hub { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+hub  ->  wifi { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+wifi  ->  wheel { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+wheel  ->  back { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+back  ->  home { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+home  ->  roll { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+roll  ->  sync { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+sync  ->  alarm { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+alarm  ->  moons: "s_cycle++ ·\nmoon index reset" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }

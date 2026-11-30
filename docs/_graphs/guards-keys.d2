@@ -1,0 +1,77 @@
+# THE CLOCKS' TWO KEYS opened (S3 + P4, one moon_ui.c): every
+# xSemaphoreTake site as an ask edge carrying its timeout on the wire,
+# the one-way order between the keys, the drain witness and the red
+# watchdog. Creations sit together at moon_ui.c under the
+# code's own ownership comment; the draw_bitmap wrapper
+# lands in moon_ui_init. All EIGHTEEN s_rgb_mtx takes are portMAX_DELAY
+# ("a publish block never fails"). The NINE s_panel_mtx takes carry the
+# whole timeout policy of the app: wrapper forever; the 0x51 legs
+# fade_ramp + brightness_set forever; the traffic-hold
+# quiesce bounded 500 ms; moon_flush_wait_cb bounded 2 s
+# ("observed quiescence only" ); the drain verify forever —
+# rule 3 holds across the WHOLE submit+witness window ("no drain call
+# site holds it -- audited 2026-11-13"; the hold now ~50 ms -- one
+# grace + the 20 ms lead-in, heal; S3 nine takes, P4 EIGHT — drain_verify is
+# #if !defined(CONFIG_BOARD_P4)); watchdog probe bounded 3 s.
+# moon_ui_screen_switched is the both-keys case and takes them
+# SEQUENTIALLY — panel, give, then rgb; no panel take ever
+# nests an rgb take. The heal branch runs tx_param(io, -1) in
+# moon_panel_draw_wait ("runs the driver's own drain loop over ALL"). panel_wdg is born in
+# moon_ui_init (prio 3, core 0 — "Low priority on core 0: it sleeps 3 s at
+# a time" ), its take is "the ONLY work", and on timeout it
+# names the holder through xSemaphoreGetMutexHolder and restarts under
+# "PANEL IO STUCK". The guards in black boxes is
+# docs/_graphs/guards.dot (this page); the knob's single key is
+# docs/_graphs/guards-knob.dot; the key-free band is
+# docs/_graphs/guards-flags.dot. The strip staging and the witnesses
+# belong to docs/_graphs/flush-path.dot (display.rst). FONTS: 12 pt =
+# the page's 16 px body text at 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+tick: "tick — publish ·\ngather · show" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+bootbake: "boot / day-tick bake" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+switcher: "screen_switched" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+ramp: "0x51 legs " {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+quiesce: "traffic hold " {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+fwait: "flush-wait " {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+drain: "drain verify " {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+wrapper: "wrapper " {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+wdg: "panel_wdg probe " {
+  style: {fill: "#f8e7e7"; stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1}
+}
+srgb: "s_rgb_mtx\nIMAGE key — 18 takes\nALL portMAX_DELAY" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; stroke-width: 2}
+}
+spanel: "s_panel_mtx\nPANEL key — 9 S3 / 8 P4" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; stroke-width: 2}
+}
+
+tick  ->  srgb: "forever" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+bootbake  ->  srgb { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+switcher  ->  spanel: "" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+switcher  ->  srgb: "then " { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+ramp  ->  spanel: "forever" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+quiesce  ->  spanel: "500 ms" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+fwait  ->  spanel: "2 s" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+drain  ->  spanel: "audited hold" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+wrapper  ->  spanel { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+wdg  ->  spanel: "3 s probe" { style: {stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1} }
+spanel  ->  srgb { style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5} }

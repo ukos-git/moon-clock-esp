@@ -1,0 +1,90 @@
+# The CLOCKS crew opened (S3 + P4, one source): every xTaskCreate* site
+# as a blue spawn arrow, every hand-back to the tick as a dashed arrow,
+# the two shipped-out ghosts dashed grey; the spawning call is named
+# inside each node. Every edge read out of the live source before
+# drawing (comment-stripped greps):
+# boot spawns (main/main.cpp app_main): bsp_display_start runs the
+# adapter's LVGL task (main.cpp P4 branch, S3 falls through
+# bsp_display_start); the S3 BSP pins it itself, cfg->lv_adapter_cfg.
+# task_core_id = 0 at esp32_s3_touch_amoled_1_75.c with the
+# code's own reason ("The adapter default (core -1, no affinity)
+# lets FreeRTOS park it on core 1, where the moon bake producer ...
+# is pinned"); the P4 branch overrides ONLY task_stack_size = 12288,
+# so the P4 painter keeps ESP_LV_ADAPTER_DEFAULT_TASK_CORE_ID (-1).
+# moon_ui_init spawns panel_wdg ("panel_wdg" 4096, prio 3, core 0 —
+# "Low priority on core 0: it sleeps 3 s at a time") and the
+# classify worker ("moon_event" 12288, MAX_PRIORITIES-4, core 1,
+# MALLOC_CAP_SPIRAM — "IDLE1 is not WDT-watched, so its 15-20 s
+# scan can never trip the watchdog"); moon_ui_start spawns the boot
+# producer under #if !UI_DEMO_MODE — ONE core-1 task owns the whole
+# first frame (moon_boot / moon_boot_bake_task, 12288, MAX-3, core 1,
+# moon_ui.c): it publishes the newest stored TF hour as the old
+# frame (a q90 decode; boot black when the card has none), waits for
+# the clock sync, bakes the live now-frame into the shared
+# s_hourly_gray bounce and lands it as ONE atomic whole-panel flush
+# over the old frame — with the code's own inline-bake fall-through
+# when the producer fails to start (the synchronous boot bake, static
+# from the first frame; the B/W phase disc and the flash-resident
+# boot movie retired 2026-11-28).
+# Tick spawns (LVGL task): moon_hourly_service at the tick head
+# spawns moon_hourly at hour*3600+1800; moon_rebake_request
+# spawns moon_rebake from THREE tick callers — degraded hourly
+# probe, moon_ui_day_tick, wake path . moon_orbit
+# is a GHOST: UI_MOON_ORBIT_ENABLE unset in BOTH sdkconfigs.
+# hang_watch (main.cpp) is the TEST_HANG_WATCH
+# ghost, never shipped.
+# Wakes (dashed, all back into the painter): the producers publish
+# into the shared PSRAM buffers and the tick's done leg shows each
+# finished frame as ONE atomic whole-panel flush (hourly — done
+# flag; rebake — published frame; boot — the old frame and the
+# final now-frame, drain sites "boot old frame" / "boot now-frame"
+# ); the classify worker warms the day the tick later reads.
+# The priority ladder is the scheduler ladder
+# (verification/performance.rst); the same crew's cadence over the
+# chips is docs/_graphs/task-roster-chips.dot (this page); the crew in
+# black boxes is docs/_graphs/task-roster.dot (this page). FONTS: 12 pt
+# = the page's 16 px body text at 1:1 — kept inside the column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+app_main: "app_main — boots the\nradio + clock FIRST" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+lvgl: "LVGL worker · p6 · 8 KiB\nP4 12 KiB — via\nbsp_display_start" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+wdg: "panel_wdg · p3 · core 0\n4 KiB — moon_ui_init\n\"sleeps 3 s at a time\"" {
+  style: {fill: "#f8e7e7"; stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1}
+}
+event: "moon_event · p21 · core 1\n12 KiB PSRAM — ui_init\n\"IDLE1 not WDT-watched\"" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+boot: "moon_boot · p22 · core 1\n12 KiB — moon_ui_start, #if\n!DEMO — the boot-bake producer:\nnewest stored hour (old frame,\nboot black w/o card) + the live\nnow-bake, ONE atomic flush" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+hourly: "moon_hourly · p22 · core 1\n12 KiB — tick probe,\nhour*3600+1800" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+rebake: "moon_rebake · p22 · core 1\n12 KiB — three tick callers" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+orbit: "moon_orbit — GHOST\ngate off in both sdkconfigs" {
+  style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
+}
+hang: "hang_watch — GHOST\nnever shipped" {
+  style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
+}
+
+app_main  ->  lvgl { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+app_main  ->  wdg { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+app_main  ->  event { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+app_main  ->  boot { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+app_main  ->  hang { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+lvgl  ->  hourly { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+lvgl  ->  rebake { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+lvgl  ->  orbit { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+hourly  ->  lvgl { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+rebake  ->  lvgl { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+boot  ->  lvgl { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+event  ->  lvgl { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

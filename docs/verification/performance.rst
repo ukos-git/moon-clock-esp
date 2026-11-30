@@ -684,7 +684,7 @@ The 2 s/3 s guard pair is the split the flush path's design keeps
 apart. ``moon_flush_wait_cb``'s comment says the 2 s cap "only fires on
 a genuinely stuck bus … the panel-io watchdog keeps owning the
 true-stall case: still ``s_panel_mtx``-stuck, still 3 s" (:doc:`the
-display pipeline <../implementation/display>`, ``flush-path.dot``).
+display pipeline <../implementation/display>`, ``flush-path.d2``).
 
 The radio rows are the same waits that the :doc:`clock machine
 <../implementation/clock-sleep>` shows as trust raisers. The boot fix
@@ -1025,7 +1025,7 @@ family that is faster than the LVGL read timer. Every touch on both
 clocks is detected no sooner than ``CONFIG_LV_DEF_REFR_PERIOD``. The
 generator parses that value from **all three** generated headers and
 asserts they are equal, re-verifying the one-beat claim of
-``input-chain.dot`` at figure time. On the P4 that timer is the whole
+``input-chain.d2`` at figure time. On the P4 that timer is the whole
 story: the GT911's INT is NC, so nothing wakes it early.
 
 The three teal rows are the same 2000 ms with three different intents.
@@ -1178,7 +1178,7 @@ when a source changes shape:
 
 The one-DMA-transaction rows are the bus ladder's teal bars ÷ 2: the
 same parses in a different currency. The relay sketch
-(``docs/_graphs/buffers-relay.dot``) in :doc:`the architecture
+(``docs/_graphs/buffers-relay.d2``) in :doc:`the architecture
 <../implementation/architecture>` shows the same buffers in bytes,
 under their locks.
 
@@ -1480,7 +1480,7 @@ This census counts the parts each board's image is assembled from, and
 how many of them compile to nothing. The binary chronology counts the
 app's bytes and the storage ladder counts bytes at rest. The seam
 sketch (:doc:`the build system <../reference/build-system>`,
-``build-seam.dot``) draws the shape of the seam: one project, three
+``build-seam.d2``) draws the shape of the seam: one project, three
 builds. The census counts the parts behind that shape. Every number is
 parsed at figure time from these sources:
 
@@ -1598,9 +1598,9 @@ The census shows three facts that the byte view cannot.
   a managed dependency whose objects never link on the codec-less
   board. The smallest unit the seam trades in is a name, not code.
 
-The census is the ledger behind the seam sketches. ``build-seam.dot``
+The census is the ledger behind the seam sketches. ``build-seam.d2``
 (:doc:`the build system <../reference/build-system>`) shows where the
-names resolve. ``build-flash.dot`` (:doc:`the boards
+names resolve. ``build-flash.d2`` (:doc:`the boards
 <../devices/index>`) shows what the command carries. The census counts
 how many parts each image assembles from, and the knob's answers are
 the only segments that compile to nothing.
@@ -2078,7 +2078,7 @@ reaches all 17 screens. The knob's two sleep views are machine
 rows too — the ladder loads the family screens as its last-lit frames
 (``knob_power.c``), then dims the real backlight or runs the real
 ``esp_deep_sleep_start`` after them. On the knob a "tap" is a
-dial-click; ``docs/_graphs/input-chain.dot`` shows who reads the finger.
+dial-click; ``docs/_graphs/input-chain.d2`` shows who reads the finger.
 
 **Depth never exceeds 3**: nothing in the product hides behind a fourth
 tap. Everything the finger can reach is the hub (1), a ring icon (2) or
@@ -2131,7 +2131,7 @@ exists anywhere.
    are parsed.
 
 The generator is ``docs/tools/gen_perf_taps.py``.
-``docs/_graphs/wheel-commit.dot`` on :doc:`the round keyboard
+``docs/_graphs/wheel-commit.d2`` on :doc:`the round keyboard
 <../keyboard>` draws what one press-and-release is: the exact-box
 hit-test, the sticky sector, and the rule that commits only in band.
 :doc:`The UI index <../ui/index>` holds the matrix the bars are checked

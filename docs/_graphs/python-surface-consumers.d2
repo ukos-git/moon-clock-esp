@@ -1,0 +1,75 @@
+# THE CONSUMERS opened: the repo-wide grep for "from moon." / "import
+# moon" leaves exactly five tracked importers, plus the pair that
+# deliberately imports NOTHING. host_sim/check_gate.py imports
+# SIX modules — assets, constants, astro, metrics (to_gray +
+# disk_metrics), register (register_shift), validate (_iso +
+# select_frames); it drives the C leg through the moon_sim BINARY
+# (--list frames.txt --size 400 --neutral), bakes per-target textures
+# from constants.TARGETS and renders the Python leg with
+# assets.render_from_assets. docs/tools/perf_measure.py
+# imports astro (geometry), animation (render_frame — the
+# 47.6 ms at 400 px the performance page quotes), textures
+# (load_textures), constants. docs/nasa_figs.py imports
+# register_shift; docs/tools/gen_nasa_quarters.py astro.geometry;
+# docs/tools/gen_moonjs.py constants. host_sim/render_demo.py
+# runs host_sim/build/moon_sim and docs/gen_media.py stitches
+# host_sim/uisim/out PNGs with ffmpeg — both import nothing
+# from the package. The sealed version is python-surface.dot; the
+# gate's dataflow is image-gate.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+gate: "check_gate.py —\nSIX modules" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+measure: "perf_measure.py —\nrender_frame" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+figures: "three figure\ntools" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+shells: "render_demo +\ngen_media —\nimport NOTHING" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+c_assets: "assets" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+c_constants: "constants" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; stroke-width: 1}
+}
+c_astro: "astro" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+c_metrics: "metrics" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+c_register: "register" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+c_validate: "validate" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+c_animation: "animation" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+c_textures: "textures" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+gate  ->  c_assets { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+gate  ->  c_constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+gate  ->  c_astro { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+gate  ->  c_metrics { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+gate  ->  c_register { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+gate  ->  c_validate { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+measure  ->  c_animation { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+measure  ->  c_astro { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+measure  ->  c_textures { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+measure  ->  c_constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+figures  ->  c_register { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+figures  ->  c_astro { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+figures  ->  c_constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+shells  ->  c_constants { style: {stroke: "#2b5fb0"; stroke-width: 1; opacity: 0} }

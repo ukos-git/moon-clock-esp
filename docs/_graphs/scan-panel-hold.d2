@@ -1,0 +1,40 @@
+# The settings WiFi scan's panel traffic hold (task #30) as a black
+# box — who arms it, what the storm eats, who releases it. The
+# ordering rules and bench numbers live in the detail sketches:
+#   scan-panel-hold-arm.dot      the entry side: arm BEFORE the
+#                                kickoff, the leave-keeps-the-guard
+#                                rule, the repro numbers
+#   scan-panel-hold-release.dot  the tick side: poll ordering, the
+#                                radio-really-over release with its
+#                                4 s tail, the heal repaint
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+scr: "THE SETTINGS SCREEN —\narms the guard, never\nowns it" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+hold: "THE HOLD — refcounted,\n45 s cap, re-entry\nextends it" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+scan: "THE SCAN TASK — the\ncompletion-thief" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+stub: "HELD STATE — writers\nstubbed, flush_cb\nanswers READY" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+tick: "THE UI TICK — owns\nthe release" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+heal: "THE HEAL — release\nrepaints the whole\nscreen, wherever the\nuser went" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+scr  ->  hold { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+scr  ->  scan { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+scan  ->  stub { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+hold  ->  stub { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+scan  ->  tick { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+tick  ->  heal { style: {stroke: "#8a8a8a"; stroke-width: 1} }

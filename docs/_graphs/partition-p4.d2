@@ -1,0 +1,36 @@
+# P4 (32 MB flash) partition layout — partitions_p4.csv, verified
+# against the tracked CSV before drawing: bootloader + partition
+# table (nvs 24 K + phy 4 K), factory app 9216 K, storage SPIFFS
+# 64 K, moon_assets 5120 K (2048x1024 albedo + 2048x1024 DEM =
+# 4096 K combined) — the LAST row. The former moon_movie row
+# (the boot-movie leftover, 2026-11-25) retired 2026-11-28 with
+# the boot movie: the table leaves the chip's remaining headroom
+# unallocated — consumers find every partition by label, not
+# offset. The binary header is 16 MB, so esptool's
+# size-mismatch warning on this 32 MB chip is expected.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+boot: "bootloader + table —\nnvs 24 K + phy 4 K" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+factory: "factory (app) —\n9216 K" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+storage: "storage (SPIFFS) —\n64 K" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+assets: "moon_assets — 5120 K (LAST)\n(2048×1024 albedo +\n2048×1024 DEM)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+free: "unallocated headroom — 18304 K\n(the rows are label-looked-up,\noffsets are free to move)" {
+  style: {fill: "#f7f7f5"; stroke: "#b8b8b4"; font-color: "#8a8a8a"; stroke-width: 1; stroke-dash: 5}
+}
+
+boot  --  factory { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+factory  --  storage { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+storage  --  assets { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+assets  --  free { style: {stroke: "#8a8a8a"; stroke-width: 1} }

@@ -1,0 +1,37 @@
+# THE SEVEN FACES opened: each face with its parsed glyph inventory
+# and what it inks. Every count re-derived at figure time by
+# docs/tools/gen_perf_glyphs.py (SystemExit on drift); the full Opts
+# strings, codepoint lists and per-face ask counts live in this
+# file's provenance notes and the page caption. The faces in black
+# boxes are docs/_graphs/type-family.dot (this page); the tiers and
+# choosers open in type-family-tiers.dot; the askers in
+# type-family-asks.dot. FONTS: 12 pt = the page's 16 px body text at
+# 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+f_num96: "bold 96 numbers\n12 glyphs\nthe home clock" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+f_num48: "regular 48 numbers\n13 — adds the dot\nthe date editor" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+f_ssid48: "regular 48 SSID\n95 printable\nWi-Fi arbitrary" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+f_ssid32: "regular 32 SSID\n95 printable\nthe wheel's alphabet" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+f_range32: "regular 32 range\n12 weekday letters\nhand-picked, exact" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+f_solid: "FA7 solid icons\n7 — speaker xmark\nglobe moon wifi\nrotate stopwatch" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 2}
+}
+f_regular: "FA7 regular icons\n3 — alarm moon clock\nsame set, all tiers" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 2}
+}
+
+f_range32  ->  f_solid { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+f_range32  ->  f_regular { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

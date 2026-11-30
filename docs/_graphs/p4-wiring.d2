@@ -1,0 +1,48 @@
+# The P4 4C as a black box — one sealed box per bus, the SoC on its
+# own. Pin numbers live in the detail sketches, never here:
+#   p4-wiring-bus.dot   DSI lanes, I2C pins, SDIO stack, I2S pins
+#   p4-wiring-wake.dot  the wake story: no RTC IC, no IO expander
+#                       (board_io_expander_init() -> NULL), the
+#                       esp_timer one-shot, the light-sleep rule
+#                       while an alarm is pending
+# PSRAM note kept for provenance: 200 MHz; the DPI FIFO wants 103-row
+# spin strips (underruns at 206) — the spin retired 2026-11-13, the
+# number survives in implementation/display.rst history.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+p4: "ESP32-P4 — quad\nRISC-V 400 MHz" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
+}
+dsi: "MIPI-DSI —\nJD9365 720×720\nIPS RGB888" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+i2c: "I²C — GT911\ntouch, polled" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+sdio: "SDIO — ESP32-C6\nremote Wi-Fi" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+i2s: "I²S — ES8311\ncodec, speaker\n+ mic" {
+  style: {fill: "#efeef2"; stroke: "#525252"; stroke-width: 1}
+}
+mem: "32 MB flash —\nfactory 9 MB" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+psram: "PSRAM 200 MHz\n— DPI FIFO" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+wake: "no RTC IC · no\nexpander — an\nesp_timer wakes" {
+  style: {fill: "#e4efe7"; stroke: "#3a7d5c"; font-color: "#1f5c40"; stroke-width: 1; stroke-dash: 5}
+}
+
+p4  ->  dsi { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4  ->  i2c { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4  ->  sdio { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4  ->  i2s { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4  ->  mem { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4  ->  psram { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4  ->  wake { style: {stroke: "#3a7d5c"; stroke-width: 1; stroke-dash: 5} }

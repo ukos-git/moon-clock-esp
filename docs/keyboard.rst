@@ -79,20 +79,23 @@ Press and zone crossing never write to the entry, so a slow sweep cannot enter a
 :ref:`The input chain <input-chain-ui>` describes how the finger is read: the 33 ms LVGL input-device timer, and the CST9217 interrupt against the GT911's pure polling.
 What happens after the commit key writes the credentials is in :doc:`the Wi-Fi sync machine <ui/wifi>`.
 
-.. graphviz:: _graphs/wheel-commit.dot
+.. figure:: _graphs/wheel-commit.svg
    :alt: The keyboard as one box: a transparent press band feeding the sweep machine and the release commit, plus four other touch targets.
-   :caption: The machine sealed. The press target is one transparent ``lv_arc`` (annulus r 140..233, ADV_HITTEST + PRESS_LOCK). Without ADV_HITTEST the arc falls back to a bounding-box test and the last-created arc wins, the trap that cost a day. The sweep and the keys are opened below.
    :align: center
 
-.. graphviz:: _graphs/wheel-commit-sweep.dot
+   The machine sealed. The press target is one transparent ``lv_arc`` (annulus r 140..233, ADV_HITTEST + PRESS_LOCK). Without ADV_HITTEST the arc falls back to a bounding-box test and the last-created arc wins, the trap that cost a day. The sweep and the keys are opened below.
+
+.. figure:: _graphs/wheel-commit-sweep.svg
    :alt: The sweep machine opened: press finds the slot through the inverse transform, the pressed sector reveals, sliding clamps to that sector, release adds the character, cancel restores the ring.
-   :caption: The sweep machine. PRESSED maps the input point through the inverse transform of the screen root (the 90° orientation roll, the alarm-time idiom); the band test and atan2 then name the exact box, with no nearest-centre tie-break. Only the pressed sector reveals, its at-rest twins hide, and the lit box inverts. PRESSING clamps to the sticky sector and never re-keys. RELEASED adds the character (bounds-checked one below the cap at which ``wifi.c`` rejects) and always restores the ring; CANCEL restores it without adding.
    :align: center
 
-.. graphviz:: _graphs/wheel-commit-keys.dot
+   The sweep machine. PRESSED maps the input point through the inverse transform of the screen root (the 90° orientation roll, the alarm-time idiom); the band test and atan2 then name the exact box, with no nearest-centre tie-break. Only the pressed sector reveals, its at-rest twins hide, and the lit box inverts. PRESSING clamps to the sticky sector and never re-keys. RELEASED adds the character (bounds-checked one below the cap at which ``wifi.c`` rejects) and always restores the ring; CANCEL restores it without adding.
+
+.. figure:: _graphs/wheel-commit-keys.svg
    :alt: The at-rest ring and the four keys: 26 letters in 12 sectors, the register track, commit, discard and the centre, with notes on the knob, the orientation re-sync and demo mode.
-   :caption: The at-rest ring, the register track and the four one-press touch targets. The register track is one arc with the INDICATOR's own pad pinned to 0 (the track-pad fix for the radius dropping into pie wedges). The register arc picks the exact 60° key and clears the stray 25th slot. COMMIT writes the credentials and hands over to :doc:`the Wi-Fi sync machine <ui/wifi>`. DISCARD clears an entry, or leaves when the entry is empty. A centre tap deletes a character and its 400 ms long press leaves. The three amber nodes are machines drawn elsewhere: the knob's z-order lift (the inner-half "mode 3" bug, bench 2026-11-11), the 2 s orientation re-sync (stated, not suppressed), and demo mode's second pointer.
    :align: center
+
+   The at-rest ring, the register track and the four one-press touch targets. The register track is one arc with the INDICATOR's own pad pinned to 0 (the track-pad fix for the radius dropping into pie wedges). The register arc picks the exact 60° key and clears the stray 25th slot. COMMIT writes the credentials and hands over to :doc:`the Wi-Fi sync machine <ui/wifi>`. DISCARD clears an entry, or leaves when the entry is empty. A centre tap deletes a character and its 400 ms long press leaves. The three amber nodes are machines drawn elsewhere: the knob's z-order lift (the inner-half "mode 3" bug, bench 2026-11-11), the 2 s orientation re-sync (stated, not suppressed), and demo mode's second pointer.
 
 The screen and its parts
 ------------------------

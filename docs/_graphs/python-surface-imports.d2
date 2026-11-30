@@ -1,0 +1,85 @@
+# THE TWELVE MODULES opened: the intra-package import arrows, each one
+# a "from .X import ..." line read comment-stripped from the source.
+# constants.py imports nothing (from __future__ only — the hub every
+# consumer reaches); astro -> constants; sphere is the numpy-only leaf
+# (ZERO intra-package imports); textures -> constants; renderer ->
+# constants + sphere (disk_grid, equirect_bilinear) + astro (Geometry);
+# animation -> constants + astro (geometry) + renderer (tonemap,
+# to_uint8, render) + textures (load_textures); calibrate -> astro
+# (body_basis, body_lonlat) ONLY; register -> nothing intra-package
+# (numpy + skimage .registration + scipy.ndimage.shift);
+# metrics -> nothing intra-package (numpy + skimage
+# .structural_similarity); validate -> constants + astro +
+# renderer (REF_*, earthshine) + register (register_shift) +
+# metrics (disk_metrics) + textures + scipy.ndimage.uniform_filter1d
+# assets -> constants + astro + renderer + register + metrics +
+# sphere (disk_grid) + textures (load_albedo, load_height) — the widest
+# import set in the tree. The package is lazy: __init__.py carries no
+# imports; the entry points are the modules themselves. The layout
+# stacks four columns left to right (importers, the shader, the
+# imported leaves, the hub) — the LR column rule that keeps the hub's
+# fan-out inside the column. The sealed version is python-surface.dot
+# (this page); the third-party pulls are python-surface-deps.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+assetsmod: "assets\nwidest set — 7" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+validate: "validate\nNASA prototype" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+animation: "animation\nsynodic sweep" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+calibrate: "calibrate\nprints only" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+renderer: "renderer\nthe shader" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+sphere: "sphere\nnumpy leaf" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+astro: "astro\nGeometry" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+textures: "textures\n16-bit LROC" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+register: "register\nshift helper" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+metrics: "metrics\nMAE · SSIM" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+constants: "constants\nTHE HUB" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+
+astro  ->  constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+textures  ->  constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+renderer  ->  constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+renderer  ->  sphere { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+renderer  ->  astro { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+animation  ->  constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+animation  ->  astro { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+animation  ->  renderer { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+animation  ->  textures { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+calibrate  ->  astro { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+validate  ->  constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+validate  ->  astro { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+validate  ->  renderer { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+validate  ->  register { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+validate  ->  metrics { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+validate  ->  textures { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+assetsmod  ->  constants { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+assetsmod  ->  astro { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+assetsmod  ->  renderer { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+assetsmod  ->  register { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+assetsmod  ->  metrics { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+assetsmod  ->  sphere { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+assetsmod  ->  textures { style: {stroke: "#2b5fb0"; stroke-width: 1} }

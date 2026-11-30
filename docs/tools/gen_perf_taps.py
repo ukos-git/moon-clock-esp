@@ -66,7 +66,7 @@ the house pattern), nothing hand-placed:
     counts from strlen — never hand-counted); letters is the register
     the first set_mode draws (the s_wheel_mode comment); one
     character = one press-and-release on a frequency sector
-    (wheel-commit.dot's machine, commit guard bounded by
+    (wheel-commit.d2's machine, commit guard bounded by
     WHEEL_PW_MAX 63); register key, commit key = 1 tap each;
     wifi.c rejects password_len == 0 || >= MAX_PASSWORD_LEN 64 (,
    ) — so the firmware floor is 1 char, no 8-char minimum exists.
@@ -78,7 +78,7 @@ point: the per-character tap dominates, the registers are rounding —
 human labour scales with the SECRET, not with the keyboard.
 
 Knob note: its "tap" is a dial-click (the dial task re-sends CLICKED to
-the root; docs/_graphs/input-chain.dot).
+the root; docs/_graphs/input-chain.d2).
 
 Run:  docs/.venv/bin/python docs/tools/gen_perf_taps.py
 """

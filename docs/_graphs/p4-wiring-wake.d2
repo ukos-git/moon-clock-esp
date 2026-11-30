@@ -1,0 +1,35 @@
+# The 4C's wake-up story (the key difference from the S3, drawn once;
+# the sleep machine itself is docs/implementation/clock-sleep):
+#   The board carries NO RTC IC and NO IO expander — the vendored
+#   board_io_expander_init() returns NULL. There is no hardware wake
+#   path at all: the only wake source is a software esp_timer
+#   one-shot, which needs a running CPU.
+#   Consequence shipped: while an alarm is pending the device
+#   deliberately stays in LIGHT sleep (dim panel) instead of the
+#   deep state (backlight off) — a deep-sleep wake does not exist
+#   on this board.
+#   Contrast s3-wiring-wake.dot (poll-only alarm) and
+#   knob-wiring-wake.dot (the family's only real deep sleeper).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+fact: "no RTC IC · no IO\nexpander — the\nexpander is NULL" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+timer: "wake = software\nesp_timer\none-shot" {
+  style: {fill: "#e4efe7"; stroke: "#3a7d5c"; font-color: "#1f5c40"; stroke-width: 1}
+}
+lsleep: "alarm pending →\nLIGHT sleep, the\ndeep state waits" {
+  style: {fill: "#e4efe7"; stroke: "#3a7d5c"; font-color: "#1f5c40"; stroke-width: 1}
+}
+p4: "ESP32-P4" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
+}
+
+fact  ->  timer { style: {stroke: "#3a7d5c"; stroke-width: 1} }
+timer  ->  p4 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+fact  ->  lsleep { style: {stroke: "#3a7d5c"; stroke-width: 1} }
+lsleep  ->  p4 { style: {stroke: "#8a8a8a"; stroke-width: 1} }

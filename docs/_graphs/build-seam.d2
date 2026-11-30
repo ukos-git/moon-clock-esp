@@ -1,0 +1,69 @@
+# The seam the build layer states in prose: ONE project, three boards —
+# the S3 is the default target, the P4 a sibling target
+# (-D IDF_TARGET=esp32p4), and the knob a third BUILD of the same tree
+# on the esp32s3 target, selected by -D KNOB_BOARD=ON. The knob build
+# compiles the clock's shared components (clock · wifi · moon · ui)
+# alongside its own knob_* components, and the shared board/imu
+# components answer the knob with their KNOB_BOARD rows — because the
+# component manager's early requirements pass sees neither project
+# variables nor CONFIG_ symbols, so the knob branch keys on KNOB_BOARD
+# (promoted into that pass) and only SRCS/INCLUDES branch on it. The
+# sealed shape is this sketch; the internals are opened in the detail
+# sketches:
+# build-seam-projects.dot the P4 block, the knob KNOB_BOARD block,
+# and the three locks
+# build-seam-passes.dot the two CMake passes, the literal
+# REQUIRES, the KNOB_BOARD SRCS branch
+# build-seam-shims.dot how the knob's board/imu rows + real
+# managed deps answer the shared REQUIRES
+# build-seam-guards.dot the one configure-time FATAL_ERROR trio,
+# run by all three boards
+# Every edge verified in CMakeLists.txt (P4 block, S3-clock
+# knob_board exclusion, knob KNOB_BOARD block,
+# board/target mismatch, knob-flag guard, asset
+# guards, spiffs, blob flash-vs-warn),
+# components/ui/CMakeLists.txt (early-pass comment + FONT_DIR +
+# UI_BOARD_SRCS + unconditional REQUIRES),
+# components/board/CMakeLists.txt (BSP_COMPONENT knob_board / knob_include
+# on KNOB_BOARD), components/imu/CMakeLists.txt (imu_stub.c on
+# KNOB_BOARD), components/knob_board/idf_component.yml (the real
+# esp_lcd_sh8601 + esp_codec_dev deps under a target == esp32s3 rule —
+# the gate must evaluate in prepare_dependencies, BEFORE kconfig, so a
+# $CONFIG{} rule could not resolve on a fresh knob build),
+# components/board/Kconfig.projbuild (choice BOARD incl. BOARD_KNOB), and
+# ~/esp/esp-idf/tools/cmake/build.cmake
+# (__component_get_requirements). The seam's RUNTIME side
+# (knob_moon_render's thirteen functions, the reentrant mutex) belongs
+# to docs/implementation/knob-display.rst; the blob the fit guard prices
+# belongs to the C4 build-verification view (this page) and the storage
+# ladder (verification/performance.rst) — cross-refs kept reciprocal there.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+rootp: "the ONE project —\nS3 default target,\nP4 + knob builds" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+knobp: "the knob BUILD —\n-D KNOB_BOARD=ON on\nesp32s3, own lock +\nsdkconfig.knob" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+passes: "THE TWO PASSES —\nearly: no vars,\ntarget: complete" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+shared4: "THE SHARED 4 —\nclock · wifi ·\nmoon · ui, compiled\nby every board" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+knobc: "THE KNOB PIECES —\nknob_* components +\nboard/imu knob rows\n+ sh8601/codec deps" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+guards: "THE GUARDS —\nONE configure FATAL_\nERROR trio, all boards" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+rootp  ->  shared4 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+knobp  ->  shared4: "same tree, KNOB_\nBOARD-gated SRCS" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+knobp  ->  knobc { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+passes  ->  shared4 { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+rootp  ->  guards { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

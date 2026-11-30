@@ -1,0 +1,43 @@
+# The app tree, opened (verified before drawing): four components
+# that never learn which board they run on, plus the one gate:
+#   moon core — board-blind float32; MOON_PX 400/650 per board; the
+#   board difference is ONE #if in moon_ui.c.
+#   ui — UI_PX(x) = x·panel/466 (ui_px.h), with BAKED font tiers:
+#   generated fonts / fonts_p4 (the 96-48-32 / 148-74-50 / 74-37-25
+#   tiers, assets pipeline's sibling).
+#   clock — CONFIG_CLOCK_USE_PCF85063A=n on the P4 (the RTC chip is
+#   S3-side hardware) -> software minute tick + esp_timer countdown.
+#   components/wifi — wifi_manager speaks the esp_wifi API; the S3
+#   calls the real driver, the P4 calls the shim's remote
+#   presentation of the C6 (the chips detail).
+#   components/board — THE seam: display init + brightness, the only
+#   #if where both boards coexist.
+# The sealed box is p4-port-seams.dot; the two chips are
+# p4-port-seams-chips.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+core: "moon core — board-blind\nfloat32; MOON_PX 400/650;\none #if in moon_ui.c" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+ui: "ui — UI_PX(x) =\nx·panel/466; baked font\ntiers fonts / fonts_p4" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+clock: "clock — PCF85063A off:\nsoftware minute tick +\nesp_timer countdown" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+wifi: "components/wifi —\nwifi_manager on the\nesp_wifi API (the S3\ngets the real driver)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+shim: "components/board —\nTHE seam: display init +\nbrightness, the only #if" {
+  style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
+}
+
+core  ->  ui { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+wifi  ->  clock { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+ui  ->  shim: "panel-scaled flush" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+clock  ->  shim { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+wifi  ->  shim: "the host esp_wifi API" { style: {stroke: "#8a8a8a"; stroke-width: 1} }

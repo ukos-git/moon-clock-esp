@@ -1,0 +1,38 @@
+# THE THREE TIERS opened: the three directories with their per-panel
+# px rungs, the two choosers that arm one at build time, and the one
+# inheritance story (the knob's regular-icon bake inherits the P4's
+# clock glyph). The full Opts matrices and the identical-symbols
+# contract are in the page caption; the parsed px rungs are
+# re-derived by docs/tools/gen_perf_glyphs.py. The tiers in black
+# boxes are docs/_graphs/type-family.dot (this page); the faces open
+# in type-family-faces.dot; the askers in type-family-asks.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+cmake: "the device chooser —\nCMake FONT_DIR ladder\nPROJECT vars by design" {
+  style: {fill: "#fdf7e6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+uisim: "the host chooser —\nuisim --panel N mirrors\nit for the screenshots" {
+  style: {fill: "#fdf7e6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+t_s3: "fonts/ — S3 466 px\n96 · 48 · 32 · icons 96" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+t_p4: "fonts_p4/ — P4 720 px\n148 · 74 · 50 · icons 148" {
+  style: {fill: "#fbe3d8"; stroke: "#c2410c"; font-color: "#7c2410"; stroke-width: 2}
+}
+t_knob: "fonts_knob/ — knob 360 px\n74 · 37 · 25 · icons 74" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 2}
+}
+
+cmake  ->  t_s3: "else" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+cmake  ->  t_p4: "P4" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+cmake  ->  t_knob: "KNOB" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+uisim  ->  t_s3: "466" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+uisim  ->  t_p4: "720" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+uisim  ->  t_knob: "360" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+t_p4  ->  t_s3 { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+t_knob  ->  t_p4 { style: {stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1; stroke-dash: 5} }

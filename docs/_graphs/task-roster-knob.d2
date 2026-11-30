@@ -1,0 +1,67 @@
+# THE KNOB crew opened: the renderer is the foreground — knob_lvgl
+# out-priorities everything the boot spawns (10 > 7 > 5). Every edge
+# read out of the live source before drawing (main/main_knob.c and the
+# knob's components): app_main starts knob_lvgl (p10, 8 KiB, unpinned —
+# painter, indev and the 1300 ms software clock tick in one task);
+# start_tasks spawns knob_moon (p5, core 1, 12 KiB INTERNAL RAM —
+# never PSRAM: a task that can perform a spiffs flash write must not
+# have its stack under the cache, knob_ui.c; the tick-ISR crash
+# family, docs/implementation/knob-display) and knob_swap (p7, 8 KiB,
+# "a watchdog on it is a feature" — registered); encoder_init spawns
+# knob_enc (p5, 3 KiB — asks the dial every 3 ms NOMINAL, 10 ms
+# EFFECTIVE under the 100 Hz tick clamp); dial_start spawns knob_dial
+# (p5, 4 KiB, 20 ms step + dim consumer); power_init spawns knob_power
+# (p4, 8 KiB, 500 ms sleep ladder, EXT0 dial · EXT1 tap on GPIO 9 —
+# 8 K since the shared-UI rungs load the family sleep screens from it);
+# a one-shot knob_boot (p6, 12 KiB — the NTP window + the screen
+# loads' whole-panel arm live on it; the KNOB_UI_LAST_FRAME warm read
+# moved to app_main 2026-11-22, and the 16 K it once paid for would
+# not fit by this creation — internal-RAM ceiling, bench 2026-11-28,
+# the rows-per-buffer cut bought it) waits for NTP and arms. The dashed
+# arrows are the hand-offs: the producer marks its back buffer, the
+# swapper publishes, the encoder forwards count deltas. The knob has NO
+# IMU (the imu component's stub, imu_stub.c, answers ready=false) and NO RTC — the 1300 ms tick
+# is software-synthesized (main/main_knob.c). The crew in black
+# boxes is docs/_graphs/task-roster.dot (this page); what these hands
+# ask of the silicon is docs/_graphs/task-roster-chips.dot; the panel
+# side is docs/implementation/knob-display. FONTS: 12 pt = the page's
+# 16 px body text at 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+kmain: "app_main (knob) —\n2 ms lvgl_tick esp_timer" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+klvgl: "knob_lvgl · p10 · 8 KiB\nunpinned — painter, indev,\n1300 ms clock tick" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+kmoon: "knob_moon · p5 · core 1 ·\n12 KiB INTERNAL RAM —\n\"unregistered from TWDT\"" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+kswap: "knob_swap · p7 · 8 KiB\n\"a watchdog on it is a feature\"" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+kenc: "knob_enc · p5 · 3 KiB —\ndial 3 ms nom / 10 ms eff" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+kdial: "knob_dial · p5 · 4 KiB · 20 ms\nstep + dim consumer" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+ksup: "knob_power · p4 · 8 KiB · 500 ms\nEXT0 dial · EXT1 tap (GPIO 9)" {
+  style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1}
+}
+kboot: "knob_boot · p6 · 12 KiB\none-shot — waits NTP, arms" {
+  style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1}
+}
+
+kmain  ->  klvgl { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+kmain  ->  kboot { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+kmain  ->  kenc: "encoder_init" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+kmain  ->  kdial: "dial_start" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+kmain  ->  ksup: "power_init" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+kmain  ->  kmoon: "start_tasks" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+kmain  ->  kswap: "start_tasks" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+kmoon  ->  kswap: "back-buffer\nwatermark" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+kswap  ->  klvgl: "publishes" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+kenc  ->  kdial: "count delta" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

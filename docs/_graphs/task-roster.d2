@@ -1,0 +1,46 @@
+# The crew as a BLACK-BOX OVERVIEW: five sealed boxes — the boot, the
+# painter, the core-1 mill, the on-demand one-shots and the knob crew —
+# plus the silicon they all interrogate. No internals on this figure:
+# every box opens into its own detail sketch on this page
+# (task-roster-clocks.dot, task-roster-ondemand.dot,
+# task-roster-knob.dot, task-roster-chips.dot). Arrow colours are the
+# legend: blue = xTaskCreate* spawn, dashed grey = hand-back (done
+# flag, published frame, watermark), amber = periodic chip ask.
+# FONTS: 12 pt everywhere = the page's 16 px body text at 1:1, and the
+# graph is kept inside the content column so object{max-width%}
+# never scales it down — smaller text was the old figure's failure.
+# Provenance of every edge (comment-stripped greps, same discipline as
+# api-surface.dot) lives in the per-sketch comments and the captions.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+boot: "app_main — radio + clock\nBEFORE the panel" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+painter: "THE PAINTER · LVGL task\nvia bsp_display_start\np6 · 8 KiB · per-board core" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+mill: "THE MILL · core-1 producers\nhourly · rebake · boot\nnever concurrent" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 2}
+}
+shots: "ON-DEMAND ONE-SHOTS\nwifi_sync · wifi_scan ·\nplay_task — self-delete" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+knob: "THE KNOB CREW\nknob_lvgl · _moon · _swap\n+ encoder, dial, power" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+chips: "THE SILICON\npanels · touch · IMU · RTC\ncard · codec · C6\ndial · ADC" {
+  style: {fill: "#eef0ee"; stroke: "#5c7fb8"; font-color: "#27405e"; stroke-width: 1}
+}
+
+boot  ->  painter { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+boot  ->  mill: "moon_ui_init/_start" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+mill  ->  painter: "done flags" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+painter  ->  mill: "spawns" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+boot  ->  shots: "on demand" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+shots  ->  painter: "done flag" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+boot  ->  knob { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+painter  ->  chips: "33ms · 1Hz · 1.3s" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+mill  ->  chips: "card at the hour" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+knob  ->  chips: "dial · ADC" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }

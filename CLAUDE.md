@@ -56,31 +56,37 @@ system, build steps) **update the site** — do not let it drift:
    moon-core + device-header API surface renders from the Doxygen XML
    (`docs/reference/api-core.rst`, `api-device.rst`; `make -C docs doxygen`
    regenerates `docs/_build/doxygen`, gitignored) — keep the `/**` doc comment
-   in the same commit as a signature change. The C4 architecture model
-   (`docs/model/workspace.dsl`; the page:
+   in the same commit as a signature change. The C4 architecture model (four D2
+   files under `docs/model/c4/`, one per view; the page:
    `docs/reference/architecture-model.rst`) single-sources the C4-shaped
    diagrams — a changed container or inter-container dependency goes into the
-   workspace in the same commit, and the four `docs/_graphs/c4/` exports
-   regenerate with it.
+   `.d2` view in the same commit, and the four `docs/_graphs/c4/` SVG renders
+   regenerate with it. All docs figures (the ~131 hand-authored ones + the four
+   C4 views) are D2 (`.d2` sources, tracked; the rendered `.svg` is build
+   output) — never add Graphviz `.dot` back.
 2. If the change adds/reworks a screen, UI geometry, or figure, regenerate the
    media — `docs/.venv/bin/sphinx-build -b media` (the `moonmedia` builder: the
    scripted figs — every `docs/tools/gen_*.py` + the node isomorphic pipeline
    `gen_figures.js` → `assemble_figures.py` and `gen_bake_intermediates.js` →
-   `gen_bake_strip.py`, then the C4 model's Graphviz exports — the Structurizr
-   CLI (`export -f dot` over the tracked `docs/model/workspace.dsl`, into
-   `docs/_graphs/c4/`; the C4-shaped figures the architecture and build-system
-   pages embed — then `host_sim/uisim/build.sh run` + `--panel 720` +
-   `--panel 360` + the `--wheel`/`--dial` captures, `docs/tools/enclose.py`
-   (numbered callouts inside the round product housing, alpha outside) over
-   every `docs/ui/labels/*.json` spec, the device composites; `MEDIA_VIDEOS=1`
-   adds the film, `MEDIA_NASA=1` the NASA answer-key art (gate run +
+   `gen_bake_strip.py`, then the D2 figure render — the `d2` binary over the
+   tracked `docs/_graphs/*.d2` + `docs/model/c4/*.d2` sources, into
+   `docs/_graphs/{,c4}/*.svg` (the hand-authored figures + the C4 views the
+   architecture and build-system pages embed; `D2_CLI` env points at the
+   binary, default the bench `~/.local/share/d2/d2-v0.10.1/bin/d2`) — then
+   `host_sim/uisim/build.sh run` + `--panel 720` + `--panel 360` + the
+   `--wheel`/`--dial` captures, `docs/tools/enclose.py` (numbered callouts
+   inside the round product housing, alpha outside) over every
+   `docs/ui/labels/*.json` spec, the device composites; `MEDIA_VIDEOS=1` adds
+   the film, `MEDIA_NASA=1` the NASA answer-key art (gate run +
    `nasa_figs.py` + `gen_nasa_quarters.py`, needs the gitignored
    `assets/images/moon/final_400x400`). ALL docs media
    (`docs/img/screens{,/p4,/knob,/annot}`, `docs/_static/photos`,
    `docs/_static/figs`, `docs/img/nasa`, `docs/img/fade.mp4`,
-   `docs/img/promo.mp4`, `docs/_graphs/c4/`) is gitignored build output —
-   regenerated, NEVER committed (2026-11-16); the pages embed the files on
-   disk, so `-b html` 0-warnings presumes a media run. ONE exception:
+   `docs/img/promo.mp4`, `docs/_graphs/*.svg`, `docs/_graphs/c4/`) is
+   gitignored build output — regenerated, NEVER committed (2026-11-16); the
+   pages embed the files on disk, so `-b html` 0-warnings presumes a media run.
+   The `.d2` sources under `docs/_graphs/` and `docs/model/c4/` are the tracked
+   sources of those SVGs (like the other generators). ONE exception:
    `docs/_static/photos/sim_home.webp` (the README hero, LFS) — the README
    renders on GitHub without a media run, so its signature image is the one
    committed photo; `docs/tools/gen_hero.py` regenerates it from the
@@ -109,16 +115,17 @@ system, build steps) **update the site** — do not let it drift:
    commands do not, so a stale or missing `docs/_build/doxygen` is a warning).
    Then `docs/.venv/bin/sphinx-build -b html docs docs/_build/html` must finish
    with **0 warnings** (the `moonmedia` staleness check warns at build time if
-   a generated screenshot, film or C4 export (`docs/_graphs/c4/` vs
-   `docs/model/workspace.dsl`) is missing or older than its render inputs —
-   media are build outputs, so "missing" = `-b media` was never run on the
-   tree), and `docs/.venv/bin/python docs/tools/check_docs_drift.py` must exit
-   **0** — it is the drift gate for the hand-kept-in-sync single-sourced
-   fragments (Kconfig/consts/partitions), the UI reachability matrix and its
-   screenshots, the binary-size rows, and the no-line-ref rule (check 9: any
-   `:NNN` / `file.c:NNN` that is not a time, CSS value, USB id, format spec or
-   URL is a `DRIFT:` line). Commit docs with the code change (the generated
-   media stays out — it is gitignored).
+   a generated screenshot, film or D2 figure SVG (`docs/_graphs/{,c4}/*.svg` vs
+   the tracked `docs/_graphs/*.d2` + `docs/model/c4/*.d2` sources) is missing
+   or older than its render inputs — media are build outputs, so "missing" =
+   `-b media` was never run on the tree), and
+   `docs/.venv/bin/python docs/tools/check_docs_drift.py` must exit **0** — it
+   is the drift gate for the hand-kept-in-sync single-sourced fragments
+   (Kconfig/consts/partitions), the UI reachability matrix and its screenshots,
+   the binary-size rows, and the no-line-ref rule (check 9: any `:NNN` /
+   `file.c:NNN` that is not a time, CSS value, USB id, format spec or URL is a
+   `DRIFT:` line). Commit docs with the code change (the generated media stays
+   out — it is gitignored).
 
 ## Hard invariants (violations ship visible bugs)
 
@@ -276,35 +283,20 @@ host_sim/uisim/build.sh run --panel 720        # the P4 set (720, the 2048 textu
 host_sim/uisim/build.sh run --panel 360        # the knob set (360, CONFIG_BOARD_KNOB, fonts_knob tier)
 python3 docs/gen_media.py                      # docs films: fade.mp4 + promo.mp4 (from the S3 466 out/ set; the
                                                    # promo frames go in the round product case)
-~/.local/share/structurizr-cli/structurizr.sh \
-  export -f dot -w docs/model/workspace.dsl \
-  -o docs/_graphs/c4                               # the C4 model (the tracked
-                                                   # Structurizr workspace,
-                                                   # docs/reference/
-                                                   # architecture-model.rst): one
-                                                   # .dot per view under
-                                                   # docs/_graphs/c4/ —
-                                                   # gitignored, rendered inline
-                                                   # by the pages; -b media
-                                                   # covers the step (_regen_c4,
-                                                   # STRUCTURIZR_CLI overrides
-                                                   # the launcher path). The CLI
-                                                   # is v2025.11.09 (the
-                                                   # structurizr/cli release zip,
-                                                   # sha256-pinned in
-                                                   # .github/workflows/docs.yml);
-                                                   # the authoring MCP: docker
-                                                   # run -d --name
-                                                   # structurizr-mcp -e
-                                                   # PORT=3000 -p 3001:3000
-                                                   # structurizr/mcp -dsl
-                                                   # -plantuml -mermaid,
-                                                   # registered at LOCAL scope
-                                                   # (claude mcp add --transport
-                                                   # http structurizr
-                                                   # http://localhost:3001/mcp —
-                                                   # machine-local, never
-                                                   # committed)
+~/.local/share/d2/d2-v0.10.1/bin/d2            # D2 (d2lang) v0.10.1 — the docs figure renderer. The bench keeps
+  # every .d2 source renders to a same-named .svg:
+  #   d2 docs/_graphs/<fig>.d2 docs/_graphs/<fig>.svg
+  #   d2 docs/model/c4/<view>.d2 docs/_graphs/c4/<view>.svg
+  # The media builder's _regen_d2 step does this for all 135 (131 hand-
+  # authored docs/_graphs/*.d2 + the four C4 views docs/model/c4/*.d2) and
+  # strips the baked white bg rect; D2_CLI overrides the binary path. The
+  # .svg outputs are gitignored build output (the .d2 sources are tracked);
+  # the four C4 views live under docs/model/c4/ (docs/reference/
+  # architecture-model.rst). The binary is v0.10.1 (the terrastruct/d2
+  # release tarball d2-v0.10.1-linux-amd64.tar.gz, sha256-pinned in
+  # .github/workflows/docs.yml). One-shot .dot -> .d2 migration (already run
+  # 2026-12-01; re-run only if a new .dot is ever added):
+  #   python3 docs/tools/dot2d2.py
 doxygen Doxyfile                                             # the C API XML (docs/_build/doxygen,
                                                                # gitignored) — Breathe's input; html +
                                                                # media depend on it, run BEFORE the two
@@ -317,9 +309,10 @@ docs/.venv/bin/python docs/tools/check_docs_drift.py           # drift gate: the
                                                                # binary-size rows vs the live
                                                                # sources, and the no-line-ref rule
                                                                # (check 9) (exit 1 = DRIFT: lines)
-docs/.venv/bin/sphinx-build -b media docs docs/_build/media     # THE media regen: scripted figs + the C4
-                                                               # exports (docs/_graphs/c4) + all three
-                                                               # boards' screens/annot + composites
+docs/.venv/bin/sphinx-build -b media docs docs/_build/media     # THE media regen: scripted figs + the D2
+                                                               # figure render (docs/_graphs/{,c4}/*.svg,
+                                                               # _regen_d2) + all three boards'
+                                                               # screens/annot + composites
                                                                # (MEDIA_VIDEOS=1 adds the film, MEDIA_NASA=1
                                                                # the NASA art); ALL docs media is
                                                                # gitignored build output — never committed

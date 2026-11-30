@@ -1,0 +1,93 @@
+# THE HOST TOOLS opened: the three linked tools and the three
+# tracked-but-never-linked probes (teal edges; the gate and the bench
+# link the EXACT core source list — the sharing ladder checks the set
+# equality). Verified in code before drawing:
+# host_sim/main.c (the gate): geometry, bake with the
+# gate's dark_zero 0 / dk_sup 0.0 posture, rotate +
+# cos15/sin15, set_event, classify, set_warm(0)
+# (the --neutral gate posture), seam .
+# host_sim/bench.c (the bench): set_warm(0), geometry, seam
+# bake, rotate — and the ONLY external callers
+# of the dusk pair: shade_map_build, reproject (the A/B
+# timing).
+# host_sim/uisim/stubs.c (the sim's home moon): geometry, bake
+# with the seam inline (the file header: "bakes the REAL
+# current-phase moon ... dark_zero = 1 like the device static/wake
+# frame"), then the observer gather mirrored from the device leg —
+# moon_viewport_rot_deg (behind clock_tz_observer) and
+# moon_rotate, else the plain LUT gray565; boot applies
+# the stored zone first (clock_tz_apply_stored), the sim's
+# table IS the device's (clock_tz.c is linked for real).
+# host_sim/dark_test.c ("Throwaway ... Not part of the gate",
+# geometry, bake), host_sim/newmoon_test.c (geometry
+# ), host_sim/viewport_test.c (the observer golden table,
+# moon_viewport_rot_deg against an astropy table) — the
+# compute-progress probe phase_dummy_test.c retired 2026-11-28
+# with the B/W dummy disc — headers carry their hand-typed cc
+# lines; host_sim/CMakeLists.txt links exactly moon_sim +
+# moon_bench.
+# The sealed version is api-surface.dot (this page); the device
+# callers are api-surface-device.dot; the census is
+# api-surface-headers.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+simmain: "main.c — the\ngate" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 2}
+}
+benchc: "bench.c — the\nbench" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 2}
+}
+stubs: "uisim/stubs.c —\nthe sim's home\nmoon" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 2}
+}
+probes: "dark_test +\nnewmoon_test +\nviewport_test —\nlinked by nobody" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5}
+}
+geom: "geometry" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#111827"; stroke-width: 1}
+}
+bake: "bake — the gate's\n0 / 0.0 posture" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#111827"; stroke-width: 1}
+}
+rot: "rotate + trig —\nobserver gather\n(device too)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#111827"; stroke-width: 1}
+}
+vp: "viewport —\nthe parallactic q" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#111827"; stroke-width: 1}
+}
+lut: "the tone trio —\nset_warm(0)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#111827"; stroke-width: 1}
+}
+evclass: "classify" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#111827"; stroke-width: 1}
+}
+dusk: "the dusk pair —\nONLY callers here" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5}
+}
+host_be: "the host\nbackend" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+simmain  ->  geom { style: {stroke: "#0f766e"; stroke-width: 1} }
+simmain  ->  bake { style: {stroke: "#0f766e"; stroke-width: 1} }
+simmain  ->  rot { style: {stroke: "#0f766e"; stroke-width: 1} }
+simmain  ->  lut { style: {stroke: "#0f766e"; stroke-width: 1} }
+simmain  ->  evclass { style: {stroke: "#0f766e"; stroke-width: 1} }
+simmain  ->  host_be { style: {stroke: "#0f766e"; stroke-width: 1} }
+benchc  ->  bake { style: {stroke: "#0f766e"; stroke-width: 1} }
+benchc  ->  rot { style: {stroke: "#0f766e"; stroke-width: 1} }
+benchc  ->  lut { style: {stroke: "#0f766e"; stroke-width: 1} }
+benchc  ->  dusk { style: {stroke: "#0f766e"; stroke-width: 1; stroke-dash: 5} }
+benchc  ->  host_be { style: {stroke: "#0f766e"; stroke-width: 1} }
+stubs  ->  bake { style: {stroke: "#0f766e"; stroke-width: 1} }
+stubs  ->  lut { style: {stroke: "#0f766e"; stroke-width: 1} }
+stubs  ->  rot { style: {stroke: "#0f766e"; stroke-width: 1} }
+stubs  ->  vp { style: {stroke: "#0f766e"; stroke-width: 1} }
+stubs  ->  host_be { style: {stroke: "#0f766e"; stroke-width: 1} }
+probes  ->  geom { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+probes  ->  bake { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+probes  ->  vp { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

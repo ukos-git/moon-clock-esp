@@ -66,27 +66,30 @@ The :doc:`glossary <../glossary>` has the full definitions, including the vector
    In between are five stations: a time conversion, two vendored ERFA calls, a two-number rotation, a camera basis, and a set of scalars (plus the eclipse-shadow triple the event classifier reads).
    The first figure shows the chain closed; the next three open its boxes one at a time.
 
-   .. graphviz:: ../_graphs/geometry-chain.dot
+   .. figure:: ../_graphs/geometry-chain.svg
       :alt: The moon_geometry chain as four boxes: epoch in, time and ERFA, calibrated body frame, camera basis and scalars, moon_geom_t out, fanning out to the bake, the gate and the classifier.
       :align: center
-      :caption: ``moon_geometry`` as a black box. Blue is the path a value takes to the struct; grey dashed edges are reads of values already built.
+
+      ``moon_geometry`` as a black box. Blue is the path a value takes to the struct; grey dashed edges are reads of values already built.
 
    The grey dashed edges matter: the gate fields and the classifier re-project what the main path produced, they do not compute anything new.
 
-   .. graphviz:: ../_graphs/geometry-chain-time.dot
+   .. figure:: ../_graphs/geometry-chain-time.svg
       :alt: The time station opened: JD(UT), the TT offset, the ERFA split, eraEpv00 and eraMoon98, and the three unit directions.
       :align: center
-      :caption: The first two stations: the TT conversion and the two vendored ERFA calls.
+
+      The first two stations: the TT conversion and the two vendored ERFA calls.
 
    The TT conversion adds a 69.184 s offset; there is no leap second in the 2017–2035 window.
    A nonzero ``eraEpv00`` return aborts the whole geometry.
    The distances are thrown away when the vectors are squeezed to unit length, which is what makes the cheap ephemeris precisely adequate.
    The same day counter also turns the body wheel.
 
-   .. graphviz:: ../_graphs/geometry-chain-body.dot
+   .. figure:: ../_graphs/geometry-chain-body.svg
       :alt: The body frame opened: the calibrated pole, the W rotation angle, the Rodrigues rot_axis, and the dot products with the columns into the body frame.
       :align: center
-      :caption: The two-number rotation: the calibrated pole is the axle, W is how far the wheel has turned.
+
+      The two-number rotation: the calibrated pole is the axle, W is how far the wheel has turned.
 
    The pole pair is the project's calibrated one, not the IAU nominal values.
    :math:`W` turns once in about 27.3 days.
@@ -95,10 +98,11 @@ The :doc:`glossary <../glossary>` has the full definitions, including the vector
    The ICRF→body dot product asks the same arrow the same question three times.
    Because it is a pure rotation, it maps any vector without distortion.
 
-   .. graphviz:: ../_graphs/geometry-chain-view.dot
+   .. figure:: ../_graphs/geometry-chain-view.svg
       :alt: The camera basis, scalars and eclipse shadow opened: north onto the sky plane, the east-left flip, lon/lat, posangle, phase, and the umbra axis triple.
       :align: center
-      :caption: The view and the gate fields. The two amber items are the east-left flip and the shadow axis.
+
+      The view and the gate fields. The two amber items are the east-left flip and the shadow axis.
 
    Celestial north is flattened onto the sky plane.
    Projecting it against the *non-unit* line of sight would tilt the disk; a guard comment in the code says so.
@@ -110,7 +114,7 @@ The :doc:`glossary <../glossary>` has the full definitions, including the vector
    The distance is discarded at ``unit3`` and only recovered for the display field ``distance_km``.
    That is why the cheap ephemeris is not merely adequate but precisely adequate (see `The ephemeris`_).
 
-   The pipeline around this chain (who calls ``moon_geometry``, where the finished frame goes, and the watchdogs around the panel write) is ``docs/_graphs/moon-core-flow.dot`` in :doc:`the C core <../implementation/core-c>`.
+   The pipeline around this chain (who calls ``moon_geometry``, where the finished frame goes, and the watchdogs around the panel write) is ``docs/_graphs/moon-core-flow.d2`` in :doc:`the C core <../implementation/core-c>`.
    What the bake does with the four arrows is :doc:`the lighting model <lighting>`.
    How much detail the textures behind these lookups can resolve is :ref:`the resolution funnel <sharpness-funnel-perf>`.
 

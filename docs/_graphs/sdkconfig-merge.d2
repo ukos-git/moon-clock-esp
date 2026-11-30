@@ -1,0 +1,52 @@
+# The three-file sdkconfig.defaults split (ESP-IDF kconfgen: the
+# per-target file is auto-appended when it exists, LATER FILE WINS),
+# verified against the tracked files before drawing:
+#   sdkconfig.defaults is loaded for EVERY board: the LVGL 9.6
+#   setup, the component-manager manifest, PARTITION_TABLE_CUSTOM,
+#   the clock/UI defaults, target = esp32s3.
+#   sdkconfig.defaults.esp32s3 (IDF_TARGET=esp32s3): octal PSRAM
+#   80 MHz, 240 MHz core, CPU1 idle-WDT off, flush queue depth 1.
+#   NOTE: it carries no CONFIG_BOARD_S3=y — the choice default owns
+#   the board.
+#   sdkconfig.defaults.esp32p4 (IDF_TARGET=esp32p4): BOARD_P4=y,
+#   partitions_p4.csv, rev v1.3, PSRAM 200 MHz + the experimental
+#   flag, XIP, L2 cache 256 K, PCF85063A off, the C6-over-SDIO pins.
+# The live files (gitignored) are the S3's sdkconfig and the P4's
+# sdkconfig.p4 — a hand-edited live pin BEATS a Kconfig default
+# (first-match-wins defaults; a CONFIG_…=… line in the live file
+# wins over every default line), so a changed default needs the
+# stale pin deleted. The root CMakeLists' board/target guard
+# FATAL_ERRORs when IDF_TARGET and the BOARD choice disagree.
+# The build sequence around this is build-flash.dot; the seam the P4
+# pins configure is p4-port-seams.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+shared: "sdkconfig.defaults —\nEVERY board: LVGL, the\nmanifest, partitions,\nclock/UI, target esp32s3" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+s3file: ".esp32s3 — octal PSRAM\n80 MHz, 240 MHz core,\nCPU1 idle-WDT off,\nflush queue depth 1" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+p4file: ".esp32p4 — BOARD_P4=y,\npartitions_p4.csv, rev\nv1.3, PSRAM 200 MHz,\nXIP, C6-over-SDIO pins" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+s3live: "sdkconfig — the S3\nlive config" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+p4live: "sdkconfig.p4 — the P4\nlive config" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+guard: "root CMakeLists:\nFATAL_ERROR on target /\nboard-choice mismatch" {
+  style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
+}
+
+shared  ->  s3file { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3file  ->  s3live { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+shared  ->  p4file { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4file  ->  p4live { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3live  ->  guard { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4live  ->  guard { style: {stroke: "#8a8a8a"; stroke-width: 1} }

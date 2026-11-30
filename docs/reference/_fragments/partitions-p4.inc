@@ -3,7 +3,7 @@
 
 The P4 (32 MB)
 ---------------
-.. graphviz:: ../_graphs/partition-p4.dot
+.. image:: ../_graphs/partition-p4.svg
    :alt: P4 partition layout
    :align: center
 

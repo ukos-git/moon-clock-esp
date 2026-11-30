@@ -1,0 +1,52 @@
+# THE CONSTRAINT SET opened (report lines 12/16/250-251 + the
+# keyboard.rst design goal): six hardware/task constraints and what
+# each strikes down — dashed red strikes with the reason on the wire,
+# the budget's dotted grey price tags on the three SHIPs. Full
+# numbers in the page caption. The thirteen in black boxes is
+# docs/_graphs/keyboard-lab.dot (this page); the vouches are
+# keyboard-lab-corpus.dot; verdicts and keeps are
+# keyboard-lab-methods.dot. FONTS: 12 pt = the page's 16 px body
+# text at 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+disk: "35 mm disk —\n4x4 QWERTY is\n0.75 mm per key" {
+  style: {fill: "#eceff1"; stroke: "#525252"; stroke-width: 1}
+}
+touch: "CST9217 —\nno haptics" {
+  style: {fill: "#eceff1"; stroke: "#525252"; stroke-width: 1}
+}
+nosensors: "no mic · no\ncamera · no NFC" {
+  style: {fill: "#eceff1"; stroke: "#525252"; stroke-width: 1}
+}
+imu: "QMI8658C — the\n90 deg roll tracker\nalready runs" {
+  style: {fill: "#eceff1"; stroke: "#525252"; stroke-width: 1}
+}
+task: "8-64 ARBITRARY\nchars — no word\nmodel can own it" {
+  style: {fill: "#eceff1"; stroke: "#525252"; stroke-width: 1}
+}
+stack: "ESP32-S3 + LVGL\n9.6 — a few 100s\nLOC over the wheel" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+qwerty: "6 QWERTY 6x6 —\nbelow a fingertip" {
+  style: {fill: "#f8d7d7"; stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1}
+}
+twist: "8 twist — a twist\nIS a roll change" {
+  style: {fill: "#e9ddf8"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+offtrio: "voice · OCR ·\nhandoff — INFEASIBLE,\nno sensor to drive one" {
+  style: {fill: "#eceff1"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+dict: "7 glide · T9 decode —\nnothing heals an\nover-swipe" {
+  style: {fill: "#f8d7d7"; stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1}
+}
+cost: "the three SHIPs —\n100s of LOC · tens of\nLOC · scan only" {
+  style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1; stroke-dash: 1}
+}
+
+disk  ->  qwerty: "0.75 mm vs\n8-10 mm" { style: {stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1; stroke-dash: 5} }
+imu  ->  twist: "disqualifying" { style: {stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1; stroke-dash: 5} }
+nosensors  ->  offtrio { style: {stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1; stroke-dash: 5} }
+task  ->  dict: "passwords defeat\nthe word list" { style: {stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1; stroke-dash: 5} }
+stack  ->  cost { style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1; stroke-dash: 1} }

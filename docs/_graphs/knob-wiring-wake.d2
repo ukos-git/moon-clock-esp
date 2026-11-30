@@ -1,0 +1,40 @@
+# The knob is the family's only REAL deep sleeper (drawn once; the
+# wake/doory arbitration lives in docs/implementation/clock-sleep and
+# docs/implementation/knob-display):
+#   real esp_deep_sleep_start, armed with the INTERNAL RTC TIMER —
+#   no RTC IC on this board, so the alarm is a timer and can NEVER
+#   ring early; the fixed-rule ladder decides the one armed hour.
+#   Wake inputs:
+#     EXT0   = dial-A GPIO 8, active-LOW — the primary;
+#     EXT1   = CST816S INT GPIO 9, ANY_LOW (KNOB_TOUCH_WAKE);
+#     TIMER  = the next fixed alarm rule (KNOB_ALARM_TIMER_WAKE).
+#   The EC1 caveat: it pulses ONE channel per detent, so a detent
+#   that pulses only B (GPIO 7) does NOT wake — the next detent
+#   does. (The S3's poll-only path is s3-wiring-wake.dot; the P4
+#   has no hardware wake at all, p4-wiring-wake.dot.)
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+ext0: "EXT0 — dial-A\n8, active-LOW" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+ext1: "EXT1 — CST816S\nINT 9, ANY_LOW" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+tm: "TIMER — next\nalarm rule, never\nan early ring" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+core: "real deep sleep\n— esp_deep_sleep\n_start" {
+  style: {fill: "#e4efe7"; stroke: "#3a7d5c"; font-color: "#1f5c40"; stroke-width: 2}
+}
+caveat: "ONE channel per\ndetent — a B-only\npulse does NOT\nwake; next does" {
+  style: {fill: "#f6e7dc"; stroke: "#b5643a"; font-color: "#8a3d18"; stroke-width: 1; stroke-dash: 5}
+}
+
+ext0  ->  core { style: {stroke: "#3a7d5c"; stroke-width: 1} }
+ext1  ->  core { style: {stroke: "#3a7d5c"; stroke-width: 1} }
+tm  ->  core { style: {stroke: "#3a7d5c"; stroke-width: 1} }
+ext0  ->  caveat { style: {stroke: "#b5643a"; stroke-width: 1; stroke-dash: 5} }

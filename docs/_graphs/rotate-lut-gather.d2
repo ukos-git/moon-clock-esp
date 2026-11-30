@@ -1,0 +1,86 @@
+# THE GATHER opened — the trig pair (moon_fixp.c) and moon_rotate_range
+# (moon_render.c), with the rotation's ONLY customers. Every
+# quoted line verified in code before drawing:
+# moon_fixp.c header: "1025-entry quarter-symmetric table", the
+# int32 "would wrap to -32768 and mirror the disk" warning, NQ
+# 1024, sin_tab[NQ+1], double sin * 32768 + 0.5,
+# red16, the quadrant fold (q1 walks the table BACKWARDS,
+# NQ − idx; q2 negates; q3 mirrors and negates), cos = sin
+# advanced a quarter; the linear step lands ~18 bits of angle,
+# sub-pixel per frame.
+# moon_render.c: 4-px unroll "keeps up to 4 PSRAM
+# frame loads in flight so the gather is not latency-bound"
+# — bandwidth-bound, the relief cache's lesson at 4 M;
+# inverse map paid per GROUP of 4 fx = dx·c15 + dy·s15,
+# fy = dy·c15 − dx·s15, "p = R(−theta) s", Q15.15; "|dx|, |dy| <
+# 234, max |fx| ~ 1.6e9 fits int32"; shift floor +
+# round-half-up (fx >> 15, then (fx & 32767) > 16383);
+# unsigned-test bounds, out-of-frame keeps gval = 0 —
+# "Out of frame = black", no disk mask (moon_fixp.c header); fused LUT read
+# row[x0+k] = g565[gval]; incremental update fx += c15,
+# fy -= s15 — "exact integer math", no multiply
+# returns, no drift along the row. ~8 ms for 400×400.
+# The customers: host_sim/main.c (the gate's bake_to_png:
+# moon_rotate(frame, ..., moon_cos15(th), moon_sin15(th)), the
+# whole 400 px square per rendered PNG, angle from rot_deg) and
+# host_sim/bench.c (the same call in the timing loop), and on
+# the device components/ui/moon_ui.c (moon_fill_rgb_from_frame,
+# the observer tilt; its cos/sin pair comes from lroundf(cosf/sinf
+# * 32768), not from moon_fixp).
+# The sealed version is rotate-lut.dot; the dictionary is
+# rotate-lut-dict.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+tilt: "moon_ui.c —\nthe observer tilt\n(device, libm trig)" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+mainrot: "main.c — the\ngate's bake_to_png" {
+  style: {fill: "#d9e8e4"; stroke: "#0f766e"; font-color: "#0b5750"; stroke-width: 1}
+}
+bench: "bench.c — the\ntiming loop" {
+  style: {fill: "#d9e8e4"; stroke: "#0f766e"; font-color: "#0b5750"; stroke-width: 1}
+}
+qtab: "sin_tab[NQ+1] —\n1025 int32, 8 KB,\nbuilt once lazily" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+fold: "moon_sin15 — red16,\nthen quadrant\nunpacking mirrors" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+cos15: "moon_cos15 — one\nline: sine a quarter\nahead" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+unroll: "4 px per iteration —\n4 PSRAM loads in\nflight" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+invmap: "the inverse map per\nGROUP of 4 — Q15.15\np = R(−theta) s" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+rnd: "shift = floor, then\nbit-and + compare =\nround-to-nearest" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+test: "bounds in TWO\nunsigned compares —\nout of frame black" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+fused: "row[x0+k] =\ng565[gval] — LUT read\nfused into the stream" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+inc: "fx += c15; fy -= s15\n— one step per px,\nno drift on the row" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+tilt  ->  unroll { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+qtab  ->  fold { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+fold  ->  cos15 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+fold  ->  mainrot { style: {stroke: "#0f766e"; stroke-width: 1} }
+cos15  ->  mainrot { style: {stroke: "#0f766e"; stroke-width: 1} }
+mainrot  ->  unroll { style: {stroke: "#0f766e"; stroke-width: 1} }
+bench  ->  unroll { style: {stroke: "#0f766e"; stroke-width: 1} }
+unroll  ->  invmap { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+invmap  ->  rnd { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+rnd  ->  test { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+test  ->  fused { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+inc  ->  rnd { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 1} }

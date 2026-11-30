@@ -1,0 +1,56 @@
+# The knob as a black box — one sealed box per driven thing, the app
+# MCU on its own, the two silences (untouched peripherals, the U4
+# peer) grey and dashed. Everything with a number lives in the
+# detail sketches:
+#   knob-wiring-display.dot  the SH8601 QSPI pins + the PMOS backlight
+#   knob-wiring-io.dot       CST816S, the EC1 dial, the battery ADC
+#   knob-wiring-unused.dot   PDM/SDMMC/audio/USB + the U4WDH peer and
+#                            the unused inter-MCU UART
+#   knob-wiring-wake.dot     the family's only REAL deep sleep:
+#                            EXT0/EXT1/TIMER with the never-early-ring
+#                            alarm rule and the B-only detent caveat
+# Vendor facts come from the five-page schematic + per-function ESP-
+# IDF demos (wiki, 2026-11-07): esp_lcd_sh8601 drives the panel (not
+# the third-party "ST77916"); LEDA/LEDK nets prove a BACKLIT LCD.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+s3: "ESP32-S3R8 —\ndual LX7 240 MHz\n· SNTP-only join" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
+}
+disp: "QSPI x4 — SH8601\n360×360 round\nLCD, backlit" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+bl: "backlight PWM —\nGPIO 47 PMOS" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+i2c: "I²C — CST816S\ntouch · DRV2605\n(unused)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+dial: "EC1 dial — A 8 ·\nB 7, polled 3 ms" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+batt: "battery ADC —\nGPIO 1 · ADC1_CH0" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+unused: "PDM · SDMMC ·\nI²S DAC · USB —\nall untouched" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+u4: "U4WDH peer —\nUART unused" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+wake: "REAL deep sleep\n— EXT0 · EXT1 ·\nTIMER" {
+  style: {fill: "#e4efe7"; stroke: "#3a7d5c"; font-color: "#1f5c40"; stroke-width: 1; stroke-dash: 5}
+}
+
+s3  ->  disp { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  bl { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  i2c { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  dial { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  batt { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  unused { style: {stroke: "#b0b0ac"; stroke-width: 1; stroke-dash: 5} }
+s3  ->  u4 { style: {stroke: "#b0b0ac"; stroke-width: 1; stroke-dash: 5} }
+s3  ->  wake { style: {stroke: "#3a7d5c"; stroke-width: 1; stroke-dash: 5} }

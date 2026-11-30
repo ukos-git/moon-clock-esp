@@ -5,7 +5,7 @@ many PARTS make each board's image, and how many of them are silent**. One
 project, three builds: the S3 clock (default target), the P4 (sibling
 target) and the knob (a third build of the SAME tree on the esp32s3 target,
 selected by -D KNOB_BOARD=ON). The binary page counts bytes, the storage
-ladder counts bytes lying still, and build-seam.dot draws the SHAPE of the
+ladder counts bytes lying still, and build-seam.d2 draws the SHAPE of the
 seam — this figure counts the parts: the four shared components every board
 compiles, the board-side pair the shared board/imu components answer with
 their KNOB_BOARD rows on the knob, the registry set each build resolves,
@@ -68,7 +68,7 @@ seam's rules are removed:
 
 Identity colors per gen_perf_figs.py: S3 blue, P4 vermillion, knob violet.
 Segment families keep one colour across all three bars; the seam's answers
-are the amber/steel of build-seam.dot (the seam's price), managed the
+are the amber/steel of build-seam.d2 (the seam's price), managed the
 registry grey.
 Hatched = cited (the bus ladder's precedent); italic = the honest *no such
 leg*.
@@ -96,7 +96,7 @@ HAIR = "#d9dde3"
 BLUE = "#2b5fb0"      # S3 identity
 VERM = "#c2410c"      # P4 identity
 VIOLET = "#7c3aed"    # knob identity
-AMBER = "#b07d10"     # the seam's price (build-seam.dot)
+AMBER = "#b07d10"     # the seam's price (build-seam.d2)
 STEEL = "#5c7fb8"     # shared-4
 SLATE = "#4b5563"     # the app/main component
 TEAL = "#0f766e"      # board-side (the shared board + imu components)

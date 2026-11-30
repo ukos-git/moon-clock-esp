@@ -1,0 +1,31 @@
+# The guards as a BLACK-BOX OVERVIEW: the synchronization census at
+# the head, three sealed boxes below — the clocks' two keys, the knob's
+# single wrapped key, and the key-free band. No take sites, no
+# timeouts, no holder lists on this figure: the boxes open into their
+# own detail sketches (guards-keys.dot, guards-knob.dot,
+# guards-flags.dot on this page). The census line is exactly what
+# docs/tools/gen_perf_locks.py re-asserts at figure time (SystemExit
+# on any drift): 3 mutex creations, 2 event groups, 1 task-notify
+# pair, 6 SEQ_CST fences, ZERO xQueueCreate in app code. FONTS: 12 pt
+# everywhere = the page's 16 px body text at 1:1, kept inside the
+# content column so object{max-width%} never scales it down.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+census: "the app's own synchronization —\n3 mutexes · 2 event groups\n1 task-notify · 6 fences\nZERO queues" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+clocks: "THE CLOCKS — two keys\nimage key + panel key\none-way order" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 2}
+}
+knob: "THE KNOB — one key\nholder+depth wrapped\nno panel key exists" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+nokeys: "KEY-FREE hands — fences,\nevent groups, one notify" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+
+census  ->  clocks: "2 mutexes" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 2} }
+census  ->  knob: "1 mutex" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
+census  ->  nokeys: "the rest" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }

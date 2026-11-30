@@ -112,10 +112,11 @@ It kept multi-tap's coarse press, made the glide's double entry impossible, kept
 :ref:`The certainty ladder <certainty-ladder-perf>` computes the same facts.
 When the figure is built, it converts each published WPM and every back-of-envelope second to characters per minute.
 
-.. graphviz:: _graphs/keyboard-lab.dot
+.. figure:: _graphs/keyboard-lab.svg
    :align: center
    :alt: The study as black boxes: the literature and six constraints feed the thirteen methods, which feed the shipped wheel, with what the wheel kept marked on the edge.
-   :caption: The thirteen in black boxes. Three claims hold the field up; the text below the figure states them.
+
+   The thirteen in black boxes. Three claims hold the field up; the text below the figure states them.
 
 Three claims hold the overview up, and they are this page's own:
 
@@ -133,10 +134,11 @@ The constraint list is its line 12: "CST9217 capacitive touch, no haptics, no mi
 The task is its line 16: "8-64 arbitrary chars".
 The size arithmetic is its lines 250-251: a 4×4 grid puts "≈ 0.75 mm per key — 10× below the ~8-10 mm fingertip".
 
-.. graphviz:: _graphs/keyboard-lab-corpus.dot
+.. figure:: _graphs/keyboard-lab-corpus.svg
    :align: center
    :alt: The literature opened: twelve studies in a column, with arrows to the nine operable methods coloured by verdict.
-   :caption: The corpus opened (37 sources). The text below the figure gives the headline numbers the nodes leave out.
+
+   The corpus opened (37 sources). The text below the figure gives the headline numbers the nodes leave out.
 
 The headline numbers the corpus nodes leave out to save width:
 
@@ -155,10 +157,11 @@ The headline numbers the corpus nodes leave out to save width:
 The comparison table's verdict cells colour the methods: G and H infeasible, I "rejected now".
 The lab cards I as INFEASIBLE NOW; both spellings are kept.
 
-.. graphviz:: _graphs/keyboard-lab-constraints.dot
+.. figure:: _graphs/keyboard-lab-constraints.svg
    :align: center
    :alt: The constraints opened: six hardware and task constraints in a column, with dashed red strikes on QWERTY, twist, the three sensor-less methods and the two dictionary methods, and the firmware cost of the three SHIP methods.
-   :caption: The constraints opened (report lines 12/16/250-251 and `The task and the constraints`_). The text below the figure walks each strike.
+
+   The constraints opened (report lines 12/16/250-251 and `The task and the constraints`_). The text below the figure walks each strike.
 
 Each constraint in the figure strikes specific methods:
 
@@ -170,16 +173,17 @@ Each constraint in the figure strikes specific methods:
   All three sit on the wheel's existing ring geometry: ``WHEEL_SHARE`` 360.0f / 26.0f, ``WHEEL_N_SECTORS`` 12, the twelve frequency groups and ``WHEEL_PW_MAX`` 63.
   The lab mock's own ring runs ``const C = 233, LARC = 360 / 26``.
 
-.. graphviz:: _graphs/keyboard-lab-methods.dot
+.. figure:: _graphs/keyboard-lab-methods.svg
    :align: center
    :alt: The methods opened: the twelve non-wheel methods in a column coloured by verdict, with what the wheel kept from multi-tap, dwell and glide, and the HOLD from swipe, all landing on the shipped wheel.
-   :caption: The methods opened. Fill colour is the lab's recorded verdict; the text below the figure gives the sources.
+
+   The methods opened. Fill colour is the lab's recorded verdict; the text below the figure gives the sources.
 
 The fill colours come from the lab's ``CARDS`` ranks 1..9, with chips keep/ship/ship/ship-setting/hold/rej/rej-primary/exp/v2, plus the ``OFF`` trio and the T9 card (13 in total).
 The widgets run the device's own timings: multi-tap ``const T = 700`` ms, the dwell checks ``< 400 / >= 400``, and the scan step ``Math.floor((t - t0) / 1000) % 12``.
 The shipped keys are the house circle-check for commit and circle-xmark for discard, in the wheel section of :csrc:`components/ui/screens.c`.
 The operable mock's bottom band shows the proposal's ⊗ commit and trash-can discard.
-The wheel's own state machine (handlers, hit-test, keys) is ``wheel-commit.dot`` on :doc:`the round keyboard <keyboard>`.
+The wheel's own state machine (handlers, hit-test, keys) is ``wheel-commit.d2`` on :doc:`the round keyboard <keyboard>`.
 :ref:`The certainty ladder <certainty-ladder-perf>` shows what each method would cost the finger in characters per minute.
 
 The operable lab

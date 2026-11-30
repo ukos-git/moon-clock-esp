@@ -1,0 +1,46 @@
+# The four baked loops, in full (companion to alarm-audio.dot).
+# loop_gen_all bakes them ONCE at boot into PSRAM — 1 s each, mono
+# s16 @22 050, 10 ms attack/release against clicks, 4 x 22 050 x 2 B =
+# 176 400 B total. 0 Two-Tone A5/E5 (880/659.26 Hz, 4x250 ms); 1 Beep —
+# 2 kHz square, 3x200 ms bursts; 2 Bell — 880 Hz + 1760/2640/3520
+# partials, exponential decay tau = 350 ms; 3 Arpeggio — C5-E5-G5-C6,
+# 4x250 ms. s_selected = settings_alarm_sound_id(); the sound screen
+# (screens.c) roller commit -> alarm_audio_select + save +
+# preview(sel), and the preview button re-plays the selection — ONE
+# PASS, 300 ms ramp, same player (s_busy makes ring-vs-preview
+# mutually exclusive). The knob's stub answers all four names as
+# "Silent" (not fake chime names). Boot init itself: main.cpp,
+# AFTER settings_store_load; alarm_audio_init; the ES8311 just
+# joins the I2C bus the touch/IMU/RTC already run on (idempotent
+# bsp_i2c_init).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+bake: "loop_gen_all bakes\nONCE at boot —\n176 400 B of\nPSRAM" {
+  shape: document
+  style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
+}
+l0: "0 Two-Tone — A5/E5\n880/659.26 Hz,\n4×250 ms" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+l1: "1 Beep — 2 kHz\nsquare, 3×200 ms\nbursts" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+l2: "2 Bell — 880 Hz +\npartials, decay\nτ = 350 ms" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+l3: "3 Arpeggio —\nC5-E5-G5-C6,\n4×250 ms" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+sel: "s_selected from\nsettings; roller\ncommit saves +\npreviews" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+bake  ->  l0 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+l0  ->  l1 { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+l1  ->  l2 { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+l2  ->  l3 { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+bake  ->  sel { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

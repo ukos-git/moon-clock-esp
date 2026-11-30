@@ -1,0 +1,44 @@
+# THE SHIPPED BRANCH opened — dark_zero && dk_sup == 0 (moon_bake.c
+# ): both sides computed, then ONE write, returning before the
+# is_night test is ever evaluated. Every quoted line verified in code
+# before drawing: litv = TONE_LUT[idx] + es(d); darkv =
+# moon_backlit_night(A, lns); t = smoothstep over lns ∈
+# ±MOON_TERM_SOFT (0.03 ≈ 6 px each side at the 400 px disk, —
+# "NASA adds a gaussian blur at the boundary"); out = darkv +
+# (litv − darkv)·t. The three display bake sites pass this
+# branch: moon_ui.c the compute strip loop (moon_bake_progress —
+# the hourly cold bake AND the boot producer's "now" leg, the
+# bake-reveal strip that preceded it), the inline/rebake whole
+# bake (moon_bake_epoch), and the orbit re-bake row loop — all
+# dark_zero=1, dk_sup=0. The blend's WHY —
+# the cutout-edge report behind the soft terminator — is
+# science/art-pass.rst. The sealed version is dark-side.dot (this
+# page); the night side it calls is dark-side-backlit.dot; the test it
+# skips is dark-side-night.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+sites: "THE THREE DISPLAY\nSITES — compute strip \n(hourly + boot now-bake) ·\nwhole bake · orbit " {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+litv: "litv = TONE_LUT\n+ es(d)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+darkv: "darkv =\nmoon_backlit_night\n(A, lns)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+t: "t = smoothstep over\nlns ∈ ±SOFT 0.03 —\n≈ 6 px each side" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+out: "out = darkv +\n(litv − darkv)·t —\nthe return skips\nis_night" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+
+sites  ->  litv { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+sites  ->  darkv { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+litv  ->  out { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+darkv  ->  out { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+t  ->  out { style: {stroke: "#8a8a8a"; stroke-width: 1} }

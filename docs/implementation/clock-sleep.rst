@@ -299,10 +299,11 @@ The manual-entry commit (``screens.c``) sets the time, the flag and the day tick
 
 The three graphs below draw the chain from the code: first the overview, then the bases with their fallbacks, then the trust raisers.
 
-.. graphviz:: ../_graphs/time-chain.dot
+.. figure:: ../_graphs/time-chain.svg
    :alt: Three time bases feed one system clock; only the fixers raise the trust flag.
    :align: center
-   :caption: The overview. Three bases feed one system clock, only the fixers raise the trust flag, and the moon reads time through ``clock_get_utc_epoch`` (``clock.c``) alone.
+
+   The overview. Three bases feed one system clock, only the fixers raise the trust flag, and the moon reads time through ``clock_get_utc_epoch`` (``clock.c``) alone.
 
 In the overview, TZ comes from the store before any moon use (``clock_sntp.c``; the default Europe/Berlin is ``CLOCK_DEFAULT_TIMEZONE``).
 ``clock_get_utc_epoch`` calls ``clock_get_time`` (I²C read on the S3, ``time()`` on the P4 and knob), then ``validate_time`` (year 2000..2099 plus field ranges).
@@ -311,10 +312,11 @@ Every call site obeys the reject.
 ``moon_ui_start`` (``moon_ui.c``) with no time leaves the panel black ("a blank RTC leaves the moon black until a trustworthy time exists", ``main.cpp``).
 Boot replay's final leg, the core-1 event scan, the day tick and the wake stale re-bake each skip or defer, so nothing bakes from the default 2026 date.
 
-.. graphviz:: ../_graphs/time-chain-bases.dot
+.. figure:: ../_graphs/time-chain-bases.svg
    :alt: The three time bases and the fallback chain.
    :align: center
-   :caption: The bases: the S3's PCF85063A, the P4's system clock with its NVS snapshot, the knob's NVS-only clock, and the fallback chain (``clock_sntp.c``).
+
+   The bases: the S3's PCF85063A, the P4's system clock with its NVS snapshot, the knob's NVS-only clock, and the fallback chain (``clock_sntp.c``).
 
 The S3's PCF85063A sits on the shared BSP I²C at address 0x51 (the RTC's own address, unrelated to the panel's 0x51 brightness command), with INT on TCA9554 EXIO3 (``clock.c``).
 It holds local digits, is battery-backed, and trusts itself by design: the flag is compiled out of its consumers.
@@ -328,10 +330,11 @@ The fallback chain (``clock_sntp.c``) runs: now < 1609459200 (pre-2021, junk), t
 Both floors are parsed from the code; the knob's rule gate uses its own 1600000000 (``knob_power.c``).
 The fallback's ``settimeofday`` does not raise the trust flag.
 
-.. graphviz:: ../_graphs/time-chain-trust.dot
+.. figure:: ../_graphs/time-chain-trust.svg
    :alt: The trust raisers and what the trust flag gates.
    :align: center
-   :caption: The trust raisers (boot NTP, the SNTP callback, manual entry on every board) and the legs the flag gates.
+
+   The trust raisers (boot NTP, the SNTP callback, manual entry on every board) and the legs the flag gates.
 
 Boot NTP is synchronous inside ``clock_init`` (``enable_ntp_sync`` in ``main.cpp``, timeout ``CLOCK_NTP_TIMEOUT_MS`` 10 s).
 It lands before the panel wakes; ``wifi_manager_deinit`` follows after it, because an associated modem's DTIM beacon steals QSPI DMA completions.
@@ -528,10 +531,11 @@ Both knob rungs read the same two flags: with them off, the dim rung skips and t
 
 The two graphs draw the entry order, the arm at entry, both guards and the wake tail that climbs back.
 
-.. graphviz:: ../_graphs/sleep-entry.dot
+.. figure:: ../_graphs/sleep-entry.svg
    :alt: The sleep-entry ladder from awake to light sleep to deep sleep.
    :align: center
-   :caption: The ladder: the idle timeout fires the light-sleep entry, the entry arms the deep countdown, and the countdown fires the deep entry.
+
+   The ladder: the idle timeout fires the light-sleep entry, the entry arms the deep countdown, and the countdown fires the deep entry.
 
 ``main.cpp`` registers ``action_switch_to_light_sleep_screen`` on the idle timeout.
 The period is ``settings_idle_timeout_sec`` (``CLOCK_IDLE_TIMEOUT_SEC``, default 60 s, 60..1800), reset by any tap or tilt.
@@ -547,10 +551,11 @@ It re-applies the flag on every entry, so a wake to another screen cannot leak v
 It then pauses the moon, disables the spent countdown and calls ``moon_ui_panel_brightness_set(0)``.
 The backlight is off (``g_backlight_off``), and the RTC clock update is gated on it.
 
-.. graphviz:: ../_graphs/sleep-entry-guards.dot
+.. figure:: ../_graphs/sleep-entry-guards.svg
    :alt: The guards on the deep-sleep entry: demo mode and the P4 pending alarm.
    :align: center
-   :caption: The guards on the deep entry: demo mode refuses it, and the P4 with a pending alarm returns to the light screen.
+
+   The guards on the deep entry: demo mode refuses it, and the P4 with a pending alarm returns to the light screen.
 
 ``main.cpp`` dispatches ``action_switch_to_deep_sleep_screen`` on the LVGL task when ``settings_deep_sleep_countdown_sec`` expires (``UI_DEEP_SLEEP_COUNTDOWN_SEC``, default 60 s, 60..1800; the settings-deep-sleep picker writes it).
 Demo mode refuses the transition and calls ``clock_timer_disable``, because a black panel mid-recording would ruin the take.
@@ -621,15 +626,17 @@ Three legs of the invariant are easy to miss.
 
 The three graphs draw the chain from the code: the overview, then the rule write, then both boards' arms, the shared 1300 ms poll, and the action it lands in.
 
-.. graphviz:: ../_graphs/alarm-lifecycle.dot
+.. figure:: ../_graphs/alarm-lifecycle.svg
    :alt: The alarm lifecycle overview: one scheduler, two board arms, one action.
    :align: center
-   :caption: The overview. One scheduler writes both boards' arms (the S3's ALM pin, the P4's ``esp_timer`` one-shot), and both fires land on ``action_alarm_triggered`` in the LVGL task. The poll re-arms the next fire, so a dismiss only ends the show.
 
-.. graphviz:: ../_graphs/alarm-lifecycle-write.dot
+   The overview. One scheduler writes both boards' arms (the S3's ALM pin, the P4's ``esp_timer`` one-shot), and both fires land on ``action_alarm_triggered`` in the LVGL task. The poll re-arms the next fire, so a dismiss only ends the show.
+
+.. figure:: ../_graphs/alarm-lifecycle-write.svg
    :alt: How a rule write reaches the alarm arm.
    :align: center
-   :caption: The write: every rule change goes through ``clock_alarm_scheduler_write`` and ``clock_alarm_schedule_next``.
+
+   The write: every rule change goes through ``clock_alarm_scheduler_write`` and ``clock_alarm_schedule_next``.
 
 ``clock_alarm_set_pomodoro_interval`` (``*/N * * * *``), ``clock_alarm_set_clock_alarm`` (``M H * * dow``) and ``clock_alarm_deactivate_all`` ("# no alarms") all go through ``clock_alarm_scheduler_write``.
 It rewrites ``/spiffs/alarm.txt`` whole: the file is the rule set, reloaded on boot and armed from it.
@@ -642,10 +649,11 @@ On the S3 that writes the PCF85063A ALM registers and AIE; on the P4 the same ca
 ``clock_trigger_alarm_update`` feeds the home row.
 The off half of the write path fires it too, so a deactivate-all shows ``--:--`` at once.
 
-.. graphviz:: ../_graphs/alarm-lifecycle-fire.dot
+.. figure:: ../_graphs/alarm-lifecycle-fire.svg
    :alt: The alarm fire paths on both boards and the shared poll.
    :align: center
-   :caption: The fires: the S3's ALM pin and the P4's one-shot both resolve inside one shared 1300 ms poll that calls the alarm action on the LVGL task.
+
+   The fires: the S3's ALM pin and the P4's one-shot both resolve inside one shared 1300 ms poll that calls the alarm action on the LVGL task.
 
 On the S3 the ALM pin sets AF and drives the TCA9554 INT to EXIO3 (``IO_EXPANDER_PIN_NUM_3``, the same line the deep-sleep wake uses).
 ``clock_handle_interrupts`` reads the interrupts and, gated on the scheduler's cache (``clock_alarm_get_next_scheduled``), triggers, clears AF and re-schedules.
@@ -661,7 +669,7 @@ Then it calls ``clock_timer_disable`` and ``clock_idle_reset_timer`` (no auto-sl
 For the dismiss, ``alarm_indev_read_cb`` fires on every press regardless of hit-test, but only while ``g_alarm_active`` and ``!clock_is_idle()``.
 A press while asleep goes to the earlier-registered idle-wake callback instead.
 
-The interval (pomodoro) rule's settings side is drawn in :doc:`the pomodoro interval <../ui/settings-pomodoro>` (``pomodoro-cycle.dot``).
+The interval (pomodoro) rule's settings side is drawn in :doc:`the pomodoro interval <../ui/settings-pomodoro>` (``pomodoro-cycle.d2``).
 It covers the three-glyph entry screen, the twin-roller screen whose RELEASED handler is the commit, and the midnight-anchored ``*/N`` day-grid arithmetic.
 The lifecycle above is where both rule kinds land.
 
@@ -698,10 +706,11 @@ One read path serves two consumers on two clocks: the monitor's 1 Hz timer and t
 The settled state is the single edge between them, and the 2 s press re-sync carries its own stability and on-axis gates.
 A third leg is not a consumer of the read path at all: the Wake-on-Motion mode below, which replaces polling with an interrupt in the dark.
 
-.. graphviz:: ../_graphs/tilt-pipeline.dot
+.. figure:: ../_graphs/tilt-pipeline.svg
    :alt: The tilt chain overview: one IMU read path, three consumers, plus the WoM dark leg.
    :align: center
-   :caption: The overview. The QMI8658C serves one burst-read path; ``imu_is_ready()`` gates every consumer, and the moon's orbit consumer is off by default. The dark leg is the same chip in a *mode* rather than a read: armed while the panel is dark, its INT2 interrupt replaces the poll, and the 1 Hz wake bar is the fallback when an arm fails.
+
+   The overview. The QMI8658C serves one burst-read path; ``imu_is_ready()`` gates every consumer, and the moon's orbit consumer is off by default. The dark leg is the same chip in a *mode* rather than a read: armed while the panel is dark, its INT2 interrupt replaces the poll, and the 1 Hz wake bar is the fallback when an arm fails.
 
 The QMI8658C sits on the shared I²C (0x6A/0x6B).
 The knob ships ``imu_stub.c`` (ready=false) and excludes ``moon_ui.c`` entirely, so its UI sits at the base orientation and tilt never wakes it.
@@ -710,10 +719,11 @@ A NACK-stuck bus logs the first and every 20th consecutive failure.
 The third consumer, the moon's out-of-plane orbit (``moon_imu_tick``, ``moon_ui.c``: asin(−gz), low-pass, dead zone, clamp, quantize, re-bake), is off by default.
 ``UI_MOON_ORBIT_ENABLE`` is ``n`` because the ~2 s relief-DEM re-bake cannot keep up with the tilt cadence on the S3, so orientation is the tilt's only UI coupling.
 
-.. graphviz:: ../_graphs/tilt-pipeline-monitor.dot
+.. figure:: ../_graphs/tilt-pipeline-monitor.svg
    :alt: The 1 Hz activity and wake monitor, plus the WoM dark leg.
    :align: center
-   :caption: The 1 Hz monitor (``moon_tilt_monitor_cb``): two EMAs, the at-rest velocity gate on the pose, the departure angle, the two bars and the 2-sample streak — and the WoM dark leg: armed at the dark-sleep entry, the INT2 toggle on GPIO21, the 50 ms consumer into the same sink, and the arm-failure fallback back to the 1 Hz bars.
+
+   The 1 Hz monitor (``moon_tilt_monitor_cb``): two EMAs, the at-rest velocity gate on the pose, the departure angle, the two bars and the 2-sample streak — and the WoM dark leg: armed at the dark-sleep entry, the INT2 toggle on GPIO21, the 50 ms consumer into the same sink, and the arm-failure fallback back to the 1 Hz bars.
 
 ``moon_tilt_monitor_cb`` runs its own 1 s ``lv_timer`` (``moon_ui.c``), deliberately separate from the moon tick.
 The moon tick is paused in sleep, and the wake check must run there.
@@ -731,7 +741,7 @@ Awake, the 5° activity bar holds the idle timer.
 Asleep, the deliberate pick-up bar ``UI_IMU_WAKE_DEG`` (20°) cannot be cleared by table vibration or drift; the band from 5 to 20° does neither.
 A streak of 2 consecutive qualifying samples gates both bars.
 The 1 Hz call site caps ``clock_idle_notify_tilt_activity`` (``clock_idle.c``) at one call per second.
-That function always resets the idle stamp and, when asleep, opens the tilt door of ``wake-doors.dot``.
+That function always resets the idle stamp and, when asleep, opens the tilt door of ``wake-doors.d2``.
 
 The dark leg: the Wake-on-Motion interrupt
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -739,7 +749,7 @@ The dark leg: the Wake-on-Motion interrupt
 While the panel is dark the host stops asking the QMI8658C anything: the 1 Hz monitor early-returns while the chip is in **Wake-on-Motion (WoM) mode** (``moon_tilt_monitor_cb``, ``moon_ui.c``), so there is no gravity poll, no EMA and no mean calculation in dark sleep — and no I²C traffic at all, because WoM mode emits **no data output**.
 Instead the chip does the motion detection in hardware: low-power 128 Hz accel, a threshold of ``UI_IMU_WOM_THRESHOLD_MG`` (200 mg, 1 mg/LSB), and a blanking of ``UI_IMU_WOM_BLANKING`` (32 samples = 250 ms) that swallows the arm transient.
 Every event it decides **toggles** its INT2 line — the direct wire to **GPIO21** (CHANGE interrupt + pull-up, the line rests high between events) — and the host's interrupt handler only sets a flag.
-A 50 ms LVGL timer (``moon_wom_event_cb``, ``moon_ui.c``) polls that flag and, on an event, reads STATUS1 — which clears the WoM bit and resets the line — then fires the *same* ``clock_idle_notify_tilt_activity`` the 1 Hz monitor fires on its wake bar: in dark sleep the idle mode is still active, so the call opens the tilt door of ``wake-doors.dot`` and the wake tail (``action_wake_screen``) runs.
+A 50 ms LVGL timer (``moon_wom_event_cb``, ``moon_ui.c``) polls that flag and, on an event, reads STATUS1 — which clears the WoM bit and resets the line — then fires the *same* ``clock_idle_notify_tilt_activity`` the 1 Hz monitor fires on its wake bar: in dark sleep the idle mode is still active, so the call opens the tilt door of ``wake-doors.d2`` and the wake tail (``action_wake_screen``) runs.
 The wake latency is the interrupt + at most 50 ms, instead of the up to 1 s of the 1 Hz poll.
 
 The mode switch is the whole design: the chip **cannot** serve gravity reads while in WoM mode, and both the 10 Hz orientation pipeline and the 1 Hz monitor need normal-mode data while the panel is lit.
@@ -751,10 +761,11 @@ All of this is in the driver (``imu_wom_arm`` / ``imu_wom_disarm`` / ``imu_wom_e
 The 1 Hz wake bar is the **fallback**: if an arm fails (a failed register write or a timed-out CTRL9 handshake), the driver restores normal mode, logs a warning, and — because the chip was never armed — the monitor keeps polling and the wake fires on the ``UI_IMU_WAKE_DEG`` bar exactly as before.
 It is also the only wake path with ``UI_IMU_WOM_ENABLE`` off.
 
-.. graphviz:: ../_graphs/tilt-pipeline-orient.dot
+.. figure:: ../_graphs/tilt-pipeline-orient.svg
    :alt: The 10 Hz orientation pipeline from sample to screen rotation.
    :align: center
-   :caption: The orientation pipeline (``screen_orientation_apply``): quantize, average, check stability, pick the quadrant, confirm, rotate every screen root.
+
+   The orientation pipeline (``screen_orientation_apply``): quantize, average, check stability, pick the quadrant, confirm, rotate every screen root.
 
 ``screen_orientation_apply`` runs on every 10 ms UI tick but samples only through the 100 ms gate (``ORI_SAMPLE_MS``), so it runs at 10 Hz.
 The monitor's 1 Hz timer does not feed it.
@@ -799,28 +810,31 @@ A tap while awake otherwise only resets the idle timer, which is the one-way doo
 How the finger and the dial reach these doors (the one BSP-owned indev with its three co-located listeners, and the knob's own polled read paths) is in :ref:`input-chain-ui <input-chain-ui>`.
 The graphs show the overview plus its two ends.
 
-.. graphviz:: ../_graphs/wake-doors.dot
+.. figure:: ../_graphs/wake-doors.svg
    :alt: The three wake doors funnel into one wake tail.
    :align: center
-   :caption: The overview: the three doors funnel through ``clock_trigger_idle_wake`` (``clock_cb.c``; ``main.cpp`` registers ``action_wake_screen`` as the idle-wake callback via ``clock_register_idle_wake_callback``). Only the alarm-screen dismiss skips the funnel and lands on the tail directly.
 
-.. graphviz:: ../_graphs/wake-doors-doors.dot
+   The overview: the three doors funnel through ``clock_trigger_idle_wake`` (``clock_cb.c``; ``main.cpp`` registers ``action_wake_screen`` as the idle-wake callback via ``clock_register_idle_wake_callback``). Only the alarm-screen dismiss skips the funnel and lands on the tail directly.
+
+.. figure:: ../_graphs/wake-doors-doors.svg
    :alt: The guard on each wake door.
    :align: center
-   :caption: The guards on the touch, tilt and alarm doors.
+
+   The guards on the touch, tilt and alarm doors.
 
 The touch door is ``indev_read_cb`` (LV_EVENT_PRESSED/PRESSING, registered by ``clock_idle_init``, ``clock_idle.c``).
 PRESSED while idle triggers the wake; while awake the same tap only resets the idle timer, and that asymmetry is the one-way door.
 In the dark the tilt door is the QMI8658C's **WoM interrupt**: the chip's own motion detection (the threshold + blanking leg, above) toggles the INT2 line on GPIO21, and the 50 ms consumer opens the door — no poll, no EMA.
 The 1 Hz monitor's departure logic is the **awake** half and the **fallback** (a failed arm): it uses the two per-state bars (5° activity awake, 20° ``UI_IMU_WAKE_DEG`` asleep) and a 2-sample streak, at most once per second from the 1 Hz call site, and it skips the poll entirely while the chip is armed.
-Raw deltas are the "the clock woke itself" bug class; the full chain is ``tilt-pipeline.dot``.
+Raw deltas are the "the clock woke itself" bug class; the full chain is ``tilt-pipeline.d2``.
 For the alarm door, ``action_alarm_triggered`` sets ``g_asleep = true`` (the ring screen counts as asleep).
 While awake at that screen the idle door cannot fire, so ``alarm_indev_read_cb``, the second indev callback, dismisses anyway (``g_alarm_active && !clock_is_idle()`` calls ``action_wake_screen`` on the same press).
 
-.. graphviz:: ../_graphs/wake-doors-tail.dot
+.. figure:: ../_graphs/wake-doors-tail.svg
    :alt: The shared wake tail in action_wake_screen.
    :align: center
-   :caption: The tail (``action_wake_screen``, ``actions.c``, LVGL task): stop the ring, relight, resume the timers, un-pause the moon, then the airplane screen or the on-demand sync.
+
+   The tail (``action_wake_screen``, ``actions.c``, LVGL task): stop the ring, relight, resume the timers, un-pause the moon, then the airplane screen or the on-demand sync.
 
 ``action_wake_screen`` stops the ring first, since every dismiss path runs through it.
 It relights the backlight if ``g_backlight_off`` and restores the clock alpha.
@@ -828,7 +842,7 @@ It consumes ``g_asleep``; in the stale-alarm branch (was asleep and WiFi off) th
 It resumes the 10 ms tick and the seconds timer, disables the countdown, un-pauses the moon and runs ``moon_ui_day_tick`` (re-bake only if the day rolled over).
 Then it lands the airplane screen or the on-demand sync.
 The sync runs off the UI task on a background task (stack 6144) with ``wifi_manager_init`` plus SNTP.
-The UI tick upgrades the WiFi screen to airplane on the done flag; ``wifi-sync.dot`` owns the starters.
+The UI tick upgrades the WiFi screen to airplane on the done flag; ``wifi-sync.d2`` owns the starters.
 The idle re-arm runs only when ``!moon_ui_replaying()``.
 A touch during the boot presentation wakes the screen, and the replay's tick end leg re-arms the ladder when the animation is over.
 

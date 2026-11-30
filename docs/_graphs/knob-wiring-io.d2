@@ -1,0 +1,40 @@
+# The knob's hand-driven inputs, opened (vendor schematic):
+#   CST816S touch @ 0x15 on I2C SDA GPIO11 / SCL GPIO12, 5K1
+#   pull-ups; INT 9 and RST 10 exist but the driver POLLS - the INT
+#   is otherwise unused (except as the EXT1 wake input, see
+#   knob-wiring-wake.dot).
+#   The dial is an EC1 mechanical encoder: A = GPIO 8, B = GPIO 7,
+#   10K pull-ups, UP/DOWN pulse pair with ONE channel per detent,
+#   decoded by software poll on a 3 ms tick.
+#   The battery "voltage" is GPIO 1 (ADC1_CH0) behind a 10K/10K
+#   divider, top rail drawn 5V - placeholder calibration until the
+#   multimeter verdict lands (docs/implementation/knob-display owns
+#   the gauge).
+#   DRV2605 haptics (LRA motor) sits on the same bus, greyed: the
+#   firmware never uses it.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+s3: "ESP32-S3R8" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
+}
+cst: "CST816S @ 0x15\n— INT 9 · RST 10\n· 5K1, polled" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+dial: "EC1 — A 8 · B 7\n· 10K pull-ups —\n1 ch per detent" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+batt: "GPIO 1 ADC1_CH0\n— 10K/10K, top\nrail 5V (provisional)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+drv: "DRV2605 haptics\n(LRA) — unused" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+s3  ->  cst: "I²C 11/12" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  dial: "3 ms poll" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  batt: "ADC" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  drv { style: {stroke: "#b0b0ac"; stroke-width: 1; stroke-dash: 5} }

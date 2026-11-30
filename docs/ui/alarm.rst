@@ -96,15 +96,17 @@ The two AMOLED clocks have the codec and a speaker amplifier.
 The knob has neither: it answers the same header with silent no-ops (``components/knob_ui/knob_alarm_audio_stub.c``), so the shared :csrc:`actions.c` links on all three boards.
 Both init steps (opening the codec, allocating the loops) fail softly, like the IMU: on failure the alarm stays display-only and the sound selection still remembers its choice.
 
-.. graphviz:: ../_graphs/alarm-audio.dot
+.. figure:: ../_graphs/alarm-audio.svg
    :alt: The alarm ring chain: boot init, the four PSRAM loops, a ring starting the player task, the task's own fade, and the knob's silent stub.
-   :caption: The whole chain sealed. Boot ``alarm_audio_init`` joins the ES8311 to the I2C bus that the touch, IMU and RTC already use, and bakes the four 1 s loops (176 400 B of PSRAM). An alarm starts one player task at a time; the fade-out is the task's own job, and the knob's silent stub closes the chain.
    :align: center
 
-.. graphviz:: ../_graphs/alarm-audio-loops.dot
+   The whole chain sealed. Boot ``alarm_audio_init`` joins the ES8311 to the I2C bus that the touch, IMU and RTC already use, and bakes the four 1 s loops (176 400 B of PSRAM). An alarm starts one player task at a time; the fade-out is the task's own job, and the knob's silent stub closes the chain.
+
+.. figure:: ../_graphs/alarm-audio-loops.svg
    :alt: The four baked loops: Two-Tone A5/E5, Beep at 2 kHz, Bell with partials, and Arpeggio C5-E5-G5-C6.
-   :caption: The four loops: 0 Two-Tone A5/E5 (880/659.26 Hz, 4×250 ms), 1 Beep (2 kHz square, 3×200 ms bursts), 2 Bell (880 Hz plus 1760/2640/3520 partials, exponential decay τ = 350 ms), 3 Arpeggio (C5-E5-G5-C6, 4×250 ms). All are mono s16 at 22 050 Hz with 10 ms attack and release against clicks. The knob's stub reports all four names as "Silent".
    :align: center
+
+   The four loops: 0 Two-Tone A5/E5 (880/659.26 Hz, 4×250 ms), 1 Beep (2 kHz square, 3×200 ms bursts), 2 Bell (880 Hz plus 1760/2640/3520 partials, exponential decay τ = 350 ms), 3 Arpeggio (C5-E5-G5-C6, 4×250 ms). All are mono s16 at 22 050 Hz with 10 ms attack and release against clicks. The knob's stub reports all four names as "Silent".
 
 The player task is 6 KiB at priority 4, with volume 75 and a 2500 ms ramp.
 The preview uses the same player for one pass with a 300 ms ramp; ``s_busy`` makes ring and preview mutually exclusive.
@@ -112,10 +114,11 @@ The blocking ``esp_codec_dev_write`` of 1024-sample chunks (about 47 ms each) is
 The touch dismiss never touches the codec.
 It only raises the stop flag; the task then fades itself by −5 every 10 ms (about 150 ms), closes the DAC and deletes itself.
 
-.. graphviz:: ../_graphs/alarm-audio-play.dot
+.. figure:: ../_graphs/alarm-audio-play.svg
    :alt: The player task: ring or preview into codec open, blocking 1024-sample chunks pacing the ramp, and the dismiss raising only the stop flag.
-   :caption: The player task opened. Read it from the ring or preview start at the top to the self-delete at the bottom; the dismiss enters only through the stop flag.
    :align: center
+
+   The player task opened. Read it from the ring or preview start at the top to the self-delete at the bottom; the dismiss enters only through the stop flag.
 
 Where to go next
 ----------------

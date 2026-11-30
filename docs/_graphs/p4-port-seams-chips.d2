@@ -1,0 +1,45 @@
+# The P4's two chips, opened (verified before drawing):
+#   Display: JD9365 · 720×720 round IPS over MIPI-DSI DPI DMA,
+#   RGB888, ONE framebuffer + NONE tear mode (the 3-FB flip showed a
+#   stale spin pose — d3d68b9); driven from the shim with the XC BSP,
+#   CONFIG_BSP_LCD_TYPE_720_720_4_INCH.
+#   Radio: esp_wifi_remote 0.14.5 + esp_hosted 1.4.7 — the host side
+#   presents the SAME esp_wifi API; RPC over SDIO, 4-bit @ 40 MHz
+#   (CLK 18, CMD 19, D0-D3 14-17, slave reset GPIO 54); the ESP32-C6
+#   slave runs the Wi-Fi firmware, STA only — SOFTAP_SUPPORT=n on
+#   BOTH sides.
+#   The three CM guard keys (int, default 0 — bool would make the
+#   component manager's eval_bool("1") hard-error) silence the
+#   esp_hosted 3.1.0 registry's USB-transport if: clauses that fail
+#   on our 1.4.7 sdkconfig.
+# The sealed box is p4-port-seams.dot; the app tree is
+# p4-port-seams-app.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+shim_g: "the board shim —\nthe seam" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+wifi_g: "components/wifi —\nwifi_manager" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+guard: "the three CM guard keys\n(int, default 0) — silence\nthe 3.1.0 registry's USB\nif: clauses on our 1.4.7" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+dsi: "JD9365 · 720×720 IPS —\nMIPI-DSI DPI DMA, RGB888,\n1 FB + NONE tear mode" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+rmt: "esp_wifi_remote 0.14.5 +\nesp_hosted 1.4.7 — the\nsame esp_wifi API, RPC\nover SDIO" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+c6: "the ESP32-C6 slave —\nthe Wi-Fi firmware, STA\nonly (SOFTAP_SUPPORT=n\nboth sides)" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+
+shim_g  ->  dsi { style: {stroke: "#b91c1c"; stroke-width: 2} }
+wifi_g  ->  rmt { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+guard  ->  rmt { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+rmt  ->  c6: "SDIO · esp_hosted RPC" { style: {stroke: "#b91c1c"; stroke-width: 2} }

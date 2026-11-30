@@ -1,0 +1,65 @@
+# The configure-time guards, opened (verified before drawing). There is
+# ONE guard block — the root CMakeLists' — run by all three boards; the
+# knob no longer carries a replicated copy:
+# The asset guards: MOON_ALBEDO_W must be an EVEN equirect
+# width; the manifest's alb_w must EQUAL the Kconfig width; the
+# combined blob must fit the moon_assets row of 'the partition CSV the
+# build actually uses' — PARTITION_TABLE_CUSTOM_FILENAME honoured
+# (partitions.csv / partitions_p4.csv / partitions_knob.csv), else
+# partitions.csv — 'they need >= X K' names the KiB. 'All three
+# mismatches have historically surfaced as obscure build/boot
+# failures … so they are FATAL_ERRORs here'. A MISSING blob is a
+# WARNING only — the app boots without the moon.
+# The knob runs the SAME block on the esp32s3 target; the one knob-only
+# difference is that the albedo-width cross-check is SKIPPED for the
+# knob target (it has no MOON_ALBEDO_W Kconfig mirror — the knob code
+# reads the width from the generated header + manifest, so the
+# manifest's own alb_w + the partition fit are its guards). The
+# MOON_ASSET_TARGET selection is s3 default / p4 on the P4 target / knob
+# on CONFIG_BOARD_KNOB.
+# Where CONFIG_ symbols come from instead: the sdkconfig.defaults files.
+# sdkconfig.defaults.esp32p4 pins CONFIG_BOARD_P4=y and
+# PARTITION_TABLE_CUSTOM_FILENAME="partitions_p4.csv";
+# sdkconfig.defaults.knob pins CONFIG_BOARD_KNOB=y and
+# PARTITION_TABLE_CUSTOM_FILENAME="partitions_knob.csv" (passed
+# explicitly, -D SDKCONFIG_DEFAULTS). The root's mismatch guard
+# FATAL_ERRORs when IDF_TARGET and the BOARD choice disagree
+# and a second guard FATAL_ERRORs when
+# CONFIG_BOARD_KNOB is set without -D KNOB_BOARD=ON — so a stray knob
+# sdkconfig fails loudly instead of resolving the S3 BSP.
+# The sealed version is build-seam.dot; the blob these guards price is
+# the C4 build-verification view (reference/build-system).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+rootg: "ONE guard block in the\nroot CMakeLists \n— run by all three boards" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+kconf: "CONFIG_ symbols:\nthe sdkconfig.defaults\nfiles (P4 + knob pin\ntheir CSV + board row)" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+g1: "MOON_ALBEDO_W\neven (equirect 2:1)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+g2: "manifest alb_w =\nKconfig width —\nSKIPPED on the knob\n(no Kconfig mirror)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+g3: "combined_bytes ≤\nthe moon_assets row\nof the CSV in use" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+miss: "MISSING blob =\nWARNING only — boots\nwithout the moon" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+knobg: "the knob runs the\nSAME block on esp32s3;\nonly the width\ncheck is skipped" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+rootg  ->  g1 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+g1  ->  g2 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+g2  ->  g3 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+g3  ->  knobg { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+rootg  ->  miss { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+rootg  ->  kconf { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

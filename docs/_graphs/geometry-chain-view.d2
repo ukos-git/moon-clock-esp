@@ -1,0 +1,75 @@
+# The camera basis, the scalars and the eclipse shadow (companion to
+# geometry-chain.dot). All citations components/moon/core/moon_astro.c
+# + moon.h + moon_event.[ch] unless noted. Camera — the view from
+# Earth: north = unit(Ns − (Ns·Lu)·Lu) with Ns = [0,0,1] —
+# celestial north flattened onto the sky plane; the guard comment
+# projecting against a NON-unit L "leaves a component along
+# the line of sight, tilting the disk" — hence Lu, not L. east =
+# unit(north × L); screen right = −east — the EAST-LEFT
+# convention (lunar east waxes on the left); the twin sign knob is
+# MOON_POSANGLE_SIGN (1.0) used at — the two things easy to
+# backwards, together with the 180° texture offset (MOON_TEX_LON_OFFSET,
+# moon.h). The scalars — gate fields, not pixels: body_lonlat
+# on S and on E: swing the reference arrows by W
+# again, lon = atan2(v·yb, v·xb), lat = asin(clamped
+# v·P) → subsolar_lon/lat + subearth_lon/lat. posangle
+# Np = unit(P − (P·Lu)Lu), then MOON_POSANGLE_SIGN·
+# atan2(Np·east, Np·north) mod 360 — nothing drawn depends on it; the
+# gate cross-checks it against NASA with tolerance 2.0°
+# (GEO_POSANGLE_TOL_DEG). phase (i = Sun–Moon–Earth angle): cos i =
+# Su·Eu (clamped), phase_angle_deg = acos, illum =
+# (1 + cos i)/2 ( — i=0 full, 180 new), distance_km = |mg|·AU_KM
+# 149597870.7 — the ONLY place a distance survives, for
+# display. The eclipse shadow axis: s = −sun/|sun| (the
+# umbra cone's axis points AWAY from the Sun), a = mgm·s with mgm =
+# mg·MOON_EV_AU_M (moon_event.h, meters — the classifier's
+# currency), point* = −mgm + a·s (the axis's closest point to the
+# Moon's center, perp to s by construction); all three rotated to the
+# body frame → shadow_dir, shadow_off, off_ax — and the classifier
+# reads the triple: |shadow_off| is the Moon center's perp
+# distance to the umbra axis, off_ax the axial coordinate from Earth;
+# against the cone constants (moon_event.h) this is the
+# blood-moon test. The image gate — 32 NASA SVS 5415 frames; measured
+# max 0.43° subsolar / 0.51° subearth / 0.44° posangle (moon_astro.c
+# header, the contract note in moon.h) against tolerances 0.6 / 0.6 / 2.0°.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+north: "north — ce-\nlestial north flat-\ntened on the sky;\nguard: use Lu" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+east: "east, right =\n−east — EAST-\nLEFT; POSANGLE_\nSIGN + 180° offset" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+lonlat: "body_lonlat \non S and E → sub-\nsolar + subearth\nlon/lat" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+pa: "posangle \n— nothing drawn de-\npends on it; gate\ntol 2.0°" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+phase: "phase —\ncos i, illum, dis-\ntance_km: the only\ndistance surviving" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+"shadow": "shadow axis -\n190 — s, a, point*\nrotated → dir, off,\noff_ax" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+classifier: "the classifier -\n281 — the blood-\nmoon test vs the\ncone constants" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+gate: "the image gate —\n32 NASA frames; max\n0.43/0.51/0.44°" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+north  ->  east: "× L" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+north  ->  pa { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+lonlat  ->  gate { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+pa  ->  gate { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+phase  ->  gate { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+"shadow"  ->  classifier { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+east  ->  lonlat { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+lonlat  ->  pa { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+pa  ->  phase { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+phase  ->  "shadow" { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

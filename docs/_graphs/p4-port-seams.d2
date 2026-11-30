@@ -1,0 +1,37 @@
+# The P4 port as seams, as a black box: one app tree, every board
+# fact behind one gate. The internals are opened in the detail
+# sketches:
+#   p4-port-seams-app.dot    the four board-blind components and the
+#                            shim they all funnel through
+#   p4-port-seams-chips.dot  the P4's two chips — the JD9365 panel
+#                            and the ESP32-C6 radio over SDIO
+# The one identity that survives every split: the shim
+# (components/board) is the ONLY place "S3" and "P4" coexist as an
+# #if. The esp_wifi call leaves wifi_manager.c unchanged and arrives
+# at the C6 through esp_wifi_remote + esp_hosted. The build side is
+# the 3-file defaults split (sdkconfig-merge.dot) with its own build
+# dir (-B build/p4) and own lock (dependencies.lock.p4) — a stray
+# board line in the wrong file is the CMakeLists' FATAL_ERROR.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+app: "ONE APP TREE — moon core,\nui, clock, wifi: above the\nshim, everything is\nboard-blind" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+shim: "THE SEAM — components/\nboard: the only place S3\nand P4 coexist as an #if\n(display init, brightness)" {
+  style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
+}
+chips: "THE P4's TWO CHIPS — the\nJD9365 DSI panel, the\nESP32-C6 radio over SDIO" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+build: "THE BUILD — 3-file\ndefaults split, -B\nbuild/p4, own lock" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+
+app  ->  shim: "panel-scaled flush" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+shim  ->  chips { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+build  ->  shim { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+build  ->  app { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

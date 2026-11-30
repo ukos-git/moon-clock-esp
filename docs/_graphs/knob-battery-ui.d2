@@ -1,0 +1,55 @@
+# The knob battery gauge's view, in full (companion to
+# knob-battery.dot) — components/knob_ui/knob_battery_ui.c
+# (attach, timer_cb, geometry + palette defines),
+# attach site main/main_knob.c. The gauge is the knob's ONLY
+# home-screen addition, a knob-side OVERLAY (the shared home stays
+# byte-identical). Gauge off (KNOB_BATTERY_GAUGE=n or ADC init failed)
+# -> log "gauge off", the icon NEVER appears (the component still
+# links — the early requirements pass sees only the literal REQUIRES).
+# Else: capsule body UI_PX(52) x UI_PX(24) + nub UI_PX(5) x UI_PX(10) +
+# border 3 + inset 2, at BOTTOM_MID -UI_PX(26) — the retired NN %
+# label's proven foot spot — added LAST to objects.modem_sleep,
+# click-transparent so the home tap -> hub gesture still owns every
+# tap. lv_timer 60000 ms + the immediate first fill: the cell moves on
+# the MINUTE scale, not the second. Four states: no reading (pct < 0) =
+# empty capsule, DEAD-CHROME grey #787878 outline + nub, zero-width
+# fill, bolt hidden; charging = hand-rasterised 10x14 A8 bolt
+# (even-odd polygon, 4x supersampled, recolour white) over a fill in
+# the THEME'S MOON COLOR — theme_colors[active_theme_index][0], the
+# seconds-arc ink, read LIVE so a theme change propagates on the next
+# tick (the reference iOS green replaced 2026-11-14, user decision);
+# pct <= KNOB_BATTERY_LOW_PCT (20) = fill red #FD3B2F; else fill white
+# #FFFFFF, proportional width = inner x pct / 100.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+attach: "attach — cap-\nsule UI_PX 52×24,\nBOTTOM_MID −26,\nadded LAST, click-\ntransparent" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+timer: "lv_timer 60 000 ms\n+ immediate fill —\nminutes, not se-\nconds" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+dead: "pct < 0 — DEAD-\nCHROME #787878\noutline, bolt hi-\nden" {
+  style: {fill: "#e8e8e4"; stroke: "#525252"; stroke-width: 1}
+}
+charging: "charging — A8 bolt\nover the THEME's\nMOON color, read\nLIVE" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+low: "≤ LOW_PCT 20 —\nred #FD3B2F" {
+  style: {fill: "#f4dcdc"; stroke: "#525252"; stroke-width: 1}
+}
+ok: "else — white\n#FFFFFF, pro-\nportional width" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+attach  ->  timer { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+timer  ->  dead { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+timer  ->  charging { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+timer  ->  low { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+timer  ->  ok { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+dead  ->  charging { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+charging  ->  low { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+low  ->  ok { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

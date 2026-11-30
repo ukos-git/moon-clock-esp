@@ -1,0 +1,38 @@
+# The sky-events chain as a black box: who pays for the day scan, and
+# who consumes its answer. The internals are in the detail sketches:
+# sky-events-scan.dot full_moments, se_argmax, classify, the
+# knob's yield budget
+# sky-events-consumers.dot the tint LUT, the eclipse bite, the
+# minute probe's decision
+# Every edge verified in components/moon/core/moon_event.c
+# (full_moments, se_argmax, classify, the
+# CONFIG_BOARD_KNOB yield budget) and components/ui/moon_ui.c
+# (moon_event_task, spawn, moon_event_classify_here
+# moon_ev_scan_allowed, the minute day-tick probe
+# ). The classification RULES (the ±18 h moment test, the
+# census-pinned super/micro bounds, the eclipse cone) are
+# single-sourced in reference/c-api.rst and only named here.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+here: "classify_here — the\nONLY gate every call\nwalks through" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+worker: "THE WORKER — core 1,\n12 KiB SPIRAM stack,\nunder the bake prio" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+scan: "THE DAY SCAN — ~600\nevals, cached per day,\nNEVER on LVGL" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+cons: "THE THREE USES —\ntint LUT · eclipse\nbite · minute probe" {
+  style: {fill: "#efece4"; stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 1}
+}
+
+here  ->  scan { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+here  ->  worker { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+worker  ->  scan { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+scan  ->  cons { style: {stroke: "#3a6b35"; stroke-width: 1} }
+here  ->  cons { style: {stroke: "#3a6b35"; stroke-width: 1; stroke-dash: 5} }

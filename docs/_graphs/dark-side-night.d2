@@ -1,0 +1,69 @@
+# THE HARD NIGHT TEST opened — the path the GATE takes (and the dusk
+# took while it lived), never a shipping display bake while dk_sup is
+# 0. Every quoted line verified in code before drawing:
+# int is_night = c->dark_zero ? (d < c->dk_sup) || (lns <= 0.0f)
+# (lns <= 0.0f); (moon_bake.c, verbatim).
+# night & dark_zero: the backlit write — only ever used with
+# dk_sup > 0, so DEAD since the dusk retired (dk_sup =
+# √(1−(E·S)²), the comment's own endpoint formula — the pole
+# spin never changes view latitude).
+# night & !dark_zero: TONE_LUT[0] + es(d) — the validated
+# earthshine side; still reads albedo A and never uses it ("one dead
+# load", header).
+# lit side: TONE_LUT[idx] + es(d) — the tone LUT's domain,
+# the lighting page's endpoint; es(d) adds zero at d ≥ 0.
+# The isolation promise (moon.h): dark_zero = 0 is
+# BYTE-IDENTICAL to the old earthshine bake for every d — the gate's
+# numbers certify lit-side physics however the product's dark side
+# is tuned.
+# The caller knobs (moon.h, signature): the image gate
+# runs dark_zero = 0, dk_sup = 0 (host_sim/main.c; g_darkzero
+# default 0 — --darkzero opts in to the product); every shipping
+# display bake runs dark_zero = 1, dk_sup = 0.
+# The dusk-era erosion, inert: the shade map writes the backlit side
+# for d < dk_sup + MOON_DK_MARGIN (0.010, ) at — the
+# re-project samples NEAREST-NEIGHBOR and a dark pixel's cell can be
+# up to (pi/map_w + pi/(2*map_h)) ≈ 0.0073 away in d, so
+# the margin makes the wrong cell UNREACHABLE, not merely unlikely.
+# The sealed version is dark-side.dot (this page); the blend the
+# display takes is dark-side-branch.dot; the write behind nback is
+# dark-side-backlit.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+gate: "the image gate —\ndark_zero 0, dk 0" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+dusk: "the dusk — RETIRED;\ndk_sup = bound" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+isnight: "is_night — ternary\nat, verbatim\nin the caption" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
+}
+nback: "backlit write\n — dead since\nthe dusk" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+ngate: "earthshine —\nTONE_LUT[0] +\nes(d)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+lit: "lit side —\nTONE_LUT[idx]\n+ es(d)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+byte: "ISOLATION — 0 is\nBYTE-IDENTICAL to\nthe old bake" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+margin: "dk_sup margin\n0.010 — wrong NN\ncell UNREACHABLE" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+gate  ->  isnight { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+dusk  ->  isnight { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+dusk  ->  margin { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+isnight  ->  nback { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+isnight  ->  ngate { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+isnight  ->  lit { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+margin  ->  nback { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+ngate  ->  byte { style: {stroke: "#2b5fb0"; stroke-width: 1; stroke-dash: 1} }

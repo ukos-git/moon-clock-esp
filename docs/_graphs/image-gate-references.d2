@@ -1,0 +1,42 @@
+# The gate's dataflow, opened (verified before drawing):
+#   THE SUBJECT: components/moon/core compiled x86 — host_sim's
+#   moon_sim — the EXACT device path: float32, the cheap ERFA
+#   ephemeris, the relief-gradient cache.
+#   REFERENCE 1: the Python prototype (moon.astro + moon.renderer),
+#   the validated model at float64, using the SAME low-order
+#   ephemeris — so any disagreement is a porting bug (a sign flip, a
+#   quadrant error, a texture offset), not physics.
+#   REFERENCE 2: NASA SVS 5415 CGI Moon Kit ground truth — 8,760
+#   frames; the final_400x400 crops are pixel-aligned to the C frames
+#   (same disk, same size, same origin), so the MAE is a plain
+#   per-pixel mean, no registration step.
+# The subject is C-vs-Python on the left (porting fidelity), C-vs-
+# NASA on the right (model accuracy). The thresholds, geometry and
+# verdict are image-gate-thresholds.dot; the sealed box is
+# image-gate.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+c: "THE SUBJECT — C core x86:\nfloat32 · cheap ERFA ·\nrelief-gradient cache" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+py: "Python prototype —\nmoon.astro + moon.renderer;\nvalidated · float64 · same\nlow-order ephemeris" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+nasa: "NASA SVS 5415 CGI Moon Kit\n— 8,760 frames; the\nfinal_400x400 crops,\npixel-aligned" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+cmp_py: "C vs Python — PORTING\nFIDELITY (MAE ≤ 2)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+cmp_nasa: "C vs NASA — MODEL\nACCURACY (MAE ≤ 12)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+c  ->  cmp_py { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+py  ->  cmp_py { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+c  ->  cmp_nasa { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+nasa  ->  cmp_nasa { style: {stroke: "#8a8a8a"; stroke-width: 1} }

@@ -16,24 +16,27 @@ The store at a glance
 
 The first figure shows the partition, its three files and the code that reads them at boot.
 
-.. graphviz:: ../_graphs/spiffs-store.dot
+.. figure:: ../_graphs/spiffs-store.svg
    :alt: The 64 K storage partition with its three files and the boot code that reads each one.
-   :caption: One partition, three files, read at boot. The writers (the wheel keyboard and the settings screens) are in the third figure.
    :align: center
+
+   One partition, three files, read at boot. The writers (the wheel keyboard and the settings screens) are in the third figure.
 
 The second figure opens the files and shows what each one holds.
 
-.. graphviz:: ../_graphs/spiffs-store-files.dot
+.. figure:: ../_graphs/spiffs-store-files.svg
    :alt: The three SPIFFS files and their formats: two-line credentials, five-field cron rules, key = value settings.
-   :caption: ``wifi_credentials.txt`` is two bare lines (SSID, password). ``alarm.txt`` is five-field cron, one rule per line; a file with only comments means no alarms. ``settings.txt`` holds nine ``key = value`` lines: five range-validated values, two power-off kill switches and two legacy no-ops, each with a compile-time fallback (the tables below).
    :align: center
+
+   ``wifi_credentials.txt`` is two bare lines (SSID, password). ``alarm.txt`` is five-field cron, one rule per line; a file with only comments means no alarms. ``settings.txt`` holds nine ``key = value`` lines: five range-validated values, two power-off kill switches and two legacy no-ops, each with a compile-time fallback (the tables below).
 
 The third figure shows who writes each file, and when.
 
-.. graphviz:: ../_graphs/spiffs-store-io.dot
+.. figure:: ../_graphs/spiffs-store-io.svg
    :alt: The SPIFFS writers: the wheel keyboard writes the credentials, the scheduler replaces the alarm file, settings_store_save rewrites the settings file.
-   :caption: Each file has one runtime writer (blue) and its boot-time readers (amber). Read the arrows from writer to file. The knob's power ladder is the only reader that reads while running; every other read happens at boot. The scheduler replaces the whole alarm file, and ``settings_store_save`` rewrites the whole settings file behind its two-line header. Every write fires when the finger lifts (LVGL ``RELEASED``), never while dragging.
    :align: center
+
+   Each file has one runtime writer (blue) and its boot-time readers (amber). Read the arrows from writer to file. The knob's power ladder is the only reader that reads while running; every other read happens at boot. The scheduler replaces the whole alarm file, and ``settings_store_save`` rewrites the whole settings file behind its two-line header. Every write fires when the finger lifts (LVGL ``RELEASED``), never while dragging.
 
 ``wifi_credentials.txt``
 ------------------------

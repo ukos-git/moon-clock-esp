@@ -1,0 +1,57 @@
+# The two CMake passes — the reason for every rule on the seam
+# (verified before drawing):
+# The EARLY requirements pass (build.cmake,
+# __component_get_requirements — 'Perform early expansion of
+# component CMakeLists.txt in CMake scripting mode'):
+# cmake -P component_get_requirements.cmake evaluates every
+# component CMakeLists with NEITHER project variables NOR CONFIG_
+# symbols (ui/CMakeLists) — so REQUIRES/PRIV_REQUIRES are
+# spelled out UNCONDITIONALLY on purpose, every name resolving in
+# all three board builds (an if() hiding a missing component is
+# INVISIBLE in this pass — the knob answers ui's esp_codec_dev
+# REQUIRE with the real managed dep knob_board's manifest declares
+# under a target == esp32s3 rule, build-seam-shims.dot). The knob
+# branch key KNOB_BOARD is promoted
+# into this pass by idf_build_set_property (root CMakeLists) — a
+# plain -D cache variable would not reach it.
+# The TARGET pass (full configure): the project scope is complete —
+# branches may key on KNOB_BOARD, and the house rule says branch
+# only SRCS/INCLUDES there, never requirements (CONFIG_BOARD_P4
+# 'reads false in that pass (harmless: SRCS are only consumed by
+# the second, target-owning pass)'). The ui component's
+# knob branch: UI_BOARD_SRCS — 'alarm_audio.c demo.c
+# moon_ui.c moon_tfcache.c' — becomes EMPTY, and FONT_DIR flips to
+# fonts_knob (fonts/ 96-48-32, fonts_p4/ 148-74-50,
+# fonts_knob/ 74-37-25 — identical lv_font_t symbol names, 'so
+# fonts.h and every consumer are unchanged').
+# The sealed version is build-seam.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+early: "the EARLY pass —\nexpand requirements\npre-vars, pre-Kconfig" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+literals: "REQUIRES spelled\nUNCONDITIONALLY —\nevery name resolves\nin all three board builds" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+targetp: "the TARGET pass —\nfull configure, the\nproject scope done" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+br: "KNOB_BOARD branches\nlive here — SRCS /\nINCLUDES only" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+uisrc: "UI_BOARD_SRCS →\nempty; FONT_DIR →\nfonts_knob" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+uitu: "the four dropped\nTUs: alarm_audio,\ndemo, moon_ui,\nmoon_tfcache" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+early  ->  literals { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+early  ->  targetp: "then the full\nconfigure runs" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+targetp  ->  br { style: {stroke: "#b07d10"; stroke-width: 1} }
+br  ->  uisrc { style: {stroke: "#b07d10"; stroke-width: 1} }
+uisrc  ->  uitu { style: {stroke: "#8a8a8a"; stroke-width: 1} }

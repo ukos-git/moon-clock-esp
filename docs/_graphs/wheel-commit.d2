@@ -1,0 +1,44 @@
+# The round keyboard's hit-test/commit machine — black-box view. One
+# invisible press band, a sticky-sector reveal, commit ONLY on release —
+# press and zone-crossing never add a character. Every edge verified in
+# components/ui/screens.c: the inverse-transform hit-test
+# wheel_point_to_slot, the sweep handler
+# event_handler_cb_wheel_sweep (PRESSED sticky reveal, PRESSING
+# clamp, RELEASED commit, CANCEL heal), set_hot / set_revealed
+# the register arc event_handler_cb_wheel_mode +
+# set_mode, the three keys, the build
+# create_screen_settings_wifi_password (annuli, angles, the
+# bar-built icons), the knob press partition, the
+# demo drive . The centre long-press ages through LVGL's
+# default LV_LONG_PRESSED_TIME 400 ms (uisim holds 600 ms,
+# host_sim/uisim/main.c).
+# The press target: ONE transparent lv_arc, annulus r 140..233 (pad 0,
+# arc_width WHEEL_C-140, full-360 bg), ADV_HITTEST + PRESS_LOCK
+# — without ADV_HITTEST lv_arc falls back to a bounding-box
+# test and the LAST-created arc wins (the gotcha that ate a day). The
+# sweep machine and its sticky sector are wheel-commit-sweep
+# .dot; the register arc, the four keys and the shared knob/demo/resync
+# notes are wheel-commit-keys.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+catch: "the press band —\none transparent\narc r 140..233,\nADV_HITTEST" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+sweep: "the sweep machine —\nslot → reveal → hot,\nsticky clamp; de-\ntail in -sweep.dot" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+commit: "RELEASED in-band —\nadd the hot char;\nALWAYS heal, boxes\nhide" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+keys: "the four other touch-\nables — register arc,\nCOMMIT, DISCARD,\ncentre; see -keys.dot" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+catch  ->  sweep: "touch-down" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+sweep  ->  commit: "finger lifts" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+commit  ->  catch: "heal" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+keys  --  catch { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

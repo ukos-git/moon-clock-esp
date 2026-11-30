@@ -1,0 +1,58 @@
+# THE PAINTER'S LEGS opened (the 50 ms tick, MOON_TICK_MS, armed
+# ): every quote verified in components/ui/moon_ui.c before
+# drawing. The done legs read the producer flags (hourly ->
+# moon_hourly_finish; the tick's boot presentation show
+# the deferred re-bake), call moon_invalidate_all
+# then ONE atomic whole-panel lv_refr_now INSIDE the image key,
+# then the drain witness -- 8 call sites, 9 names: "re-bake",
+# "boot now-frame" / "boot old frame", "rebake",
+# "orbit batch", "tz re-gather", "hourly",
+# "switch fade-in", "screen switch"; commit-on-show --
+# s_baked_hour/event set only after the flush landed. The
+# compute watermark (moon_bake_progress) publishes
+# s_compute_pub under the image key per MOON_COMPUTE_ROWS strip
+# (13 P4 / 10 S3, ) -- "the mutex orders the watermark against
+# the screens' reads" -- and the screens read the
+# moon_ui_compute_active/progress seam as plain flag reads
+# driving the seconds arc: no key owed on the read, no flush, and the
+# producer "NEVER touches the panel" (: the old frame -- or the
+# boot black -- stays up the whole bake; the finished frame lands as
+# the done leg's one atomic whole-panel flush). The 0x51 hardware ramp
+# writes NO pixels (the screen-switch fade-in, moon_ui_screen_switched
+# the flush lands while the panel is still black, the ramp
+# back): "the flush strips take the panel mutex in the
+# draw_bitmap wrapper (per strip -- taking it here as well would
+# self-deadlock: the mutex is non-reentrant and the wrapper IS the
+# flush's panel path)". The buckets and the keys
+# in black boxes are docs/_graphs/buffers-relay.dot (this page); the
+# asks with their timeouts are docs/_graphs/guards-keys.dot; the
+# staging/witness anatomy is docs/_graphs/flush-path.dot (display.rst).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 -- kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+done: "THE DONE LEGS -- flags -> invalidate_all ->\nONE atomic lv_refr_now under the image key,\ndrain witness - COMMIT-ON-SHOW" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+compute: "THE COMPUTE WATERMARK -- s_compute_pub per\nMOON_COMPUTE_ROWS strip (13 P4 / 10 S3); the\nscreens read it plain -> the seconds arc.\nNEVER touches the panel" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+fade: "THE NO-PIXELS LEG -- the 0x51 ramp writes\nNO pixels; the atomic flush lands while the\npanel is STILL BLACK" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+keyrgb: "the IMAGE key\ns_rgb_mtx" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+keypanel: "the PANEL key -- s_panel_mtx: the\ndraw_bitmap wrapper takes it per\nstrip -> staged strips -> DMA -> panel" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+
+done  ->  compute { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+compute  ->  fade { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+fade  ->  keyrgb { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+done  ->  keyrgb: "held for\nthe flush" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+compute  ->  keyrgb: "no key on the read --\npublish orders it" { style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5} }
+fade  ->  keypanel: "0x51 steps" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+keyrgb  ->  keypanel { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

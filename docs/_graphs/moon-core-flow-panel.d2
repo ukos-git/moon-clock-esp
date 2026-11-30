@@ -1,0 +1,45 @@
+# The device side opened (companion to moon-core-flow.dot).
+# components/ui/moon_ui.c is the ONLY panel writer. The core-1
+# producers are NEVER concurrent — the boot producer's
+# moon_ui_replaying() gate holds the hourly probe — and there are
+# three: hourly refresh, deferred rebake (incl. the day tick),
+# boot producer.
+# Each producer arms the pipeline; the row watermark is bumped by the
+# producer under s_rgb_mtx and free-runs regardless of the tick. The
+# home screen's seconds arc reads that watermark as the compute
+# progress bar (the wifi screen carries no arc — no arc during the
+# sync, 2026-11-28 — so a bake landing while it is up shows none; the
+# bake reveal retired 2026-11-24 — the arc is a plain LVGL object, not
+# a panel-write; the partial bounce is never displayed, so there is no
+# heal path). Publication is ONE atomic whole-panel
+# lv_refr_now under s_rgb_mtx + the drain witness — s_frame is written
+# whole; the finished rows reach the panel as s_frame + s_rgb published
+# in ONE mutex block.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+producers: "core-1 producers —\nhourly · rebake ·\nboot — NEVER\nconcurrent" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+wm: "row watermark —\nproducer bumps\nunder s_rgb_mtx,\nfree-runs" {
+  style: {fill: "#f6e7dc"; stroke: "#b5643a"; font-color: "#8a3d18"; stroke-width: 1}
+}
+arc: "seconds arc (screens tick) —\nthe compute progress bar\n(plain LVGL object —\nno panel write, no heal)" {
+  style: {fill: "#f6e7dc"; stroke: "#b5643a"; stroke-width: 1}
+}
+show: "ONE atomic whole-\npanel lv_refr_now +\ndrain witness" {
+  style: {fill: "#fbeae5"; stroke: "#c2410c"; font-color: "#7c2410"; stroke-width: 2}
+}
+sframe: "s_frame + s_rgb in\nONE mutex block —\ns_frame written whole\n(the partial bounce\nis never displayed)" {
+  shape: document
+  style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
+}
+
+producers  ->  wm: "arm + bump" { style: {stroke: "#b5643a"; stroke-width: 2} }
+wm  ->  arc { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+arc  --  show { style: {stroke: "#b5643a"; stroke-width: 1; stroke-dash: 5} }
+producers  ->  show: "publish + show" { style: {stroke: "#c2410c"; stroke-width: 2} }
+show  --  sframe { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

@@ -3,7 +3,7 @@
 
 The knob (16 MB, third board)
 ------------------------------
-.. graphviz:: ../_graphs/partition-knob.dot
+.. image:: ../_graphs/partition-knob.svg
    :alt: knob partition layout
    :align: center
 

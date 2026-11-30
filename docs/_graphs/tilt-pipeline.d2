@@ -1,0 +1,56 @@
+# The tilt chain as a black box: ONE accelerometer read path feeding
+# TWO consumers on TWO clocks — the 1 Hz activity/wake monitor and
+# the 10 Hz 90° orientation pipeline — plus the orbit that is off by
+# default, and the DARK LEG: the QMI8658C's Wake-on-Motion mode, the
+# same chip in a MODE (not a consumer of the read path) that replaces
+# polling with an INT2 -> GPIO21 interrupt while the panel is dark
+# (armed at the dark-sleep entry, disarmed on every wake; the 1 Hz
+# wake bar is its fallback). The monitor's settled state gates the
+# orientation anchor's re-tracking: the one edge between the two
+# consumers. Every edge verified in components/imu/imu_qmi8658.c
+# (burst read, |g| band, imu_wom_arm/disarm/event_take),
+# components/ui/moon_ui.c (monitor cb + its skip, the 50 ms WoM
+# consumer moon_wom_event_cb, moon_imu_tick),
+# components/clock/clock_idle.c and
+# components/ui/actions.c (screen_orientation_apply, ori_apply_v10
+# ORI_* defines, the arm in action_switch_to_deep_sleep_screen, the
+# disarms in action_wake_screen / action_alarm_triggered).
+# The internals are in the details:
+# tilt-pipeline-monitor.dot both EMAs, the departure, the two
+# bars, the streak, the sink + the WoM dark leg
+# tilt-pipeline-orient.dot the 100 ms gate, int4 quantization,
+# the window, quadrant, confirm, apply,
+# the 2 s press re-sync
+# The wake door itself and its shared tail are
+# docs/_graphs/wake-doors.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+sensor: "THE SHARED READ —\nQMI8658C burst, |g|\nband, ready gate" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+mon: "THE 1 Hz MONITOR —\nactivity + wake bars\non departure" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+ori: "THE 10 Hz ORIENT —\nquantize, 1 s mean,\nquadrant, confirm" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+orbit: "THE ORBIT — asin\n(−gz) re-bake, an\nOFF-BY-DEFAULT leg" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+wom: "THE DARK LEG — the same\nchip in WO-MODE:\n128 Hz in the chip,\nINT2 → GPIO21 toggle" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+edge_note: "THE ONE EDGE — the\nsettled verdict re-\ngates re-anchoring" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+sensor  ->  mon { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+sensor  ->  ori { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+sensor  ->  orbit { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+sensor  ->  wom: "a MODE, not a read — armed dark,\ndisarmed on every wake;\narm fails → the 1 Hz bar" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+mon  ->  edge_note { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+edge_note  ->  ori { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

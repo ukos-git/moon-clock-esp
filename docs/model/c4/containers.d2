@@ -1,0 +1,71 @@
+# C4 view: containers (the Structurizr workspace's ``containers`` view,
+# retired 2026-12-01). This D2 file is the source of truth for the view —
+# one source tree, six deployables and the external data and time. The
+# two component views (firmware-components, build-verification) open the
+# two containers this view only names.
+# Rendered inline as SVG by d2 (docs/_graphs/c4/; the moonmedia _regen_d2
+# step; d2 on PATH). The RST :caption: is the figure's description.
+
+direction: down
+
+owner: "The owner — [Person]\nRuns the clock on the desk: reads the\nphase, sets the alarm by touch or dial." {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+nasa: "NASA lunar dataset — [Software System]\nThe SVS 4720 kit + 36 SVS 5415\ngate/quarter frames and mooninfo_2025.json.\nCommitted via LFS, sha256-pinned,\nstatic, public domain." {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#374151"; stroke-dash: 5; stroke-width: 1}
+}
+ntp: "NTP time service — [Software System]\nThe time source the clock syncs against\nover Wi-Fi, then stops using." {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#374151"; stroke-dash: 5; stroke-width: 1}
+}
+moon_clock: "Moon phase clock — [Software System]" {
+  style: {fill: transparent; stroke: "#2b5fb0"; stroke-width: 2}
+  firmware: "Device firmware — [Container: ESP-IDF, FreeRTOS, LVGL]\nThe ESP-IDF 5.5.1 + LVGL 9.6 app. One tree,\nthree builds (S3 / P4 / knob); the moon core\ncompiles unchanged into the host simulator too." {
+    style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+  }
+  bake: "Asset bake — [Container: Python, CMake]\nThe Python moon.assets CLI and the build end\nthat referees it: one LROC albedo + LOLA DEM\ndataset baked to a per-board texture blob,\nchecked by the three FATAL_ERROR guards,\nflashed to the moon_assets partition; the\nimage gate grades the same bytes." {
+    style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+  }
+  gate: "Image gate — [Container: Python]\ncheck_gate.py: renders the device's own C\nmoon code on the host and grades it against\nNASA (MAE limits, per board)." {
+    style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+  }
+  host_sim: "Host simulator — [Container: C, CMake, LVGL]\nmoon_sim + uisim: the same portable C core\n(and, for uisim, the real screen code)\ncompiled for the PC. The source of every\ndocs screenshot." {
+    style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+  }
+  doc_site: "Docs site — [Container: Sphinx, Python, D2]\nThe Sphinx/furo site: the moonmedia builder\nregenerates every figure and screenshot from\nthe live sources." {
+    style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+  }
+  housing: "Housing pipeline — [Container: Blender (bpy), Python]\nThe pure-bpy Blender builder of the\n3D-printed universal housing (one chassis +\nfour seats), with the two STL audits as the\ngate." {
+    style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+  }
+}
+
+owner -> moon_clock: "Reads the phase; sets the alarm\n(touch / dial)" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock -> ntp: "Syncs the time over Wi-Fi,\nthen the radio is off" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+nasa -> moon_clock.bake: "LROC albedo + LOLA DEM\n(one dataset, pinned)" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+nasa -> moon_clock.gate: "SVS 5415 reference frames\n(the ground truth)" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock.bake -> moon_clock.firmware: "Per-board moon_assets blob\n+ tracked moon_consts.h" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock.bake -> moon_clock.gate: "The per-board textures\nthe gate grades" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock.host_sim -> moon_clock.firmware: "Compiles the device's own moon core\n+ screen code (uisim)" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock.gate -> moon_clock.host_sim: "Drives the sim per board\nand scores the MAE" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock.host_sim -> moon_clock.doc_site: "The uisim screenshots\nbehind every screen" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock.doc_site -> moon_clock.housing: "Embeds the housing renders" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}

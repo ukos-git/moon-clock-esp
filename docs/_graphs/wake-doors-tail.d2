@@ -1,0 +1,46 @@
+# The shared tail, opened — action_wake_screen (actions.c, LVGL task;
+# verified before drawing):
+#   alarm_audio_ring_stop FIRST — every dismiss path runs through
+#   here; backlight relight if g_backlight_off; clock alpha restored.
+#   g_asleep is CONSUMED — the stale-alarm branch: was_asleep && WiFi
+#   off -> a normal wake, never hijacked by the alarm story.
+#   tick 10 ms + seconds timer resumed; clock_timer_disable;
+#   moon_ui_pause(false) + moon_ui_day_tick (re-bake only if the day
+#   rolled over).
+#   The boot-replay HOLD: idle re-arm runs only when
+#   moon_ui_replaying() is false — a touch during the boot
+#   presentation wakes the SCREEN, but the replay's tick end leg
+#   re-arms the ladder when the animation is over.
+#   Then the airplane screen OR the on-demand sync: radio off the UI
+#   task — action_start_wifi_sync -> background task (stack 6144)
+#   runs wifi_manager_init + SNTP; the UI tick upgrades the WiFi
+#   screen to airplane on the done flag (the 1.7 s wake-freeze fix,
+#   wifi-sync.dot on the ui/wifi page owns the starters).
+# The sealed version is wake-doors.dot; the guards are
+# wake-doors-doors.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+wake: "action_wake_screen\n— the LVGL-task tail" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+"steps": "ring stop · relight ·\nalpha · tick 10 ms ·\ntimers spent" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+stale: "asleep CONSUMED —\nthe stale-alarm\nbranch, no hijack" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+hold2: "the replay HOLD —\nno idle re-arm\nwhile replaying" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+sync2: "airplane screen OR\nthe on-demand sync\n— background task" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+wake  ->  "steps" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+"steps"  ->  stale { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+stale  ->  hold2 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+hold2  ->  sync2 { style: {stroke: "#8a8a8a"; stroke-width: 1} }

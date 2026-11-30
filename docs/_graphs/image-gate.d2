@@ -1,0 +1,37 @@
+# The host image gate as a black box: one subject (the x86 build of
+# the device's own C core), two references, two thresholded MAE
+# comparisons, three board textures. The internals are opened in the
+# detail sketches:
+#   image-gate-references.dot  the dataflow — subject, references,
+#                              comparisons
+#   image-gate-thresholds.dot  the thresholds, the geometry, SSIM,
+#                              the per-target verdict
+# The gate runs on a 32-frame set (8 frames per quarter of the phase
+# cycle, evenly spaced across the year), rendered at the reference
+# geometry with --neutral and dark_zero = 0 — the PHYSICS
+# configuration; the display's artistic constants render OUTSIDE this
+# path, which is what makes the art pass byte-identical.
+# The device half of the same standard is
+# docs/verification/device-verify.rst.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+subject: "THE SUBJECT — the C core\ncompiled x86 (host_sim's\nmoon_sim): the exact\ndevice path" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+refs: "THE TWO REFERENCES — the\nfloat64 Python prototype,\nNASA SVS 5415 ground truth" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
+cmps: "THE TWO COMPARISONS —\nper-frame MAE ≤ 2 porting\nfidelity, ≤ 12 model accuracy" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+verdict: "THE VERDICT — check_gate.py:\nboth pairs inside thresholds,\neach on its board's texture" {
+  style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
+}
+
+subject  ->  cmps { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+refs  ->  cmps { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+cmps  ->  verdict { style: {stroke: "#b91c1c"; stroke-width: 2} }

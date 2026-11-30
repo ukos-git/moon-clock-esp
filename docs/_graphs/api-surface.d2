@@ -1,0 +1,41 @@
+# The core's public surface in one picture — the black-box pass: the
+# three headers, the definitions behind them, and the two caller
+# families, sealed; every quote and line number lives in the detail
+# sketches and the page caption. Every edge was verified in code
+# before drawing (comment-stripped greps — the tfcache "gray565" hit
+# is a COMMENT at components/ui/moon_tfcache.c, not a call):
+# api-surface-headers.dot the contract census — headers to entries,
+# with the dashed islands nobody outside the core ever calls
+# api-surface-device.dot moon_ui.c and knob_moon.c, blue call edges
+# api-surface-host.dot the host tools, teal call edges
+# The bake's per-pixel model is moon-core-flow.dot; the dark-side
+# branch is dark-side.dot; the gray->RGB565 dictionary and the
+# rotation's last-mile internals are rotate-lut.dot; the compile
+# multiplicity of every TU drawn here is the sharing ladder
+# (verification/performance.rst).
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+device: "THE DEVICE CALLERS —\nmoon_ui.c + knob_moon.c;\n18 of the 24 have a live caller" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+host: "THE HOST TOOLS — main.c (the\ngate), bench.c, uisim/stubs.c —\nplus three probes linked by nobody" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+headers: "THE CONTRACT — three headers in\ncomponents/moon/include: moon.h\n17 · moon_event.h 4 · moon_assets.h 3" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+core: "THE DEFINITIONS — core + the two\nseam backends; pure C, no esp_/\nlv_ call in the math path" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+seam: "THE ASSET SEAM — one seam, two\nbackends — the bake's caller\nnever sees who answers" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+device  ->  headers { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+host  ->  headers { style: {stroke: "#0e7490"; stroke-width: 2} }
+headers  ->  core { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+core  ->  seam { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

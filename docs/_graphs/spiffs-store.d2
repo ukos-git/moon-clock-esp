@@ -1,0 +1,70 @@
+# The SPIFFS store — black-box view: the 64 K storage partition is
+# SPIFFS baked from the source tree's spiffs/ dir on EVERY build, but
+# runtime-owned: a full flash clobbers the runtime state (the settings
+# screens re-create the files). Three files live on it:
+#   wifi_credentials.txt  GITIGNORED — line 1 SSID, line 2 password;
+#     the tracked example is what ships (secrets never enter the tree);
+#   alarm.txt  tracked default (comments-only "# no alarms" since
+#     2026-11-19 — a fresh flash must not arm an unasked-for ring) —
+#     five-field cron, one rule per line ("0 7 * * 1-5" = 7:00 Mon–Fri;
+#     day_of_month + month are ignored);
+#   settings.txt  GITIGNORED — "key = value", # comments skipped, six
+#     range-validated keys each falling back to its #ifndef-seeded
+#     Kconfig default.
+# Readers: wifi.c read_wifi_credentials at boot (first non-comment
+# line = SSID, second = password); clock_alarm_scheduler fopen("r")
+# arms the rule (PCF85063A ALM on S3, esp_timer one-shot on P4 +
+# knob — a zero-rule boot MUST clock_clear_alarm or a stale time fires
+# a phantom alarm); settings_store_load at boot (main, before the
+# audio/roller seeds — the banner quotes the REAL values); the knob's
+# power ladder reads the timeout pair LIVE (dim after
+# idle_timeout_sec, deep sleep one countdown later). The writers
+# (wheel keyboard commit -> wifi_credentials_write — the ONLY runtime
+# writer of credentials; clock_alarm_scheduler_write — full replace
+# from the alarm-settings screens; settings_store_save — whole-file
+# rewrite whose every commit fires on RELEASED, never on the drag
+# path) are drawn in spiffs-store-io.dot; the file formats in
+# spiffs-store-files.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+part: "the 64 K storage\npartition — SPIFFS,\nbaked every build,\nruntime-owned" {
+  shape: document
+  style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
+}
+creds: "wifi_credentials\n.txt — GITIGNORED" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+alarm: "alarm.txt —\ntracked default" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+set: "settings.txt —\nGITIGNORED" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+wifi: "wifi.c boot\nread" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+sched: "scheduler boot\nread → arms" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+load: "settings_store\n_load at boot" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+power: "knob power\nladder — live" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+io: "writers →\nspiffs-store-io\n.dot" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+
+part  ->  creds { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+part  ->  alarm { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+part  ->  set { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+creds  ->  wifi: "SSID +\npassword" { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+alarm  ->  sched { style: {stroke: "#b07d10"; stroke-width: 1} }
+set  ->  load { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+set  ->  power { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+io  ->  creds { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

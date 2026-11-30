@@ -48,10 +48,11 @@ Two more tools, ``render_demo.py`` and ``gen_media.py``, import none of it; they
 The figures follow the site's usual pattern: one overview of five closed boxes, then one detail figure per box.
 The detail figures show the import ledger, the third-party dependencies, the artifacts with their firmware ends, and the importers module by module.
 
-.. graphviz:: ../_graphs/python-surface.dot
+.. figure:: ../_graphs/python-surface.svg
    :align: center
    :alt: Five boxes in a column (consumers, package, third parties, outputs, firmware ends) joined by import and write arrows.
-   :caption: The Python side as the repository uses it, with no internals. Blue arrows are imports and writes; dashed arrows go to third parties and the firmware. Five tracked files import the package; two import nothing and run binaries instead.
+
+   The Python side as the repository uses it, with no internals. Blue arrows are imports and writes; dashed arrows go to third parties and the firmware. Five tracked files import the package; two import nothing and run binaries instead.
 
 The overview makes three claims:
 
@@ -61,17 +62,18 @@ The overview makes three claims:
 
 ``render_demo.py`` runs the ``moon_sim`` binary, and ``gen_media.py`` stitches uisim PNGs with ffmpeg.
 The C half of the same interface is :ref:`the surface in one picture <c-api-surface>`.
-The gate's dataflow is in ``image-gate.dot``, the pipeline flow in the C4 model's ``build-verification`` view (:doc:`the build system <build-system>`), and the compile-and-flash story in ``build-seam.dot``.
+The gate's dataflow is in ``image-gate.d2``, the pipeline flow in the C4 model's ``build-verification`` view (:doc:`the build system <build-system>`), and the compile-and-flash story in ``build-seam.d2``.
 
 The import ledger
 ~~~~~~~~~~~~~~~~~
 
 Every arrow in the next figure is a ``from .X import`` line in the source, with comments stripped.
 
-.. graphviz:: ../_graphs/python-surface-imports.dot
+.. figure:: ../_graphs/python-surface-imports.svg
    :align: center
    :alt: Four stacked columns: the four importing modules, the shader, the five imported leaf modules and the constants hub, joined by the package's internal import arrows.
-   :caption: The package's internal imports, read line by line from the source. Arrows point from the importing module to the imported one; the amber node is the ``constants`` hub.
+
+   The package's internal imports, read line by line from the source. Arrows point from the importing module to the imported one; the amber node is the ``constants`` hub.
 
 ``constants`` imports nothing (only ``from __future__``), yet more modules import it than any other.
 The values the figure names live only there: ``POLE_RA_ICRF`` 269.839977, ``SYNODIC_DAYS`` 29.530589, and the ``REF_*`` display constants 400/199.3/199.3/199.5.
@@ -93,10 +95,11 @@ The third-party dependencies
 The next figure shows which module pulls which pinned package.
 The full pin list is the package's ``requirements.txt`` (see `Dependencies`_).
 
-.. graphviz:: ../_graphs/python-surface-deps.dot
+.. figure:: ../_graphs/python-surface-deps.svg
    :align: center
    :alt: Modules on the left fanning out with dashed arrows to the pinned packages on the right: astropy, numpy, tifffile, PIL, scikit-image, scipy.ndimage, ffmpeg (run as a subprocess) and imageio (never imported).
-   :caption: Which module uses which pinned package. The amber nodes are the six packages imported directly; the two dashed nodes are ffmpeg (run as a subprocess) and imageio (a transitive pin).
+
+   Which module uses which pinned package. The amber nodes are the six packages imported directly; the two dashed nodes are ffmpeg (run as a subprocess) and imageio (a transitive pin).
 
 - ``astropy`` sits where the ephemeris is computed (``get_body_barycentric``, ``Time`` and units); ``calibrate`` and ``validate`` also use ``astropy.time.Time``.
   Its PyERFA builtin path runs ``eraEpv00`` + ``eraMoon98``, the same models the C core vendors.
@@ -113,10 +116,11 @@ The package's own venv is ``assets/images/moon/.venv``; ``host_sim/.venv`` runs 
 What the package writes
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-.. graphviz:: ../_graphs/python-surface-products.dot
+.. figure:: ../_graphs/python-surface-products.svg
    :align: center
    :alt: Three writer modules (assets.py, validate.py, animation.py) pointing to four artifacts: the asset blob and manifest, the generated header, the fitted tone curve with its diff images, and the sweep frames and video. Two dashed arrows lead from the blob and the header into the firmware.
-   :caption: The artifacts each module writes. Dashed arrows mark the two artifacts the firmware consumes.
+
+   The artifacts each module writes. Dashed arrows mark the two artifacts the firmware consumes.
 
 - ``assets.gen_assets_c`` writes ``out/<t>/moon_assets.bin``, plus ``albedo.bin``, ``dem.bin`` and the manifest.
   The blob is 2,470,400 / 4,194,304 / 897,536 B for s3 / p4 / knob; the storage ladder owns those byte counts.
@@ -127,17 +131,18 @@ What the package writes
   Neither ``calibrate`` nor ``validate`` rewrites ``constants.py`` by itself.
 - ``animation.make_frames`` writes ``anim.NNN.png``, and ``make_mp4`` writes ``moon_anim.mp4``.
 
-The root CMakeLists' three ``FATAL_ERROR`` guards check both firmware ends (``build-seam.dot`` and the C4 model's ``build-verification`` view cover that story).
+The root CMakeLists' three ``FATAL_ERROR`` guards check both firmware ends (``build-seam.d2`` and the C4 model's ``build-verification`` view cover that story).
 
 Who imports the package
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 A repository-wide search for ``from moon.`` / ``import moon`` finds exactly these consumers:
 
-.. graphviz:: ../_graphs/python-surface-consumers.dot
+.. figure:: ../_graphs/python-surface-consumers.svg
    :align: center
    :alt: Consumer files on the left (check_gate.py, perf_measure.py, three figure tools, and the dashed pair that imports nothing) with blue arrows to the modules they import.
-   :caption: The package's consumers and the modules each one imports. The dashed pair at the bottom imports nothing.
+
+   The package's consumers and the modules each one imports. The dashed pair at the bottom imports nothing.
 
 The figure's line numbers, file by file:
 

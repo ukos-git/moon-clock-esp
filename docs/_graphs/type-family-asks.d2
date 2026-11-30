@@ -1,0 +1,60 @@
+# THE ASKERS opened: a repo-wide grep for &ui_font_ hits EXACTLY two
+# files — screens.c (46 references) and styles.c (4) — plus the
+# consumers that live INSIDE screens.c (the wheel, the hub ring, the
+# two weekday tables). The knob's and main's sources ask NOTHING
+# directly; they ride screens.c. Edge counts are parsed at figure
+# time by docs/tools/gen_perf_glyphs.py; face-group names match
+# type-family-faces.dot. The askers in black boxes are
+# docs/_graphs/type-family.dot (this page). FONTS: 12 pt = the page's
+# 16 px body text at 1:1 — kept inside the content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+screens: "screens.c — 46 asks" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+styles: "styles.c — 4 asks +\nthe two icon installers" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+wheel: "the wheel — 26+26 sector\nletters + the pw label" {
+  style: {fill: "#e9e4f8"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+ring: "the hub ring table —\n8 entries, every board" {
+  style: {fill: "#e9e4f8"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
+days: "the two weekday tables —\nMo-Fr · Fr-Mo summaries" {
+  style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+knobx: "knob + main — ZERO asks,\nthey ride screens.c" {
+  style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
+}
+g_digits: "the two digit faces" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+g_ssid: "the two SSID faces" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+g_range: "the weekday face" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+g_solid: "the solid icon face" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+g_regular: "the regular icon face" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+screens  ->  g_digits: "11 + 6" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+screens  ->  g_ssid: "3 + 15" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+screens  ->  g_range: "2" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+screens  ->  g_solid: "5" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+screens  ->  g_regular: "4" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+styles  ->  g_digits: "1 + 1" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+styles  ->  g_solid: "installer" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+styles  ->  g_regular: "installer" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+wheel  ->  g_ssid: "52 + pw" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+ring  ->  g_solid: "5 entries" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+ring  ->  g_regular: "alarm+moon" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+days  ->  g_range: "the alphabet" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+knobx  ->  screens { style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5} }

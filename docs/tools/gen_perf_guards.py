@@ -19,7 +19,7 @@ house pattern):
   #define FLUSH_WAIT_TIMEOUT_MS 2000       components/ui/moon_ui.c
       (the drain witness — moon_flush_wait_cb's gate on s_panel_mtx,
        the lost-trans-done hand of task #29/#30; docs/_graphs/
-      flush-path.dot draws the machine this wait belongs to)
+      flush-path.d2 draws the machine this wait belongs to)
   #define PANEL_IO_WATCHDOG_LIMIT_MS 3000  components/ui/moon_ui.c
       (the true-stall case: the 3 s panel-io watchdog restart)
   #define PANEL_TRAFFIC_HOLD_MS 15000      components/ui/moon_ui.c

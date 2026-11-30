@@ -1,0 +1,47 @@
+# The arm side of the scan hold (task #30) — the ordering rule and
+# the repro, verified in code before drawing:
+#   settings_wifi_screen_refresh calls scan_panel_hold_arm() BEFORE
+#   wifi_scan_begin — the storm starts when the scan task reaches
+#   esp_wifi_init, not when the screen opens.
+#   Leaving mid-scan (password -> list -> home) deliberately does NOT
+#   cut the guard — the user's path lands the home switch's atomic
+#   flush INSIDE the running storm. The first cut of the fix released
+#   from the settings screen's own tick and from loadScreen, which
+#   re-opened the drop exactly on the user's path.
+#   The scan task: esp_wifi_init firmware-load + the active scan —
+#   the completion-thief (bench repro, 2026-11-12: ~400 co5300 write
+#   failures + 2 silently DROPPED strips over the clock row
+#   y 176..214 / 214..252 in ~3 s).
+#   The guard: moon_ui_panel_traffic_hold_ext — REFCOUNTED, 45 s cap
+#   (covers the 0-AP four-retry worst case); list re-entry while a
+#   hold is live EXTENDS the cap instead of double-guarding.
+#   While held, panel writers are stubbed and flush_cb answers READY
+#   — the drop is permanent: nothing re-invalidates those strips.
+# The sealed version is scan-panel-hold.dot; the release side is
+# scan-panel-hold-release.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+arm: "screen refresh —\narm BEFORE the scan\nkickoff" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+leave: "leaving mid-scan —\ndeliberately keeps\nthe guard" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+storm: "esp_wifi_init load\n+ the active scan —\nthe thief" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+guard: "the refcounted hold\n— 45 s cap, re-\nentry extends" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+repro: "the repro — ~400\nwrite failures, 2\nstrips dropped" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+arm  ->  guard { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+arm  ->  storm { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+leave  ->  guard { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+storm  ->  repro { style: {stroke: "#8a8a8a"; stroke-width: 1} }

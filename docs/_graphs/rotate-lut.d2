@@ -1,0 +1,42 @@
+# The last mile: the two look-ups between a baked gray square and a
+# lit panel — the in-plane rotation gather (the host tools and the
+# device's observer tilt) and the fused gray->RGB565 dictionary (every frame that
+# ever reached a panel). Black-box pass: the sealed ownership story
+# (teal vs blue is the retirement line). Every quoted line verified in
+# code and preserved in the detail sketches' headers:
+#   rotate-lut-gather.dot  the trig pair + moon_rotate_range, its callers
+#   rotate-lut-dict.dot    g565_build, the tint switches, the live users
+# The gray square itself is moon-core-flow.dot and dark-side.dot; the
+# panel boundary this figure ends at is display.rst (flush-path.dot);
+# api-surface-host.dot draws the rotation's only callers again from
+# the surface's side.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+trig: "THE TRIG PAIR — one\nquarter turn stored;\ncos = sine a quarter on" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+gather: "THE GATHER —\nmoon_rotate_range;\nhost tools and the\nobserver tilt" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+tint: "THE TINT SWITCHES —\nset_warm · set_event;\ndisplay-only" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+dict: "THE DICTIONARY —\ng565_build, 256\nentries, three builds" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+live: "THE LIVE CUSTOMERS —\nevery path that ever\nreached a panel" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+boundary: "THE BYTE-ORDER\nBOUNDARY — LVGL 565;\ndisplay.rst owns it" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+trig  ->  gather { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+gather  ->  dict: "fused" { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+tint  ->  dict { style: {stroke: "#b07d10"; stroke-width: 1} }
+live  ->  dict { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+dict  ->  boundary { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 1} }

@@ -1,0 +1,31 @@
+# The knob's display chain opened (vendor schematic, demo-confirmed):
+#   QSPI x4: CLK 13, CS 14, D0-D3 15-18, RST 21. TE (tearing) is not
+#   wired. LEDA sits on 3V3 - the panel is a BACKLIT LCD; the product
+#   name's "LCD" is literal, not an AMOLED.
+#   Backlight: PWM GPIO 47 drives an AO3400A PMOS; LEDC is THE ONLY
+#   DIMMER - there is no 0x51 brightness register like the S3's
+#   CO5300 has (docs/implementation/knob-display carries the ramps
+#   that ride it).
+# The bake/disk geometry on top of this panel is knob-display.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+s3: "ESP32-S3R8" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
+}
+qspi: "QSPI x4 — CLK 13\n· CS 14 · D0-3\n15-18 · RST 21" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+sh: "SH8601 — RGB565\n· LEDA to 3V3\n· TE unwired" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+bl: "GPIO 47 → AO3400A\nPMOS — LEDC is\nthe only dimmer" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+s3  ->  qspi { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+qspi  ->  sh { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+s3  ->  bl: "LEDC PWM" { style: {stroke: "#8a8a8a"; stroke-width: 1} }

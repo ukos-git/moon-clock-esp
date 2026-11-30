@@ -1,0 +1,43 @@
+# The bring-up as a BLACK-BOX OVERVIEW: the five stages of the
+# getting-started walk, each drawn as a sealed box — no internals on
+# this page's figure. Every box opens into its own detail sketch: the
+# step-3 commands into docs/_graphs/build-flash.dot (devices/index),
+# the optional asset branch into the C4 build-verification view
+# (reference/build-system), the first-boot box into
+# docs/_graphs/bringup-boot-sync.dot and the network box into
+# docs/_graphs/bringup-provisioning.dot (both on this page). The one
+# loop is the story: provisioning ends where the boot sync began, on
+# the credential file. FONTS: 12 pt everywhere = the page's 16 px body
+# text at 1:1 (graphviz pt at 72 dpi, browser px at 96 dpi), and the
+# graph is kept inside the content column so object{max-width%}
+# never scales it down — smaller text was the old figure's failure.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+host: "the host, once (steps 1+2)\ninstall ESP-IDF 5.5.1, clone the repo" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+port: "the port (step 2)\nplug one board, esptool chip_id on\nthe port you are ABOUT to flash" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+build: "one build, one flash per board (step 3)\nthe target picks BSP, table and blob" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+boot: "first boot (step 4)\nWiFi + NTP sync resolves\nBEFORE the panel exists" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+prov: "the network (step 4)\nhub → WiFi screen → wheel keyboard\n→ wifi_credentials.txt" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+assets: "moon assets — OPTIONAL\nget_assets.py bake (the\nNASA sources ship in the\nrepo); re-bake after a\npipeline or MOON_ALBEDO_W\nchange" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+host  ->  port { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+port  ->  build { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+build  ->  boot: "one flash carries\napp + SPIFFS + blob" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+boot  ->  prov: "no credentials yet —\nthe tick drops to airplane" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+prov  ->  boot: "the next boot's sync\nfinds the file" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1; stroke-dash: 5} }
+host  ->  assets { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 1} }
+assets  ->  build: "blob + manifest\n+ generated header" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 1} }

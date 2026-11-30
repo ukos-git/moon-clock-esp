@@ -1,0 +1,42 @@
+# THE HIDDEN CITY opened: where the 265 objects live and which few
+# the awake user ever sees. The per-screen object counts are parsed,
+# not recalled — docs/tools/gen_perf_assembly.py re-derives every
+# number and SystemExits on drift; the concentration facts (the
+# wheel's 150, the shared moon image, the ONE reparented clock
+# widget) carry their line refs in the page caption. The population
+# in black boxes is docs/_graphs/screen-population.dot (this page);
+# the visit mechanics are screen-population-visit.dot. FONTS: 12 pt
+# = the page's 16 px body text at 1:1 — kept inside the content
+# column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+createfn: "create_screens\n17 creators, one\ndetached root each" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+root4: "4 moons\n17+5+3+4" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+hubn: "hub — 11\n8+exit+root" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+wheeln: "wheel — 150\n57 % of bill" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+restn: "11 screens\n3-12 each" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+moonimg: "ONE moon image\nfor all four" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+clockw: "ONE clock —\nreparented" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+
+createfn  ->  root4 { style: {stroke: "#525c78"; stroke-width: 1} }
+createfn  ->  hubn { style: {stroke: "#525c78"; stroke-width: 1} }
+createfn  ->  wheeln { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
+createfn  ->  restn { style: {stroke: "#525c78"; stroke-width: 1} }
+root4  ->  moonimg { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+root4  ->  clockw { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }

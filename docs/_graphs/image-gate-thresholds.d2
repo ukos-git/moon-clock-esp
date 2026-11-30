@@ -1,0 +1,56 @@
+# The thresholds, opened (verified before drawing):
+#   The thresholds are asymmetric BY CONSTRUCTION. C-vs-Python,
+#   per-frame MAE ≤ 2 (current mean 1.03), is the PORTING-FIDELITY
+#   gate (plan: "within ~2 MAE of the Python full model"); C-vs-NASA,
+#   per-frame MAE ≤ 12 (current mean 6.68), is the MODEL-ACCURACY
+#   gate (the prototype's original MAE_MAX = 12). A frame that fails
+#   the first but not the second is a transcription bug; one that
+#   fails the second but not the first is the model's own residual
+#   (the cheap ephemeris's subsolar-point error, the relief model,
+#   the tone LUT fit — or the reference's own processing).
+#   All three render on ONE geometry: 400×400, radius 199.3 px,
+#   center 199.3/199.5 (the gate's pixel-aligned convention, NOT the
+#   device panel's 466/400), with --neutral (the neutral gray→RGB565
+#   LUT) and dark_zero = 0 (the earthshine path) — the physics
+#   configuration; the display's artistic constants (backlit dark
+#   side, soft terminator, warm tint) render OUTSIDE this path, which
+#   is what makes the art pass byte-identical to the pre-pass run.
+#   The content-window SSIM (mean 0.908) is REPORTED, not gated.
+#   The verdict is per board: check_gate.py --target s3 | p4 | knob,
+#   each pair compared against its OWN board's texture; PASS = both
+#   pairs inside thresholds; exit 2 = a stale sim binary built
+#   against the other target's texture.
+# The dataflow is image-gate-references.dot; the sealed box is
+# image-gate.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+geom: "ONE GEOMETRY — 400×400 ·\nr 199.3 · c 199.3/199.5 ·\n--neutral · dark_zero = 0;\nthe art path renders OUTSIDE" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+cmp_py: "C vs Python — fidelity:\nMAE ≤ 2 (mean 1.03)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+cmp_nasa: "C vs NASA — accuracy:\nMAE ≤ 12 (mean 6.68)" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+ssim: "content-window SSIM —\nmean 0.908: reported,\nNOT gated" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+verdict: "check_gate.py --target\ns3 / p4 / knob — PASS = both\ninside thresholds on the\nboard's own texture;\nexit 2 = stale sim binary" {
+  style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
+}
+asym: "asymmetric by construction —\nfails first pair only =\ntranscription bug; fails\nsecond only = model residual" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+
+geom  ->  cmp_py { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+geom  ->  cmp_nasa { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+cmp_nasa  ->  ssim { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+cmp_py  ->  verdict { style: {stroke: "#b91c1c"; stroke-width: 2} }
+cmp_nasa  ->  verdict { style: {stroke: "#b91c1c"; stroke-width: 2} }
+ssim  ->  verdict { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+verdict  --  asym { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

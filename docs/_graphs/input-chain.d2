@@ -1,0 +1,31 @@
+# The input chain as a BLACK-BOX OVERVIEW: the clocks' BSP-owned
+# single POINTER indev and the knob's two owned tasks both land on
+# the SAME hit-test, and the demo injects through a second indev.
+# No chip chains, no listener guards, no pin tables on this figure:
+# the boxes open into their own sketches on this page
+# (input-chain-clocks.dot, input-chain-knob.dot). The wake side is
+# docs/_graphs/wake-doors.dot; the pose pipeline behind the 2 s
+# press is docs/_graphs/tilt-pipeline.dot; the pins live in the
+# wiring sketches (s3/p4/knob-wiring.dot). FONTS: 12 pt everywhere =
+# the page's 16 px body text at 1:1, kept inside the content column
+# so object{max-width%} never scales it down.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+clocks: "THE CLOCKS — the BSP owns\nthe ONE POINTER indev, read\n33 ms, three guarded listeners" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+knob: "THE KNOB — our own tasks:\npolled touch + pulse-pair dial,\ndial task 20 ms, reentrant lock" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+demo: "THE DEMO — a SECOND indev\ninjects real hit-tested taps\nwhile the BSP one stays live" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5}
+}
+hit: "lv_timer_handler hit-tests —\nLV_EVENT_CLICKED on the widget,\nall in the LVGL task" {
+  style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
+}
+
+clocks  ->  hit { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+knob  ->  hit { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+demo  ->  hit { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

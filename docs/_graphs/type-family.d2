@@ -1,0 +1,35 @@
+# The type family as a BLACK-BOX OVERVIEW: one foundry, seven faces,
+# three tiers, two choosers, two askers — all sealed. No glyph
+# inventories, no px matrices, no per-face ask counts on this figure:
+# the boxes open into their own sketches on this page
+# (type-family-faces.dot, type-family-tiers.dot, type-family-asks.dot).
+# The arithmetic (every glyph count, raster byte total and ask count)
+# is re-derived with SystemExit-failing parsers by
+# docs/tools/gen_perf_glyphs.py at figure time — the glyph ladder
+# (verification/performance.rst) is its narrative twin. FONTS: 12 pt
+# everywhere = the page's 16 px body text at 1:1, kept inside the
+# content column so object{max-width%} never scales it down.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+srcs: "THE FOUNDRY —\nlv_font_conv,\nBpp 4, no-compress" {
+  style: {fill: "#eef0ee"; stroke: "#5c7fb8"; font-color: "#27405e"; stroke-width: 1; stroke-dash: 5}
+}
+askers: "TWO ASKERS —\nscreens.c 46 ·\nstyles.c 4, nobody else" {
+  style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
+}
+faces: "SEVEN FACES —\nfonts.h externs\nexactly these seven" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+choose: "TWO CHOOSERS —\nCMake FONT_DIR ·\nuisim --panel N" {
+  style: {fill: "#fdf7e6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5}
+}
+tiers: "THREE TIERS — one dir per panel,\nfonts/ · fonts_p4/ · fonts_knob/\nIDENTICAL symbol names" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+
+srcs  ->  faces { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1; stroke-dash: 5} }
+askers  ->  faces { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+faces  ->  tiers { style: {stroke: "#5c7fb8"; font-color: "#27405e"; stroke-width: 2} }
+choose  ->  tiers { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }

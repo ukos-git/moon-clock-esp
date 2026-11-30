@@ -1,0 +1,45 @@
+# The shader's dark branch — the black-box pass: the per-pixel inputs,
+# the caller's two knobs, the shipped blend path, the hard night test
+# the gate (and the retired dusk) still share, and the backlit color
+# itself. Every quoted line verified in code and preserved in the
+# detail sketches' headers:
+#   dark-side-inputs.dot  the five per-pixel inputs + the shared machines
+#   dark-side-branch.dot  the shipped smoothstep blend, pixel by pixel
+#   dark-side-night.dot   the hard is_night test and its three outcomes
+#   dark-side-backlit.dot moon_backlit_night's three-factor product
+# The lit-side half of the same pixel is science/lighting.rst
+# (lighting_*.svg); the blend's WHY is science/art-pass.rst "The soft
+# terminator"; the blood classifier is sky-events.dot; the camera
+# basis that decides WHICH pixels exist is geometry-chain.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+inputs: "THE PER-PIXEL\nINPUTS — d, lns, the\nalbedo tap, earthshine" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+callers: "THE CALLERS' KNOBS —\ndark_zero, dk_sup:\ngate 0/0 · display 1/0" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+shipped: "THE SHIPPED BRANCH —\nboth sides, ONE\nsmoothstep write" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+hard: "THE HARD NIGHT TEST —\nis_night's three\noutcomes" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+backlit: "MOON_BACKLIT_NIGHT —\nA · l · K, K = 0.20,\nLINEAR on purpose" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+map: "THE MAP-BUILD\nEROSION — the dusk's\ndk_sup margin, inert" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
+}
+
+callers  ->  shipped { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+callers  ->  hard { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+inputs  ->  shipped { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+inputs  ->  hard { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+shipped  ->  backlit { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 1} }
+hard  ->  backlit { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+callers  ->  map { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

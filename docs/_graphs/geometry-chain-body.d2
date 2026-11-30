@@ -1,0 +1,47 @@
+# The calibrated body frame — a wheel on an axle, two numbers
+# (companion to geometry-chain.dot). All citations
+# components/moon/core/moon_astro.c + generated moon_consts.h. P from
+# MOON_POLE_RA_ICRF 269.839977° / MOON_POLE_DEC_ICRF 68.110423°
+# — the axle, unit by construction (cos dec · cos/sin ra, sin
+# dec); the CALIBRATED pair, not the IAU nominal values. W =
+# MOON_PRIME_MER_W0 40.017251 + MOON_PRIME_MER_RATE 13.17617251°/day ·
+# d — how far the wheel has turned; 360/RATE ≈ 27.3 days; x0 =
+# unit[Pz, 0, −Px] (⊥ P, in the ICRF x–z plane, ) and y0 = unit(P
+# × x0). Swing BOTH equatorial arrows about P by W — rot_axis,
+# Rodrigues' three terms v·c + (k×v)·s + k(k·v)(1−c), called
+# inside moon_geometry; the columns are xb, yb, zb = P. The pole
+# never moves; only W turns — that one rotation IS the spin. ICRF →
+# body = dot with the three columns (for S and E, for
+# right and up) — the same arrow asked the same question three times; a
+# pure rotation, so it maps ANY vector (unit or in meters) without
+# distortion.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+pole: "P — the CALIBRATED\npole pair RA 269.84°\nDEC 68.11°,\nunit by construction" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+w0: "W = W0 40.017 +\nRATE 13.176°/day ·\nd; x0 ⊥ P,\ny0 = P × x0" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+basis: "rot_axis,\nRodrigues three\nterms\n— columns xb, yb, P" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+tobody: "ICRF → body = dot\nwith the columns\n— pure rotation" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+dirs: "S, E in ICRF\n(from -time.dot)" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+out: "→ moon_geom_t;\nlon/lat + shadow in\n-view.dot" {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
+}
+
+pole  ->  basis { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+w0  ->  basis: "W" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+basis  ->  tobody: "columns" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+dirs  ->  tobody: "asked three\ntimes" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+tobody  ->  out { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

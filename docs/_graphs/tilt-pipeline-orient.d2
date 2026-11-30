@@ -1,0 +1,84 @@
+# Consumer B — the 90° orientation pipeline (actions.c; 10 Hz;
+# verified before drawing):
+#   screen_orientation_apply is called EVERY UI tick (10 ms awake)
+#   but samples only through the 100 ms gate (ORI_SAMPLE_MS) ->
+#   10 Hz; the tilt monitor's own 1 Hz timer does NOT feed this
+#   consumer.
+#   int4 quantization (ORI_Q_SCALE 8 — 1 level = 1/8 g, clamped
+#   +/-1 g) of x/y; flat gate: |g_xy| < 0.25 g leaves the in-plane
+#   pose UNDEFINED — last orientation, window and reference all
+#   frozen.
+#   1 s running mean (ORI_WINDOW 10) is the 1 Hz low-pass; STABLE =
+#   the filtered mean holds within ONE int4 level for
+#   ORI_STABLE_SAMPLES 15 (~1.5 s) — the home anchor may seed and
+#   re-anchor only on a stable pose.
+#   integer dot/cross quadrant (no atan2, no floats in the decision)
+#   -> step in {0, 90, 180, 270} deg CW-positive; the step is
+#   decided BEFORE the reference re-tracks, and re-tracking happens
+#   only while at REST (the monitor's velocity-gated settled), at
+#   step == 0, and within 2 int4 levels (~14 deg) of the current home
+#   — the settled verdict is a velocity gate (true at rest at ANY
+#   pose), so the closeness test stops a re-posed device silently
+#   re-homing; the fast 180 flip cannot adopt its transient pose as
+#   home (the "clock woke up sideways" bug class).
+#   sustained confirmation: the step must be produced by ORI_WINDOW
+#   (10) consecutive samples (~1 s) before it applies — a single
+#   transient or I2C glitch is diluted out; a deliberate move costs
+#   at most ~1 s of latency.
+#   v10 = (ORI_BASE_V10 + s_user_base_v10) - step x 10 (sign flipped
+#   by UI_CLOCK_ROLL_SIGN; base 900 = +90 deg on ALL THREE panels —
+#   the single shared panel-mount offset, bench-verified 2026-11-16;
+#   s_user_base_v10 the persisted wall-mount trim
+#   display_rotation_deg x 10, the Settings display roller); ori_apply_v10 pushes LVGL
+#   transform_rotation to ALL 17 screen roots, pivot centre; the
+#   rotated root's layer is panel-sized RGB565 (~0.4 MB @466,
+#   ~1.0 MB @720) from the CLIB malloc -> PSRAM (the 64 KB LVGL pool
+#   cannot hold it); hit test inverse-maps through the transform,
+#   step 0 = direct draw, zero cost.
+#   the 2 s press re-sync — PRESSED stamps, RELEASED at >= 2000 ms
+#   asks for it (action_register_orientation_touch); ACTIONED only if
+#   stable AND on-axis (|dot|^2 >= 3|cross|^2 — the 2026-10-30
+#   "flipping does not reliably work" fix: a palm released mid-flip
+#   is dropped); re-anchors home and pushes the base orientation.
+# Consumer C (the orbit) stays in the sealed overview — its OFF-by-
+# default verdict is in the overview's caption. The settled verdict
+# comes from tilt-pipeline-monitor.dot; the sealed version is
+# tilt-pipeline.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+gate: "called every 10 ms —\nsampled at 100 ms;\ntrue rate 10 Hz" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+quant: "int4 quantize x/y;\nunder 0.25 g the\npose is UNDEFINED" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+win: "1 s running mean;\nSTABLE = one level\nheld ~1.5 s" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+quad: "integer dot/cross —\nstep ∈ {0, 90, 180,\n270}°, no atan2" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+conf: "10 consecutive agree-\ning samples (~1 s)\nbefore a step acts" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+apply: "v10 = base + trim − step×10\n→ rotate ALL 17 roots\nabout the centre" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+resync: "2 s press re-sync —\nstable AND on-axis\nbefore action" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+settled: "the settled verdict\n(a velocity gate) —\nre-anchor only at rest,\nstep 0, ~14 deg cone" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+gate  ->  quant { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+quant  ->  win { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+win  ->  quad { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+quad  ->  conf { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+conf  ->  apply { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+settled  ->  quad { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+resync  ->  apply { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

@@ -88,10 +88,11 @@ hard test, :math:`lns \le 0`, is used only by the gate.
    ``is_night`` test runs (the ``bake_px`` blend in ``moon_bake.c``). The hard test is the
    gate's path.
 
-   .. graphviz:: ../_graphs/dark-side.dot
+   .. figure:: ../_graphs/dark-side.svg
       :align: center
       :alt: Six boxes: the per-pixel inputs and the callers' knobs above the shipped branch and the hard night test, with moon_backlit_night and the dashed map-build erosion at the bottom.
-      :caption: The dark branch. The boxes open below.
+
+      The dark branch. The boxes open below.
 
    **The per-pixel inputs.** :math:`d = r_{body}\cdot S` drives
    earthshine (``earthshine`` in ``moon_bake.c``). :math:`lns = (d - gs)/\sqrt{1+glon^2+glat^2}`
@@ -102,12 +103,13 @@ hard test, :math:`lns \le 0`, is used only by the gate.
    side needs it as much as the lit side. :math:`es(d)` is
    zero for :math:`d \ge 0`, so adding it on the lit side changes
    nothing. The blood-moon pre-tint acts on the lit side only;
-   its classifier is ``docs/_graphs/sky-events.dot``.
+   its classifier is ``docs/_graphs/sky-events.d2``.
 
-   .. graphviz:: ../_graphs/dark-side-inputs.dot
+   .. figure:: ../_graphs/dark-side-inputs.svg
       :align: center
       :alt: Input boxes d, lns, A and the amber blood and body-frame notes on the left, es and L in the middle, all flowing right into the blue blend box.
-      :caption: The inputs to the dark branch.
+
+      The inputs to the dark branch.
 
    **The blend** (``bake_px`` in ``moon_bake.c``). ``litv = TONE_LUT[idx] + es(d)``.
    ``darkv = moon_backlit_night(A, lns)``. ``t`` is a smoothstep
@@ -118,10 +120,11 @@ hard test, :math:`lns \le 0`, is used only by the gate.
    replay's final leg), ``moon_bake_epoch`` (the boot and day-tick whole
    bake) and ``moon_orbit_task`` (the orbit re-bake row loop).
 
-   .. graphviz:: ../_graphs/dark-side-branch.dot
+   .. figure:: ../_graphs/dark-side-branch.svg
       :align: center
       :alt: The three display sites over litv, darkv and the smoothstep t, all flowing into the out box, whose return skips is_night.
-      :caption: The shipped blend: both sides, one write, no test.
+
+      The shipped blend: both sides, one write, no test.
 
    **The hard night test** (``bake_px``):
    ``int is_night = c->dark_zero ? (d < c->dk_sup) || (lns <= 0.0f) : (lns <= 0.0f);``.
@@ -134,18 +137,20 @@ hard test, :math:`lns \le 0`, is used only by the gate.
    ``moon_bake`` signature in ``moon.h``. The gate runs ``dark_zero = 0, dk_sup = 0``
    (``host_sim/main.c``; ``--darkzero`` opts into the display model).
 
-   .. graphviz:: ../_graphs/dark-side-night.dot
+   .. figure:: ../_graphs/dark-side-night.svg
       :align: center
       :alt: The gate and the dashed dusk boxes feeding the is_night node, which fans out to the dashed backlit write, the earthshine branch and the lit side.
-      :caption: The hard night test: the gate's path.
+
+      The hard night test: the gate's path.
 
    **The backlit colour** (``moon_backlit_night``): the sign
    flip, the clip, and the product with :math:`A` and :math:`K`.
 
-   .. graphviz:: ../_graphs/dark-side-backlit.dot
+   .. figure:: ../_graphs/dark-side-backlit.svg
       :align: center
       :alt: Four source boxes (the sign-flipped l, the sliver kill, the body-frame note, the why-not-the-LUT note) flowing into the out = A · l · K box.
-      :caption: The backlit colour: a product of three factors.
+
+      The backlit colour: a product of three factors.
 
 Why the night side is computed
 ------------------------------

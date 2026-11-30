@@ -1,0 +1,105 @@
+# C4 view: component — build & verification (the Structurizr workspace's
+# ``build-verification`` view, retired 2026-12-01). This D2 file is the
+# source of truth for the view — the build and verification chain. One
+# dataset and one constants source flow through the CLI into the tracked
+# header and the three outputs; the Kconfig width and the manifest are
+# refuted by the three FATAL_ERROR guards before the partition is flashed;
+# the host image gate grades the same bytes the device boots.
+# Rendered inline as SVG by d2 (docs/_graphs/c4/; the moonmedia _regen_d2
+# step; d2 on PATH). The RST :caption: is the figure's description.
+# Every edge carries an explicit style: D2 (v0.10.1) does not cascade a
+# top-level ``style:`` onto edges, so the house edge colour is stated per
+# edge, exactly as the hand-authored docs/_graphs figures do.
+
+direction: down
+
+nasa: "NASA lunar dataset — [Software System]\nThe SVS 4720 kit + 36 SVS 5415\ngate/quarter frames and mooninfo_2025.json.\nCommitted via LFS, sha256-pinned,\nstatic, public domain." {
+  style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#374151"; stroke-dash: 5; stroke-width: 1}
+}
+moon_clock: "Moon phase clock — [Software System]" {
+  style: {fill: transparent; stroke: "#2b5fb0"; stroke-width: 2}
+  bake: "Asset bake — [Container: Python, CMake]" {
+    style: {fill: transparent; stroke: "#525252"; stroke-width: 1}
+    albedo: "LROC albedo — [Component: data]\n16-bit equirectangular albedo TIFF,\nloaded via tifffile. One dataset,\nall three boards." {
+      style: {fill: "#d7ecef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    dem: "LOLA DEM — [Component: data]\nThe lunar displacement map; int8 after\nquantisation. Per-board bake resolution\ndiffers." {
+      style: {fill: "#d7ecef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    consts: "moon/constants.py — [Component: Python]\nThe single source of the widths and the\nDEM quantisation range; generates the\ntracked moon_consts.h." {
+      style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    cli: "python -m moon.assets — [Component: Python]\nThe bake CLI (--target s3 p4 knob).\nEmits the gitignored out/<target>/ tree." {
+      style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    hdr: "moon_consts.h (tracked) — [Component: C header]\nGenerated from constants.py and tracked\nin the tree; the firmware compiles it." {
+      style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    blob: "moon_assets.bin — [Component: binary]\nThe flashed blob: albedo u8 at offset 0\n(864 S3/knob, 2048 P4) then the int8\nDEM." {
+      style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    manifest: "manifest — [Component: JSON]\nalb_w, combined_bytes, DEM geometry:\nthe guard's input and its witness." {
+      style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    genc: "moon_assets_gen.c — [Component: C]\nThe compiled-in fallback texture; a\nmoonmedia staleness input." {
+      style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    kconf: "Kconfig MOON_ALBEDO_W — [Component: Kconfig]\nThe per-board albedo width the build\ncarries: 864 S3/knob, 2048 P4 (the\ndefault … if BOARD_P4 pattern)." {
+      style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+    }
+    guards: "Configure guards — [Component: CMake]\nThe root CMakeLists' three FATAL_ERRORs,\nrun by all three boards: the width is\neven; the manifest's alb_w equals it;\ncombined_bytes fits the moon_assets\npartition row." {
+      style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+    }
+    partition: "moon_assets partition — [Component: esptool]\nidf.py flash lands the blob with\nesptool_py_flash_to_partition; a missing\nblob is a WARNING only — the app boots\nwithout the moon." {
+      style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+    }
+
+    albedo -> cli {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    dem -> cli {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    consts -> cli: "widths + quantisation" {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    consts -> hdr: "generates (tracked)" {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    cli -> blob {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    cli -> manifest {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    cli -> genc {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    kconf -> guards: "the width" {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    manifest -> guards: "alb_w + combined_bytes" {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    guards -> partition: "pass: flash the row" {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+  }
+  gate: "Image gate — [Container: Python]\ncheck_gate.py: renders the device's own C\nmoon code on the host and grades it against\nNASA (MAE limits, per board)." {
+    style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+  }
+}
+# The three cross-container edges live at TOP LEVEL (absolute paths from
+# the root): nested inside the moon_clock block, D2 mis-resolves the
+# moon_clock.* targets and auto-creates duplicate raw-ID nodes. The
+# internal bake.* -> bake.* edges stay nested (bare names resolve to
+# siblings inside the bake container).
+nasa -> moon_clock.bake: "LROC albedo + LOLA DEM\n(one dataset, pinned)" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+nasa -> moon_clock.gate: "SVS 5415 reference frames\n(the ground truth)" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}
+moon_clock.bake.partition -> moon_clock.gate: "the gate grades the same\nbytes (exit 2 on a stale sim)" {
+  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+}

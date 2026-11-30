@@ -29,11 +29,13 @@ Checks
    and, where ✓, the knob raw panel; — rows must not embed them).
 5. ``docs/verification/binary.rst`` current-size rows vs the bytes on
    disk (skipped, not failed, when a build tree is absent).
-6. every committed figure under ``docs/_graphs`` and
-   ``docs/_static/figs`` is embedded on at least one RST page — the
-   figure twin of the screenshot orphan scan in check 4 (the partition
-   layout strips sat in ``_graphs/`` referenced by no page until this
-   check existed).
+6. every committed figure under ``docs/_graphs`` (+ the C4 views'
+   rendered ``docs/_graphs/c4`` SVGs and ``.d2`` sources,
+   ``docs/model/c4``) and ``docs/_static/figs`` is embedded on at
+   least one RST page — the figure twin of the screenshot orphan scan
+   in check 4 (the partition layout strips sat in ``_graphs/``
+   referenced by no page until this check existed). A ``.d2`` source is
+   embedded through its ``.svg``, so it is checked under the SVG name.
 7. no RST markup inside a ``.. raw:: html`` block — the block ships
    its content verbatim, so a ``:doc:`` role or ``literal`` typed
    inside it leaks (the raw-block leak; regression ISSUE-001).
@@ -45,8 +47,9 @@ Checks
    (``moon.h``): the fragment twin of check 2 for the numbers that
    live in page prose (darkside, the art pass, geometry, the image
    gate, the C API, the glossary) instead of a table.
-9. the no-line-ref house rule across ``docs/**/*.rst`` and
-   ``docs/_graphs/*.dot``: no C line reference (bare ``:NNN`` or
+9. the no-line-ref house rule across ``docs/**/*.rst`` and the
+   ``.d2`` figure sources (``docs/_graphs/*.d2`` + the four C4 views
+   under ``docs/model/c4/``): no C line reference (bare ``:NNN`` or
    ``file.c:NNN``, one digit and up — the 1-digit refs are the ones a
    hand sweep misses) — code is referenced by symbol, never by line
    number (``docs/project/style-guide.rst``, level 3). Times
@@ -431,15 +434,21 @@ def check_figure_orphans() -> None:
     the three partition layout strips sat in ``_graphs/`` with no page
     embedding them (same class as the ``img/nasa`` crops the answer-key
     pass found). A figure nobody includes is not documentation — it is
-    a file with a ``.dot`` extension."""
+    a file with a ``.d2`` extension. A committed ``.d2`` source is
+    embedded through its rendered ``.svg`` (the page names the SVG), so
+    the source is checked under the SVG's name."""
     pages = "\n".join(p.read_text() for p in DOCS.rglob("*.rst")
                       if "_build" not in p.parts and ".venv" not in p.parts)
-    for d in (DOCS / "_graphs", DOCS / "_static" / "figs",
+    for d in (DOCS / "_graphs", DOCS / "_graphs" / "c4", DOCS / "model" / "c4",
+              DOCS / "_static" / "figs",
               DOCS / "img" / "nasa"):
+        if not d.is_dir():
+            continue                     # build-output dir, pre-media run
         for art in sorted(d.iterdir()):
-            if art.suffix.lower() not in (".dot", ".svg", ".png"):
+            if art.suffix.lower() not in (".d2", ".svg", ".png"):
                 continue
-            if art.name not in pages:
+            name = (art.stem + ".svg") if art.suffix == ".d2" else art.name
+            if name not in pages:
                 drift(f"{d.relative_to(DOCS) / art.name}: committed but "
                       f"embedded on no page")
 
@@ -636,16 +645,19 @@ def check_line_refs() -> None:
 
     Code is referenced by symbol, never by line number — a line number rots
     with the next reflow and nothing but this check catches it. Scans every
-    RST page (prose; verbatim block bodies excluded) and every ``_graphs``
-    figure for a C line reference and reports each hit. The exempt shapes
-    (times, CSS, USB ids, format specs, URLs) are handled in
+    RST page (prose; verbatim block bodies excluded) and every ``.d2``
+    figure source (``_graphs/*.d2`` + the four C4 views under
+    ``model/c4/``) for a C line reference and reports each hit. The exempt
+    shapes (times, CSS, USB ids, format specs, URLs) are handled in
     ``_line_ref_keep``; a URL is exempt when the text behind the colon still
     sits inside an ``http(s)://`` span.
     """
-    for p in sorted(DOCS.rglob("*.rst")) + sorted((DOCS / "_graphs").glob("*.dot")):
+    d2 = (sorted((DOCS / "_graphs").glob("*.d2"))
+          + sorted((DOCS / "model" / "c4").glob("*.d2")))
+    for p in sorted(DOCS.rglob("*.rst")) + sorted(d2):
         if "_build" in p.parts or ".venv" in p.parts:
             continue
-        if p.suffix == ".dot":
+        if p.suffix == ".d2":
             lines = [(n, ln, False)
                      for n, ln in enumerate(p.read_text().splitlines(), 1)]
         else:

@@ -4,10 +4,10 @@
 # are gitignored build output) and the pages reference those files with
 # ``.. figure::`` / raw <video> embeds, so "build the docs" here is the
 # CANONICAL media pipeline (make -C docs media with both opt-in legs):
-# the scripted figs, the C4 model's Graphviz exports (the Structurizr
-# CLI over docs/model/workspace.dsl, docs/_graphs/c4), the NASA
-# answer-key art (MEDIA_NASA=1), the uisim screenshots for all three
-# panels, the annotations, the device composites and the films
+# the scripted figs, the D2 figure render (the d2 binary over the tracked
+# docs/_graphs/*.d2 + docs/model/c4/*.d2 sources, docs/_graphs/{,c4}/*.svg),
+# the NASA answer-key art (MEDIA_NASA=1), the uisim screenshots for all
+# three panels, the annotations, the device composites and the films
 # (MEDIA_VIDEOS=1). The perf figs parse the
 # live build trees (build/config, build/esp-idf/, build/moon-phase.bin,
 # the root managed_components/), so the P4 and knob device builds and
@@ -50,10 +50,15 @@ jobs:
           # committed README exception; docs/tools/waveshare-*-hero.webp
           # feed the device composites) are LFS pointers in the tree.
           lfs: true
-      - name: System tools (graphviz dot, doxygen for the C API XML, ImageMagick for the --refs crops, ffmpeg for the films, the Java 21 JRE for the Structurizr CLI)
+      - name: System tools (doxygen for the C API XML, ImageMagick for the --refs crops, ffmpeg for the films)
+        # d2 (the D2 figure renderer, the hand-authored _graphs figures +
+        # the four C4 views) is a single static Go binary — fetched
+        # sha256-pinned below, like the retired Structurizr CLI was — so no
+        # apt leg is needed for it (and graphviz + the Java 21 JRE that the
+        # Structurizr CLI needed are gone with it).
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq graphviz doxygen imagemagick ffmpeg openjdk-21-jre-headless
+          sudo apt-get install -y -qq doxygen imagemagick ffmpeg
       # The three housing renders docs/housing.rst embeds
       # (render_hero_s3/render_hero_p4/render_chassis) are gitignored
       # Blender output (hardware/housing/renders/) — the 0-warning html
@@ -239,24 +244,26 @@ jobs:
           cmake --build host_sim/build-p4   -j"$(nproc)"
           cmake -DMOON_ASSETS_TARGET=knob  -B host_sim/build-knob -S host_sim
           cmake --build host_sim/build-knob -j"$(nproc)"
-      - name: Cache the Structurizr CLI (the C4 model's Graphviz exports)
-        id: cache-structurizr
+      - name: Cache the d2 binary (the D2 figure renderer)
+        id: cache-d2
         uses: actions/cache@v4
         with:
-          path: /opt/structurizr-cli
-          key: structurizr-cli-v2025.11.09
-      # Miss only: the pinned release zip (v2025.11.09, the structurizr/cli
-      # release), sha256-checked before unpacking. The launcher's only
-      # dependency is a JRE (bytecode is class-file 61 = Java 17; the apt
-      # line above installs the 21 JRE).
-      - name: "Structurizr CLI v2025.11.09 (the C4 model's render leg)"
-        if: steps.cache-structurizr.outputs.cache-hit != 'true'
+          path: /opt/d2
+          key: d2-v0.10.1-linux-amd64
+      # Miss only: the pinned release tarball (v0.10.1, the terrastruct/d2
+      # release), sha256-checked before unpacking. A single static Go binary
+      # with no runtime dependencies (unlike the retired Structurizr CLI,
+      # which needed a JRE), so it needs nothing on PATH. The binary lands at
+      # d2-v0.10.1/bin/d2 inside the tarball.
+      - name: "d2 v0.10.1 (the D2 figure renderer)"
+        if: steps.cache-d2.outputs.cache-hit != 'true'
         run: |
-          curl -fsSL -o /tmp/structurizr-cli.zip \
-            https://github.com/structurizr/cli/releases/download/v2025.11.09/structurizr-cli.zip
-          echo "f5365a463fc44d539ed19bec00c48ba1e1ecda0ccfd1ba40d2e7472d264eb79a  /tmp/structurizr-cli.zip" | sha256sum -c -
-          mkdir -p /opt/structurizr-cli
-          unzip -q /tmp/structurizr-cli.zip -d /opt/structurizr-cli
+          curl -fsSL -o /tmp/d2.tar.gz \
+            https://github.com/terrastruct/d2/releases/download/v0.10.1/d2-v0.10.1-linux-amd64.tar.gz
+          echo "4a1660ec19c85ff359e7345524f4707bd9884fd891daeea656f5ff8640956403  /tmp/d2.tar.gz" | sha256sum -c -
+          mkdir -p /opt/d2
+          tar -xzf /tmp/d2.tar.gz -C /opt/d2
+          /opt/d2/d2-v0.10.1/bin/d2 version
       - name: "Doxygen (the XML Breathe renders into the C API reference)"
         # Runs from the repo root against the checked-out C tree (components/
         # + main/); needs no device build. Writes docs/_build/doxygen/*.xml.
@@ -268,14 +275,15 @@ jobs:
         run: |
           mkdir -p docs/_build/doxygen
           doxygen Doxyfile
-      - name: "Media (the canonical regen: figs + C4 exports + NASA art + uisim x3 + annotations + composites + films)"
+      - name: "Media (the canonical regen: figs + D2 figures + NASA art + uisim x3 + annotations + composites + films)"
         env:
           MEDIA_NASA: "1" # docs/img/nasa/: five .. figure:: refs
           MEDIA_VIDEOS: "1" # the index + animations raw <video> embeds
-          # moonmedia's _regen_c4 step runs the C4 export (docs/_graphs/c4,
-          # gitignored build output like the rest of the media) with the
-          # CLI the step above unpacked to /opt/structurizr-cli.
-          STRUCTURIZR_CLI: /opt/structurizr-cli/structurizr.sh
+          # moonmedia's _regen_d2 step runs the D2 figure render
+          # (docs/_graphs/{,c4}/*.svg, gitignored build output like the rest
+          # of the media) with the d2 binary the step above unpacked to
+          # /opt/d2.
+          D2_CLI: /opt/d2/d2-v0.10.1/bin/d2
         run: docs/.venv/bin/sphinx-build -b media docs docs/_build/media
       - name: HTML (0 warnings is the gate)
         run: docs/.venv/bin/sphinx-build -W -b html docs docs/_build/html

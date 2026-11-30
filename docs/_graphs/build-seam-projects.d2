@@ -1,0 +1,58 @@
+# One project, three builds, opened (verified before drawing):
+# The root CMakeLists is the single project: S3 is the default
+# target; the P4 is a sibling TARGET (-D IDF_TARGET=esp32p4 -B
+# build/p4) whose target block EXCLUDE_COMPONENTS the vendored S3
+# BSP + the knob_board component (manifest targets: [esp32s3]) 'out
+# of the P4 build AND of the component manager's local-manifest
+# list', and pins DEPENDENCIES_LOCK dependencies.lock.p4
+# BEFORE project() ('which runs the component manager',
+# ); the tracked root dependencies.lock stays the S3's.
+# The knob is a third BUILD of the same tree on the esp32s3 TARGET
+# (Waveshare ESP32-S3-Knob-Touch-LCD-1.8), selected by
+# -D KNOB_BOARD=ON: own build dir (-B build/knob — INSIDE the
+# repo), own gitignored lock dependencies.lock.knob and live
+# sdkconfig.knob. The knob block EXCLUDE_COMPONENTS the
+# vendored S3 BSP, pins DEPENDENCIES_LOCK dependencies.lock.knob,
+# and promotes KNOB_BOARD into the component manager's early
+# requirements pass via idf_build_set_property — 'a plain -D cache
+# variable does NOT [reach that pass]', so the board/imu/knob_*
+# `if(KNOB_BOARD)` branches resolve in BOTH the early pass and the
+# target pass. The S3-clock block EXCLUDE_COMPONENTS
+# knob_board so its knob-only managed deps stay out of the S3 lock.
+# The sealed version is build-seam.dot; the passes are
+# build-seam-passes.dot, the knob pieces build-seam-shims.dot, the guards
+# build-seam-guards.dot.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+rootp: "the ONE project —\nS3 default target;\nits lock stays S3's" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+p4sib: "the P4 BUILD —\n-D IDF_TARGET=esp32p4\n-B build/p4, own\nlock dependencies.lock.p4" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+excl: "EXCLUDE_COMPONENTS\nthe vendored S3 BSP +\nknob_board (P4);\njust the S3 BSP\n(knob build)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+lockpin: "DEPENDENCIES_LOCK\npinned BEFORE\nproject()" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+knobp: "the knob BUILD —\n-D KNOB_BOARD=ON on\nesp32s3, -B build/knob,\ngitignored lock + sdkconfig.knob" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+knb: "idf_build_set_property\n(KNOB_BOARD ON) \n— promoted into the\nEARLY requirements pass" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+mgr: "the component\nmanager runs inside\nproject() — before\nany CONFIG_ exists" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+rootp  ->  p4sib { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+p4sib  ->  excl { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+excl  ->  lockpin { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+lockpin  ->  mgr { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+knobp  ->  knb { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+knb  ->  mgr { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

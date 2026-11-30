@@ -54,20 +54,23 @@ The figures show the whole port as seams.
 One app tree sits above the P4's two chips.
 The ``esp_wifi`` call leaves ``wifi_manager.c`` unchanged and reaches the C6 through ``esp_wifi_remote`` and ``esp_hosted``.
 
-.. graphviz:: ../_graphs/p4-port-seams.dot
+.. figure:: ../_graphs/p4-port-seams.svg
    :alt: The P4 port as seams. The board-independent app tree sits above, the shim is the only #if, and the JD9365 panel and the remote C6 over SDIO sit below.
-   :caption: The port as a black box. The shim is the only place "S3" and "P4" meet in an ``#if``; the build side is the 3-file defaults split with its own build dir and own lock (:doc:`the merge <../devices/index>`). The next two figures open the app tree and the two chips.
    :align: center
 
-.. graphviz:: ../_graphs/p4-port-seams-app.dot
+   The port as a black box. The shim is the only place "S3" and "P4" meet in an ``#if``; the build side is the 3-file defaults split with its own build dir and own lock (:doc:`the merge <../devices/index>`). The next two figures open the app tree and the two chips.
+
+.. figure:: ../_graphs/p4-port-seams-app.svg
    :alt: The app tree. The moon core, ui, clock and wifi components sit above the components/board gate and do not depend on the board.
-   :caption: The app tree. The core keeps one ``#if`` (``MOON_PX`` 400/650). The ui scales everything through ``UI_PX(x) = x·panel/466`` with baked font tiers (fonts / fonts_p4). The clock drops the PCF85063A (``CONFIG_CLOCK_USE_PCF85063A=n``, because the RTC is S3-side hardware) for a software minute tick plus an esp_timer countdown. ``wifi_manager.c`` does not change; the C6 reaches it as the host esp_wifi API.
    :align: center
 
-.. graphviz:: ../_graphs/p4-port-seams-chips.dot
+   The app tree. The core keeps one ``#if`` (``MOON_PX`` 400/650). The ui scales everything through ``UI_PX(x) = x·panel/466`` with baked font tiers (fonts / fonts_p4). The clock drops the PCF85063A (``CONFIG_CLOCK_USE_PCF85063A=n``, because the RTC is S3-side hardware) for a software minute tick plus an esp_timer countdown. ``wifi_manager.c`` does not change; the C6 reaches it as the host esp_wifi API.
+
+.. figure:: ../_graphs/p4-port-seams-chips.svg
    :alt: The P4's two chips. The shim drives the JD9365 DSI panel, and wifi_manager feeds the remote C6 radio.
-   :caption: The two chips. The panel is the JD9365 720×720 round IPS over MIPI-DSI DPI DMA, RGB888, one framebuffer with tear mode NONE, behind the XC BSP's ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH``. The radio is esp_wifi_remote 0.14.5 + esp_hosted 1.4.7: RPC over SDIO, 4-bit at 40 MHz (CLK 18, CMD 19, D0–D3 14–17, slave reset GPIO 54) to the C6 slave, STA only, ``SOFTAP_SUPPORT=n`` on both sides. Three component-manager guard keys (``int``, default 0; a bool would hard-error) silence the USB-transport clauses of the esp_hosted 3.1.0 registry.
    :align: center
+
+   The two chips. The panel is the JD9365 720×720 round IPS over MIPI-DSI DPI DMA, RGB888, one framebuffer with tear mode NONE, behind the XC BSP's ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH``. The radio is esp_wifi_remote 0.14.5 + esp_hosted 1.4.7: RPC over SDIO, 4-bit at 40 MHz (CLK 18, CMD 19, D0–D3 14–17, slave reset GPIO 54) to the C6 slave, STA only, ``SOFTAP_SUPPORT=n`` on both sides. Three component-manager guard keys (``int``, default 0; a bool would hard-error) silence the USB-transport clauses of the esp_hosted 3.1.0 registry.
 
 The board shim
 --------------

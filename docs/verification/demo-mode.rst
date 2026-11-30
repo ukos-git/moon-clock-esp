@@ -144,15 +144,17 @@ The tour as figures
 
 The first figure shows ``demo.c``'s phase machine as one box; the second opens it phase by phase.
 
-.. graphviz:: ../_graphs/demo-tour.dot
+.. figure:: ../_graphs/demo-tour.svg
    :alt: The demo tour as one box: arm, the scripted phases, the alarm that rings last, and the loop back through s_cycle.
-   :caption: Armed on schedule, the tour owns the display until reset. The cycle loops via ``s_cycle++`` with the moon index reset. The alarm sits at the cycle's tail on purpose (:commit:`bc4d0b0b`): the 2026-11-08 bench take showed the QSPI completion-loss race firing ~29 s into the alarm phase, and placing it last keeps roll and sync comparable on every cycle (the race was root-caused 2026-11-12 to the wake path's WiFi-init storm).
    :align: center
 
-.. graphviz:: ../_graphs/demo-tour-phases.dot
+   Armed on schedule, the tour owns the display until reset. The cycle loops via ``s_cycle++`` with the moon index reset. The alarm sits at the cycle's tail on purpose (:commit:`bc4d0b0b`): the 2026-11-08 bench take showed the QSPI completion-loss race firing ~29 s into the alarm phase, and placing it last keeps roll and sync comparable on every cycle (the race was root-caused 2026-11-12 to the wake path's WiFi-init storm).
+
+.. figure:: ../_graphs/demo-tour-phases.svg
    :alt: The scripted phases as a chain (moons, hub walk, WiFi, wheel, back, home, roll, sync, alarm), looping via s_cycle.
-   :caption: The five-screen moon rotation follows ``s_moon_order`` (modem-sleep, WiFi, light-sleep, deep-sleep, alarm). The wheel walks the keyboard register tour (ABC + A, 123 + 1, back to abc) with DISCARD only, so the tour never commits a credential. The sync phase runs one bounded on-demand sync (``home_drain_sync``, 45 s cap).
    :align: center
+
+   The five-screen moon rotation follows ``s_moon_order`` (modem-sleep, WiFi, light-sleep, deep-sleep, alarm). The wheel walks the keyboard register tour (ABC + A, 123 + 1, back to abc) with DISCARD only, so the tour never commits a credential. The sync phase runs one bounded on-demand sync (``home_drain_sync``, 45 s cap).
 
 What the tour switches off
 --------------------------
@@ -160,10 +162,11 @@ What the tour switches off
 The tour owns the display until reset.
 The action layer (``components/ui/actions.c``) refuses anything that would take the display away while ``action_demo_active()`` is true:
 
-.. graphviz:: ../_graphs/demo-tour-suppress.dot
+.. figure:: ../_graphs/demo-tour-suppress.svg
    :alt: The six refusals actions.c applies while the demo is active.
-   :caption: The six refusals while ``action_demo_active()`` is true, the same list as below. The boot producer shares the idle gate. The alarm phase re-arms the ring it needs with ``action_demo_allow_alarm(true)``.
    :align: center
+
+   The six refusals while ``action_demo_active()`` is true, the same list as below. The boot producer shares the idle gate. The alarm phase re-arms the ring it needs with ``action_demo_allow_alarm(true)``.
 
 * The deep-sleep transition returns early and disarms the source countdown.
 * ``action_alarm_triggered`` drops scheduled alarms.

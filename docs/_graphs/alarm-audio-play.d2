@@ -1,0 +1,57 @@
+# The player task and the dismiss fade, in full (companion to
+# alarm-audio.dot). An alarm fires (actions.c action_alarm_triggered
+# — backlight relight first if g_backlight_off, then
+# alarm_audio_ring_start): s_busy guard (ONE player task — the
+# codec streams one loop at a time), s_stop=false, s_ringing=true,
+# args {loop=s_selected, looping, ring, ramp 2500 ms, vol 75/100},
+# xTaskCreate(play_task, 6 KiB, prio 4). The preview path (screens.c
+# ): alarm_audio_select + save + preview(sel) — ONE PASS,
+# 300 ms ramp, same player; s_busy makes ring-vs-preview mutually
+# exclusive. play_task: esp_codec_dev_open (16-bit mono 22 050,
+# MCLK = 256xFS) — an open failure is ANOTHER display-only soft fail;
+# set_out_vol 0. The loop: per round the volume is COMPUTED from wall
+# time (ticks x portTICK_PERIOD_MS against ramp_ms — the BLOCKING
+# esp_codec_dev_write (portMAX_DELAY) paces the stream at the audio
+# rate, so the ramp can never outrun the sound), then one 1024-sample
+# chunk (~47 ms) of s_loops[loop] is written. Ring: wrap forever until
+# s_stop; preview: break after one pass (off >= LOOP_SAMPLES). The
+# touch dismiss — EVERY path (the dedicated alarm indev cb, the asleep
+# idle-wake) runs through action_wake_screen ->
+# alarm_audio_ring_stop; it does NOT touch the codec, it only
+# raises s_stop (the ring task owns the teardown; ~47 ms write
+# granularity bounds the reaction). The player fades out ITSELF:
+# vol -5 every 10 ms step (~150 ms total — the I2S keeps streaming the
+# drained DMA, so the fade rides on silence), vol 0, esp_codec_dev_close
+# (DAC + I2S TX disabled; the NEXT ring re-opens), s_ringing=false,
+# s_busy=false, vTaskDelete.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+ring: "ring_start —\ns_busy ONE player,\nramp 2500 ms,\nvol 75, 6 KiB prio 4" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+preview: "preview — ONE\npass, 300 ms\nramp, same player" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+open: "play_task —\ncodec open (MCLK\n256×FS) or soft\nfail; vol 0" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+stream: "1024-sample\nchunks — the BLOCK-\ning write IS the\nclock; ramp rides\nwall time" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+dismiss: "the touch dismiss —\nring_stop only\nraises s_stop" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+fade: "the fade —\nvol −5/10 ms ~150\nms, close, delete\nitself" {
+  style: {fill: "#efece4"; stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 2}
+}
+
+ring  ->  open { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+preview  ->  open { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+open  ->  stream: "vol 0" { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+stream  ->  stream: "next chunk" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+dismiss  ->  stream: "seen at the\nchunk edge" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+stream  ->  fade: "stop / one pass" { style: {stroke: "#3a6b35"; font-color: "#2c4f29"; stroke-width: 1} }
