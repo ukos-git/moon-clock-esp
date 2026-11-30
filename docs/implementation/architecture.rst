@@ -11,6 +11,25 @@ This page is the map of the firmware.
 It names the tasks and the CPU core each runs on, the buffers that hold a moon image, the two locks that guard them, and the rules every change must keep.
 The other pages of this section refer back to it, so read it first.
 
+The C4 model of the project
+---------------------------
+
+The project's C4 model (:doc:`the architecture model <../reference/architecture-model>`)
+draws the two outer views of this machine before the firmware's interior.
+The system context says who uses the clock and what is external to it;
+the container view says what one source tree builds.
+The device firmware's layers open further down, as the model's component view.
+
+.. graphviz:: ../_graphs/c4/structurizr-syscontext.dot
+   :alt: The system context: the owner reads the phase and sets the alarm by touch or dial, and the clock syncs the time over Wi-Fi from the NTP time service, then stops using it; the NASA lunar dataset feeds the pipeline
+   :caption: The system context (C4, view ``syscontext`` of ``docs/model/workspace.dsl``). The only two things outside the clock: the person at the desk, and the external systems it talks to — the NTP time service (synced once over Wi-Fi, then the radio is off) and the NASA lunar dataset (committed to the repo, not a live feed).
+   :align: center
+
+.. graphviz:: ../_graphs/c4/structurizr-containers.dot
+   :alt: The containers: the device firmware (three builds from one tree), the asset bake, the image gate, the host simulator, the docs site and the housing pipeline, plus the external NASA dataset and NTP time service
+   :caption: The containers (C4, view ``containers``). One source tree builds the device firmware three ways (S3 / P4 / knob), and the moon core compiles unchanged into the host simulator; the asset bake feeds the firmware, the image gate and the docs site; the gate drives the simulator and scores the same bytes the device boots.
+   :align: center
+
 The map in one screen
 ---------------------
 
@@ -112,26 +131,10 @@ Each layer may call only the layers below it, and each owns one kind of knowledg
 The moon core has no dependencies at all, which is what lets the same source compile into the device and the host simulator.
 The shim is the one place where the S3 and the P4 differ; above it, every call site says ``board_panel()``.
 
-.. raw:: html
-
-   <pre class="mermaid">
-   flowchart TB
-     main["main.cpp: app_main: BSP bring-up, wifi boot, clock init, static moon bake, deep-sleep entry"]
-     clock["components/clock: minute display, NTP, idle/sleep state, alarm scheduler, timezone, settings"]
-     wifi["components/wifi: wifi_manager, wifi scan"]
-     ui["components/ui: screens, navigation + wake/sleep flow, the moon pipeline (bake · orbit · panel write)"]
-     moon["components/moon: the portable core (Ch. 11): ephemeris, bake, render, Q15.15, assets"]
-     board["components/board: the board shim: display / panel / touch / IMU / RTC (S3 + P4, one API)"]
-     bsp["vendored BSPs: S3: CO5300 QSPI · P4: JD9365 MIPI-DSI"]
-     main --> clock
-     main --> wifi
-     main --> ui
-     ui --> moon
-     clock --> board
-     wifi --> board
-     ui --> board
-     board --> bsp
-   </pre>
+.. graphviz:: ../_graphs/c4/structurizr-firmware-components.dot
+   :alt: The device firmware component view: main calls clock, wifi and ui; ui bakes and publishes frames through the moon portable core; clock, wifi and ui all write through the board shim; the shim drives the vendored BSPs
+   :caption: The device firmware, as the model's component view (C4, view ``firmware-components``). Each layer calls only the layers below it: ``main`` brings the board up and starts the clock, wifi and ui; ``ui`` bakes and publishes frames through the dependency-free ``moon`` core; ``clock``, ``wifi`` and ``ui`` all write through the ``board`` shim, which is the one place the S3 and P4 differ; the shim drives the vendored BSPs. The knob is the third build of the same tree (``-D KNOB_BOARD=ON``): its ``knob_*`` sibling components answer the board-coupled REQUIREs while the shared ``clock``, ``wifi``, ``moon`` and ``ui`` compile unchanged (:doc:`the knob display <knob-display>`).
+   :align: center
 
 Read the stack top-down: each box calls the boxes below it.
 The ``components/moon`` core calls nothing; :doc:`the C core <core-c>` walks it.

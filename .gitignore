@@ -92,6 +92,11 @@ docs/img/promo.mp4
 docs/_static/photos/*
 !docs/_static/photos/sim_home.webp
 docs/_static/figs/
+# The C4 model's Graphviz exports: docs/model/workspace.dsl is the tracked
+# source, structurizr-cli (v2025.11.09) regenerates the four per-view .dot
+# files (moonmedia's _regen_c4 step; CI runs the same export). Rendered
+# inline as SVG by sphinx.ext.graphviz, like the hand-authored _graphs dots.
+docs/_graphs/c4/
 .debug-touch/
 
 # hardware (Moon v1 board + universal housing). Source = the tracked

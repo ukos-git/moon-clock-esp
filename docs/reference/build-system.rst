@@ -280,22 +280,16 @@ The knob runs the same file and the same guards.
 Only the albedo-width cross-check is skipped for the knob target, which has no ``MOON_ALBEDO_W`` Kconfig mirror.
 The blob's layout (albedo at 0, then the int8 DEM, read with ``esp_partition_read`` at boot) is the ``moon_assets.h`` contract.
 
-The figures below draw the whole chain from sources to flashed partition: a sealed overview, then its two sides opened.
+The figure below draws the whole chain from sources to flashed partition, as the
+project's C4 model draws it (:doc:`the architecture model <architecture-model>`):
+one dataset and one constants source through the bake CLI, the three
+``FATAL_ERROR`` guards, the flashed ``moon_assets`` row, and the image gate that
+grades the same bytes.
 Beginners meet this branch as the optional amber box of the bring-up on :doc:`the getting-started page <../getting-started>`.
 
-.. graphviz:: ../_graphs/assets-pipeline.dot
-   :alt: The moon asset pipeline sealed: LROC albedo plus LOLA DEM through the per-target CLI, out/<target>/ with blob, manifest and gen.c fallback, the three configure-time FATAL_ERROR guards, the flashed moon_assets partition
-   :caption: The sealed chain. One dataset goes through the per-target CLI into ``out/<target>/``, past the referee guards, onto the ``moon_assets`` partition. Both sides are opened below.
-   :align: center
-
-.. graphviz:: ../_graphs/assets-pipeline-bake.dot
-   :alt: The bake side opened: LROC albedo as 16-bit TIFF and the LOLA DEM feeding the moon.assets CLI, constants.py as single source also generating the tracked moon_consts.h, and the three gitignored outputs blob, manifest, gen.c
-   :caption: The bake side. The LROC albedo is loaded 16-bit via ``tifffile``, together with the LOLA DEM: one dataset for all three boards, where only the per-board bake resolution differs. ``moon/constants.py`` is the single source of truth. Its widths and DEM quantisation range also generate the tracked ``components/moon/generated/<t>/moon_consts.h`` that the firmware compiles (:doc:`the constants reference <moon-consts>`). ``out/<target>/`` is gitignored and holds three files: the blob (albedo u8 at offset 0, then the int8 DEM), the manifest (``alb_w``, ``combined_bytes``, DEM geometry; the guard's input and its witness), and the compiled-in fallback ``moon_assets_gen.c`` (also a moonmedia staleness input).
-   :align: center
-
-.. graphviz:: ../_graphs/assets-pipeline-guards.dot
-   :alt: The referee side opened: the Kconfig albedo width against the manifest and the partition row as three FATAL_ERROR guards, idf.py flash landing the row with the missing blob as warning only, and the host image gate grading the same bytes
-   :caption: The referees. The Kconfig widths (864 on S3/knob, 2048 on P4, the ``default … if BOARD_P4`` pattern) are checked against the manifest and against the ``moon_assets`` row of the partition CSV the build actually uses (``PARTITION_TABLE_CUSTOM_FILENAME`` honoured, else ``partitions.csv``). "All three mismatches have historically surfaced as obscure build/boot failures … so they are FATAL_ERRORs here", while a missing blob stays a WARNING and the app boots without the moon. The knob runs the same root-CMakeLists trio for ``--target knob``. The host image gate grades the same bytes the device boots (``check_gate --target s3|p4|knob``, exit 2 on a sim built against the other board's texture).
+.. graphviz:: ../_graphs/c4/structurizr-build-verification.dot
+   :alt: The build and verification chain: the LROC albedo and LOLA DEM and constants.py feed the moon.assets CLI, which emits the tracked moon_consts.h, the gitignored blob, manifest and gen.c; the Kconfig albedo width and the manifest are checked by the three FATAL_ERROR guards before the moon_assets partition is flashed; the host image gate grades the same bytes
+   :caption: The build and verification chain (C4, view ``build-verification`` of ``docs/model/workspace.dsl``). The bake side: the LROC albedo is loaded 16-bit via ``tifffile`` with the LOLA DEM — one dataset for all three boards, only the per-board bake resolution differs — and ``moon/constants.py`` is the single source of the widths and the DEM quantisation range; it also generates the tracked ``components/moon/generated/<t>/moon_consts.h`` the firmware compiles (:doc:`the constants reference <moon-consts>`). The CLI's gitignored ``out/<target>/`` holds the blob (albedo u8 at offset 0, then the int8 DEM), the manifest (``alb_w``, ``combined_bytes``, DEM geometry — the guard's input and its witness) and the compiled-in fallback ``moon_assets_gen.c`` (a moonmedia staleness input). The referee side: the Kconfig widths (864 on S3/knob, 2048 on P4, the ``default … if BOARD_P4`` pattern) and the manifest are checked by the three ``FATAL_ERROR``s — the width is even, the manifest's ``alb_w`` equals it, and the combined blob fits the ``moon_assets`` row of the partition CSV the build actually uses (``PARTITION_TABLE_CUSTOM_FILENAME`` honoured, else ``partitions.csv``) — before ``idf.py flash`` lands the row; a missing blob stays a WARNING and the app boots without the moon. The knob runs the same root-CMakeLists trio for ``--target knob``. The host image gate grades the same bytes the device boots (``check_gate --target s3|p4|knob``, exit 2 on a sim built against the other board's texture).
    :align: center
 
 :ref:`The storage ladder <storage-ladder-perf>` counts the same rows in bytes: every data row's occupancy, the shipped blobs against their ceilings, and the what-ifs that the CSV comments keep, re-derived at figure time.

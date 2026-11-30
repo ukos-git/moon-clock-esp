@@ -35,7 +35,7 @@
 // (__component_get_requirements). The seam's RUNTIME side
 // (knob_moon_render's thirteen functions, the reentrant mutex) belongs
 // to docs/implementation/knob-display.rst; the blob the fit guard prices
-// belongs to docs/_graphs/assets-pipeline.dot (this page) and the storage
+// belongs to the C4 build-verification view (this page) and the storage
 // ladder (verification/performance.rst) — cross-refs kept reciprocal there.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.

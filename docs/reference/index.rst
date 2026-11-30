@@ -22,6 +22,9 @@ firmware <../implementation/index>` and :doc:`the science
    * - :doc:`build-system`
      - How the boards share one source tree, the configuration files,
        the asset pipeline and the simulators.
+   * - :doc:`architecture-model`
+     - The C4 model (the Structurizr workspace, its four views, the
+       MCP + CLI toolchain, and where the model stops).
    * - :doc:`kconfig-board`, :doc:`kconfig-clock`, :doc:`kconfig-ui`,
        :doc:`kconfig-knob`
      - Every Kconfig option with its default and range.
@@ -49,6 +52,7 @@ The :doc:`glossary <../glossary>` defines the terms used across the site.
    :hidden:
 
    build-system
+   architecture-model
    kconfig-board
    kconfig-clock
    kconfig-ui

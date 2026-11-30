@@ -13,8 +13,8 @@
 // animation.make_frames -> anim.NNN.png + make_mp4 -> moon_anim.mp4
 // via SUBPROCESSED ffmpeg (libx264, yuv420p, crf 20). The root
 // CMakeLists' FATAL_ERROR trio referees both firmware ends
-// (build-seam.dot, assets-pipeline.dot own that story). The sealed
-// version is python-surface.dot; the importers are
+// (build-seam.dot and the C4 build-verification view own that story).
+// The sealed version is python-surface.dot; the importers are
 // python-surface-consumers.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.

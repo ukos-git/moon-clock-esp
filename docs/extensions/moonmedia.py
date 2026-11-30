@@ -11,7 +11,11 @@ Two jobs:
   ``gen_bake_intermediates.js`` → ``gen_bake_strip.py``; with
   ``MEDIA_NASA=1`` the NASA answer-key art: gate run → ``nasa_figs.py``
   → ``gen_nasa_quarters.py``, needs the gitignored SVS 5415 key), the
-  uisim screenshots for ALL THREE boards (``host_sim/uisim/build.sh run``
+  C4 model's Graphviz exports (the Structurizr CLI, ``export -f dot``,
+  over the tracked ``docs/model/workspace.dsl`` — the four
+  ``docs/_graphs/c4`` figures the architecture and build-system pages
+  embed), the uisim screenshots for ALL THREE boards
+  (``host_sim/uisim/build.sh run``
   + ``--panel 720`` + ``--panel 360``, the ``--wheel`` capture flow for
   the password keyboard on every panel, the S3's ``--tour`` promo
   frames — encoded into promo.mp4 by ``docs/gen_media.py``, which
@@ -31,8 +35,10 @@ Two jobs:
 * a ``builder-inited`` staleness check for the normal builds: every
   generated screenshot (``docs/img/screens{,/p4,/knob}/*.png``), annotated
   callout (``docs/img/screens/annot/*.png``), device composite
-  (``docs/_static/photos/sim_*.png``) and film (``docs/img/*.mp4``,
-  vs ``docs/gen_media.py`` + the uisim inputs) must EXIST and must not
+  (``docs/_static/photos/sim_*.png``), film (``docs/img/*.mp4``,
+  vs ``docs/gen_media.py`` + the uisim inputs) and the C4 Graphviz
+  exports (``docs/_graphs/c4/*.dot``, vs ``docs/model/workspace.dsl``)
+  must EXIST and must not
   be OLDER
   than the tracked sources it was rendered from (the UI sources, the
   font dirs, the uisim build inputs, the per-board moon texture). The
@@ -48,6 +54,7 @@ from __future__ import annotations
 
 import glob
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -235,6 +242,19 @@ def _stale_check(app):
             continue
         if _mtime(out) < max(input_max, *(_mtime(d) for d in deps)):
             problems.append(f"stale {out.relative_to(ROOT)}")
+    # the C4 model's Graphviz exports (docs/_graphs/c4): the render input
+    # is the tracked workspace DSL ALONE — the Structurizr CLI is the tool,
+    # like dot is for the hand-authored _graphs dots — so the uisim input
+    # set must NOT count (a UI-source move is not a stale C4 figure). The
+    # same missing/stale rule as the rest of the media: a DSL edit without
+    # a media run is a stale figure.
+    if C4_DIR.is_dir():
+        dsl_max = _mtime(C4_DSL)
+        for dot in sorted(C4_DIR.glob("structurizr-*.dot")):
+            if not dot.exists():
+                problems.append(f"missing {dot.relative_to(ROOT)}")
+            elif _mtime(dot) < dsl_max:
+                problems.append(f"stale {dot.relative_to(ROOT)}")
 
     if problems:
         shown = problems[:12]
@@ -367,6 +387,54 @@ def _regen_figs() -> None:
         _run([PY, f"docs/tools/{script.name}"], script.name)
 
 
+# --- the C4 model's Graphviz exports (docs/_graphs/c4) ---
+
+# The C4 figures the pages embed under docs/_graphs/c4/ are gitignored
+# exports of the TRACKED Structurizr DSL workspace (docs/model/
+# workspace.dsl) — the same "media is built output, never committed"
+# rule as the rest of the set. The render leg is the Structurizr CLI
+# (v2025.11.09, the release zip sha256-pinned in .github/workflows/
+# docs.yml): a launcher script + lib/ of jars, whose only dependency is
+# a JRE on PATH (its bytecode is class-file 61 = Java 17; the bench and
+# CI run 21). The bench installs it under ~/.local/share/structurizr-cli
+# (outside the tree, gitignored by location); CI caches it at
+# /opt/structurizr-cli and points STRUCTURIZR_CLI there.
+C4_DIR = _DOCS / "_graphs" / "c4"
+C4_DSL = _DOCS / "model" / "workspace.dsl"
+STRUCTURIZR_CLI = Path(os.environ.get(
+    "STRUCTURIZR_CLI",
+    str(Path.home() / ".local" / "share" / "structurizr-cli" / "structurizr.sh")))
+
+
+def _regen_c4() -> None:
+    """Export the C4 workspace to one Graphviz .dot per view
+    (structurizr-<viewkey>.dot), then strip the exporter's 34 pt
+    graph-level title: the site's convention is the RST ``:caption:``
+    carrying the view's description, and the subgraph cluster labels
+    (4-space indented — the system and container names) stay. Fail-loud
+    like ``_regen_figs``: a missing or broken CLI must not silently
+    leave yesterday's exports in place."""
+    if not C4_DSL.exists():
+        raise FileNotFoundError(f"the C4 workspace {C4_DSL} is missing")
+    if not STRUCTURIZR_CLI.exists():
+        raise FileNotFoundError(
+            f"the Structurizr CLI launcher {STRUCTURIZR_CLI} is missing — "
+            "install structurizr-cli v2025.11.09 (the structurizr/cli "
+            "release zip, sha256-pinned in .github/workflows/docs.yml) or "
+            "point STRUCTURIZR_CLI at the launcher script")
+    C4_DIR.mkdir(parents=True, exist_ok=True)
+    for old in C4_DIR.glob("structurizr-*.dot"):
+        old.unlink()
+    _run([STRUCTURIZR_CLI, "export", "-f", "dot", "-w", C4_DSL, "-o", C4_DIR],
+         "structurizr export -f dot (the C4 views)")
+    for dot in sorted(C4_DIR.glob("structurizr-*.dot")):
+        lines = dot.read_text().splitlines()
+        kept = [l for l in lines
+                if not (l.startswith("  label=") and 'point-size="34"' in l)]
+        if len(kept) != len(lines):
+            dot.write_text("\n".join(kept) + "\n")
+
+
 def _regen_nasa() -> None:
     """The NASA answer-key art (docs/img/nasa/): the gate run writes the
     32 C-runtime frames nasa_figs.py registers against the SVS 5415 crops.
@@ -380,15 +448,19 @@ def _regen_nasa() -> None:
 
 
 def _media_pipeline(app) -> None:
-    """Run the full regeneration: the scripted figures (then the NASA art
-    if MEDIA_NASA=1), uisim both panels, the --wheel capture for both, the
-    annotations, the device composites, and (if MEDIA_VIDEOS=1) the mp4
-    set. Sequential — the uisim builds share out/."""
+    """Run the full regeneration: the scripted figures, the C4 model's
+    Graphviz exports (then the NASA art if MEDIA_NASA=1), uisim both
+    panels, the --wheel capture for both, the annotations, the device
+    composites, and (if MEDIA_VIDEOS=1) the mp4 set. Sequential — the
+    uisim builds share out/."""
     s3_dir = _DOCS / "img" / "screens"
     p4_dir = s3_dir / "p4"
 
     print("moonmedia: scripted figures (docs/_static/figs)")
     _regen_figs()
+
+    print("moonmedia: the C4 model's Graphviz exports (docs/_graphs/c4)")
+    _regen_c4()
 
     if os.environ.get("MEDIA_NASA"):
         print("moonmedia: NASA answer-key art (docs/img/nasa)")

@@ -13,7 +13,8 @@
 //   python-surface-consumers.dot  the five importers, module by module
 // The C half of the same interface is api-surface.dot; the gate's
 // dataflow is image-gate.dot; the pipeline flow through assets.py is
-// assets-pipeline.dot; the compile/flash story is build-seam.dot.
+// the C4 build-verification view (reference/build-system); the
+// compile/flash story is build-seam.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).

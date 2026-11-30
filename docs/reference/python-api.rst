@@ -61,7 +61,7 @@ The overview makes three claims:
 
 ``render_demo.py`` runs the ``moon_sim`` binary, and ``gen_media.py`` stitches uisim PNGs with ffmpeg.
 The C half of the same interface is :ref:`the surface in one picture <c-api-surface>`.
-The gate's dataflow is in ``image-gate.dot``, the pipeline flow in ``assets-pipeline.dot`` and the compile-and-flash story in ``build-seam.dot``.
+The gate's dataflow is in ``image-gate.dot``, the pipeline flow in the C4 model's ``build-verification`` view (:doc:`the build system <build-system>`), and the compile-and-flash story in ``build-seam.dot``.
 
 The import ledger
 ~~~~~~~~~~~~~~~~~
@@ -127,7 +127,7 @@ What the package writes
   Neither ``calibrate`` nor ``validate`` rewrites ``constants.py`` by itself.
 - ``animation.make_frames`` writes ``anim.NNN.png``, and ``make_mp4`` writes ``moon_anim.mp4``.
 
-The root CMakeLists' three ``FATAL_ERROR`` guards check both firmware ends (``build-seam.dot`` and ``assets-pipeline.dot`` cover that story).
+The root CMakeLists' three ``FATAL_ERROR`` guards check both firmware ends (``build-seam.dot`` and the C4 model's ``build-verification`` view cover that story).
 
 Who imports the package
 ~~~~~~~~~~~~~~~~~~~~~~~

@@ -2,7 +2,7 @@
 // getting-started walk, each drawn as a sealed box — no internals on
 // this page's figure. Every box opens into its own detail sketch: the
 // step-3 commands into docs/_graphs/build-flash.dot (devices/index),
-// the optional asset branch into docs/_graphs/assets-pipeline.dot
+// the optional asset branch into the C4 build-verification view
 // (reference/build-system), the first-boot box into
 // docs/_graphs/bringup-boot-sync.dot and the network box into
 // docs/_graphs/bringup-provisioning.dot (both on this page). The one

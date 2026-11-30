@@ -8,7 +8,7 @@
 // the table leaves the chip's remaining headroom unallocated —
 // consumers find every partition by label, not offset. The
 // build-time partition-fit guard prices the asset blob against
-// the moon_assets row (assets-pipeline-guards.dot).
+// the moon_assets row (the C4 build-verification view).
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).

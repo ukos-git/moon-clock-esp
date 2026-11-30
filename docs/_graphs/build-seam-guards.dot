@@ -28,7 +28,7 @@
 // CONFIG_BOARD_KNOB is set without -D KNOB_BOARD=ON — so a stray knob
 // sdkconfig fails loudly instead of resolving the S3 BSP.
 // The sealed version is build-seam.dot; the blob these guards price is
-// assets-pipeline.dot.
+// the C4 build-verification view (reference/build-system).
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
