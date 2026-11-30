@@ -24,9 +24,15 @@
 # moon_rotate(frame, ..., moon_cos15(th), moon_sin15(th)), the
 # whole 400 px square per rendered PNG, angle from rot_deg) and
 # host_sim/bench.c (the same call in the timing loop), and on
-# the device components/ui/moon_ui.c (moon_fill_rgb_from_frame,
-# the observer tilt; its cos/sin pair comes from lroundf(cosf/sinf
-# * 32768), not from moon_fixp).
+# the device BOTH clocks' components/ui/moon_ui.c
+# (moon_fill_rgb_from_frame, the observer tilt; its cos/sin pair
+# comes from lroundf(cosf/sinf * 32768), not from moon_fixp) AND
+# the knob's components/knob_moon/knob_moon.c (the bake's gather
+# leg, moon_rotate_rows per 8-row band, and the tz re-gather's
+# whole-frame moon_rotate, knob_moon_regather; the angle comes
+# from knob_ui.c's knob_observer_theta -- the same
+# lroundf(cosf/sinf * 32768) pair behind moon_viewport_rot_deg,
+# the identity 32768/0 being the fixed north-up viewport).
 # The sealed version is rotate-lut.dot; the dictionary is
 # rotate-lut-dict.dot.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
@@ -36,6 +42,9 @@
 direction: down
 
 tilt: "moon_ui.c —\nthe observer tilt\n(device, libm trig)" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+knob: "knob_moon.c —\nthe bake's gather leg +\nthe tz re-gather\n(identity = north-up)" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
 mainrot: "main.c — the\ngate's bake_to_png" {
@@ -73,6 +82,7 @@ inc: "fx += c15; fy -= s15\n— one step per px,\nno drift on the row" {
 }
 
 tilt  ->  unroll { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+knob  ->  unroll { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 qtab  ->  fold { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 fold  ->  cos15 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 fold  ->  mainrot { style: {stroke: "#0f766e"; stroke-width: 1} }

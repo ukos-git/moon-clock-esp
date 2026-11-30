@@ -6,11 +6,17 @@
  * The bake call sequence mirrors host_sim/main.c render_one() (the gate's
  * own path) 1:1 -- moon_geometry, then row-by-row moon_bake_rows (the
  * yield variant, same per-pixel math) with the relief gradient cache,
- * then the gray->RGB565 conversion through moon_gray565. That is the
- * EXACT LUT table the identity moon_rotate consults (cos(0) = 32768 in
- * Q15.15, sin(0) = 0 -- an identity gather), so every frame path here is
- * pixel-identical to the K7b rotate path -- K7c's acceptance by
- * construction, not hope. The dark side is the COMPUTED backlit surface
+ * then the OBSERVER GATHER: the north-up gray frame is rotated in-plane
+ * through moon_rotate_rows at the caller's Q15.15 angle and converted
+ * through the armed LUT (the gather consults the EXACT LUT table the
+ * plain moon_gray565 pass is; the identity angle, cos(0) = 32768 /
+ * sin(0) = 0, gathers exactly (x, y), so the fixed north-up viewport is
+ * the identity gather and every frame path is the one rotate path --
+ * K7c's acceptance by construction, not hope). The caller owns the
+ * angle: knob_ui computes the Moon's parallactic angle for the active
+ * timezone's reference city (the clocks' UI_MOON_OBSERVER_* posture) or
+ * passes the identity when the tilt is off or dead-banded. The dark side
+ * is the COMPUTED backlit surface
  * (dark_zero = 1, the clock's wake/home posture; dk_sup stays 0.0f --
  * that bound is dusk-only).
  *
@@ -25,7 +31,6 @@
 #include "knob_moon.h"
 
 #include <stdlib.h>
-#include <string.h>
 
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -50,6 +55,14 @@ static int s_gray_size;
  * the producer task starts, then only the producer task. */
 static moon_event_t s_ev;
 static bool s_ev_armed;
+
+/* The LAST bake's geometry: the re-gather (knob_moon_regather, the
+ * observer-view zone-change path) re-rotates the gray scratch about the
+ * SAME disk center the frame was baked at. Written by bake_frame, read
+ * by knob_moon_regather (LVGL task) -- one int each, no tearing. */
+static int s_last_size;
+static int s_last_cx;
+static int s_last_cy;
 
 bool knob_moon_init(void) {
     const uint8_t *alb = moon_albedo();      /* loads + logs (partition -> PSRAM) */
@@ -96,16 +109,18 @@ int knob_moon_classify_signature(int64_t utc_epoch) {
 }
 
 /* The shared bake frame builder (both public bakes): guards, geometry,
- * the armed event, the row loop, the LUT pass, the bench acceptance log.
- * With pub_rows the bake is INTERLEAVED (bake row -> LUT row -> fence ->
- * watermark) over a black-cleared square, so the compute-progress seam
+ * the armed event, the gray row loop, the observer gather, the bench
+ * acceptance log. With pub_rows the rows-completed watermark advances
+ * after every gray row (rows fully baked), so the compute-progress seam
  * (knob_ui's rows watermark, user 2026-11-24) can read any completed
- * prefix while the bake runs; with pub_rows NULL this is exactly the
- * two-phase posture the gate compares against. Row-by-row bake_rows
- * with a vTaskDelay every 16 rows keeps the idle task + TWDT fed either
- * way. */
+ * prefix while the bake runs; nothing DISPLAYS the partial prefix (the
+ * strip reveal that was its consumer retired 2026-11-24), and `out` is
+ * written only by the gather -- so no per-row fence is owed anymore
+ * (the s_pub fence in knob_ui's bake_publish orders the finished buffer
+ * ahead of the publish counter, as before). Row-by-row bake_rows with a
+ * vTaskDelay every 16 rows keeps the idle task + TWDT fed either way. */
 static bool bake_frame(uint16_t *out, int size, float radius, int cx, int cy, int64_t utc_epoch,
-                       volatile uint32_t *pub_rows, int64_t *bake_ms_out) {
+                       volatile uint32_t *pub_rows, int32_t cos15, int32_t sin15, int64_t *bake_ms_out) {
     const uint8_t *alb = moon_albedo();
     const moon_grel_t *grel = moon_relief();
     if (!out || size <= 0 || !alb || !grel || !grel->pack) {
@@ -115,48 +130,42 @@ static bool bake_frame(uint16_t *out, int size, float radius, int cx, int cy, in
         return false;
     }
 
+    /* The re-gather's geometry source: record where THIS frame's disk
+     * sits (the rotation is about the disk center, never the frame
+     * center -- the legacy own-screen view bakes 12 px below centre). */
+    s_last_size = size;
+    s_last_cx = cx;
+    s_last_cy = cy;
+
     moon_geom_t g;
     moon_geometry(utc_epoch, &g);
     const moon_bake_ev_t *bev = (s_ev_armed && moon_event_any(&s_ev)) ? &s_ev : NULL;
     const int64_t t0 = esp_timer_get_time();
+    /* Phase 1: the north-up gray bake, row by row. */
     if (pub_rows) {
-        memset(out, 0, (size_t)size * size * sizeof(uint16_t)); /* the canvas:
-                                                                 * not-yet-baked
-                                                                 * rows are
-                                                                 * black */
         *pub_rows = 0;
-        for (int y = 0; y < size; y++) {
-            moon_bake_rows(&g, alb, grel, s_gray, size, radius, (float)cx, (float)cy, MOON_ALB_W, MOON_ALB_H, y, y + 1,
-                           /*dark_zero=*/1, /*dk_sup=*/0.0f, bev);
-            const uint8_t *frow = &s_gray[(size_t)y * size];
-            uint16_t *rrow = &out[(size_t)y * size];
-            for (int x = 0; x < size; x++) {
-                rrow[x] = moon_gray565(frow[x]);
-            }
-            __atomic_thread_fence(__ATOMIC_SEQ_CST); /* the row is in out
-                                                      * before the watermark
-                                                      * (the s_pub fence shape) */
+    }
+    for (int y = 0; y < size; y++) {
+        moon_bake_rows(&g, alb, grel, s_gray, size, radius, (float)cx, (float)cy, MOON_ALB_W, MOON_ALB_H, y, y + 1,
+                       /*dark_zero=*/1, /*dk_sup=*/0.0f, bev);
+        if (pub_rows) {
             *pub_rows = (uint32_t)(y + 1);
-            if ((y & 15) == 15) {
-                vTaskDelay(1); /* feed the idle task + TWDT (the clock bake's cadence) */
-            }
         }
-    } else {
-        for (int y = 0; y < size; y++) {
-            moon_bake_rows(&g, alb, grel, s_gray, size, radius, (float)cx, (float)cy, MOON_ALB_W, MOON_ALB_H, y, y + 1,
-                           /*dark_zero=*/1, /*dk_sup=*/0.0f, bev);
-            if ((y & 15) == 15) {
-                vTaskDelay(1); /* feed the idle task + TWDT (the clock bake's cadence) */
-            }
+        if ((y & 15) == 15) {
+            vTaskDelay(1); /* feed the idle task + TWDT (the clock bake's cadence) */
         }
-        /* gray -> RGB565 through the armed LUT (what the identity rotate's
-         * gather reduces to). */
-        for (int y = 0; y < size; y++) {
-            const uint8_t *frow = &s_gray[(size_t)y * size];
-            uint16_t *rrow = &out[(size_t)y * size];
-            for (int x = 0; x < size; x++) {
-                rrow[x] = moon_gray565(frow[x]);
-            }
+    }
+    /* Phase 2: the observer gather: north-up gray -> RGB565 through the
+     * in-plane rotation at the caller's Q15.15 angle (the identity angle
+     * IS the fixed north-up viewport -- the plain LUT pass reduced to it)
+     * and the armed LUT inside the gather (the event tint rides). 8-row
+     * bands; the whole tail is short against the 5 s TWDT window, so a
+     * single mid-point yield feeds IDLE1 (a larger panel would not be). */
+    for (int y = 0; y < size; y += 8) {
+        const int y1 = (y + 8 > size) ? size : y + 8;
+        moon_rotate_rows(s_gray, size, out, size, cx, cy, cx, cy, cos15, sin15, y, y1);
+        if (y + 8 == size / 2) {
+            vTaskDelay(1);
         }
     }
     /* Bench acceptance line (illum must match the day's published
@@ -171,14 +180,25 @@ static bool bake_frame(uint16_t *out, int size, float radius, int cx, int cy, in
     return true;
 }
 
-bool knob_moon_bake_display(uint16_t *out, int size, float radius, int cx, int cy, int64_t utc_epoch,
-                            int64_t *bake_ms_out) {
-    return bake_frame(out, size, radius, cx, cy, utc_epoch, NULL, bake_ms_out);
+bool knob_moon_bake_display(uint16_t *out, int size, float radius, int cx, int cy, int64_t utc_epoch, int32_t cos15,
+                            int32_t sin15, int64_t *bake_ms_out) {
+    return bake_frame(out, size, radius, cx, cy, utc_epoch, NULL, cos15, sin15, bake_ms_out);
+}
+
+bool knob_moon_regather(uint16_t *out, int size, int32_t cos15, int32_t sin15) {
+    if (!out || size <= 0 || !s_gray || s_last_size != size) {
+        return false;
+    }
+    /* Rotate about the LAST bake's disk center (never the frame center
+     * -- the legacy own-screen view bakes 12 px below centre), the same
+     * anchor its own gather leg used. */
+    moon_rotate(s_gray, s_last_size, out, size, s_last_cx, s_last_cy, s_last_cx, s_last_cy, cos15, sin15);
+    return true;
 }
 
 bool knob_moon_bake_display_progress(uint16_t *out, int size, float radius, int cx, int cy, int64_t utc_epoch,
-                                     volatile uint32_t *pub_rows, int64_t *bake_ms_out) {
-    return bake_frame(out, size, radius, cx, cy, utc_epoch, pub_rows, bake_ms_out);
+                                     volatile uint32_t *pub_rows, int32_t cos15, int32_t sin15, int64_t *bake_ms_out) {
+    return bake_frame(out, size, radius, cx, cy, utc_epoch, pub_rows, cos15, sin15, bake_ms_out);
 }
 
 /* The last NEW MOON at or before utc_epoch -- the clock's new_moon_epoch

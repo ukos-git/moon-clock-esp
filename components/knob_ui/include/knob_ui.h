@@ -61,6 +61,21 @@ void knob_ui_show_no_time(void);
  */
 bool knob_ui_show_moon(int64_t utc_epoch);
 
+/**
+ * @brief Arm the observer-view re-gather after a TIMEZONE commit (LVGL
+ *        task, the knob's answer to the clock's moon_ui_tz_changed):
+ *        the phase did not move, only the city the frame is shown FROM.
+ *        The gray scratch is producer-owned (no clock-style in-place
+ *        re-fill under a frame mutex), so this only sets a flag -- the
+ *        day tick (1 Hz) re-rotates the resting gray frame through the
+ *        ACTIVE zone's angle at the frame's own epoch and publishes it
+ *        through the normal atomic swap. A no-op until a frame path is
+ *        armed; a commit racing an in-flight bake lands with the new
+ *        city either way (that bake reads the active zone at publish
+ *        time).
+ */
+void knob_ui_tz_regather(void);
+
 /* ---- P1 render-seam surface (used by knob_moon_render.c) --------------
  * The shared home screen (components/ui screens.c moon_screen_prepare)
  * hosts the moon lv_image; the producer/swap core above drives it through
@@ -164,6 +179,7 @@ typedef enum {
     KNOB_GASP_BAKE = 10,         /* producer inside bake_px (moon core) */
     KNOB_GASP_WAIT_ACK = 11,     /* producer waiting for the swap to ack */
     KNOB_GASP_PUBLISH = 12,      /* producer between bake return and s_pub++ */
+    KNOB_GASP_REGATHER = 13,     /* producer inside the tz re-gather (moon core) */
     KNOB_GASP_SWAP_LOCK = 20,    /* swap blocked taking the LVGL lock */
     KNOB_GASP_SWAP_REFR = 21,    /* swap inside lv_refr_now (panel drain) */
     KNOB_GASP_SWAP_DONE = 22,    /* swap released the lock, frame visible */

@@ -47,12 +47,14 @@
  */
 #include "knob_ui.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include "clock.h"
+#include "clock_tz.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -218,6 +220,23 @@ void knob_ui_gasp_boot_report(void) {
  * starting the tasks (last_frame_warm). */
 #ifndef CONFIG_KNOB_UI_LAST_FRAME
 #define CONFIG_KNOB_UI_LAST_FRAME 0
+#endif
+
+/* The observer view (the clocks' UI_MOON_OBSERVER_* section, same
+ * #ifndef seeding as moon_ui.c: a Kconfig n/absent leaves the macro
+ * UNDEFINED, so the seeds are the safe "no tilt" values). The knob's
+ * producer core now carries the same posture: the bake gathers the
+ * north-up gray frame at the Moon's parallactic angle for the active
+ * timezone's reference city, and a zone change re-gathers without a
+ * re-bake (knob_ui_tz_regather). */
+#ifndef CONFIG_UI_MOON_OBSERVER_ENABLE
+#define CONFIG_UI_MOON_OBSERVER_ENABLE 0
+#endif
+#ifndef CONFIG_UI_MOON_OBSERVER_SIGN
+#define CONFIG_UI_MOON_OBSERVER_SIGN 1
+#endif
+#ifndef CONFIG_UI_MOON_OBSERVER_DEADBAND_DEG
+#define CONFIG_UI_MOON_OBSERVER_DEADBAND_DEG 2
 #endif
 
 #if CONFIG_KNOB_UI_LAST_FRAME
@@ -485,6 +504,19 @@ static uint32_t s_baked_day;         /* UTC day key of the frame on screen */
 static int s_baked_sig;              /* event signature it was baked with */
 static volatile bool s_force_rebake; /* K7d: show_moon(epoch) after time-sync */
 
+/* The observer-view re-gather (the knob's moon_ui_tz_changed, the
+ * settings_tz commit -> knob_ui_tz_regather): the LVGL task arms the
+ * flag, the day tick (the producer -- sole owner of the knob_moon gray
+ * scratch) re-rotates the resting frame through the ACTIVE zone's
+ * angle at the frame's own epoch and publishes it through the normal
+ * atomic swap. s_baked_epoch / s_baked_tz are producer-owned: the
+ * frame's own instant + the zone index it was gathered with (a
+ * re-gather is a no-op when the in-flight bake the commit raced
+ * published with the same zone already). */
+static volatile bool s_tz_regather;
+static int64_t s_baked_epoch;
+static int s_baked_tz;
+
 /* ---- small helpers ------------------------------------------------- */
 
 /* One reentrant wrapper for the APP-WIDE mutex. The LVGL task holds it
@@ -608,6 +640,31 @@ static void wait_ack(void) {
  *        NULL = caption stays; sig = the event signature the frame was
  *        baked with (KNOB_UI_LAST_FRAME's skip-write pair).
  */
+/* The observer tilt for one UTC epoch (the clocks' moon_observer_theta,
+ * mirrored over the producer core): false when the feature is off, the
+ * epoch is unset (no time yet), the active zone carries no reference
+ * city (a custom POSIX zone), or |q| sits inside the dead band -- in
+ * every one of those the FIXED NORTH-UP viewport is exact, and the
+ * identity angle IS that viewport (the plain LUT pass the gather
+ * reduces to). q is deg, sign folded through CONFIG_UI_MOON_OBSERVER_
+ * SIGN (the screen-handedness knob), out as the Q15.15 cos/sin the
+ * moon_rotate gather takes. */
+static bool knob_observer_theta(int64_t epoch, int32_t *cos15, int32_t *sin15) {
+    if (!CONFIG_UI_MOON_OBSERVER_ENABLE || epoch <= 0)
+        return false;
+    float lat, lon;
+    if (!clock_tz_observer(&lat, &lon))
+        return false;
+    const float q = (float)CONFIG_UI_MOON_OBSERVER_SIGN * moon_viewport_rot_deg(epoch, lat, lon);
+    const float aq = (q < 0.0f) ? -q : q;
+    if (aq <= (float)CONFIG_UI_MOON_OBSERVER_DEADBAND_DEG)
+        return false;
+    const float rad = q * (float)M_PI / 180.0f;
+    *cos15 = (int32_t)lroundf(cosf(rad) * 32768.0f);
+    *sin15 = (int32_t)lroundf(sinf(rad) * 32768.0f);
+    return true;
+}
+
 static bool bake_publish(int64_t epoch, const char *caption, int sig) {
     if (s_nomem) {
         return false;
@@ -615,10 +672,20 @@ static bool bake_publish(int64_t epoch, const char *caption, int sig) {
     const int back = 1 - s_front;
     knob_ui_gasp(KNOB_GASP_BAKE);
     s_compute_pub = 0;
-    s_compute_active = true; /* the per-row fences order the pixels ahead
-                              * of the watermark (the s_pub fence shape) */
+    s_compute_active = true; /* the watermark advances after every gray
+                              * row (rows fully baked); the seam reads
+                              * ONLY the number (the partial prefix is
+                              * never displayed), so no per-row fence
+                              * is owed -- the s_pub fence below orders
+                              * the FINISHED buffer ahead of the
+                              * publish counter, as before */
+    /* The observer gather's angle at the frame's own epoch (the ACTIVE
+     * zone -- read at publish time, so a zone commit lands with the new
+     * city even on this frame); the identity = fixed north-up. */
+    int32_t c15 = 32768, s15 = 0;
+    knob_observer_theta(epoch, &c15, &s15);
     const bool ok = knob_moon_bake_display_progress(s_buf[back], MOON_SIZE, s_moon_r, MOON_CX, s_moon_cy, epoch,
-                                                    &s_compute_pub, &s_last_bake_ms);
+                                                    &s_compute_pub, c15, s15, &s_last_bake_ms);
     /* The owner flag clears AFTER the last watermark read can land (the
      * seam reads active + pub as one pair; a reader sees either
      * (active, rising) or (inactive, ignored) -- never a torn pair). */
@@ -627,6 +694,11 @@ static bool bake_publish(int64_t epoch, const char *caption, int sig) {
     if (!ok) {
         return false;
     }
+    /* The frame's own instant + zone: the tz re-gather's inputs (it
+     * re-rotates the resting frame at s_baked_epoch and is a no-op
+     * when the zone has not moved since this publish). */
+    s_baked_epoch = epoch;
+    s_baked_tz = clock_tz_active_index();
     if (caption) {
         snprintf(s_caption_text, sizeof(s_caption_text), "%s", caption);
         s_caption_dirty = true;
@@ -872,6 +944,51 @@ static void moon_task(void *arg) {
             s_caption_min = now / 60;
             s_baked_day = day_key(now);
             s_baked_sig = sig;
+            s_tz_regather = false; /* the frame was published with the
+                                    * ACTIVE zone (bake_publish reads
+                                    * it) -- the invariant is restored */
+        } else if (s_tz_regather) {
+            /* The observer-view re-gather (the settings_tz commit armed
+             * the flag; the clock's moon_ui_tz_changed over the producer
+             * core): the phase did not move, only the city the frame is
+             * shown FROM. The gray scratch is PRODUCER-OWNED (no clock-
+             * style in-place re-fill under a frame mutex), so the re-
+             * rotation runs HERE and publishes through the normal
+             * handshake -- the swap applies it as ONE atomic whole-panel
+             * flush, exactly like a re-bake. */
+            s_tz_regather = false;
+            const int tz_now = clock_tz_active_index();
+            if (tz_now == s_baked_tz) {
+                /* A bake the commit raced (the day rollover above, the
+                 * late-NTP force-rebake) published with the active zone
+                 * already -- the frame on screen IS the new city's
+                 * viewport, nothing owed. */
+            } else {
+                wait_ack();
+                knob_ui_gasp(KNOB_GASP_REGATHER);
+                int32_t c15 = 32768, s15 = 0;
+                knob_observer_theta(s_baked_epoch, &c15, &s15);
+                /* Re-rotate the RESTING gray frame (s_baked_epoch's)
+                 * through the new city's angle at the same disk center
+                 * it was baked at, into the back buffer. The identity
+                 * angle heals the other direction: a tilted frame falls
+                 * back to the fixed north-up viewport when the new
+                 * zone's q sits in the dead band (or the zone is a
+                 * custom POSIX string with no city). The caption keeps
+                 * the frame's own instant -- no re-bake. */
+                if (knob_moon_regather(s_buf[1 - s_front], MOON_SIZE, c15, s15)) {
+                    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+                    s_pub++;
+                    knob_ui_gasp_frames(s_pub, s_applied);
+                    s_baked_tz = tz_now;
+                    ESP_LOGI(TAG, "tz re-gather: observer view re-applied at %lld (pub=%lu)", (long long)s_baked_epoch,
+                             (unsigned long)s_pub);
+                } else {
+                    /* No gray scratch (never baked, or a size change):
+                     * the next re-bake owns the tilt. */
+                    ESP_LOGW(TAG, "tz re-gather: no frame to re-rotate -- the next re-bake owns it");
+                }
+            }
         } else if (s_shown && now / 60 != s_caption_min && strcmp(s_caption_text, "moon unavailable") != 0) {
             /* The glass clock rolls with the minute: only the label
              * text moves (no bake, no publish). Without this the
@@ -1208,4 +1325,23 @@ bool knob_ui_show_moon(int64_t utc_epoch) {
      * here rides the lock, like the swap task and show_no_time do. */
     start_tasks();
     return true;
+}
+
+void knob_ui_tz_regather(void) {
+    /* The settings_tz commit (LVGL task): arm the re-gather; the day
+     * tick (the producer -- sole owner of the knob_moon gray scratch)
+     * re-rotates the resting frame through the ACTIVE zone at the
+     * frame's own epoch and publishes it through the normal atomic
+     * swap (knob_moon_regather + the day-tick branch above). One
+     * volatile flag store only -- the producer decides everything, so
+     * no frame buffer is touched here, and a commit racing an
+     * in-flight bake lands with the new city either way (that bake
+     * reads the active zone at publish time). The 1 Hz cadence caps
+     * the commit-to-glass latency at ~1 s. No-op until the day tick
+     * is running (the boot bake's own publish restores the
+     * invariant). */
+    if (!s_started || s_nomem) {
+        return;
+    }
+    s_tz_regather = true;
 }

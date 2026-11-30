@@ -163,9 +163,10 @@ The knob answers their public headers from its own components.
 
 ``knob_moon_render.c`` implements the ``moon_ui.h`` seam: the eighteen functions the shared screens and actions call.
 
-- ``moon_ui_tz_changed`` is a deliberate no-op (:commit:`d177a8fb`).
-  The knob's viewport stays fixed north-up.
-  The TIMEZONE screen still applies and persists its zone through the clock component; only the moon's disk tilt is not adopted (:doc:`the observer view <observer-view>`).
+- ``moon_ui_tz_changed`` arms the observer-view re-gather (the no-op it was at the P1 parity step, :commit:`d177a8fb`, retired 2026-12-01 for full parity).
+  The knob's producer core carries the clocks' posture: the bake gathers the north-up gray frame at the active timezone's city angle (``knob_moon_bake_display_progress`` takes the Q15.15 gather, the identity being the fixed north-up viewport), and a zone change re-rotates the resting frame without a re-bake.
+  The gray scratch is producer-owned, so the settings commit only sets a flag (``knob_ui_tz_regather``) and the day tick re-gathers + publishes through the normal atomic swap.
+  The TIMEZONE screen still applies and persists its zone through the clock component first (:doc:`the observer view <observer-view>`).
 - Fades and dim ramps become LEDC duty ramps (10 ms steps on GPIO 47).
   There is no 0x51 QSPI brightness path to wedge, and the knob never sends 0x51.
 - ``moon_ui_screen_switched`` is the one atomic whole-panel ``lv_refr_now`` under the injected LVGL mutex, the family's hard invariant.

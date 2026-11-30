@@ -463,8 +463,9 @@ property of the code.
   (:doc:`rotation and the LUT <rotate-lut>`) is the only place display
   color enters. It is a LUT, so the core never knows the panel exists.
   That page's last-mile sketch shows who calls the LUT and from where:
-  the device convert path, the TF cache's replay, the knob's identity
-  gather, and the host tools. The C API page widens the same census to
+  the device convert path, the TF cache's replay, the knob's gather
+  (the identity angle being its fixed north-up viewport), and the
+  host tools. The C API page widens the same census to
   the whole surface, all 23 exported entries and every caller with its
   line numbers (:ref:`the surface in one picture <c-api-surface>`).
 

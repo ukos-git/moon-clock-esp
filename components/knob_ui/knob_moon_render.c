@@ -291,12 +291,16 @@ void moon_ui_refresh(void) { knob_ui_invalidate_all(); }
 void moon_ui_bake_now(int64_t utc_epoch) { (void)knob_ui_show_moon(utc_epoch); }
 
 void moon_ui_tz_changed(void) {
-    /* NO-OP: the knob's viewport is the fixed north-up bake (the
-     * knob_display posture -- its producer core owns the frame and has
-     * no observer gather wired; the clocks' UI_MOON_OBSERVER_* knobs
-     * are a moon_ui.c thing). The settings_tz roller commit still
-     * applies + persists the zone (clock component); only the moon
-     * tilt is not adopted here. */
+    /* The observer-view re-gather (the clocks' moon_ui_tz_changed over
+     * the producer core): the phase did not move, only the city the
+     * frame is shown FROM. The knob's gray scratch is producer-owned
+     * (no clock-style in-place re-fill under a frame mutex), so the
+     * commit arms a flag and the day tick re-rotates the resting frame
+     * through the ACTIVE zone at the frame's own epoch, publishing
+     * through the normal atomic swap (knob_ui_tz_regather -- <= 1 s
+     * commit-to-glass, no re-bake). The settings_tz roller commit
+     * applies + persists the zone through the clock component first. */
+    knob_ui_tz_regather();
 }
 
 void moon_ui_start(void) {

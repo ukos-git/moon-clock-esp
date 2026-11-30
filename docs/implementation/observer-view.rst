@@ -121,8 +121,9 @@ The function flushes only when the moon is on screen and the panel is free (no h
 Otherwise it leaves the frame rebuilt but not flushed, and the next screen switch's own atomic flush presents it.
 When it does flush, the drain witness runs as everywhere else.
 
-On the **knob** (:doc:`the knob display <knob-display>`) the same seam is a deliberate no-op.
-The knob's viewport stays fixed north-up; the zone still applies and persists through the clock component.
+On the **knob** (:doc:`the knob display <knob-display>`) the same posture rides the producer core instead of ``moon_ui.c``: the bake gathers the north-up gray frame at the active zone's angle (``knob_moon_bake_display_progress`` takes the ``Q15.15`` angle, the identity being the fixed north-up viewport), and ``moon_ui_tz_changed`` arms the re-gather -- the gray scratch is **producer-owned** (the knob has no frame mutex over a resting frame), so the settings commit only sets a flag and the day tick re-rotates the resting frame through the new city's angle at the frame's own epoch, publishing it through the normal atomic swap (``knob_ui_tz_regather``).
+A commit racing an in-flight bake lands with the new city either way: that bake reads the active zone at publish time.
+The zone still applies and persists through the clock component first.
 
 When there is no view
 ---------------------
@@ -149,8 +150,10 @@ What each board does
    * - P4 4C 720
      - Identical (one ``moon_ui.c``, scaled by ``UI_PX``).
    * - knob 360
-     - ``moon_ui_tz_changed`` is the no-op seam; the dial keeps the
-       fixed north-up viewport (:doc:`the knob display <knob-display>`).
+     - Full: tilt at publish (the producer's gather leg,
+       ``knob_moon_bake_display_progress``); ``moon_ui_tz_changed``
+       arms the re-gather the day tick picks up
+       (:doc:`the knob display <knob-display>`).
 
 Where to go next
 ----------------

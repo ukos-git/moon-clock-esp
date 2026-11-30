@@ -31,9 +31,11 @@ Releasing the roller does four things:
    (``moon_ui_tz_changed``). There is no re-bake
    (:doc:`observer view <../implementation/observer-view>`).
 
-On the knob the zone applies and persists the same way. Its viewport is
-fixed north-up, so the moon stays un-tilted: the ``moon_ui_tz_changed``
-seam is a no-op there (:doc:`../implementation/knob-display`).
+On the knob the zone applies and persists the same way, and the moon
+re-gathers for the new city the same way (``moon_ui_tz_changed`` arms the
+re-gather the day tick picks up -- the knob's gray scratch is
+producer-owned, so the re-rotation rides the normal atomic swap instead
+of an in-place re-fill, :doc:`../implementation/knob-display`).
 
 .. figure:: ../img/screens/annot/settings-tz_s3.png
    :alt: The timezone screen on the S3 panel (466 px), annotated with numbered badges.
