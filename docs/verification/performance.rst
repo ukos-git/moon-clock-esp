@@ -2053,9 +2053,8 @@ edges from ``screens.c``**:
 - the home tap, ``event_handler_cb_home_tap``. It is registered on
   exactly the two home roots and opens the hub only while
   ``!clock_is_idle()``; the wake tap is deliberately a second tap;
-- the ``ring[]`` table with its ``#if defined(CONFIG_BOARD_P4) ||
-  defined(CONFIG_BOARD_KNOB)`` clock entry (7 icons on the S3, 8 on
-  the P4 and the knob);
+- the unconditional ``ring[]`` table: 8 icons on every board, the
+  clock entry first;
 - the alarm screen's two ``user_data`` entries;
 - the roller row that opens the wheel, and the wheel's exit;
 - all ten bottom-exit buttons.
@@ -2070,9 +2069,9 @@ view; you tap your way out of it (touch stops the ring and returns
 home).
 
 The per-panel bars are cross-checked against the **drift-gated
-reachability matrix** of :doc:`the UI index <../ui/index>` (17/16/17).
-The exact set of absent screens is asserted: only the S3 misses one,
-the guarded ``settings-time``. The knob's two sleep views are machine
+reachability matrix** of :doc:`the UI index <../ui/index>` (17/17/17).
+The exact set of absent screens is asserted: none — every board
+reaches all 17 screens. The knob's two sleep views are machine
 rows too — the ladder loads the family screens as its last-lit frames
 (``knob_power.c``), then dims the real backlight or runs the real
 ``esp_deep_sleep_start`` after them. On the knob a "tap" is a
@@ -2092,8 +2091,7 @@ other screen exits to the hub, and the hub's central disk exits to
 home. Going up therefore costs exactly what going down cost, and a
 round trip to any screen is exactly ``2·depth`` taps: 2 to the hub, 4
 to a settings screen, 6 to the wheel. ``settings-time`` has a bar on
-the P4 and the knob; the italic note on its S3 cell is the matrix's
-own ``—``.
+every panel.
 
 **Right:** the wheel's price as a function of the password. It is
 derived from the registers parsed verbatim from ``s_wheel_sets[]``:
@@ -2146,8 +2144,7 @@ This ladder counts the population: the LVGL objects that exist at boot,
 before a finger has touched anything. The ladders above price work:
 the finger's labour, movement, bytes, milliseconds. The generator
 counts the population from ``screens.c``. There are seventeen detached
-roots and **264 object instances** on the S3 (265 on the P4 and the
-knob). ``create_screens()``
+roots and **265 object instances** — identical on all three boards. ``create_screens()``
 (``screens.c``) builds them exactly once, inside ``ui_init``
 (``ui.c``), before the first ``loadScreen``.
 
@@ -2186,7 +2183,7 @@ or a registry entry appears or vanishes.
   moon root (``screens.c``).
 * Object creation inside a loop is priced by the parsed bound:
   ``WHEEL_N_SECTORS`` 12 (``screens.c``), literal bounds, and the
-  hub's ``sizeof(ring)`` loop at the parsed 7/8/8 ring table. **Any loop
+  hub's ``sizeof(ring)`` loop at the parsed 8-entry ring table. **Any loop
   bound the generator cannot model causes a SystemExit**, so an
   unmodelled loop cannot ship a bar.
 * The structural tables re-derive the tap ladder's own. There are
@@ -2200,7 +2197,7 @@ or a registry entry appears or vanishes.
   existing ones.
 
 **The wheel is the bill.** One screen, entered once per provisioning,
-assembles **150 of the 264 objects (57 %)**: 42 arcs, 49 containers and
+assembles **150 of the 265 objects (57 %)**: 42 arcs, 49 containers and
 59 labels. The 12-sector loop dominates (36 box arcs, 24 box dividers,
 12 sector dividers), together with the 26 letters drawn twice (52
 in/out labels). The wheel is not a roller either. The round keyboard is
@@ -2208,26 +2205,24 @@ assembled by hand from arcs and boxes, and the family's 14
 ``lv_roller`` instances all live on the list screens.
 
 Everything else is small: the home has 17 objects (13 of them the
-shared clock widget), the hub 10 (7 of them ring labels), and the
+shared clock widget), the hub 11 (8 of them ring labels), and the
 lightest screen, the alarm view, 3. The awake user of a home screen
-sees 17 of the 264, so **under seven percent of the objects are ever
+sees 17 of the 265, so **under seven percent of the objects are ever
 on screen at once**. That is what the build-once model buys. Paying for
 all objects once at boot beats building and tearing down a screen per
 visit, because the visit then costs nothing.
 
-**Right:** the panels' bills are identical except the ring, because
-there is only one ``screens.c``. The only per-board difference the
-parser finds is the hub's 8th ``ring[]`` label: the clock entry,
-behind the same ``#if defined(CONFIG_BOARD_P4) ||
-defined(CONFIG_BOARD_KNOB)`` the tap ladder walks. That makes the P4's
-and the knob's total 265, against the S3's 264. The ledger box states
-the lifecycle the parsers proved:
+**Right:** the panels' bills are identical, because
+there is only one ``screens.c`` — and the hub's ring table
+is unconditional, 8 entries on every board, so the parser finds
+no per-board difference at all. Every board totals 265. The ledger
+box states the lifecycle the parsers proved:
 0 created and 0 destroyed per visit, an entry refresh on the 11
 sub-screens, tick dispatch to the current screen only, and four roots
 sharing one moon image.
 
 .. figure:: ../_static/figs/perf_assembly.png
-   :alt: per-screen object budgets as stacked class bars, and the per-board totals of 264/265/265
+   :alt: per-screen object budgets as stacked class bars, and the identical per-board total of 265
    :figclass: align-center
 
    The assembly ladder.
@@ -2238,9 +2233,10 @@ sharing one moon image.
    figure time, so the wheel's 150 is arithmetic over the parsed loop,
    not a hand count.
 
-   **Right:** the per-board totals. The shared bars are identical, in
-   each board's identity colour, and the hub-ring labels are the only
-   difference (7/8/8). The build-once ledger stands beside them.
+   **Right:** the per-board totals, identical: the ring table is
+   unconditional, so every board's 265 reads the same 8 hub-ring
+   labels. In each board's identity colour, the build-once ledger
+   stands beside the bars.
 
 The generator is ``docs/tools/gen_perf_assembly.py``. Other pages
 count what this ladder does not:
@@ -2269,9 +2265,9 @@ times**:
 
 The 21 ``lv_font_conv`` files have identical ``lv_font_t`` symbol
 names, so the tier is a CMake directory choice and no consumer ever
-names a panel. The ladder prices what the 21 files carry: **237 glyphs
-and 85 KiB of raw 4 bpp raster on the S3, 238 and 222 KiB on the P4,
-238 and 47 KiB on the knob**. That is the same text at three
+names a panel. The ladder prices what the 21 files carry: **238
+glyphs in every tier — 87 KiB of raw 4 bpp raster on the S3, 222 KiB
+on the P4, 47 KiB on the knob**. That is the same text at three
 densities. It also prices what the firmware statically asks them to
 paint.
 
@@ -2281,8 +2277,8 @@ files and the two files that ask for fonts (``screens.c`` and
 The parsers fail with ``SystemExit`` on any mismatch:
 
 * **Identity across tiers.** All 21 headers must parse to ``Bpp 4`` and
-  ``--no-compress``, with ``--size`` matching the ``Size:`` line. Six
-  of the seven faces must share their Opts charset **byte-equal** across
+  ``--no-compress``, with ``--size`` matching the ``Size:`` line. All
+  seven faces must share their Opts charset **byte-equal** across
   tiers, so only ``--size`` differs. A charset that drifts between
   tiers stops the figure.
 * **The px triples** (96/48/32 · 148/74/50 · 74/37/25) are asserted
@@ -2315,10 +2311,9 @@ The parsers fail with ``SystemExit`` on any mismatch:
 
 **The P4 pays for pixels, the knob for ink.** The P4's tier costs
 **2.6×** the S3's, where the pure density square (720/466)² predicts
-2.39×. The knob pays **55 %** of the S3's bill, where (360/466)²
+2.39×. The knob pays **54 %** of the S3's bill, where (360/466)²
 predicts 60 %. 4 bpp rasters follow the square of density, but not
-exactly, because each glyph box is rounded at bake time. The P4 and
-knob regular icon set also carries one glyph the S3 never asked for.
+exactly, because each glyph box is rounded at bake time.
 The same-face pairs scale as expected: the 48 SSID face costs 34.0 /
 78.4 / 20.4 KiB at 48 / 74 / 37 px.
 
@@ -2331,14 +2326,13 @@ holds its 88 register characters inside 95. The digits faces and the
 at runtime (marked in italic).
 
 No tier carries a glyph it never draws: the parsed per-board asked
-sets are **S3 2 · P4 3 · knob 3**, against carried sets of **2 · 3 ·
-3**. The regular icon face is the one tier-differentiated face: the
-S3's set omits the clock U+F017, because the ring's clock entry
-(``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``,
-``screens.c``) is live code on the P4 and the knob only.
+sets are **3 · 3 · 3** on all boards, against carried sets of
+**3 · 3 · 3**. The regular icon face is uniform across the tiers: the
+ring's clock entry (``screens.c``) is live code on every board, so
+the clock U+F017 is asked and carried everywhere.
 
 .. figure:: ../_static/figs/perf_glyphs.png
-   :alt: Left, grouped raster-byte bars for the seven faces across the three tiers; right, carried-vs-statically-asked glyph counts per face and per-board totals 237/238/238 glyphs at 85/222/47 KiB
+   :alt: Left, grouped raster-byte bars for the seven faces across the three tiers; right, carried-vs-statically-asked glyph counts per face and the identical per-board total of 238 glyphs at 87/222/47 KiB
    :figclass: align-center
 
    The glyph ladder.

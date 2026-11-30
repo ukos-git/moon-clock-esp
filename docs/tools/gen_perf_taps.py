@@ -19,12 +19,10 @@ the house pattern), nothing hand-placed:
                            and); the handler's own comment: "the
                            wake tap itself never opens the hub -- a
                            deliberate second tap"
-    hub -> ring            the ring[] table; the CLOCK entry
-                           sits inside `#if defined(CONFIG_BOARD_P4)
-                           || defined(CONFIG_BOARD_KNOB)` (the
-                           per-variant difference: 7 icons S3, 8
-                           P4/knob); one handler for the whole ring
-                           ()
+    hub -> ring            the ring[] table; 8 icons on EVERY board
+                           (the manual-time CLOCK entry was P4 + knob
+                           until the offline-capability call; one
+                           handler for the whole ring)
     hub -> home            event_handler_cb_hub_exit (the central
                            exit disk, loadScreen(MODEM_SLEEP))
     alarm -> subtree       the two user_data entries (pomodoro)
@@ -54,9 +52,9 @@ the house pattern), nothing hand-placed:
     ladder's italic "no such leg" precedent.
 
   the matrix cross-check (docs/ui/index.rst): the same list-table the
-    drift gate parses — per-panel reachability, asserted at 17/17 P4,
-    16/17 S3, 17/17 knob with exactly the documented absence
-    (settings-time off the S3 ring only). The knob's two sleep views
+    drift gate parses — per-panel reachability, asserted at 17/17 on
+    ALL three panels (the manual-time entry is on every board's ring;
+    the knob's S3-only absence is gone). The knob's two sleep views
     are machine-loaded last-lit frames (knob_power.c), reached like
     every other view; the knob just dims its real backlight and
     really deep-sleeps after them.
@@ -144,30 +142,23 @@ if n_home_regs != 2:
     raise SystemExit(f"tap ladder: home-tap registered on {n_home_regs} "
                      "roots, expected 2 (the two home views)")
 
-# hub -> ring: parse the ring[] table, with the guarded CLOCK split.
+# hub -> ring: parse the ring[] table — 8 icons, unconditional, on
+# every board (the manual-time CLOCK entry used to be P4 + knob only).
 ring_blk = must(
     r"static const struct hub_icon ring\[\] = \{(.*?)\n    \};", sc,
     "hub ring table", re.S).group(1)
-guarded = must(r"#if defined\(CONFIG_BOARD_P4\) \|\| "
-               r"defined\(CONFIG_BOARD_KNOB\)(.*?)#endif", ring_blk,
-               "guarded ring block", re.S).group(1)
+if "CONFIG_BOARD" in ring_blk:
+    raise SystemExit("tap ladder: the ring table is board-gated again — "
+                     "the manual-time entry must be on every board")
 def ring_targets(block: str) -> list[str]:
     return re.findall(r"\{GLYPH_\w+, &\w+, (SCREEN_ID_\w+)\}", block)
 
-_GUARD = (r"#if defined\(CONFIG_BOARD_P4\) \|\| "
-          r"defined\(CONFIG_BOARD_KNOB\)")
-ring_s3 = ring_targets(re.sub(_GUARD + r".*?#endif",
-                              "", ring_blk, flags=re.S))
-# the #if block's POSITION in the table is preserved (it is first) —
-# strip only the directives, never reorder.
-ring_p4 = ring_targets(re.sub(_GUARD + r"|#endif", "", ring_blk))
-if ring_s3 != ["SCREEN_ID_SETTINGS_ALARM", "SCREEN_ID_SETTINGS_LIGHT_SLEEP",
-               "SCREEN_ID_SETTINGS_DEEP_SLEEP", "SCREEN_ID_SETTINGS_WIFI",
-               "SCREEN_ID_SETTINGS_TZ", "SCREEN_ID_SETTINGS_ALARM_SOUND",
-               "SCREEN_ID_SETTINGS_DISPLAY"]:
-    raise SystemExit(f"tap ladder: S3 ring parsed {ring_s3}")
-if ring_p4 != ["SCREEN_ID_SETTINGS_TIME"] + ring_s3:
-    raise SystemExit(f"tap ladder: P4/knob ring parsed {ring_p4}")
+ring = ring_targets(ring_blk)
+if ring != ["SCREEN_ID_SETTINGS_TIME", "SCREEN_ID_SETTINGS_ALARM",
+            "SCREEN_ID_SETTINGS_LIGHT_SLEEP", "SCREEN_ID_SETTINGS_DEEP_SLEEP",
+            "SCREEN_ID_SETTINGS_WIFI", "SCREEN_ID_SETTINGS_TZ",
+            "SCREEN_ID_SETTINGS_ALARM_SOUND", "SCREEN_ID_SETTINGS_DISPLAY"]:
+    raise SystemExit(f"tap ladder: ring parsed {ring}")
 
 # hub central exit -> home.
 must(r"static void event_handler_cb_hub_exit.*?loadScreen\(SCREEN_ID_MODEM_SLEEP\);",
@@ -250,12 +241,12 @@ want_slugs = {e.removeprefix("SCREEN_ID_").lower().replace("_", "-")
 if set(matrix) != want_slugs:
     raise SystemExit(f"tap ladder: matrix slugs vs screens.h drifted: "
                      f"{set(matrix) ^ want_slugs}")
-for panel, col, want_reach in (("P4", 1, 17), ("S3", 0, 16), ("knob", 2, 17)):
+for panel, col, want_reach in (("P4", 1, 17), ("S3", 0, 17), ("knob", 2, 17)):
     reach = sum(1 for v in matrix.values() if v[col] == "✓")
     if reach != want_reach:
         raise SystemExit(f"tap ladder: matrix {panel} reach {reach} != "
                          f"{want_reach} (matrix drifted or prose changed)")
-ABSENT = {"settings-time": {"S3"}}
+ABSENT = {}
 for slug, panels in ABSENT.items():
     cells = matrix[slug]
     got = {"S3": cells[0], "P4": cells[1], "knob": cells[2]}
@@ -292,14 +283,10 @@ tap_edges = {"modem-sleep": {"settings-hub"}}
 # the FULL slug — SCREEN_ID_SETTINGS_ALARM is settings-alarm, never the
 # bare "alarm" (that slug is the alarm VIEW, a machine-only screen).
 hub_children = {s.removeprefix("SCREEN_ID_").lower().replace("_", "-")
-                for s in ring_s3}
+                for s in ring}
 if "settings-alarm" not in hub_children or "alarm" in hub_children:
     raise SystemExit(f"tap ladder: ring children slugs wrong: {hub_children}")
-# the guarded ring entry (settings-time) is a real edge on the P4 AND
-# the knob; the per-panel bars consult the matrix, so only the S3 draws
-# the italic absence.
-guarded_child = "settings-time"
-tap_edges["settings-hub"] = hub_children | {guarded_child} | {"modem-sleep"}
+tap_edges["settings-hub"] = hub_children | {"modem-sleep"}
 tap_edges["settings-alarm"] = {"settings-pomodoro", "settings-alarm-time"}
 tap_edges["settings-wifi"] = {"settings-wifi-password"}
 dist = {"modem-sleep": 0}
@@ -321,8 +308,8 @@ for s in ("settings-pomodoro", "settings-alarm-time",
           "settings-wifi-password"):
     if dist.get(s) != 3:
         raise SystemExit(f"tap ladder: subtree {s} depth {dist.get(s)}")
-if dist.get(guarded_child) != 2:
-    raise SystemExit("tap ladder: guarded ring child is not depth 2")
+if dist.get("settings-time") != 2:
+    raise SystemExit("tap ladder: the manual-time ring child is not depth 2")
 if set(dist) - {"modem-sleep"} & {"alarm", "wifi", "light-sleep",
                                   "deep-sleep"}:
     raise SystemExit("tap ladder: a machine-only view got a tap depth — "
@@ -343,7 +330,7 @@ ROWS = [
     ("settings timezone", "settings-tz", "tap"),
     ("settings alarm sound", "settings-alarm-sound", "tap"),
     ("settings display trim", "settings-display", "tap"),
-    ("settings time (P4 + knob ring entry)", "settings-time", "tap"),
+    ("settings time (the ring entry)", "settings-time", "tap"),
     ("settings pomodoro", "settings-pomodoro", "tap"),
     ("settings alarm time", "settings-alarm-time", "tap"),
     ("wifi password (the wheel)", "settings-wifi-password", "tap"),
@@ -442,11 +429,10 @@ fig.suptitle("The tap ladder — the ladder family's human side: after the "
              "machine's cents (response/scheduler pages), the user's taps",
              fontsize=12.5, color=INK, y=0.985)
 fig.text(0.5, 0.022,
-         "left: BFS over the code-parsed graph (ring table screens.c:"
-         "619-630 with the P4/knob-guarded entry, alarm entries /"
-         ", roller, home tap); bars cross-checked vs "
-         "the drift-gated ui/index.rst matrix (17/16/17). knob 'tap' = "
-         "a dial-click.",
+         "left: BFS over the code-parsed graph (the ring[] table in "
+         "screens.c — 8 icons on every board — alarm entries, roller, "
+         "home tap); bars cross-checked vs the drift-gated ui/index.rst "
+         "matrix (17/17/17). knob 'tap' = a dial-click.",
          ha="center", fontsize=7.2, color=MUTED)
 fig.text(0.5, 0.005,
          "right: derived sum — press-and-release per char + register key + "
@@ -459,4 +445,4 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 fig.savefig(OUT, dpi=160)
 print(f"wrote {OUT}")
 print(f"registers: {[(r, len(r)) for r in regs]}  PW_MAX={PW_MAX}")
-print(f"ring S3: {len(ring_s3)} icons, P4/knob: {len(ring_p4)} icons")
+print(f"ring: {len(ring_blk)} icons, every board")

@@ -43,10 +43,9 @@ appears or vanishes:
       loadScreen(SCREEN_ID_MODEM_SLEEP) — every object exists before the
       first frame; loadScreen contains NO creator call (the build-once
       claim is asserted, not quoted)
-  hub ring                     7 unconditional entries (each target a
-      ScreensEnum member) + exactly one ``#if defined(CONFIG_BOARD_P4)``
-      entry (clock icon -> settings-time, P4 || knob guard) — 7/8/8 on
-      S3/P4/knob
+  hub ring                     8 unconditional entries (each target a
+      ScreensEnum member, the clock -> settings-time first) — 8/8/8 on
+      S3/P4/knob (the manual-time guard that made the S3 7 is gone)
   bottom exits                 exactly 10 ``settings_sub_screen_prepare``
       call sites; pomodoro + alarm-time return to the alarm screen, the
       eight hub children to the hub (the tap ladder's exit table, twin)
@@ -217,20 +216,15 @@ ring_block = re.search(r"static const struct hub_icon ring\[\]\s*=\s*\{(.*?)\};"
 if not ring_block:
     die("hub ring[] table not found")
 rb = ring_block.group(1)
-p4 = re.search(r"#if defined\(CONFIG_BOARD_P4\) \|\| "
-               r"defined\(CONFIG_BOARD_KNOB\)(.*?)#endif", rb, flags=re.S)
-if not p4:
-    die("the ring's guarded clock entry vanished — the 7/8 split is a lie")
-p4_entries = re.findall(r"\{GLYPH_\w+,\s*&\w+,\s*(SCREEN_ID_\w+)\}", p4.group(1))
-base_entries = re.findall(r"\{GLYPH_\w+,\s*&\w+,\s*(SCREEN_ID_\w+)\}",
-                          rb[: p4.start(0)] + rb[rb.index("#endif", p4.start(0)) + 6 :])
-if len(p4_entries) != 1 or p4_entries[0] != "SCREEN_ID_SETTINGS_TIME":
-    die(f"the guarded ring entry is not exactly the settings-time clock entry: {p4_entries}")
-if not all(t in enum_ids for t in p4_entries + base_entries):
+if "CONFIG_BOARD" in rb or "#if" in rb or "#endif" in rb:
+    die("the hub ring[] table must be unconditional — the manual-time "
+        "clock entry is on every board")
+ring_entries = re.findall(r"\{GLYPH_\w+,\s*&\w+,\s*(SCREEN_ID_\w+)\}", rb)
+if len(ring_entries) != 8 or ring_entries[0] != "SCREEN_ID_SETTINGS_TIME":
+    die(f"the ring is not the 8 unconditional entries with the clock first: {ring_entries}")
+if not all(t in enum_ids for t in ring_entries):
     die("a ring target is not a ScreensEnum member")
-RING_BASE, RING_P4 = len(base_entries), len(base_entries) + 1
-if RING_BASE != 7:
-    die(f"hub ring carries {RING_BASE} unconditional entries, expected 7")
+RING = len(ring_entries)
 
 FOR_HEAD = re.compile(r"for\s*\(\s*(?:int|size_t)\s+(\w+)\s*=\s*0\s*;\s*\1\s*<\s*"
                       r"(WHEEL_N_SECTORS|\d+|\w+)\s*;\s*[^)]*\)")
@@ -264,7 +258,7 @@ def loop_multiplier(body: str, body_start: int, token_off: int, owner: str) -> i
                             mult *= int(bound)
                         elif bound == "n" and owner == "create_screen_settings_hub" \
                                 and "sizeof(ring)" in body:
-                            mult *= RING_BASE  # the hub ring: 7 entries per build
+                            mult *= RING  # the hub ring: 8 entries, every board
                         else:
                             die(f"unmodelled loop bound '{bound}' around an object "
                                 f"creation in {owner}")
@@ -375,9 +369,10 @@ totals = {e: sum(counts[e].values()) for e in enum_ids}
 grand = sum(totals.values())
 home = totals["SCREEN_ID_MODEM_SLEEP"]
 wheel = totals["SCREEN_ID_SETTINGS_WIFI_PASSWORD"]
-board_total = {b: grand - RING_BASE + r
-               for b, r in (("S3", RING_BASE), ("P4", RING_P4),
-                            ("knob", RING_P4))}
+# the hub's 8 ring labels are part of the parsed grand total on every
+# board (the manual-time clock entry is unconditional), so the per-board
+# total is grand itself — the three bars are now genuinely identical.
+board_total = {b: grand for b in ("S3", "P4", "knob")}
 
 CLASS_STYLE = {
     "container": (SLATE, "containers (lv_obj)"),
@@ -418,18 +413,17 @@ ax_l.grid(axis="y", visible=False)
 
 IDENT = {"S3": BLUE, "P4": VERM, "knob": VIOLET}
 by = [2, 1, 0]
-bx = ["S3 — 7 ring icons", "P4 — 8 ring icons\n(clock icon, P4 || knob guard)",
-      "knob — 8 ring icons"]
-ax_r.barh(by, [grand - RING_BASE] * 3, color=[IDENT[b] for b in ("S3", "P4", "knob")],
+bx = ["S3 — 8 ring icons", "P4 — 8 ring icons", "knob — 8 ring icons"]
+ax_r.barh(by, [grand - RING] * 3, color=[IDENT[b] for b in ("S3", "P4", "knob")],
           alpha=0.5, edgecolor="white", height=0.62,
           label="the shared assembly (one screens.c on all three)")
-ax_r.barh(by, [RING_BASE, RING_P4, RING_P4], left=[grand - RING_BASE] * 3,
+ax_r.barh(by, [RING] * 3, left=[grand - RING] * 3,
           color=[IDENT[b] for b in ("S3", "P4", "knob")],
           edgecolor="white", height=0.62, label="hub ring icon labels (parsed ring[])")
 for y, b in zip(by, ("S3", "P4", "knob")):
     ax_r.text(board_total[b] + 1, y, f"{board_total[b]}", va="center", fontsize=9,
               color=IDENT[b], fontweight="bold")
-ax_r.text(grand - RING_BASE - 2, 1, "identical bars — the same parsed bodies",
+ax_r.text(grand - RING - 2, 1, "identical bars — the same parsed bodies",
           va="center", ha="right", fontsize=7, color=MUTED)
 ax_r.set_yticks(by)
 ax_r.set_yticklabels(bx, fontsize=8.5)

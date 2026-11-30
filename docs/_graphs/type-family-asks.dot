@@ -25,7 +25,7 @@ digraph type_family_asks {
             fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70"];
     wheel [label="the wheel — 26+26 sector\nletters + the pw label",
            fillcolor="#e9e4f8", color="#7c3aed", fontcolor="#4c1d95"];
-    ring [label="the hub ring table —\n7 entries + P4-only 8th",
+    ring [label="the hub ring table —\n8 entries, every board",
           fillcolor="#e9e4f8", color="#7c3aed", fontcolor="#4c1d95"];
     days [label="the two weekday tables —\nMo-Fr · Fr-Mo summaries",
           fillcolor="#f6ecd6", color="#b07d10", fontcolor="#6b4e08"];

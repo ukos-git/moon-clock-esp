@@ -17,11 +17,11 @@ A tap on a ring icon opens that settings screen.
 A tap on the centre exit returns to the calling level, which is the airplane home screen on the normal path.
 
 The icons sit at equal arc distances, 360/n degrees apart.
-The S3 has 7 icons, about 51.4° apart; the P4 and the knob have 8, 45° apart.
-The P4 and knob rings open with a clock icon for manual time entry.
+Every board has 8, 45° apart.
+The rings open with a clock icon for manual time entry — the offline fallback: when WiFi sync is unavailable, the time can still be corrected by hand.
 
 The deep-sleep icon is anchored at the bottom (180°).
-The code finds it by target, not by index, so the anchor cannot drift when the ring's count differs between boards.
+The code finds it by target, not by index, so the anchor cannot drift when the ring's count or order changes.
 The moon icon's weight tells the two sleep screens apart: regular for light sleep, solid for deep sleep.
 
 On the knob, a dial detent moves a focus cursor round the ring and a tap commits (:ref:`dial-semantics-knob <dial-semantics-knob>`).
@@ -46,7 +46,7 @@ Screenshots
    :align: center
 
    Knob, 360×360, at rest: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
-   Eight icons, like the P4 (the clock entry's P4 + knob guard); the centre exit is white.
+   Eight icons, like the P4 and the S3; the centre exit is white.
 
 .. figure:: ../img/screens/knob/settings_hub_dial.png
    :alt: The settings hub on the knob after one clockwise dial detent, with one ring icon white and the others grey.
@@ -108,18 +108,18 @@ Elements
      - The wall-mount base-angle trim. A 0..359 roller sets the display's zero angle, and the value saves on release (settings.txt ``display_rotation_deg``).
      - :doc:`settings-display <settings-display>`
 
-   * - —
-     - Time (clock, regular), P4 + knob
-     - The ring's manual-time-entry icon, compiled in under ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``. The S3's PCF85063A needs no manual entry; the P4 and the knob keep time on the crystal + SNTP path. This icon makes the P4 and knob rings 8 icons and the S3's 7.
-     - ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)`` in the ring array → :doc:`settings-time <settings-time>`
+   * - 9
+     - Time (clock, regular)
+     - The ring's manual-time-entry icon, the first entry in the ring array on every board — the offline fallback when WiFi sync is unavailable. The commit writes the PCF85063A on the S3 and the host clock on the P4 and the knob.
+     - the ``GLYPH_CLOCK`` row of the ring array → :doc:`settings-time <settings-time>`
 
 Implementation notes
 --------------------
 
 The centre exit is the fa-circle-xmark glyph itself: the white disk is the 96 px font's ink.
 The ``UI_PX(150)`` argument only widens the tap box.
-The ring radius is ``UI_PX(140)`` on the S3 (140 px) and ``UI_PX(162)`` on the P4 and the knob (250 and 125 px).
-The S3's ring is balanced against the exit disk, with equal space on both sides; the P4's and the knob's are pushed out to 162 so the 8-icon chord keeps the S3's clearance.
+The ring radius is uniform across the family at ``UI_PX(162)`` — 162 px on the S3, 250 on the P4 and 125 on the knob.
+The S3's ring moved 140 → 162 when the manual-time entry became every board's: at 140 the 8-icon chord (~107 px) barely clears the 96 px icon ink, and at 162 (~124 px) the inner and outer margins (exit disk, panel rim) still clear with headroom.
 
 The wheel keyboard (:doc:`settings-wifi-password <settings-wifi-password>`) has no hub icon.
 You reach it by tapping an access-point row on the WiFi screen, and its only way back is the centre long press.
@@ -130,8 +130,7 @@ The ring, computed per variant
 Every hub dimension is a ``UI_PX()`` literal of the 466 px design (``UI_PX(x) = x · panel / 466``, integer division).
 The one exception is the icon ink, which comes from the per-panel pre-baked font tier.
 Its sizes, 96, 148 and 74 px, follow the same 466 → 720 → 360 ratio and are baked once into ``fonts{,_p4,_knob}/`` (:doc:`the knob display <../implementation/knob-display>` records the tiers).
-So the ring is one design read at three scales.
-The S3 keeps the balance it was tuned to at 466 px (inner gap 44, outer gap 45); the P4's and the knob's 8-icon rings sit one rung out (``R = UI_PX(162)``) so the adjacent chord keeps that clearance:
+So the ring is one design read at three scales, at one radius: ``R = UI_PX(162)`` on every panel.
 
 .. list-table::
    :header-rows: 1
@@ -141,16 +140,16 @@ The S3 keeps the balance it was tuned to at 466 px (inner gap 44, outer gap 45);
      - S3 466
      - P4 720
      - knob 360
-   * - ring icons ``n`` (ring array; clock icon under the P4 + knob guard)
-     - 7
+   * - ring icons ``n`` (ring array; clock icon first, every board)
+     - 8
      - 8
      - 8
    * - angle step ``360/n``
-     - 51.43°
      - 45.0°
      - 45.0°
-   * - ring radius ``R`` (``UI_PX(140)`` S3; ``UI_PX(162)`` P4/knob)
-     - 140
+     - 45.0°
+   * - ring radius ``R`` (``UI_PX(162)``, uniform)
+     - 162
      - 250
      - 125
    * - icon ink ⌀ (icon font tier)
@@ -166,19 +165,19 @@ The S3 keeps the balance it was tuned to at 466 px (inner gap 44, outer gap 45);
      - 148
      - 74
    * - exit rim → icon inner edge ``R − ink``
-     - 44
+     - 66
      - 102
      - 51
    * - icon outer edge → panel rim ``panel/2 − R − ink/2``
-     - 45
+     - 23
      - 36
      - 18
    * - adjacent chord ``2R·sin(step/2)``
-     - 121
+     - 124
      - 191
      - 95
    * - chord clearance ``chord − ink`` (icons never crowd)
-     - 25
+     - 28
      - 43
      - 21
    * - sub-screen exit tap box (call passes ``UI_PX(90)``, floored at ``UI_PX(96)``)
@@ -198,8 +197,8 @@ The icon centres are the positions ``create_screen_settings_hub`` computes: θ c
    :align: center
 
    The three rings to scale: panel edge (solid), ring circle at ``R`` (dashed), exit disk (amber, tap box dotted) and icon centres (blue) with the clock position they land on.
-   The S3's 7-icon ring anchors deep-sleep at exactly 6 o'clock and runs alarm → light-sleep → deep-sleep → WiFi → timezone → speaker (about 11 o'clock) → rotate (about 26° past 12).
-   The P4's and the knob's 8-icon rings insert the clock icon at 45° (about 1:30) and put rotate exactly at 12; the deep-sleep anchor holds because the code finds it by target, not index.
+   All three are the same 8-icon lattice: the clock icon at 45° (about 1:30), alarm at 3 o'clock, light sleep at 4:30, deep sleep at exactly 6, WiFi at 7:30, timezone at 9, the speaker at 10:30 and rotate at 12.
+   The deep-sleep anchor holds on every board because the code finds it by target, not index.
 
 Where to go next
 ----------------

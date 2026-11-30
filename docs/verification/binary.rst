@@ -8,14 +8,14 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,728,208 B against a 2,097,152 B (2048 K) ceiling, which leaves 18 % headroom.
+Today the S3 binary is 1,732,832 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
 The P4 binary is 1,895,792 B against 9216 K (80 % free), and the knob's is 1,494,432 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
 --------------------
 
-The sizes below come from the bench build trees, measured on 2026-11-28.
+The sizes below come from the bench build trees, measured on 2026-11-30.
 The three trees are configured at the ``0.2.0`` commitizen checkpoint.
 The app has no ``moon_movie`` partition row, flash-resident movie reader or black-and-white quick phase disc.
 While the now-frame bakes, the boot shows the newest stored TF hour, or black when there is none (:doc:`the compute progress <../implementation/compute-progress>`).
@@ -42,9 +42,9 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,728,208 B (0x1a5ed0)
+     - 1,732,832 B (0x1a70e0)
      - 2,097,152 B (2048 K)
-     - 368,944 B (18 %)
+     - 364,320 B (17 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
      - 1,895,792 B (0x1ced70)
@@ -56,7 +56,7 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - 4,194,304 B (4096 K)
      - 2,699,872 B (64 %)
 
-The S3's 18 % is the number that matters.
+The S3's 17 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
 The project rule is to check the binary size after every build and keep the S3 well under its ceiling.
 The S3 is below the old 30 % comfort mark because of the family build: the shared hub, the sky events and the settings stack.
@@ -74,8 +74,8 @@ The knob links the same components minus the codecs and sensors, and its binary 
 
    The flash budget.
    **Left:** each current binary against its ``factory`` partition (gray is the partition, the filled bar is the app).
-   The S3 at 82 % is the live constraint; the P4 at 20 % and the knob at 36 % have headroom by design.
-   **Right:** the S3 chronology as a step history: the production build breaking through the original 1392 KiB ceiling, the widening to 2048 K, and the family build growing to 82 % under it.
+   The S3 at 83 % is the live constraint; the P4 at 20 % and the knob at 36 % have headroom by design.
+   **Right:** the S3 chronology as a step history: the production build breaking through the original 1392 KiB ceiling, the widening to 2048 K, and the family build growing to 83 % under it.
 
 ``docs/tools/gen_binary_figs.py`` draws the left panel from the table above, which it parses from this page.
 :doc:`The docs drift check <../reference/build-system>` (``docs/tools/check_docs_drift.py``) compares the same table with the binaries on disk.
@@ -289,16 +289,25 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               per position instead of
                                               snapping (``UI_ARC_SLEW_ENABLE``);
                                               +448 B net; 18% under the ceiling
-   binary    1,728,208 B  (0x1a5ed0)  current (measured 2026-11-29) — no
-                                              seconds arc during the WiFi sync
-                                              (user 2026-11-28): the transient
-                                              WiFi screen drops the arc widget
+   binary    1,728,208 B  (0x1a5ed0)  the 2026-11-29 take — no seconds
+                                              arc during the WiFi sync (user
+                                              2026-11-28): the transient WiFi
+                                              screen drops the arc widget
                                               (``arc_clock_seconds_wifi``) and
                                               its ``arc_seconds_tick`` caller,
                                               leaving moon + clock + indicator;
                                               the home arc and its fast-forward
                                               are untouched; −240 B net; 18%
                                               under the ceiling
+   binary    1,732,832 B  (0x1a70e0)  current (measured 2026-11-30) — the
+                                              S3's manual time entry (user
+                                              2026-11-28): the hub ring's clock
+                                              entry ungated so the 8-icon ring
+                                              is live on every board (the S3's
+                                              ring radius 140 → 162) + the S3
+                                              regular-icon font re-baked with
+                                              the clock U+F017; +4,624 B net;
+                                              17% under the ceiling
 
 The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.

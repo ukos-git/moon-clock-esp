@@ -88,7 +88,7 @@ It also means a lost QSPI write shows up as a frozen frame, not a dimmed one.
 :doc:`On-device verification <../verification/device-verify>` records this as the GPSPI-stall incident.
 
 The 466 panel draws the family's baseline type tier.
-``components/ui/fonts/`` bakes the seven faces at 96/48/32 px (237 glyphs, 85 KiB of 4 bpp raster).
+``components/ui/fonts/`` bakes the seven faces at 96/48/32 px (238 glyphs, 87 KiB of 4 bpp raster).
 The P4 and knob tiers are the same faces re-baked at their panel ratios.
 :ref:`The type sketch <type-family-ui>` draws the family, and :ref:`the glyph ladder <glyph-ladder-perf>` prices all three tiers.
 

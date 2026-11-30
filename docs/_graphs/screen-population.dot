@@ -26,7 +26,7 @@ digraph screen_population {
 
     uiinit [label="ui_init — all 17\ncreators BEFORE\nthe first load",
             fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.8];
-    city [label="THE HIDDEN CITY\n17 roots, 265 obj\n(266 on P4 + knob)",
+    city [label="THE HIDDEN CITY\n17 roots, 265 obj\n(all three boards)",
           fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08", penwidth=1.8];
     visit [label="A VISIT: creates\nnothing; at most\none entry refresh",
            fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.8];

@@ -156,7 +156,7 @@ That covers the six core TUs (``ui.c``, ``screens.c``, ``images.c``, ``styles.c`
 The tier's sizes are 74/37/25 px, the S3's 96/48/32 baselines scaled by 360/466.
 Like ``fonts_p4/``, the six file names keep the baseline sizes and the baked sizes live inside the files.
 The provenance (``lv_font_conv``) and the symbol names are the same, so ``fonts.h`` never changes.
-The regular icon face is the one exception: its baked set carries the clock U+F017, which the knob's ring draws (the manual-time entry's 8th ring icon, compiled in under the P4 + knob guard) — the S3's tier is the one that omits it (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
+All seven faces are a pure re-bake of the baseline's glyph set — the regular icon face carries the clock U+F017 of the hub ring's first entry on every board, so the knob's tier has no face that deviates (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
 The four AMOLED- or board-coupled TUs (``moon_ui.c``, ``moon_tfcache.c``, ``alarm_audio.c``, ``demo.c``) drop out of the knob's SRCS.
 The knob answers their public headers from its own components.

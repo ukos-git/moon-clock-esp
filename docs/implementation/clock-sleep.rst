@@ -331,14 +331,14 @@ The fallback's ``settimeofday`` does not raise the trust flag.
 .. graphviz:: ../_graphs/time-chain-trust.dot
    :alt: The trust raisers and what the trust flag gates.
    :align: center
-   :caption: The trust raisers (boot NTP, the SNTP callback, the P4's manual entry) and the legs the flag gates.
+   :caption: The trust raisers (boot NTP, the SNTP callback, manual entry on every board) and the legs the flag gates.
 
 Boot NTP is synchronous inside ``clock_init`` (``enable_ntp_sync`` in ``main.cpp``, timeout ``CLOCK_NTP_TIMEOUT_MS`` 10 s).
 It lands before the panel wakes; ``wifi_manager_deinit`` follows after it, because an associated modem's DTIM beacon steals QSPI DMA completions.
 The success path writes the S3's RTC and brings up home with a fresh clock.
 ``sntp_sync_time_cb`` (``clock_sntp.c``) raises the flag, force-snapshots the epoch on non-PCF builds and releases the waiter.
 ``needs_sync()`` (``CONFIG_CLOCK_NTP_SYNC_INTERVAL_HOURS``, 1 h) re-arms the hourly gate.
-Manual entry exists on the P4 and the knob (the hub's clock icon, P4 + knob guard).
+Manual entry exists on every board (the hub's clock icon, the ring's first entry, unconditional).
 Its commit runs ``clock_set_time``, ``clock_sntp_set_time_trusted(true)`` and ``moon_ui_day_tick`` (``screens.c``); a user-entered time is trusted, and the rejected path logs "manual time … rejected".
 Two legs read the flag.
 The knob arms its static phase on the wall bool ("a restore happened") rather than raw plausibility.

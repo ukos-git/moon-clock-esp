@@ -20,11 +20,11 @@ favour with the askers, or when an ask escapes a face's charset:
   px triples             parsed == the triples devices/p4.rst and
       devices/knob.rst and ui/index.rst assert (96/48/32, 148/74/50,
       74/37/25) — page-vs-file drift kills the figure
-  Opts charset           byte-equal across tiers for six of the seven
-      faces (only --size differs); the regular icon face is the parsed
-      exception: S3 {62286,61830} vs P4+knob {62286,61830,61463,…}
+  Opts charset           byte-equal across tiers for ALL seven faces
+      (only --size differs): the regular icon face is uniform at
+      {62286,61830,61463,61463} since the S3 ring got the clock
   carried glyph sets     the /* U+XXXX */ bitmap annotations, per file
-      (12 / 13 / 95 / 95 / 12 / 7 / 2-3); the 12-glyph weekday face is
+      (12 / 13 / 95 / 95 / 12 / 7 / 3); the 12-glyph weekday face is
       derived FROM the two weekday tables (s_day_abbr actions.c,
       ALARM_DAY_ABBR screens.c plus '-') and asserted EQUAL to
       the baked set, both directions
@@ -34,11 +34,10 @@ favour with the askers, or when an ask escapes a face's charset:
       EXACTLY components/ui/screens.c (46) + styles.c (4) with the
       parsed per-face reference counts equal to the table
       (12/7/15/3/2/6/5 across the faces); every face asked ≥ 1
-  hub ring               7 unconditional entries + exactly 1 under
-      #if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)
-      (clock → settings-time, drawn by the P4 and the knob); the
-      ring's per-board asked glyph sets ⊆ the tier's carried icon
-      sets
+  hub ring               8 unconditional entries on every board
+      (clock → settings-time first; the P4 + knob guard that made
+      the S3 ring 7 icons is gone); the ring's per-board asked glyph
+      sets ⊆ the tier's carried icon sets
   GLYPH defines          UTF-8 escape bytes decoded == the U+XXXX the
       define's own comment claims; asked icon glyphs ⊆ carried
   wheel registers        all four s_wheel_sets strings stay inside the
@@ -125,8 +124,9 @@ EXPECT_ASKS = {
     },
 }
 
-# The regular icon face's expected carried sets (S3 lacks the clock;
-# P4 and knob were baked from the P4 icon Opts and carry it).
+# The regular icon face's expected carried set — uniform across the
+# family since the manual-time entry is on every board's ring (the
+# S3 tier was re-baked with the clock when the ring's guard came off).
 REGULAR_BASE = {0xF186, 0xF34E}
 CLOCK = 0xF017
 
@@ -252,23 +252,16 @@ def main() -> None:
         if not all(a < b for a, b in zip(seq, seq[1:])):
             die(f"{stem}: raster bytes not monotone in px: {list(zip([px[t] for t in order], seq))}")
 
-    # charset byte-equality across tiers, six faces; the regular icons are the
-    # parsed exception with a parsed expected value
+    # charset byte-equality across tiers, ALL seven faces: since the
+    # manual-time entry is on every board's ring, the S3 tier carries
+    # the clock too and its regular-icons range matches the P4/knob
+    # ones (the old S3-only 62286,61830 exception is gone).
     for label, stem, _, _, _ in FACES:
-        if stem.endswith("regular_96_icons"):
-            continue
         if len({data[tk][stem]["charset"] for tk in TIERS}) != 1:
             die(f"{stem}: Opts charset drifts between tiers: {[data[tk][stem]['charset'] for tk in TIERS]}")
-    if data["s3"]["ui_font_fontawesome7_regular_96_icons"]["charset"] != "62286,61830":
-        die(f"regular icons S3 charset {data['s3']['ui_font_fontawesome7_regular_96_icons']['charset']!r} "
-            "expected '62286,61830'")
-    p4_charset = data["p4"]["ui_font_fontawesome7_regular_96_icons"]["charset"]
-    if p4_charset != "62286,61830,61463,61463":
-        die(f"regular icons P4 charset {p4_charset!r} expected '62286,61830,61463,61463'")
-    if data["p4"]["ui_font_fontawesome7_regular_96_icons"]["charset"] != \
-            data["knob"]["ui_font_fontawesome7_regular_96_icons"]["charset"] or \
-            "61463" not in data["p4"]["ui_font_fontawesome7_regular_96_icons"]["charset"]:
-        die("regular icons: P4 and knob must share the wider range that adds 61463")
+    regular_charset = data["s3"]["ui_font_fontawesome7_regular_96_icons"]["charset"]
+    if regular_charset != "62286,61830,61463,61463":
+        die(f"regular icons charset {regular_charset!r} expected '62286,61830,61463,61463'")
 
     # carried U+ sets: digits faces, SSID faces, weekday face (derived from
     # the two weekday tables), icon faces (from the GLYPH defines' tier rule)
@@ -308,7 +301,7 @@ def main() -> None:
         if data[tk]["ui_font_fontawesome7_solid_96_icons"]["cps"] != solid_expect:
             die(f"solid icons {tk}: carried set != the eight asked icon codepoints")
     for tk in TIERS:
-        want = REGULAR_BASE | ({CLOCK} if tk != "s3" else set())
+        want = REGULAR_BASE | {CLOCK}  # every tier carries the ring clock
         if data[tk]["ui_font_fontawesome7_regular_96_icons"]["cps"] != want:
             die(f"regular icons {tk}: carried {sorted(data[tk]['ui_font_fontawesome7_regular_96_icons']['cps'])} "
                 f"!= expected {sorted(want)}")
@@ -344,45 +337,33 @@ def main() -> None:
     if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 50:
         die("total ask references drifted from 50")
 
-    # ---- hub ring: 7 unconditional + 1 guarded (P4/knob); asked ⊆ carried -------
+    # ---- hub ring: 8 unconditional entries on every board; asked ⊆ carried -------
     mring = re.search(r"struct hub_icon ring\[\]\s*=\s*\{(.*?)\};", strip_comments(screens_raw), re.S)
     if not mring:
         die("ring[] table not found")
     ring_src = mring.group(1)
-    _GUARD = "#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)"
-    if _GUARD not in ring_src or "#endif" not in ring_src:
-        die(f"ring[] must carry exactly the {_GUARD} leg")
-    if ring_src.count(_GUARD) != 1 or ring_src.count("#endif") != 1:
-        die(f"ring[] must carry exactly one {_GUARD}/#endif leg")
-    ifs = re.search(re.escape(_GUARD) + r"(.*?)#endif", ring_src, re.S)
-    guard_lo, guard_hi = ifs.span(1)
+    if "CONFIG_BOARD" in ring_src or "#if" in ring_src or "#endif" in ring_src:
+        die("ring[] must be unconditional — the manual-time entry is on "
+            "every board")
 
-    def ring_entries(blob: str, off: int) -> list:
-        return [(g, f, s, lo + off) for lo, hi, g, f, s in
-                [(m.start(), m.end(), m.group(1), m.group(2), m.group(3))
-                 for m in re.finditer(r"\{(GLYPH_\w+),\s*&\s*(ui_font_\w+),\s*(SCREEN_ID_\w+)\}", blob)]]
+    def ring_entries(blob: str) -> list:
+        return [(m.group(1), m.group(2), m.group(3)) for m in
+                re.finditer(r"\{(GLYPH_\w+),\s*&\s*(ui_font_\w+),\s*(SCREEN_ID_\w+)\}", blob)]
 
-    all_entries = ring_entries(ring_src, 0)
-    p4only = [(g, f, s) for g, f, s, pos in all_entries if guard_lo <= pos < guard_hi]
-    uncond = [(g, f, s) for g, f, s, pos in all_entries if not (guard_lo <= pos < guard_hi)]
-    if len(uncond) != 7 or len(p4only) != 1:
-        die(f"ring table drifted: {len(uncond)} unconditional + {len(p4only)} guarded")
-    if not (p4only[0][0] == "GLYPH_CLOCK"
-            and p4only[0][1] == "ui_font_fontawesome7_regular_96_icons"
-            and p4only[0][2] == "SCREEN_ID_SETTINGS_TIME"):
-        die(f"guarded ring entry drifted: {p4only[0]}")
+    all_entries = ring_entries(ring_src)
+    if len(all_entries) != 8:
+        die(f"ring table drifted: {len(all_entries)} entries, expected 8")
+    if all_entries[0] != ("GLYPH_CLOCK", "ui_font_fontawesome7_regular_96_icons",
+                          "SCREEN_ID_SETTINGS_TIME"):
+        die(f"manual-time ring entry drifted: {all_entries[0]}")
     asked_regular = {tk: set() for tk in TIERS}
     asked_solid = set()
-    for gname, fname, _ in uncond:
+    for gname, fname, _ in all_entries:
         if "regular" in fname:
             for tk in TIERS:
                 asked_regular[tk].add(glyphs[gname])
         elif "solid" in fname:
             asked_solid.add(glyphs[gname])
-    # the guarded entry is live code on BOTH boards: the P4 and the knob
-    # ring draw the clock glyph (the S3 ring has no such entry).
-    asked_regular["p4"].add(glyphs["GLYPH_CLOCK"])
-    asked_regular["knob"].add(glyphs["GLYPH_CLOCK"])
     # the xmark exit button and the stopwatch draw solid via the style
     # installer and the pomodoro label
     if "GLYPH_XMARK" not in screens_raw or "GLYPH_STOPWATCH" not in screens_raw:
@@ -393,12 +374,12 @@ def main() -> None:
             die(f"{tk}: ring asks a regular glyph the tier does not carry")
         if not asked_solid <= data[tk]["ui_font_fontawesome7_solid_96_icons"]["cps"]:
             die(f"{tk}: ring asks a solid glyph the tier does not carry")
-    # the knob's ring draws the clock, so its tier carries exactly what
-    # it asks (the S3 tier simply omits the glyph; neither tier has a
-    # dead glyph).
-    dead_knob = data["knob"]["ui_font_fontawesome7_regular_96_icons"]["cps"] - asked_regular["knob"]
-    if dead_knob:
-        die(f"knob regular dead-glyph set drifted: {sorted(dead_knob)}")
+    # every ring draws the clock, so every tier carries exactly what its
+    # ring asks (no tier has a dead glyph).
+    for tk in TIERS:
+        dead = data[tk]["ui_font_fontawesome7_regular_96_icons"]["cps"] - asked_regular[tk]
+        if dead:
+            die(f"{tk} regular dead-glyph set drifted: {sorted(dead)}")
 
     # ---- wheel registers stay inside the 32 SSID face ----------------------------
     mw = re.search(r"s_wheel_sets\[4\]\s*=\s*\{(.*?)\};", strip_comments(screens_raw), re.S)
@@ -510,7 +491,7 @@ def main() -> None:
             for k, tk in enumerate(("s3", "p4", "knob")):
                 ax_r.plot([len(asked_regular[tk])], [y - 0.08 - k * 0.13], marker="o", ms=6,
                           mfc="none", mew=1.5, color=TIERS[tk][1], zorder=5)
-            ax_r.text(2, y - 0.55, "asked: S3 2 · P4 3 (ring clock) · knob 3 (ring "
+            ax_r.text(2, y - 0.55, "asked: S3 3 · P4 3 · knob 3 (every ring draws the "
                                    "clock) — every tier carries exactly what it draws",
                       fontsize=6.8, color="#2b5fb0")
         else:
@@ -541,8 +522,8 @@ def main() -> None:
         print(f"  {TIERS[tk][2]:>9}: {tot[tk]:>4} glyphs, "
               f"{sum(data[tk][st]['bytes'] for _, st, _, _, _ in FACES):>7} raster B")
     print(f"  asks: 50 references in screens.c(46)+styles.c(4); "
-          f"no dead glyph (the P4 and knob rings draw the clock "
-          f"U+{CLOCK:04X}; the S3 tier omits it)")
+          f"no dead glyph (every ring draws the clock U+{CLOCK:04X}; "
+          f"no tier omits it)")
 
 
 if __name__ == "__main__":

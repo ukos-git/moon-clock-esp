@@ -159,8 +159,7 @@ The ``UI_PX`` macro in ``ui_px.h`` scales the LVGL screens with the panel.
 The ~70 pixel literals in ``screens.c`` are written in UI units, and the S3 build stays byte-identical at 466 (checked against a stash control).
 The P4 gets its own font subset (``fonts_p4/``: 148/74/50 px) with **identical ``lv_font_t`` symbols**, selected by CMake's ``FONT_DIR`` on ``CONFIG_BOARD_P4``.
 The UI code therefore uses the same font names on both boards.
-Six of the seven faces re-bake the S3's options verbatim.
-The seventh (regular icons) adds the clock glyph U+F017 for this board's 7th ring entry; see :ref:`the type sketch <type-family-ui>`, priced by :ref:`the glyph ladder <glyph-ladder-perf>`.
+Every face re-bakes the same glyph set as the S3 baseline: the regular icon face carries the clock glyph U+F017 of the hub ring's first entry on every board; see :ref:`the type sketch <type-family-ui>`, priced by :ref:`the glyph ladder <glyph-ladder-perf>`.
 
 The P4's display path: the strips are *smaller*, not larger
 -----------------------------------------------------------

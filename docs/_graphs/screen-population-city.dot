@@ -24,7 +24,7 @@ digraph screen_population_city {
               fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.8];
     root4 [label="4 moons\n17+5+3+4",
            fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70"];
-    hubn [label="hub — 10\n7+exit+root",
+    hubn [label="hub — 11\n8+exit+root",
           fillcolor="#dfe6f1", color="#2b5fb0", fontcolor="#1e3f70"];
     wheeln [label="wheel — 150\n57 % of bill",
             fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08", penwidth=1.8];

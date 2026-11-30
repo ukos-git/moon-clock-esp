@@ -99,8 +99,7 @@ It is ``#define MOON_PX 650`` in ``components/ui/moon_ui.c``, behind ``#if defin
 The UI scales to 720 through ``ui_px.h``, which scales about 70 literals in ``screens.c``.
 The S3 stays byte-identical at 466 through the ``--panel``-aware build.
 The P4 fonts (148/74/50 px) carry the same ``lv_font_t`` symbols, and CMake selects them on ``CONFIG_BOARD_P4`` (238 glyphs, 222 KiB of raster).
-The ``fonts_p4/`` tier also carries the clock icon U+F017, because the 7th entry of the P4 hub ring uses it.
-The S3's regular set lacks that icon (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
+The regular icon face carries the clock icon U+F017, the first entry of the hub ring on every board — the three tiers' regular sets are the same glyph set (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
 Measured on the device
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -389,7 +388,7 @@ Known limits
 ------------
 
 - The board has no RTC chip and no deep-sleep wake. A pending alarm keeps it in light sleep.
-- Time depends on SNTP and the 32 kHz crystal. If the clock cannot sync, set it on the manual time entry screen (:doc:`/ui/settings-time`). The settings hub's clock icon opens it, and only the P4 has it.
+- Time depends on SNTP and the 32 kHz crystal. If the clock cannot sync, set it on the manual time entry screen (:doc:`/ui/settings-time`). The settings hub's clock icon opens it — on every board.
 - The board has no motion sensor, so there is no tilt wake and no clock roll.
 - Every P4 command needs ``-D SDKCONFIG=sdkconfig.p4``; without it the configure aborts.
 - ``CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM`` must stay ``n`` on the P4, or the link overflows ``sram_low``.

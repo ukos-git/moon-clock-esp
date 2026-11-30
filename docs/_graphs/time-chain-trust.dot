@@ -11,10 +11,11 @@
 // event bit releases the waiter. needs_sync()
 // (CONFIG_CLOCK_NTP_SYNC_INTERVAL_HOURS, 1 h) is what re-arms the
 // hourly gate.
-// Manual entry (P4 only — the hub's clock icon): the settings-time
-// commit runs clock_set_time + clock_sntp_set_time_trusted(true) +
-// moon_ui_day_tick (screens.c) — a user-entered time IS
-// trusted; the rejected path logs "manual time ... rejected".
+// Manual entry (every board — the hub's clock icon, unconditional):
+// the settings-time commit runs clock_set_time +
+// clock_sntp_set_time_trusted(true) + moon_ui_day_tick (screens.c)
+// — a user-entered time IS trusted; the rejected path logs
+// "manual time ... rejected".
 // What the flag gates:
 // the moon door (clock.c): clock_get_utc_epoch (the S3 reads
 // the PCF over I2C, time() on P4/knob) -> validate_time (// year 2000..2099 + field ranges) -> ESP_ERR_INVALID_STATE on any
@@ -49,8 +50,9 @@
 // PCF is the time base; validate_time is the only gate), the P4 and
 // knob TRUST THE LAST FIX (restored digits are plausible-but-
 // untrusted by design). Same moon, same scheduler, opposite
-// defaults — which is why the manual-entry screen exists only for
-// the P4 (settings-time.rst).
+// defaults — and the manual-entry screen (the hub's clock icon)
+// exists on every board as the offline fallback for all three
+// (settings-time.rst).
 // The sealed version is time-chain.dot; the bases are
 // time-chain-bases.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
@@ -69,7 +71,7 @@ digraph time_chain_trust {
 
     ntp [label="boot NTP — SYNCHRONOUS\nin clock_init, BEFORE\nthe panel wakes",
          fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
-    man [label="manual commit (P4\nonly) — a user time\nIS trusted",
+    man [label="manual commit (every\nboard) — a user time\nIS trusted",
          fillcolor="#efece4"];
     cb [label="sntp_sync_time_cb —\ntrust up, snapshot,\nevent bit released",
         fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];

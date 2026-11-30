@@ -1,17 +1,18 @@
-Manual time entry (P4 + knob)
-=============================
+Manual time entry
+=================
 
 .. brief:
-   Reader: a developer working on the manual time screen or the no-RTC time bases.
+   Reader: a developer working on the manual time screen or the board time bases.
    They already know: C, the settings store and the crystal time base.
-   After this page they can: find the two rollers, the commit path and why the screen is absent on the S3.
+   After this page they can: find the two rollers, the commit path and what the commit writes on each board.
    Page type: reference.
 
-Manual time entry exists on the P4 and the knob. The S3's PCF85063A
-is its time base and needs no manual entry; the P4 and the knob keep
-time with the crystal RTC timer and SNTP (the knob runs the clock's
-software path, no RTC chip), and their hub rings (8 icons) carry the
-clock icon first to reach this screen.
+Manual time entry exists on all three boards: the hub ring's clock icon
+(the first ring entry, about 1:30) opens it on every panel. It is the
+offline fallback for when WiFi sync is unavailable. The commit writes
+the PCF85063A on the S3 — the same register write its NTP sync performs —
+and the host clock on the P4 and the knob (the crystal RTC timer time
+base; the knob runs the clock's software path, no RTC chip).
 
 The screen has two rows:
 
@@ -23,21 +24,17 @@ The screen has two rows:
 Releasing any one roller commits the whole value. The exit button's
 click commits it too (``event_handler_cb_settings_time_exit``).
 
-The screen compiles unconditionally. Only the hub icon is gated on
-``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``, so the
-uisim renders the screen on every panel. The S3 shot below documents
-the geometry: it is the shared layout at 466 px. On real hardware only
-the P4 and the knob can open the screen.
-
-.. drift-check:allow-panel settings-time_s3.png
+The screen compiles unconditionally and the ring entry is unconditional
+too, so every board's uisim set shows the shared layout at its panel's
+scale.
 
 .. figure:: ../img/screens/annot/settings-time_s3.png
    :alt: The manual time entry screen on the S3 panel (466 px), annotated with numbered badges.
    :align: center
 
    Manual time entry on the S3, 466×466: the shared layout at the S3's
-   scale. The badges are the numbers in the element table. No S3 icon
-   reaches this screen.
+   scale. The badges are the numbers in the element table. The commit
+   writes the PCF85063A.
 
 .. figure:: ../img/screens/annot/settings-time_p4.png
    :alt: The manual time entry screen on the P4 panel (720 px), annotated with numbered badges.
