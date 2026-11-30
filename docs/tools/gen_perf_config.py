@@ -142,7 +142,9 @@ EXPECTED = {
            "TEST_ROLL_TILT_SEC", "TEST_ALARM_RING_SEC", "TEST_HANG_WATCH",
            "TEST_BAKE_NO_RELIEF", "UI_IMU_ENABLE",
            "UI_IMU_ACTIVITY_DEG",
-           "UI_IMU_WAKE_DEG", "UI_IMU_ANGLE_SIGN", "UI_IMU_ROLL_OFFSET_DEG",
+           "UI_IMU_WAKE_DEG", "UI_IMU_REST_VELOCITY_DEG", "UI_IMU_WOM_ENABLE",
+           "UI_IMU_WOM_THRESHOLD_MG", "UI_IMU_WOM_BLANKING",
+           "UI_IMU_ANGLE_SIGN", "UI_IMU_ROLL_OFFSET_DEG",
            "UI_CLOCK_ROLL_SIGN", "UI_ORI_BASE_V10", "UI_MOON_ORBIT_ENABLE",
            "UI_MOON_ORBIT_MAX_DEG", "UI_MOON_ORBIT_STEP_DEG",
            "UI_MOON_ORBIT_DEADZONE_DEG", "UI_MOON_ORBIT_LPF_ALPHA",
@@ -320,9 +322,9 @@ def category(name: str, menu: str) -> str:
 CAT = {"alive": "alive", "clock-only": "silent", "dead": "dead",
        "configure": "configure", "registry": "registry", "s3-only": "s3-only"}
 EXPECTED_CAT = {
-    # 40 UI (the compute-progress repurpose retired UI_MOON_HOURLY_FADE_MS,
-    # UI_MOON_BAKE_REVEAL and TEST_BAKE_REVEAL_TRACE): thirteen are read by
-    # files every build compiles (actions.c,
+    # 44 UI (the compute-progress repurpose retired UI_MOON_HOURLY_FADE_MS,
+    # UI_MOON_BAKE_REVEAL and TEST_BAKE_REVEAL_TRACE; the WoM wake added
+    # four): sixteen are read by files every build compiles (actions.c,
     # screens.c, settings_store.c, and — fade — even the knob's own
     # knob_moon_render.c); the moon/orbit/reveal block and the main-only
     # TEST hooks are silent on the knob; two are read nowhere.
@@ -337,6 +339,13 @@ EXPECTED_CAT = {
     "UI_ARC_SLEW_ENABLE": "alive",
     "UI_CLOCK_ROLL_SIGN": "alive", "UI_ORI_BASE_V10": "alive",
     "UI_IMU_ENABLE": "alive", "TEST_ROLL_TILT_SEC": "alive",
+    # the WoM wake (414b8aa7): actions.c's arm/disarm call sites compile in
+    # every build (gated on the flag; on the knob the imu_stub answers
+    # ESP_ERR_NOT_SUPPORTED), and imu_qmi8658.c reads the two WoM params
+    # on the clocks; the at-rest velocity rides the knob's dropped
+    # moon_ui.c only, so it stays clock-only
+    "UI_IMU_WOM_ENABLE": "alive", "UI_IMU_WOM_THRESHOLD_MG": "alive",
+    "UI_IMU_WOM_BLANKING": "alive", "UI_IMU_REST_VELOCITY_DEG": "clock-only",
     # the knob reads the fade flag too: knob_moon_render.c gates its own
     # fade-to-black on it (shared-home parity)
     "UI_SCREEN_SWITCH_FADE": "alive",
