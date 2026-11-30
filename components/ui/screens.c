@@ -63,17 +63,6 @@ static void event_handler_cb_modem_sleep_arc_clock_seconds_modem(lv_event_t *e) 
     }
 }
 
-static void event_handler_cb_wifi_arc_clock_seconds_wifi(lv_event_t *e) {
-    lv_event_code_t event = lv_event_get_code(e);
-    if (event == LV_EVENT_VALUE_CHANGED) {
-        lv_obj_t *ta = lv_event_get_target(e);
-        if (tick_value_change_obj != ta) {
-            int32_t value = lv_arc_get_value(ta);
-            set_var_clock_seconds(value);
-        }
-    }
-}
-
 /* FontAwesome 7 code points (this repo's OTFs carry the legacy
  * mapping), as UTF-8: xmark U+F00D, moon U+F186, wifi U+F1EB,
  * stopwatch U+F2F2 (the solid font's stopwatch glyph -- 62194, probed
@@ -293,7 +282,7 @@ void create_screen_modem_sleep() {
     tick_screen_modem_sleep();
 }
 
-/* The seconds arc's tick value (the two moon screens' arcs, user
+/* The seconds arc's tick value (the home (airplane) screen's arc, user
  * decision 2026-11-24, docs/implementation/compute-progress): the real
  * clock seconds -- or, while the current-phase bake is in flight (the
  * hourly cold-bake leg, the boot replay's final "now" leg), the bake's
@@ -323,8 +312,10 @@ void create_screen_modem_sleep() {
  * whole-panel flush, no drain witness (the atomic-flush invariant is
  * untouched -- the dummy disc and the final frame each land atomically
  * through the moon layer's own show paths). The moon is on five screens
- * but only these two carry an arc object: progress is simply not shown
- * on the light/deep sleep and alarm screens. */
+ * but only the home (airplane) one carries an arc object: the wifi
+ * screen carries none (user decision 2026-11-28 -- no seconds arc during
+ * the sync), and progress is simply not shown on the light/deep sleep
+ * and alarm screens. */
 
 /* Fast-forward gate (UI_ARC_SLEW_ENABLE, default y): seed 0 for the
  * Kconfig-less build (the host sim compiles this file unmodified --
@@ -343,15 +334,16 @@ void create_screen_modem_sleep() {
  * the clock roll's CLOCK_ROLL_MS. */
 #define ARC_SLEW_MS_PER_STEP 5
 
-/* The in-flight fast-forwards, one slot per arc (the two moon screens'
- * arcs are separate objects, both ticked by arc_seconds_tick, so each
- * holds at most one): obj = the arc (the lv_anim var), base = the
- * displayed value the sweep started from (the exec cb writes
+/* The in-flight fast-forwards, one slot per arc (the home (airplane)
+ * arc is the only arc object -- the wifi screen carries none since the
+ * 2026-11-28 sync decision -- and arc_seconds_tick ticks it, so the
+ * table holds at most one sweep): obj = the arc (the lv_anim var),
+ * base = the displayed value the sweep started from (the exec cb writes
  * (base + y) % 61 on the 61-position circle, so every intermediate
  * value stays inside the arc's 0..60 range), target = the value the
  * sweep is heading for (a newer target retargets it, the done cb
  * re-asserts it). */
-#define ARC_SLEW_SLOTS 2
+#define ARC_SLEW_SLOTS 1
 static lv_obj_t *s_arc_slew_obj[ARC_SLEW_SLOTS];
 static int32_t s_arc_slew_base[ARC_SLEW_SLOTS];
 static int32_t s_arc_slew_target[ARC_SLEW_SLOTS];
@@ -364,10 +356,10 @@ static int arc_slew_slot(lv_obj_t *obj) {
 }
 
 /* One fast-forward step (LVGL task, from the animation timer). The
- * tick_value_change_obj guard keeps the arc's VALUE_CHANGED handlers
- * (both arcs carry one) from echoing the sweep's intermediate values
- * into the clock_seconds var -- the same guard the instant write below
- * uses. */
+ * tick_value_change_obj guard keeps the arc's VALUE_CHANGED handler
+ * (the home arc carries one) from echoing the sweep's intermediate
+ * values into the clock_seconds var -- the same guard the instant
+ * write below uses. */
 static void arc_slew_exec(void *obj, int32_t y) {
     int i = arc_slew_slot(obj);
     if (i < 0)
@@ -476,10 +468,14 @@ void tick_screen_modem_sleep() {
 
 /* The transient WiFi screen: shown while a WiFi + NTP sync runs (boot,
  * hourly, manual from the settings hub's exit button) and dropped back
- * to the airplane screen when the sync completes. Same structure as the
- * airplane (modem-sleep) screen -- moon, clock, seconds arc -- with no
- * indicator icon; the two screens share the one moon image, so the
- * switch between them is the atomic whole-panel flush. */
+ * to the airplane screen when the sync completes. Like the airplane
+ * (modem-sleep) screen it carries the shared moon image and the shared
+ * clock widget, plus the connection indicator -- but NO seconds arc
+ * (user decision 2026-11-28: the arc is not shown during the sync, and
+ * this screen exists only while a sync runs; the cost: a moon bake
+ * landing while it covers the home shows no progress bar). The two
+ * screens share the one moon image, so the switch between them is the
+ * atomic whole-panel flush. */
 void create_screen_wifi() {
     lv_obj_t *obj = lv_obj_create(0);
     objects.wifi = obj;
@@ -506,26 +502,6 @@ void create_screen_wifi() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-        }
-        {
-            // arc-clock-seconds-wifi
-            lv_obj_t *obj = lv_arc_create(parent_obj);
-            objects.arc_clock_seconds_wifi = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, UI_PANEL_PX, UI_PANEL_PX);
-            lv_arc_set_range(obj, 0, 60);
-            lv_arc_set_bg_start_angle(obj, 0);
-            lv_arc_set_bg_end_angle(obj, 360);
-            lv_arc_set_rotation(obj, 270);
-            lv_obj_add_event_cb(obj, event_handler_cb_wifi_arc_clock_seconds_wifi, LV_EVENT_ALL, 0);
-            lv_obj_clear_flag(obj, LV_OBJ_FLAG_CLICKABLE);
-            lv_obj_add_state(obj, LV_STATE_DISABLED);
-            add_style_moon_arc(obj);
-            lv_obj_set_style_pad_top(obj, UI_PX(10), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, UI_PX(10), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, UI_PX(10), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, UI_PX(10), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_arc_color(obj, lv_color_hex(0xff787878), LV_PART_INDICATOR | LV_STATE_DEFAULT);
         }
         {
             // screen-indicator-wifi (the connection state: the transient
@@ -556,11 +532,11 @@ void create_screen_wifi() {
 
 void tick_screen_wifi() {
     /* No clock tick: the shared widget is ticked from the vars (minute
-     * tick + screen switch); only the seconds arc is screen-local
-     * (arc_seconds_tick: seconds, or the in-flight bake's progress
-     * while it computes -- the wifi screen is where the boot sync +
-     * its now-frame bake land). */
-    arc_seconds_tick(objects.arc_clock_seconds_wifi);
+     * tick + screen switch). The screen carries no seconds arc (user
+     * decision 2026-11-28: no arc during the sync), so the tick is the
+     * connection indicator only -- a moon bake landing while this
+     * screen is up (the boot sync + its now-frame bake) shows no
+     * progress bar. */
     /* The connection indicator (grey = still connecting, white =
      * connected). The state flips at most once per sync, so only
      * recolour on a change -- the tick itself is a state compare. */

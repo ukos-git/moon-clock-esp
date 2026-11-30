@@ -8,7 +8,8 @@ The transient WiFi screen
    Page type: reference.
 
 The transient WiFi screen shows while the clock syncs its time over WiFi and NTP.
-It looks like the airplane screen, plus a connection indicator below the clock, and it drops back to the airplane screen when the sync completes.
+It carries the same moon image and clock widget as the airplane screen, plus a connection indicator below the clock — but no seconds arc (user decision 2026-11-28: the arc is not shown during the sync, and this screen exists only while a sync runs).
+It drops back to the airplane screen when the sync completes.
 
 How it behaves
 --------------
@@ -70,16 +71,11 @@ Elements
      - ``ui_clock_attach_to``
 
    * - 3
-     - Seconds arc
-     - Same ring as the airplane screen (outer r 223, 0–60 s), ticked by the same shared ``arc_seconds_tick`` (seconds, or the in-flight bake's progress, with the same fast-forward on a jump).
-     - ``create_screen_wifi``, ``arc_seconds_tick``
-
-   * - 4
      - WiFi indicator
      - Below the clock at (185, 320). Grey means still connecting, white means connected. The tick recolours it when ``wifi_manager_is_connected()`` flips (a state compare, not a style set on every tick). It is not clickable, so a tap on it still opens the settings hub.
      - ``tick_screen_wifi``, ``event_handler_cb_home_tap``; option ``CLOCK_NTP_TIMEOUT_MS`` (the sync's bound)
 
-   * - 5
+   * - 4
      - Tap anywhere
      - Opens the settings hub (same root handler as the airplane screen).
      - ``event_handler_cb_home_tap``

@@ -113,7 +113,8 @@ Putting frames on the screen
   On a cache miss the seconds arc shows the bake's rows watermark as a progress bar; a hit runs no strip loop, so the arc shows real seconds (:doc:`the animation pipelines <implementation/animations>`).
 - **Compute progress**: while a new Moon is being computed, the seconds ring shows how far the work has got, and the old picture stays on screen.
   The producer bakes in strip chunks and publishes a rows-completed watermark.
-  The home and Wi-Fi **seconds arc** reads it as a progress bar (``progress * 60 / 100``; a plain LVGL invalidate that fast-forwards back to the real seconds on the next tick — the arc never snaps, :doc:`the animation pipelines <implementation/animations>`).
+  The home screen's **seconds arc** reads it as a progress bar (``progress * 60 / 100``; a plain LVGL invalidate that fast-forwards back to the real seconds on the next tick — the arc never snaps, :doc:`the animation pipelines <implementation/animations>`).
+  The transient Wi-Fi screen carries no arc (no arc during the sync, user decision 2026-11-28), so a bake that lands while it covers the home shows no progress bar — the old frame stays up the whole bake either way.
   Where the panel would otherwise be dark, the last known frame stands in: the newest stored hour at boot, or the knob's saved frame.
   On the knob's very first boot a caption says a Moon is being computed; a clock without a card boots black.
   Every image that lands is one atomic whole-panel flush, and the partial bounce buffer is never displayed, so there is no heal path (:doc:`the compute progress <implementation/compute-progress>`).

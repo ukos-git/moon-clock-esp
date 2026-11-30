@@ -87,7 +87,7 @@ Before you start, identify the board's port (see the board-identification steps 
    Check for the light-sleep lines in `Light sleep and deep sleep`_.
 4. Wait out the deep-sleep countdown (60 s by default) and check for the deep-sleep lines.
 5. Wake the board (touch, tilt or alarm; see :doc:`the clock and sleep machine <../implementation/clock-sleep>`).
-   Watch the panel: the seconds arc must keep moving while the background sync runs (see `Wake`_).
+   Watch the panel: the transient WiFi screen must be up with its grey indicator during the sync (it carries no seconds arc — no arc during the sync, user decision 2026-11-28), the indicator must turn white on connect, and the airplane screen's seconds arc must be running once the sync lands (see `Wake`_).
 6. Count the failure lines over the whole capture:
 
    .. code-block:: bash
@@ -116,7 +116,7 @@ Every quoted line was checked against its emitting ``ESP_LOG`` call before it wa
 The first figure is the capture: the defined flow the acceptance is read on.
 It has the boot bake pair, the idle pair (at the parsed 60 s ``CONFIG_CLOCK_IDLE_TIMEOUT_SEC``), the light-sleep quartet and the deep-sleep trio.
 The light-sleep quartet is the switch, the seconds pause, the ``panel dim ramp`` line and the countdown arm; the light-sleep entry arms the RTC one-shot itself.
-The wake's acceptance is not a log line but a signature: the seconds arc advances while the background ``wifi_sync`` reconnects.
+The wake's acceptance is not a log line but a signature: the transient WiFi screen is up with its grey indicator during the reconnect, the indicator turns white on connect, and the screen drops back to the airplane screen with the seconds arc running again — the transient screen carries no arc (no arc during the sync, user decision 2026-11-28), so those repaints are the proof the UI task did not freeze.
 
 The second figure is the grammar.
 It maps the three line classes onto the acceptance triple (endpoint, rate and zero failure lines), with the two one-sided verdicts.
@@ -187,7 +187,7 @@ The wake shows the current phase static.
 The backlight ramps back through the serialized 0x51 path.
 If a sync is owed, it runs on the background task.
 The acceptance is that the wake screen keeps repainting during the reconnect.
-The freeze's signature was the wake screen frozen for the whole reconnect; the fix's signature is the seconds arc advancing while the WiFi sync runs.
+The freeze's signature was the wake screen frozen for the whole reconnect; the fix's signature is the transient WiFi screen's indicator repainting (grey while connecting, white on connect) and the drop back to the airplane screen, with its seconds arc running, once the sync lands — the transient screen itself carries no arc (user decision 2026-11-28).
 
 Panel writes
 ------------

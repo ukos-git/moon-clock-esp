@@ -16,7 +16,8 @@
 // moon_ui_replaying() gate holds the hourly probe; hourly refresh,
 // deferred rebake (incl. the day tick), boot producer) bump a row
 // watermark under s_rgb_mtx that free-runs regardless of the tick; the
-// screens' seconds arc reads that watermark as the compute progress bar
+// home screen's seconds arc reads that watermark as the compute progress
+// bar (the wifi screen carries no arc — no arc during the sync, 2026-11-28)
 // (the bake reveal retired 2026-11-24 — the partial bounce is never
 // displayed, so there is no heal path); publication is ONE atomic
 // whole-panel lv_refr_now under s_rgb_mtx + drain witness, s_frame

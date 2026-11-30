@@ -38,7 +38,10 @@ extern "C" {
  *    settings_alarm_sound joined the screen roots, 2026-11-04 -- the
  *    off-by-one that drew the bare slot row instead of the flex widget
  *    -- and +1 again when settings_display joined, 2026-11-16, the
- *    rotate screen for the wall-mount trim.)
+ *    rotate screen for the wall-mount trim. And -1 on 2026-11-28, when
+ *    the wifi screen's seconds arc (arc_clock_seconds_wifi) was removed
+ *    -- no arc during the sync -- and everything from [26] on shifted
+ *    up one.)
  *
  *      [0]  modem_sleep              [17]  modem_sleep_clock         (widget parent 1/5)
  *      [1]  wifi                     [18]  modem_sleep_clock__clock  (THE widget container)
@@ -49,41 +52,40 @@ extern "C" {
  *      [6]  settings_alarm           [23]  wifi_clock__clock         = objects[18] (alias)
  *      [7]  settings_pomodoro        [24]  ..._label_clock_time      = objects[19] (alias)
  *      [8]  settings_alarm_time      [25]  ..._label_clock_alarm     = objects[20] (alias)
- *      [9]  settings_light_sleep     [26]  arc_clock_seconds_wifi
- *      [10] settings_deep_sleep      [27]  light_sleep_clock         (widget parent 3/5)
- *      [11] settings_wifi            [28]  light_sleep_clock__clock  = objects[18] (alias)
- *      [12] settings_wifi_password   [29]  ..._label_clock_time      = objects[19] (alias)
- *      [13] settings_time            [30]  ..._label_clock_alarm     = objects[20] (alias)
- *      [14] settings_tz              [31]  deep_sleep_clock          (widget parent 4/5)
- *      [15] settings_alarm_sound     [32]  deep_sleep_clock__clock   = objects[18] (alias)
- *      [16] settings_display         [33]  ..._label_clock_time      = objects[19] (alias)
- *                                 [34]  ..._label_clock_alarm       = objects[20] (alias)
- *                                 [35]  screen_indicator_sleep1
- *                                 [36]  alarm_clock                 (widget parent 5/5)
- *                                 [37]  alarm_clock__clock          = objects[18] (alias)
- *                                 [38]  ..._label_clock_time        = objects[19] (alias)
- *                                 [39]  ..._label_clock_alarm       = objects[20] (alias)
- *                                 [40]  screen_indicator_alarm
- *                                 [41]  settings_hub_exit        (the settings hub's central exit)
- *                                 [42]  settings_alarm_master    (deactivate-all toggle)
- *                                 [43]  settings_alarm_pomodoro  (pomodoro entry)
- *                                 [44]  settings_alarm_clock     (real-alarm entry)
- *                                 [45]  settings_pomodoro_roller_h
- *                                 [46]  settings_pomodoro_roller_m
- *                                 [47]  settings_pomodoro_caption
- *                                 [48]  settings_alarm_time_roller_h
- *                                 [49]  settings_alarm_time_roller_m
- *                                 [50]  settings_alarm_time_band        (the day-range arc)
- *                                 [51]  settings_alarm_time_handle_start
- *                                 [52]  settings_alarm_time_handle_end
- *                                 [53]  wifi_indicator_wifi
- *                                 [54]  settings_time_roller_d      (manual time entry: date day)
- *                                 [55]  settings_time_roller_m      (date month)
- *                                 [56]  settings_time_roller_y      (date year, 2000+YY)
- *                                 [57]  settings_time_roller_h      (manual time entry: time hour)
- *                                 [58]  settings_time_roller_mi     (time minute)
- *                                 [59]  settings_tz_roller          (timezone/UTC offset, clock_tz.h)
- *                                 [60]  settings_alarm_sound_roller (alarm sound, alarm_audio's 4 loops)
+ *      [9]  settings_light_sleep     [26]  light_sleep_clock         (widget parent 3/5)
+ *      [10] settings_deep_sleep      [27]  light_sleep_clock__clock  = objects[18] (alias)
+ *      [11] settings_wifi            [28]  ..._label_clock_time      = objects[19] (alias)
+ *      [12] settings_wifi_password   [29]  ..._label_clock_alarm     = objects[20] (alias)
+ *      [13] settings_time            [30]  deep_sleep_clock          (widget parent 4/5)
+ *      [14] settings_tz              [31]  deep_sleep_clock__clock   = objects[18] (alias)
+ *      [15] settings_alarm_sound     [32]  ..._label_clock_time      = objects[19] (alias)
+ *      [16] settings_display         [33]  ..._label_clock_alarm     = objects[20] (alias)
+ *                                 [34]  screen_indicator_sleep1
+ *                                 [35]  alarm_clock                 (widget parent 5/5)
+ *                                 [36]  alarm_clock__clock          = objects[18] (alias)
+ *                                 [37]  ..._label_clock_time        = objects[19] (alias)
+ *                                 [38]  ..._label_clock_alarm       = objects[20] (alias)
+ *                                 [39]  screen_indicator_alarm
+ *                                 [40]  settings_hub_exit        (the settings hub's central exit)
+ *                                 [41]  settings_alarm_master    (deactivate-all toggle)
+ *                                 [42]  settings_alarm_pomodoro  (pomodoro entry)
+ *                                 [43]  settings_alarm_clock     (real-alarm entry)
+ *                                 [44]  settings_pomodoro_roller_h
+ *                                 [45]  settings_pomodoro_roller_m
+ *                                 [46]  settings_pomodoro_caption
+ *                                 [47]  settings_alarm_time_roller_h
+ *                                 [48]  settings_alarm_time_roller_m
+ *                                 [49]  settings_alarm_time_band        (the day-range arc)
+ *                                 [50]  settings_alarm_time_handle_start
+ *                                 [51]  settings_alarm_time_handle_end
+ *                                 [52]  wifi_indicator_wifi
+ *                                 [53]  settings_time_roller_d      (manual time entry: date day)
+ *                                 [54]  settings_time_roller_m      (date month)
+ *                                 [55]  settings_time_roller_y      (date year, 2000+YY)
+ *                                 [56]  settings_time_roller_h      (manual time entry: time hour)
+ *                                 [57]  settings_time_roller_mi     (time minute)
+ *                                 [58]  settings_tz_roller          (timezone/UTC offset, clock_tz.h)
+ *                                 [59]  settings_alarm_sound_roller (alarm sound, alarm_audio's 4 loops)
  *
  * The wheel-keyboard's own widgets (the 26 letters, the group dividers,
  * the sweep highlight, the mode keys, the centre preview) are LOCAL to
@@ -119,7 +121,6 @@ typedef struct _objects_t {
     lv_obj_t *wifi_clock__clock;
     lv_obj_t *wifi_clock__label_clock_time;
     lv_obj_t *wifi_clock__label_clock_alarm;
-    lv_obj_t *arc_clock_seconds_wifi;
     lv_obj_t *light_sleep_clock;
     lv_obj_t *light_sleep_clock__clock;
     lv_obj_t *light_sleep_clock__label_clock_time;

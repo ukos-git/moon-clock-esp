@@ -8,7 +8,7 @@ Compute progress: the watermark and the arc
    Page type: explanation.
 
 While the clock computes a new moon frame (a *bake*, about 1.3 s on the S3), the panel never shows a half-finished image.
-It keeps the last complete frame on the panel, and the seconds arc on the home and Wi-Fi screens turns into a progress bar.
+It keeps the last complete frame on the panel, and the home screen's seconds arc turns into a progress bar (the transient Wi-Fi screen carries no arc — no arc during the sync, user decision 2026-11-28 — so a bake landing while it is up shows no progress bar).
 At boot that frame is the newest stored hour, or the knob's saved frame.
 When the bake finishes, the new frame lands in one atomic whole-panel flush.
 This page explains the two pieces that make this work, the watermark and the arc.
@@ -40,8 +40,9 @@ Nothing on the display side converts the watermark; the screens read it through 
    bool    moon_ui_compute_active(void);   /* a compute bake is in flight */
    int32_t moon_ui_compute_progress(void); /* 0..100 (pub*100/MOON_PX) */
 
-The tick of the home and Wi-Fi screens, ``arc_seconds_tick`` in :csrc:`components/ui/screens.c`, drives the existing seconds arc from the seam.
-The arcs are ``objects.arc_clock_seconds_modem`` and ``_wifi``, with a range of 0 to 60.
+The tick of the home screen, ``arc_seconds_tick`` in :csrc:`components/ui/screens.c`, drives its seconds arc from the seam.
+The arc is ``objects.arc_clock_seconds_modem``, with a range of 0 to 60.
+The transient Wi-Fi screen carries no arc (no arc during the sync, user decision 2026-11-28), so ``arc_seconds_tick`` has a single caller — ``tick_screen_modem_sleep``.
 While a compute is active the arc value is ``progress * 60 / 100``.
 The watermark advances per strip, so the arc sweeps in 40 steps on the S3 and 50 on the P4 over the final bake.
 On the first tick after the compute completes, the arc shows the real seconds again.

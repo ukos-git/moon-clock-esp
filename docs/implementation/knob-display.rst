@@ -459,7 +459,7 @@ That is harmless: the screens are exactly panel-sized, so nothing can scroll, an
 The screen side lives in ``components/ui/screens.c`` behind ``#ifdef CONFIG_BOARD_KNOB`` (the trio ``screens_dial_init`` / ``screens_dial_step`` / ``screens_dial_commit``).
 Only the knob's board-shim ``choice BOARD`` defines that symbol, so in the clocks' builds the preprocessor drops the block and their UI is structurally untouched.
 Even in the knob's own build the block adds no objects: between ``screens.c`` and its ``#endif`` at there is not one ``lv_*_create``.
-The dial cursor only restyles the existing shared population (the 266-object build-once city it restyles is counted in :ref:`the assembly ladder <assembly-ladder-perf>`).
+The dial cursor only restyles the existing shared population (the 265-object build-once city it restyles is counted in :ref:`the assembly ladder <assembly-ladder-perf>`).
 
 The commit never duplicates handler logic: it re-sends the event the touch path already handles.
 

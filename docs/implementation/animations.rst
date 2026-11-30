@@ -20,10 +20,12 @@ wake, so these pipelines run rarely:
 2. **The hourly refresh** redraws the moon once per hour. The old frame
    stays up for the whole cycle while the producer makes the
    current-phase frame, from a cache hit or a cold bake. During a bake
-   the seconds arc shows the bake's progress (:doc:`the compute
-   progress <compute-progress>`). The finished frame lands as one
-   atomic whole-panel flush in the bright panel. The refresh sends no
-   0x51 traffic.
+   the home screen's seconds arc shows the bake's progress (:doc:`the
+   compute progress <compute-progress>`); the transient WiFi screen
+   carries no arc (no arc during the sync, user decision 2026-11-28),
+   so a bake that lands while it covers the home shows no progress bar.
+   The finished frame lands as one atomic whole-panel flush in the
+   bright panel. The refresh sends no 0x51 traffic.
 3. **The fade** dims the panel on a screen switch, on light-sleep entry
    and on the wake ramp. It writes no pixels. It is the one
    hardware-brightness-ramp exception to the atomic-display rule
@@ -38,9 +40,13 @@ below, and :doc:`the compute progress <compute-progress>`). A core-1
 producer, ``moon_boot``, puts the newest stored TF hour up as the old
 frame when the card has one. It uses a neutral tint, because the
 stored grays do not depend on the sky event. The live current phase
-bakes in parallel, and the seconds arc shows the bake's progress. The
-finished frame lands over the old one as one atomic whole-panel flush,
-and the bookkeeping commits there.
+bakes in parallel, and the home screen's seconds arc shows the bake's
+progress (the bar is visible only while the home screen is up: on a
+boot with a failed sync, the transient WiFi screen — which carries no
+arc, user decision 2026-11-28 — covers the home for the sync window,
+so the progress is not shown). The finished frame lands over the old
+one as one atomic whole-panel flush, and the bookkeeping commits
+there.
 
 With no card, or no stored hour, the panel rests on **boot black**
 until the bake lands. This follows the brief's *"if no cache is
@@ -305,9 +311,13 @@ trustworthy instant yet, the producer polls every 500 ms, up to
 ``BOOT_CLOCK_WAIT_MS`` (30 s). It then classifies the day's sky event.
 As a core-1 context it may scan in place (*Who pays for the day scan*,
 below). It bakes the current phase into the same ``s_hourly_gray``
-bounce buffer with the compute-progress watermark. The seconds arc
-shows the rows done, over the old frame or over boot black; this is
-the "during re-calculation" half of the brief.
+bounce buffer with the compute-progress watermark. The home screen's
+seconds arc shows the rows done, over the old frame or over boot
+black; this is the "during re-calculation" half of the brief. On the
+sync paths (a boot without a trustworthy instant, the hourly gate) the
+transient WiFi screen is up for the sync window — it carries no arc
+(user decision 2026-11-28), so the bar is not shown then; the old
+frame (or boot black) stays up the whole bake either way.
 
 **3. The final publish.** The now-frame replaces the old frame in one
 atomic whole-panel flush in the bright panel. The producer sets the

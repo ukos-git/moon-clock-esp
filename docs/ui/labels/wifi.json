@@ -17,20 +17,13 @@
     },
     {
       "id": 3,
-      "text": "Seconds arc",
-      "x": 233,
-      "y": 45,
-      "dir": "n"
-    },
-    {
-      "id": 4,
       "text": "WiFi indicator (grey = connecting)",
       "x": 185,
       "y": 320,
       "dir": "w"
     },
     {
-      "id": 5,
+      "id": 4,
       "text": "Tap anywhere → settings hub",
       "x": 420,
       "y": 40,

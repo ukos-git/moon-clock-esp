@@ -248,25 +248,25 @@ detached ``lv_obj_create(0)``.
 
 Only after that does ``ui_init`` load the airplane home
 (``ui.c``), so every object exists before the first frame is
-shown. The population is 265 object instances under 17 roots on the
-S3; the P4 and the knob have 266, and the hub's 8th ``ring[]`` label
+shown. The population is 264 object instances under 17 roots on the
+S3; the P4 and the knob have 265, and the hub's 8th ``ring[]`` label
 (guarded ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)``)
 is the whole difference between boards. The code states the contract
 at ``screens.c``:
 *"The widgets are created once (loadScreen never destroys them), so
-the pointers live here."* The awake user sees 17 of the 265 objects. A
+the pointers live here."* The awake user sees 17 of the 264 objects. A
 visit creates nothing, destroys nothing, and at most pays for an entry
 refresh.
 
 .. graphviz:: ../_graphs/screen-population.dot
    :align: center
-   :alt: The population in black boxes: ui_init feeds the sealed hidden city of 17 roots and 265 objects, which feeds the sealed zero-cost visit. The dashed EEZ twin and the dashed knob no-widgets note hang off it.
+   :alt: The population in black boxes: ui_init feeds the sealed hidden city of 17 roots and 264 objects, which feeds the sealed zero-cost visit. The dashed EEZ twin and the dashed knob no-widgets note hang off it.
    :caption: The population in black boxes: boot, city and visit, each sealed. The city and the visit open into their own sketches below. On the boot spine, ``ui_init`` (``ui.c``) runs ``create_screens()``, then ``loadScreen(SCREEN_ID_MODEM_SLEEP)``, so the airplane home is already built when it loads. The EEZ_FOR_LVGL twin (``ui.c``) never shipped and is priced nowhere. Navigation edges are left out on purpose: they are the mermaid graph above, and the tap costs are in :ref:`the tap ladder <taps-ladder-perf>`. ``docs/tools/gen_perf_assembly.py`` parses the arithmetic live (per-screen bars, per-board totals); its parsers fail with SystemExit and are this sketch's twin. The object cost in bytes is the static footprint on :doc:`the performance page <../verification/performance>`.
 
 .. graphviz:: ../_graphs/screen-population-city.dot
    :align: center
    :alt: The hidden city opened: create_screens feeds the four moon roots (with the shared moon image and the one reparented clock widget), the hub, the amber wheel at 150, and the eleven small screens.
-   :caption: The hidden city opened. ``create_screens()`` (``screens.c``) calls exactly the 17 ``create_screen_*`` functions in enum order. Each creator roots at exactly one detached ``lv_obj_create(0)`` (layout contract 1), and the twin parser fails on a second root or a missing creator. The four moon roots carry 17 (modem-sleep, including the clock widget), 5 (wifi), 3 (light-sleep) and 4 (deep-sleep) objects. They are the only ``moon_screen_prepare`` call sites (``screens.c``). One moon image serves all four (``moon_ui_create_image``, ``moon_ui.c``; ``screens.c``: "s_images[] stays at the four moon screens"). The 12 settings screens and the alarm screen have no moon by design. The hub's 10 objects are seven ``ring[]`` labels (``screens.c``), the exit and the root. The ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)`` branch adds an 8th label (the clock icon that opens settings-time), the only difference between boards in the whole count — 265 objects on the S3, 266 on the P4 and the knob. The wheel's 150 objects are 57 % of the total: 42 arcs, 49 containers and 59 labels from the 12-sector loop (``WHEEL_N_SECTORS``, ``screens.c``) and the 26 letters × 2. The wheel is not a roller. The other 11 screens have 3 to 12 objects each: the alarm view is the lightest at 3, and settings-time has 12 and is reachable on the P4 and the knob. All 14 ``lv_roller`` instances live on those screens, none in the wheel. The clock widget is created exactly once (layout contract 2) and is 13 of the home's 17 objects. ``ui_clock_attach_to`` (``screens.c``) reparents it onto every moon root; for settings screens the clock is "computed, not rendered".
+   :caption: The hidden city opened. ``create_screens()`` (``screens.c``) calls exactly the 17 ``create_screen_*`` functions in enum order. Each creator roots at exactly one detached ``lv_obj_create(0)`` (layout contract 1), and the twin parser fails on a second root or a missing creator. The four moon roots carry 17 (modem-sleep, including the clock widget), 4 (wifi — no seconds arc, user decision 2026-11-28), 3 (light-sleep) and 4 (deep-sleep) objects. They are the only ``moon_screen_prepare`` call sites (``screens.c``). One moon image serves all four (``moon_ui_create_image``, ``moon_ui.c``; ``screens.c``: "s_images[] stays at the four moon screens"). The 12 settings screens and the alarm screen have no moon by design. The hub's 10 objects are seven ``ring[]`` labels (``screens.c``), the exit and the root. The ``#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)`` branch adds an 8th label (the clock icon that opens settings-time), the only difference between boards in the whole count — 264 objects on the S3, 265 on the P4 and the knob. The wheel's 150 objects are 57 % of the total: 42 arcs, 49 containers and 59 labels from the 12-sector loop (``WHEEL_N_SECTORS``, ``screens.c``) and the 26 letters × 2. The wheel is not a roller. The other 11 screens have 3 to 12 objects each: the alarm view is the lightest at 3, and settings-time has 12 and is reachable on the P4 and the knob. All 14 ``lv_roller`` instances live on those screens, none in the wheel. The clock widget is created exactly once (layout contract 2) and is 13 of the home's 17 objects. ``ui_clock_attach_to`` (``screens.c``) reparents it onto every moon root; for settings screens the clock is "computed, not rendered".
 
 .. graphviz:: ../_graphs/screen-population-visit.dot
    :align: center
@@ -286,7 +286,7 @@ The rules the graph encodes:
   ``screens.c``; "computed, not rendered" for settings screens)
   and lands the atomic frame.
 - **Most objects sit on one screen.** The round keyboard assembles 150
-  of the 265 objects (57 %), and it is not a roller. The family's 14
+  of the 264 objects (57 %), and it is not a roller. The family's 14
   ``lv_roller`` instances all live on the list screens. The four
   sleep-state roots share one moon image (``s_images[]`` stays at the
   four, ``screens.c``).
@@ -306,7 +306,7 @@ The picture leaves three things out, each covered elsewhere:
 - the navigation edges: the mermaid graph above, with the tap costs in
   :ref:`the tap ladder <taps-ladder-perf>`;
 - the fade mechanics of a switch: ``docs/_graphs/screen-switch.dot``;
-- the RAM the 265 objects cost: the static footprint on :doc:`the
+- the RAM the 264 objects cost: the static footprint on :doc:`the
   performance page <../verification/performance>`.
 
 :ref:`The assembly ladder <assembly-ladder-perf>` re-derives the

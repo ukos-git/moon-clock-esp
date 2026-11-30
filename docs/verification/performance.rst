@@ -2146,7 +2146,7 @@ This ladder counts the population: the LVGL objects that exist at boot,
 before a finger has touched anything. The ladders above price work:
 the finger's labour, movement, bytes, milliseconds. The generator
 counts the population from ``screens.c``. There are seventeen detached
-roots and **265 object instances** on the S3 (266 on the P4 and the
+roots and **264 object instances** on the S3 (265 on the P4 and the
 knob). ``create_screens()``
 (``screens.c``) builds them exactly once, inside ``ui_init``
 (``ui.c``), before the first ``loadScreen``.
@@ -2200,7 +2200,7 @@ or a registry entry appears or vanishes.
   existing ones.
 
 **The wheel is the bill.** One screen, entered once per provisioning,
-assembles **150 of the 265 objects (57 %)**: 42 arcs, 49 containers and
+assembles **150 of the 264 objects (57 %)**: 42 arcs, 49 containers and
 59 labels. The 12-sector loop dominates (36 box arcs, 24 box dividers,
 12 sector dividers), together with the 26 letters drawn twice (52
 in/out labels). The wheel is not a roller either. The round keyboard is
@@ -2210,7 +2210,7 @@ assembled by hand from arcs and boxes, and the family's 14
 Everything else is small: the home has 17 objects (13 of them the
 shared clock widget), the hub 10 (7 of them ring labels), and the
 lightest screen, the alarm view, 3. The awake user of a home screen
-sees 17 of the 265, so **under seven percent of the objects are ever
+sees 17 of the 264, so **under seven percent of the objects are ever
 on screen at once**. That is what the build-once model buys. Paying for
 all objects once at boot beats building and tearing down a screen per
 visit, because the visit then costs nothing.
@@ -2220,14 +2220,14 @@ there is only one ``screens.c``. The only per-board difference the
 parser finds is the hub's 8th ``ring[]`` label: the clock entry,
 behind the same ``#if defined(CONFIG_BOARD_P4) ||
 defined(CONFIG_BOARD_KNOB)`` the tap ladder walks. That makes the P4's
-and the knob's total 266, against the S3's 265. The ledger box states
+and the knob's total 265, against the S3's 264. The ledger box states
 the lifecycle the parsers proved:
 0 created and 0 destroyed per visit, an entry refresh on the 11
 sub-screens, tick dispatch to the current screen only, and four roots
 sharing one moon image.
 
 .. figure:: ../_static/figs/perf_assembly.png
-   :alt: per-screen object budgets as stacked class bars, and the per-board totals of 265/266/266
+   :alt: per-screen object budgets as stacked class bars, and the per-board totals of 264/265/265
    :figclass: align-center
 
    The assembly ladder.

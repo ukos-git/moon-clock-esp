@@ -65,7 +65,7 @@ atomic flush under ``s_rgb_mtx`` (the invariant on
 
 .. graphviz:: ../_graphs/moon-core-flow-panel.dot
    :alt: The device side opened: core-1 producers, the row watermark, the seconds-arc progress, one atomic lv_refr_now
-   :caption: ``moon_ui.c`` is the only panel writer. Its core-1 producers (hourly, boot replay, day tick) never run concurrently, because the replay gate holds the hourly probe. After each strip the running producer records under ``s_rgb_mtx`` how many rows are done, whatever the tick does. The seconds arc on the home and Wi-Fi screens reads that count as the compute progress bar; it is a plain LVGL object, never a panel write. Publication is one atomic whole-panel ``lv_refr_now`` plus the drain witness. ``s_frame`` is written whole, and the partial bounce of an in-flight bake is never displayed, so no heal path exists (:doc:`the compute progress <compute-progress>`).
+   :caption: ``moon_ui.c`` is the only panel writer. Its core-1 producers (hourly, boot replay, day tick) never run concurrently, because the replay gate holds the hourly probe. After each strip the running producer records under ``s_rgb_mtx`` how many rows are done, whatever the tick does. The home screen's seconds arc reads that count as the compute progress bar (the transient Wi-Fi screen carries no arc — no arc during the sync, user decision 2026-11-28); it is a plain LVGL object, never a panel write. Publication is one atomic whole-panel ``lv_refr_now`` plus the drain witness. ``s_frame`` is written whole, and the partial bounce of an in-flight bake is never displayed, so no heal path exists (:doc:`the compute progress <compute-progress>`).
    :align: center
 
 Three other pages own parts of this picture. The left half, the black
@@ -185,9 +185,10 @@ The public surface is small on purpose:
 
 ``moon_bake_rows`` exists so a device bake can report progress. The
 core-1 producer bakes into a PSRAM bounce buffer strip by strip, and
-after each strip it records how many rows are done. The seconds arc on
-the home and Wi-Fi screens shows that count as a progress bar while
-the old frame stays on the panel. The finished frame then lands as one
+after each strip it records how many rows are done. The home screen's
+seconds arc shows that count as a progress bar while the old frame
+stays on the panel (the transient Wi-Fi screen carries no arc, so a
+bake landing while it is up shows no progress bar). The finished frame then lands as one
 atomic flush (:doc:`the compute progress <compute-progress>`,
 :doc:`the animation pipelines <animations>`). ``moon_bake`` is the
 convenience wrapper that calls the rows function ``size`` times.

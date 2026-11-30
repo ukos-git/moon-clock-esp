@@ -11,7 +11,8 @@
 // (ESP_ERR_INVALID_STATE: the scan owns the radio — ce26a83); then the
 // traffic hold releases, the tail drains, the repaint rides the next
 // tick. The screen itself: moon SHARED with airplane (the switch is the
-// atomic flush), clock widget reparented, seconds arc, wifi glyph grey
+// atomic flush), clock widget reparented, NO seconds arc (no arc during
+// the sync, user decision 2026-11-28), wifi glyph grey
 // = still connecting; tick_screen_wifi flips it WHITE on
 // wifi_manager_is_connected() — a state compare, not a per-tick style
 // set. The UI-tick hand-off: !running && done && !demo — the only

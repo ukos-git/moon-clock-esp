@@ -6,10 +6,12 @@
 // boot producer.
 // Each producer arms the pipeline; the row watermark is bumped by the
 // producer under s_rgb_mtx and free-runs regardless of the tick. The
-// home/wifi screens' seconds arc reads that watermark as the compute
-// progress bar (the bake reveal retired 2026-11-24 — the arc is a plain
-// LVGL object, not a panel-write; the partial bounce is never displayed,
-// so there is no heal path). Publication is ONE atomic whole-panel
+// home screen's seconds arc reads that watermark as the compute
+// progress bar (the wifi screen carries no arc — no arc during the
+// sync, 2026-11-28 — so a bake landing while it is up shows none; the
+// bake reveal retired 2026-11-24 — the arc is a plain LVGL object, not
+// a panel-write; the partial bounce is never displayed, so there is no
+// heal path). Publication is ONE atomic whole-panel
 // lv_refr_now under s_rgb_mtx + the drain witness — s_frame is written
 // whole; the finished rows reach the panel as s_frame + s_rgb published
 // in ONE mutex block.
