@@ -107,7 +107,7 @@ typedef struct _objects_t {
     lv_obj_t *settings_deep_sleep;
     lv_obj_t *settings_wifi;
     lv_obj_t *settings_wifi_password;
-    lv_obj_t *settings_time;        /* manual time/date entry (P4 + knob entry point; the screen is shared) */
+    lv_obj_t *settings_time;        /* manual time/date entry (every board's hub entry; the screen is shared) */
     lv_obj_t *settings_tz;          /* timezone / UTC offset picker (S3 + P4 entry point) */
     lv_obj_t *settings_alarm_sound; /* alarm sound picker (S3 + P4 entry point) */
     lv_obj_t *settings_display;     /* display base-orientation trim (wall-mount rotation) */

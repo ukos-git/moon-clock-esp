@@ -75,7 +75,7 @@ static void event_handler_cb_modem_sleep_arc_clock_seconds_modem(lv_event_t *e) 
 #define GLYPH_WIFI "\xEF\x87\xAB"      /* U+F1EB */
 #define GLYPH_STOPWATCH "\xEF\x8B\xB2" /* U+F2F2 (was \xEF\xA7\xB2 = U+F9F2, absent -> a box) */
 #define GLYPH_ALARM "\xEF\x8D\x8E"     /* U+F34E */
-#define GLYPH_CLOCK "\xEF\x80\x97"     /* U+F017 (manual time entry; the fonts_p4 + fonts_knob regular sets only) */
+#define GLYPH_CLOCK "\xEF\x80\x97"     /* U+F017 (manual time entry; the regular set -- all three boards) */
 #define GLYPH_GLOBE "\xEF\x82\xAC"     /* U+F0AC (timezone entry; the solid set -- both boards) */
 #define GLYPH_SPEAKER "\xEF\x80\xA8"   /* U+F028 (alarm-sound entry; the solid set -- both boards) */
 #define GLYPH_ROTATE "\xEF\x8B\xB1"    /* U+F2F1 (display base-orientation entry; the solid set -- all three boards) */
@@ -719,23 +719,22 @@ void create_screen_settings_hub() {
     lv_obj_add_event_cb(objects.settings_hub_exit, event_handler_cb_hub_exit, LV_EVENT_CLICKED, 0);
 
     /* Icon ring: EQUAL ARC DISTANCES -- the icons sit 360/n degrees apart
-     * on the ring (S3: 7 icons, ~51.4 deg; P4/knob: 8 icons, 45 deg), the
-     * deep-sleep icon anchored at the bottom (180 deg). On the P4 and the
-     * knob the ring carries the clock (manual time entry, U+F017 -- the
-     * fonts_p4 / fonts_knob regular sets only) first. Moon weight
-     * distinguishes the two sleep screens (regular / solid); the globe
-     * (timezone, U+F0AC, solid), the speaker (alarm sound, U+F028, solid)
-     * and the rotate arrow (display trim, U+F2F1, solid) are on all three
-     * boards. */
+     * on the ring (8 icons, 45 deg, on every board), the deep-sleep icon
+     * anchored at the bottom (180 deg). The ring carries the clock (manual
+     * time entry, U+F017) first: the offline fallback every board needs,
+     * the S3 included (its PCF85063A is the time base, but a wrong or
+     * junk RTC time is corrected here when NTP sync is unavailable). Moon
+     * weight distinguishes the two sleep screens (regular / solid); the
+     * globe (timezone, U+F0AC, solid), the speaker (alarm sound, U+F028,
+     * solid) and the rotate arrow (display trim, U+F2F1, solid) are on
+     * all three boards. */
     struct hub_icon {
         const char *glyph;
         const lv_font_t *font;
         enum ScreensEnum target;
     };
     static const struct hub_icon ring[] = {
-#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)
         {GLYPH_CLOCK, &ui_font_fontawesome7_regular_96_icons, SCREEN_ID_SETTINGS_TIME},
-#endif
         {GLYPH_ALARM, &ui_font_fontawesome7_regular_96_icons, SCREEN_ID_SETTINGS_ALARM},
         {GLYPH_MOON, &ui_font_fontawesome7_regular_96_icons, SCREEN_ID_SETTINGS_LIGHT_SLEEP},
         {GLYPH_MOON, &ui_font_fontawesome7_solid_96_icons, SCREEN_ID_SETTINGS_DEEP_SLEEP},
@@ -744,36 +743,23 @@ void create_screen_settings_hub() {
         {GLYPH_SPEAKER, &ui_font_fontawesome7_solid_96_icons, SCREEN_ID_SETTINGS_ALARM_SOUND},
         {GLYPH_ROTATE, &ui_font_fontawesome7_solid_96_icons, SCREEN_ID_SETTINGS_DISPLAY},
     };
-    /* Ring radius, balanced against the central exit disk (96 px ink at
-     * the 96 px font, 148 px on the P4's scaled icon font): at 140 (466)
-     * the icons' inner edge sits 44 px off the disk's rim and their outer
-     * edge 45 px off the panel rim (233 = 466/2) -- equal breathing room
-     * both sides (117 huddled the icons against the disk with ~68 px of
-     * free margin outside; the 2026-11-04 "stacked icons" report). At
-     * 720 the same UI_PX ratio gives R = 216 (inner 68 / outer 70). The
-     * 7-icon S3 ring's chord at 140 is 121 px > the 96 px icon width, so
-     * the icons never crowd each other. */
-    /* The P4 and the knob carry an 8th icon (the manual-time clock), so
-     * their ring's angular step is 45 deg, not the 51.4 deg of the
-     * 7-icon S3 ring -- and the adjacent chord (2 R sin(pi/n)) at R=140
-     * is only ~107 px (466 space) vs the ~121 px the 7-icon ring gets:
-     * the icon ink boxes then touch (the 2026-11-16 "speaker + rotate
-     * overlap on the P4" report). Push the ring out to R=162 so its chord
-     * (~124) matches the S3's clearance; the inner/outer margins still
-     * clear (central disk + panel rim) with headroom -- at the knob's 360
-     * px the same UI_PX ratio gives R ~125 (chord ~96 px vs the 74 px
-     * icon ink, inner edge 88 off the exit disk's rim, outer 162 of the
-     * 180 px panel radius). The 7-icon S3 keeps 140. */
-#if defined(CONFIG_BOARD_P4) || defined(CONFIG_BOARD_KNOB)
+    /* Ring radius, uniform across the family: 162. An 8-icon ring's
+     * adjacent chord (2 R sin(pi/n)) at the old 140 (466 space) is only
+     * ~107 px -- the icon ink boxes touch (the 2026-11-16 "speaker +
+     * rotate overlap on the P4" report, which pushed the 8-icon P4/knob
+     * ring out to 162). The S3's ring is now the same 8-icon one (the
+     * manual-time clock entry is on every board), so it moves with it:
+     * at 162 the chord is ~124 px -- the clearance the 7-icon S3 ring had
+     * at 140 -- and the inner/outer margins (central exit disk, panel
+     * rim) still clear with headroom on the 466 and 720 panels; at the
+     * knob's 360 px the same UI_PX ratio gives R ~125 (chord ~96 px vs
+     * the 74 px icon ink). */
     const int32_t R = UI_PX(162);
-#else
-    const int32_t R = UI_PX(140);
-#endif
     const size_t n = sizeof(ring) / sizeof(ring[0]);
     const float step = 360.0f / (float)n;
     /* The deep-sleep entry's index: the icon anchored at the bottom
-     * (180 deg). Found by target (not by n - 3 -- the ring's count
-     * differs between the boards and the anchor must not drift). */
+     * (180 deg). Found by target, not by index, so the anchor cannot
+     * drift if the ring's contents are ever reordered. */
     float deep = 0.0f;
     for (size_t i = 0; i < n; i++) {
         if (ring[i].target == SCREEN_ID_SETTINGS_DEEP_SLEEP) {
@@ -790,8 +776,8 @@ void create_screen_settings_hub() {
         /* Demo-mode walk registry (screens_hub_icons): the tour taps
          * the REAL icons (hit test + CLICKED handler) instead of
          * loadScreen, so it verifies the touch entry path on camera.
-         * The hub is created once at boot; 8 covers the 8-icon P4/knob
-         * ring exactly and the 7-icon S3 ring with headroom. */
+         * The hub is created once at boot; 8 covers the 8-icon ring of
+         * every board exactly. */
         if (s_hub_icons_n < (int)(sizeof(s_hub_icons) / sizeof(s_hub_icons[0]))) {
             s_hub_icons[s_hub_icons_n] = icon;
             s_hub_icon_targets[s_hub_icons_n] = ring[i].target;
@@ -3079,9 +3065,10 @@ void tick_screen_settings_wifi_password() {}
  * the trusted flag up (undim + the alarm fire gate), and the moon
  * re-bake when the calendar day changes (the day tick). The rollers
  * re-seed from the wall clock on every entry. Reached by the settings
- * hub's clock icon, which the P4 adds and the S3 does not (its time
- * comes from the PCF85063A); the screen itself is shared, so the S3
- * build stays structurally identical. */
+ * hub's clock icon on every board -- the offline fallback that corrects
+ * a wrong or junk time (NTP sync unavailable, the S3's PCF85063A
+ * included) -- and the screen itself is shared, so all three builds
+ * stay structurally identical. */
 
 /* A "%02d" option string per value in [from..to] (the roller rows). */
 static void time_roller_options(char *buf, size_t n, int from, int to) {
@@ -3157,10 +3144,9 @@ static void event_handler_cb_settings_time_exit(lv_event_t *e) {
 }
 
 /* The two separator glyphs between the rollers: a `:` in the time row
- * (the 96 px clock font carries it) and a `.` in the date row (the
- * P4's 48 px numbers font is regenerated with the dot; the S3 build
- * never reaches this screen, so its digit-only font is untouched).
- * Non-clickable, so touches fall through to the rollers. */
+ * (the 96 px clock font carries it) and a `.` in the date row (the 48
+ * px numbers font carries the dot on every tier). Non-clickable, so
+ * touches fall through to the rollers. */
 static void settings_time_separator(lv_obj_t *parent, const char *text, const lv_font_t *font, int32_t x, int32_t y) {
     lv_obj_t *sep = lv_label_create(parent);
     lv_obj_set_style_text_font(sep, font, LV_PART_MAIN | LV_STATE_DEFAULT);
