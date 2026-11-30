@@ -393,8 +393,10 @@ The default is therefore the single value 900 (+90°), verified on the bench.
 The per-clock fine trim (the **ZERO ANGLE** roller in settings) adds on top of this shared base.
 
 Only the flat pose may redefine home.
-A **180° flip** re-tracks the home axis only from step 0.
+A **180° flip** re-tracks the home axis only from step 0, and only within a tight cone of the current home (two int4 levels, about 14°).
 If the firmware adopted a home mid-flip, the flip's passing pose would become the new home: the "the clock woke up sideways" bug class.
+The 2 s press (below) stays the explicit re-home for a deliberate re-pose.
+A tilt during a WiFi sync is computed but not drawn while the panel traffic hold is live (the radio storm, :doc:`the display pipeline <display>`); it lands with the release repaint, and the sync itself never touches the orientation state.
 
 The idle and sleep state machine
 --------------------------------
@@ -709,7 +711,7 @@ The third consumer, the moon's out-of-plane orbit (``moon_imu_tick``, ``moon_ui.
 .. graphviz:: ../_graphs/tilt-pipeline-monitor.dot
    :alt: The 1 Hz activity and wake monitor.
    :align: center
-   :caption: The 1 Hz monitor (``moon_tilt_monitor_cb``): two EMAs, the departure angle, the two bars and the 2-sample streak.
+   :caption: The 1 Hz monitor (``moon_tilt_monitor_cb``): two EMAs, the at-rest velocity gate on the pose, the departure angle, the two bars and the 2-sample streak.
 
 ``moon_tilt_monitor_cb`` runs its own 1 s ``lv_timer`` (``moon_ui.c``), deliberately separate from the moon tick.
 The moon tick is paused in sleep, and the wake check must run there.
@@ -717,9 +719,11 @@ With ``CONFIG_UI_IMU_ENABLE=n`` the timer survives only to cache the LVGL task h
 A fast EMA (α 0.5) gives ``s_pose_g``, unit-normalized; the first sample seeds both EMAs, so the first departure is zero.
 Departure is ``acos(dot)`` between the pose and the settled reference, in degrees, never a raw sample delta.
 The at-rest noise floor (p90 about 3.3°) is why raw deltas fired "woke right after sleep entry".
-Below ``UI_IMU_ACTIVITY_DEG`` (5°) the pose counts as settled, and the slow EMA (α 0.2) absorbs it into the reference.
-It absorbs only while settled, so the at-rest drift of about 0.4–0.7°/s is tracked rather than fought.
+The device counts as **at rest** when the fast pose EMA has moved less than ``UI_IMU_REST_VELOCITY_DEG`` (3°/s) since the last 1 Hz sample — a velocity gate on the pose, not a test on the departure from the reference.
+Only while at rest does the slow EMA (α 0.2) absorb the pose into the reference, so the at-rest drift of about 0.4–0.7°/s is tracked rather than fought.
 The drift ceiling is the bar ×α/(1−α) = 1.25°/s; α 0.1 sat at its ceiling on a hot board.
+The velocity gate exists because the tracker used to key on the departure: after the device was re-posed and left there the departure pinned far above the 5° activity bar, the reference could never catch up, and the monitor never settled again — the tilt then held the idle timer every second (the device never slept) and the orientation home stayed locked to the stale pose.
+A velocity gate closes that loop: a deliberate move runs far above 3°/s (no tracking; the two bars still fire on departure exactly as before), while a still hold at *any* pose comes to rest within a second, the reference adopts the new pose and the departure collapses to about zero, so the device is free to sleep again.
 The two bars are per-state thresholds on the same departure.
 Awake, the 5° activity bar holds the idle timer.
 Asleep, the deliberate pick-up bar ``UI_IMU_WAKE_DEG`` (20°) cannot be cleared by table vibration or drift; the band from 5 to 20° does neither.
@@ -739,7 +743,7 @@ A flat gate below 0.25 g leaves the in-plane pose undefined, and the orientation
 The 1 s running mean (``ORI_WINDOW`` 10) is the 1 Hz low-pass.
 Stable means the filtered mean holds within one int4 level for ``ORI_STABLE_SAMPLES`` 15 (about 1.5 s).
 An integer dot and cross quadrant picks the step from {0, 90, 180, 270}° (clockwise positive), with no atan2 and no floats.
-The step is decided before the reference re-tracks, and re-tracking happens only while settled and at step 0.
+The step is decided before the reference re-tracks, and re-tracking happens only while at rest, at step 0, and within two int4 levels (about 14°) of the current home — the monitor's settled is a velocity gate, true at rest at any pose, so the closeness test keeps a re-posed device from silently re-homing the instant its pose falls back into the step-0 cone.
 So a fast 180° flip cannot adopt its passing pose as home (the "clock woke up sideways" bug class).
 The step must come out of 10 consecutive samples (about 1 s) before it applies, so a deliberate move costs at most about 1 s.
 The applied value is ``v10 = (ORI_BASE_V10 + s_user_base_v10) − step×10``, with the sign from ``UI_CLOCK_ROLL_SIGN``.

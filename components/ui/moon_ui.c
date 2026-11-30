@@ -2338,28 +2338,47 @@ static void moon_imu_tick(void) {
  * is the core-UI wake input, but a tilt-only session must not strand
  * the device asleep).
  *
- * Motion test: the DEPARTURE (deg) of the current pose from a
- * settled-pose reference, NOT the delta between two raw samples. The
- * raw per-sample delta (the old test) amplifies per-sample noise: on
- * this board the at-rest noise floor (1 Hz, device on a table) has
- * p90 ~3.3 deg with a long tail, and a streak of two raw deltas above
- * UI_IMU_ACTIVITY_DEG (5) still fired 3-9 s after sleep entry ("wakes
- * right after entering sleep"). The fix is a reference: s_pose_g is a
- * fast EMA of the raw gravity (the current pose, per-sample noise
- * suppressed) and s_rest_g is a SLOW EMA of it (the settled pose),
- * updated only while settled so it tracks the measured at-rest drift
- * (~0.4-0.7 deg/s on this board, faster when warm after a long bake)
- * instead of fighting it. At rest the departure therefore sits ~1.5 deg
- * or less (measured 2026-10-27), far below every threshold; only a
- * deliberate move produces a large departure. The tracking ceiling is
- * the bar x alpha / (1 - alpha) of drift: 5 deg x 0.2 / 0.8 = 1.25 deg/s
- * at the activity bar -- a first-order EMA lags a ramp by (1 - alpha) /
- * alpha of the drift velocity, so drift above the ceiling pins the
- * departure just over the bar and the device would hold its idle timer
- * forever (never sleep). The original alpha 0.1 (ceiling 0.56 deg/s)
- * was measured right at its ceiling on a hot board; 0.2 doubles the
- * margin. The wake-bar ceiling (20 x 0.2 / 0.8 = 5 deg/s) is still far
- * above any real drift.
+ * Motion test (activity / wake): the DEPARTURE (deg) of the current
+ * pose from a settled-pose reference, NOT the delta between two raw
+ * samples. The raw per-sample delta (the old test) amplifies per-sample
+ * noise: on this board the at-rest noise floor (1 Hz, device on a
+ * table) has p90 ~3.3 deg with a long tail, and a streak of two raw
+ * deltas above UI_IMU_ACTIVITY_DEG (5) still fired 3-9 s after sleep
+ * entry ("wakes right after entering sleep"). The fix is a reference:
+ * s_pose_g is a fast EMA of the raw gravity (the current pose, per-
+ * sample noise suppressed) and s_rest_g is a SLOW EMA of it (the
+ * settled pose). At rest the departure therefore sits ~1.5 deg or less
+ * (measured 2026-10-27), far below every threshold; only a deliberate
+ * move produces a large departure.
+ *
+ * Reference tracking is gated on POSE VELOCITY, not on the departure:
+ * the device counts as at rest when the change of the fast pose EMA
+ * between two 1 Hz samples (s_pose_prev -> s_pose_g, both unit, so
+ * deg/s) is below UI_IMU_REST_VELOCITY_DEG (default 3 deg/s). The
+ * departure gate was the old tracker and it DEADLOCKED: s_rest_g moved
+ * only while the departure was below the activity bar (5 deg) -- i.e.
+ * only while within 5 deg of the reference itself -- so a sustained
+ * re-pose (the device tilted 90 deg and left there) pinned the
+ * departure at ~90 deg forever, the reference could never catch up,
+ * and the monitor never settled again. Field consequences: the tilt
+ * held the idle timer every second (the device never slept after a
+ * re-pose) and the screen-orientation home reference (actions.c
+ * re-tracks only while settled) stayed locked to the stale pose, so a
+ * tilt during a WiFi sync was "applied wrongly" afterwards. The
+ * velocity gate closes the loop: a deliberate move has a velocity far
+ * above the bar (no tracking; activity/wake fire on departure exactly
+ * as before), and a still hold -- at ANY pose -- comes to rest within
+ * ~1 s, the reference adopts the new resting pose and the departure
+ * collapses to ~0, so the device is free to sleep again.
+ *
+ * The reference EMA ceiling is the bar x alpha / (1 - alpha) of drift:
+ * 5 deg x 0.2 / 0.8 = 1.25 deg/s -- a first-order EMA lags a ramp by
+ * (1 - alpha) / alpha of the drift velocity, so drift above the ceiling
+ * pins the pose ~4 deg from the reference (still below the activity bar
+ * with the 0.2 alpha, which was chosen against the measured 0.4-0.7
+ * deg/s at-rest drift, faster when warm after a long bake; the original
+ * alpha 0.1 left no margin). The velocity bar (3 deg/s) sits well above
+ * that same drift and the EMA-smoothed at-rest noise (~2 deg/s p90).
  *
  * Two thresholds:
  *   - awake (hold the idle timer while the user manipulates the ball):
@@ -2382,14 +2401,19 @@ static void moon_imu_tick(void) {
 #ifndef CONFIG_UI_IMU_WAKE_DEG
 #define CONFIG_UI_IMU_WAKE_DEG 20
 #endif
+#ifndef CONFIG_UI_IMU_REST_VELOCITY_DEG
+#define CONFIG_UI_IMU_REST_VELOCITY_DEG 3
+#endif
 #define MOON_TILT_SMOOTH_ALPHA 0.5f /* fast EMA: the current pose */
 #define MOON_TILT_REST_ALPHA 0.2f   /* slow EMA: the settled reference (see the ceiling note above) */
 static float s_pose_g[3];           /* fast EMA of the raw gravity, unit vector */
-static float s_rest_g[3];           /* slow EMA, updated only while settled, unit */
+static float s_rest_g[3];           /* slow EMA, updated only while at rest, unit */
+static float s_pose_prev[3];        /* the previous fast-EMA pose (the velocity gate) */
 static bool s_have_g;
 static int s_motion_streak; /* consecutive samples above the active bar */
-static bool s_tilt_settled; /* the monitor's settled state (departure below the
-                             * activity bar) -- see moon_ui_tilt_settled */
+static bool s_tilt_settled; /* the monitor's at-rest state (pose velocity below
+                             * the bar, regardless of the departure) -- see
+                             * moon_ui_tilt_settled */
 
 /* Normalize a gravity vector (the magnitude wanders around 1 g; the
  * departure test is an angle, so keep both EMAs unit). */
@@ -2417,13 +2441,17 @@ static void moon_tilt_monitor_cb(lv_timer_t *timer) {
     float g[3];
     if (imu_read_gravity(g)) {
         if (!s_have_g) {
-            /* First sample seeds both EMAs: zero departure. */
+            /* First sample seeds both EMAs and the velocity baseline:
+             * zero departure, zero velocity. */
             s_pose_g[0] = g[0];
             s_pose_g[1] = g[1];
             s_pose_g[2] = g[2];
             s_rest_g[0] = g[0];
             s_rest_g[1] = g[1];
             s_rest_g[2] = g[2];
+            s_pose_prev[0] = g[0];
+            s_pose_prev[1] = g[1];
+            s_pose_prev[2] = g[2];
             s_have_g = true;
             s_tilt_settled = true; /* zero departure at the seed */
         } else {
@@ -2432,6 +2460,18 @@ static void moon_tilt_monitor_cb(lv_timer_t *timer) {
             s_pose_g[1] += MOON_TILT_SMOOTH_ALPHA * (g[1] - s_pose_g[1]);
             s_pose_g[2] += MOON_TILT_SMOOTH_ALPHA * (g[2] - s_pose_g[2]);
             moon_unit3(s_pose_g);
+            /* Velocity: the change of the fast pose EMA since the last
+             * sample (1 Hz samples, so deg/s). The tracker gate (below),
+             * NOT the activity/wake decision. */
+            float cv = s_pose_prev[0] * s_pose_g[0] + s_pose_prev[1] * s_pose_g[1] + s_pose_prev[2] * s_pose_g[2];
+            if (cv < -1.0f)
+                cv = -1.0f;
+            else if (cv > 1.0f)
+                cv = 1.0f;
+            float vel_deg = acosf(cv) * 57.29577951308232f;
+            s_pose_prev[0] = s_pose_g[0];
+            s_pose_prev[1] = s_pose_g[1];
+            s_pose_prev[2] = s_pose_g[2];
             /* Departure of the pose from the settled reference. */
             float c = s_pose_g[0] * s_rest_g[0] + s_pose_g[1] * s_rest_g[1] + s_pose_g[2] * s_rest_g[2];
             if (c < -1.0f)
@@ -2439,10 +2479,14 @@ static void moon_tilt_monitor_cb(lv_timer_t *timer) {
             else if (c > 1.0f)
                 c = 1.0f;
             dep_deg = acosf(c) * 57.29577951308232f;
-            if (dep_deg < (float)CONFIG_UI_IMU_ACTIVITY_DEG) {
-                /* Settled: the slow reference absorbs the current pose
-                 * (and any slow at-rest drift), so at rest the departure
-                 * stays far below both bars. */
+            if (vel_deg < (float)CONFIG_UI_IMU_REST_VELOCITY_DEG) {
+                /* At rest -- regardless of the distance from the (possibly
+                 * stale) reference: the slow reference absorbs the current
+                 * pose (and any slow at-rest drift), so a still hold at ANY
+                 * pose settles and the departure collapses to ~0. The
+                 * velocity gate, not the departure, is the tracker: a
+                 * departure-gated tracker deadlocked on a sustained re-pose
+                 * (see the file comment). */
                 s_rest_g[0] += MOON_TILT_REST_ALPHA * (s_pose_g[0] - s_rest_g[0]);
                 s_rest_g[1] += MOON_TILT_REST_ALPHA * (s_pose_g[1] - s_rest_g[1]);
                 s_rest_g[2] += MOON_TILT_REST_ALPHA * (s_pose_g[2] - s_rest_g[2]);

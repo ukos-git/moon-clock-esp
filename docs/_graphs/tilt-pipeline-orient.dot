@@ -15,9 +15,12 @@
 //   integer dot/cross quadrant (no atan2, no floats in the decision)
 //   -> step in {0, 90, 180, 270} deg CW-positive; the step is
 //   decided BEFORE the reference re-tracks, and re-tracking happens
-//   only while SETTLED and step == 0 — the fast 180 flip cannot adopt
-//   its transient pose as home (the "clock woke up sideways" bug
-//   class).
+//   only while at REST (the monitor's velocity-gated settled), at
+//   step == 0, and within 2 int4 levels (~14 deg) of the current home
+//   — the settled verdict is a velocity gate (true at rest at ANY
+//   pose), so the closeness test stops a re-posed device silently
+//   re-homing; the fast 180 flip cannot adopt its transient pose as
+//   home (the "clock woke up sideways" bug class).
 //   sustained confirmation: the step must be produced by ORI_WINDOW
 //   (10) consecutive samples (~1 s) before it applies — a single
 //   transient or I2C glitch is diluted out; a deliberate move costs
@@ -64,7 +67,7 @@ digraph tilt_pipeline_orient {
            fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     resync [label="2 s press re-sync —\nstable AND on-axis\nbefore action",
             fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
-    settled [label="the settled verdict —\nre-anchor only\nsettled, step 0",
+    settled [label="the settled verdict\n(a velocity gate) —\nre-anchor only at rest,\nstep 0, ~14 deg cone",
              fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
 
     gate -> quant;

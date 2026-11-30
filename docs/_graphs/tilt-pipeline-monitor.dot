@@ -7,15 +7,22 @@
 // Fast EMA (alpha 0.5) of the raw g -> s_pose_g, unit-normalized:
 // the current pose with per-sample noise suppressed; the FIRST
 // sample seeds both EMAs (zero departure).
+// velocity = the angle the fast pose EMA moved between two 1 Hz
+// samples (deg/s). AT REST is gated on VELOCITY < UI_IMU_REST_
+// VELOCITY_DEG (3 deg), NOT on the departure: a departure-gated
+// tracker deadlocked on a sustained re-pose (the device tilted 90
+// deg and left there sat ~90 deg from the reference forever, so the
+// reference never caught up and the monitor never settled again —
+// the tilt held the idle timer every second and the orientation home
+// stayed locked to the stale pose). At rest (ANY pose) the slow EMA
+// (alpha 0.2) absorbs the pose into the reference (so the ~0.4-0.7
+// deg/s at-rest drift is tracked, not fought; ceiling bar x
+// alpha/(1-alpha) = 1.25 deg/s — alpha 0.1 sat AT its ceiling on a
+// hot board); streak reset; the at-rest verdict is exported.
 // departure = acos(dot) between pose and settled reference, in
 // degrees — NOT the delta of two raw samples (the p90 ~3.3 deg
 // at-rest noise floor is why raw deltas fired "woke right after
-// sleep entry").
-// departure < UI_IMU_ACTIVITY_DEG (5 deg): SETTLED — the slow EMA
-// (alpha 0.2) absorbs the pose into the reference (only while
-// settled, so the ~0.4-0.7 deg/s at-rest drift is tracked, not
-// fought; ceiling bar x alpha/(1-alpha) = 1.25 deg/s — alpha 0.1
-// sat AT its ceiling on a hot board); streak reset.
+// sleep entry"). Departure alone now drives the TWO BARS.
 // The TWO BARS are per-STATE thresholds on the same departure —
 // awake: the activity bar (5 deg, holds the idle timer while the
 // user manipulates the ball); asleep: the deliberate-pick-up wake
@@ -35,7 +42,7 @@
 // Rendered inline as SVG by sphinx.ext.graphviz (dot on PATH).
 digraph tilt_pipeline_monitor {
     rankdir=TB;
-    label="The 1 Hz monitor — EMAs, departure, two bars, a streak";
+    label="The 1 Hz monitor — EMAs, a velocity gate, the two bars, a streak";
     labelloc="t"; labeljust="c";
     fontname="Helvetica"; fontsize=12;
     graph [nodesep=0.45, ranksep=0.45];
@@ -47,8 +54,11 @@ digraph tilt_pipeline_monitor {
     mon [label="its own 1 s timer —\nNEVER the moon tick\n(pauses in sleep)",
          fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     fast [label="fast EMA α 0.5 →\ns_pose_g unit-norm;\nfirst sample seeds"];
+    vel [label="velocity = the fast\nEMA's change since the\nlast 1 Hz sample (deg/s)",
+         fillcolor="#e7f2e4", color="#2f7d32", fontcolor="#1e5420"];
     dep [label="departure = acos\nof the dot, degrees\n— not a raw delta"];
-    settle [label="settled below 5° —\nslow EMA α 0.2 ab-\nsorbs; streak reset"];
+    settle [label="at rest below 3°/s —\nslow EMA α 0.2 ab-\nsorbs; streak reset",
+            fillcolor="#e7f2e4", color="#2f7d32", fontcolor="#1e5420"];
     bars [label="the TWO BARS — awake\n5° activity; asleep\n20° pick-up wake",
           fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
     streak [label="streak of 2 gates\nboth bars; 1 Hz call\n= the rate cap"];
@@ -57,8 +67,9 @@ digraph tilt_pipeline_monitor {
           fillcolor="#f6f1e2", color="#b07d10", fontcolor="#6b4e08"];
 
     mon -> fast;
+    fast -> vel;
     fast -> dep;
-    dep -> settle;
+    vel -> settle;
     dep -> bars [color="#2b5fb0", penwidth=1.6];
     bars -> streak;
     streak -> sink [color="#2b5fb0", penwidth=1.6];

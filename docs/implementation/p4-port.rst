@@ -29,7 +29,7 @@ The two chips side by side
      - GT911 (I2C)
    * - IMU
      - QMI8658C (I2C)
-     - (same class; board plumbing)
+     - absent (no motion sensor — no tilt wake or clock roll)
    * - RTC
      - PCF85063A behind TCA9554 (ALM wake)
      - none (app-level deep sleep; software one-shot)

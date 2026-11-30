@@ -457,6 +457,33 @@ menu "UI Component Configuration"
             departure) must not wake, only a deliberate tilt. Lower it
             for more sensitive wake.
 
+    config UI_IMU_REST_VELOCITY_DEG
+        int "Tilt monitor at-rest velocity (deg/s)"
+        default 3
+        range 1 15
+        help
+            The tilt monitor counts the device as AT REST -- and only
+            then lets the settled-pose reference (s_rest_g) track the
+            pose -- when the change of the fast pose EMA between two 1
+            Hz samples is below this velocity. The tracker was previously
+            gated on the DEPARTURE from the reference, which deadlocked
+            on a sustained re-pose: a device tilted and left there sat
+            ~90 deg from the reference forever, so the reference never
+            caught up, the monitor never settled, the tilt held the idle
+            timer every second (the device never slept again) and the
+            screen-orientation home reference stayed locked to the stale
+            pose (a tilt during a WiFi sync was "applied wrongly"
+            afterwards). The velocity gate closes the loop: a deliberate
+            move has a velocity far above the bar (no tracking; activity
+            and wake fire on departure exactly as before), and a still
+            hold at ANY pose comes to rest within ~1 s, the reference
+            adopts the new resting pose and the device is free to sleep.
+            The measured at-rest drift is ~0.4-0.7 deg/s (faster when
+            warm after a long bake); the EMA-smoothed at-rest noise is
+            ~2 deg/s p90, so the 3 deg/s default has margin. Lowering it
+            makes a re-pose settle faster but risks tracking a slow
+            deliberate move as at-rest.
+
     config UI_IMU_ANGLE_SIGN
         int "IMU angle sign (+1 or -1, flips the orbit direction)"
         default 1

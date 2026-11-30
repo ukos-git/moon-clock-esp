@@ -101,11 +101,11 @@ The settings screens (:doc:`the round keyboard <../keyboard>`) and the clock-rol
 
 The QMI8658C IMU (accelerometer and gyro) sits on I²C and drives two behaviours that a photo cannot show.
 The tilt wake wakes the device when it leaves a settled pose.
-The clock roll counter-rotates the clock face so it stays upright as you tilt the board.
+The orientation correction counter-rotates the screen in 90° steps so the UI stays upright as you tilt the board.
 Both are described in :doc:`the clock and sleep machine <../implementation/clock-sleep>`.
-Both run on the 1 s monitor tick, not the chip's stream.
-The firmware reads 86,400 samples a day, while the chip produces them at its 1000 Hz output data rate.
-So the firmware reads one sample in a thousand (:ref:`the silicon ladder <silicon-ladder-perf>`).
+The wake runs on the 1 s monitor tick; the orientation correction samples at its own 10 Hz on a 100 ms gate.
+Neither rides the chip's stream.
+The firmware reads one sample in a thousand of the chip's 1000 Hz output data rate (:ref:`the silicon ladder <silicon-ladder-perf>`).
 
 The PCF85063A RTC sits behind a TCA9554 IO expander on I²C.
 The RTC keeps the clock running through light sleep.

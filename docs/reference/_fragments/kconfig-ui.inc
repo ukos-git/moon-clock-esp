@@ -179,6 +179,16 @@ IMU and tilt coupling
      - Tilt *wake* threshold, 5–45°: the departure that, while asleep,
        wakes the device. Higher than the activity threshold on purpose
        — table vibration and the ~0.4°/s at-rest drift must not wake.
+   * - ``UI_IMU_REST_VELOCITY_DEG``
+     - ``3``
+     - Tilt *at-rest* velocity, 1–15°/s: below this the monitor counts
+       the pose at rest and the settled-pose EMA adopts it — a velocity
+       gate on the pose, not on the departure (a departure-gated
+       tracker deadlocked on a sustained re-pose: the reference never
+       caught up, the device never slept, and the orientation home
+       stayed locked to the stale pose). The measured at-rest drift
+       (~0.4–0.7°/s, warmer boards faster) and the EMA-smoothed at-rest
+       noise (~2°/s p90) sit well under the 3°/s default.
    * - ``UI_IMU_ANGLE_SIGN``
      - ``1``
      - IMU angle sign (+1/−1), flips the orbit direction. The

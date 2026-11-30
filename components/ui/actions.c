@@ -200,10 +200,13 @@ static void wifi_sync_kickoff(void) {
 #define ORI_FLAT_GATE2 4  /* squared flat gate: below |g_xy| = 0.25 g the pose is undefined */
 /* The base orientation (LVGL units, positive = clockwise): the panel is
  * physically mounted off, so even the "no tilt" state (step 0) displays
- * pre-rotated. Per-board via Kconfig (UI_ORI_BASE_V10): P4 900 (task
- * #54 bench), S3 AMOLED 1800 (bench 2026-11-08 - its content sat 90 deg
- * CCW of true up at rest). The #ifndef seed only serves hosts without
- * the generated sdkconfig; on device the Kconfig value always wins. */
+ * pre-rotated. All three moon-clock panels (S3 AMOLED, P4, knob) are
+ * mounted the same 90 deg CW of the bezel "12 o'clock", so the base is
+ * the single shared value 900 (UI_ORI_BASE_V10) -- the per-board 1800
+ * that followed (the S3 since 37ee73b, the knob by fallthrough) was a
+ * regression against the 90 the user verified on the bench 2026-11-16.
+ * The #ifndef seed only serves hosts without the generated sdkconfig; on
+ * device the Kconfig value always wins. */
 #ifndef CONFIG_UI_ORI_BASE_V10
 #define CONFIG_UI_ORI_BASE_V10 900
 #endif
@@ -627,11 +630,14 @@ static void screen_orientation_apply(void) {
      * BEFORE the reference re-tracks: a fast 180-degree flip settles into
      * the NEW pose, and re-tracking there would adopt it as the new home
      * (the departure would read 0 and the upside-down UI would be
-     * confirmed). The reference re-tracks only on step 0 -- the device
-     * returning to the home pose -- so a deliberate re-pose keeps its
-     * absolute correction instead of being re-anchored. (Frozen while the
-     * headless script is active: the settled-on-bench state would track
-     * the synthetic pose and erase the driven departure.) */
+     * confirmed). The reference re-tracks only on step 0 WITHIN a tight
+     * cone of the current home (the closeness check at the re-track site
+     * below: the monitor's settled is a velocity gate, true at rest at
+     * any pose) -- the device returning to the home pose -- so a
+     * deliberate re-pose keeps its absolute correction instead of being
+     * re-anchored. (Frozen while the headless script is active: the
+     * settled-on-bench state would track the synthetic pose and erase the
+     * driven departure.) */
     int32_t dot = fx * s_ref_qx + fy * s_ref_qy;
     int32_t cross = fx * s_ref_qy - fy * s_ref_qx;
     if (dot == 0 && cross == 0)
@@ -652,7 +658,19 @@ static void screen_orientation_apply(void) {
 #else
     bool settled = moon_ui_tilt_settled();
 #endif
-    if (settled && step == 0) {
+    /* Re-track only when the pose is also CLOSE to the current home
+     * reference (within 2 int4 levels ~ 14 deg, same idiom as the pose-
+     * stability test above): the monitor's settled is a VELOCITY gate
+     * and is true at rest at ANY pose, so "settled && step 0" alone
+     * would let a re-posed device silently re-home the instant its pose
+     * fell back inside the step-0 cone. The 2 s press resync above stays
+     * the explicit re-home. */
+    int dx = fx - s_ref_qx, dy = fy - s_ref_qy;
+    if (dx < 0)
+        dx = -dx;
+    if (dy < 0)
+        dy = -dy;
+    if (settled && step == 0 && dx <= 2 && dy <= 2) {
         s_ref_qx = fx;
         s_ref_qy = fy;
     }

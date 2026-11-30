@@ -172,9 +172,9 @@ The clock saves power and screen life by sleeping in two stages.
      - The screen goes black.
      - 1 minute after dimming (adjustable, 1–30 min).
 
-A touch wakes the clock from either stage. On the two boards with a
-motion sensor, tilting or picking up the clock wakes it too. An alarm
-always wakes it.
+A touch wakes the clock from either stage. On the board with a motion
+sensor (the S3 AMOLED), tilting or picking up the clock wakes it too.
+An alarm always wakes it.
 
 The first touch only wakes the clock; it does not open the settings.
 Tap again once the screen is bright.
