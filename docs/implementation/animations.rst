@@ -147,7 +147,7 @@ panel, who touches the card, and where the two legs land.
 
        MIN->>MIN: gate (idle, moon-less screen, buffers busy, a fade owns the panel) then arm s_hourly_start
        MIN->>TICK: armed
-       TICK->>P: spawn (latest-wins, 5 s budget); the OLD frame stays up (no 0x51 traffic)
+       TICK->>P: spawn (latest-wins, 5 s budget) — the OLD frame stays up (no 0x51 traffic)
        P->>TF: fetch the hour-centre key (hour*3600 + 1800)
        alt card hit
            TF-->>P: stored gray JPEG (no strip loop, arc shows real seconds)
@@ -159,12 +159,12 @@ panel, who touches the card, and where the two legs land.
            P->>P: publish s_frame + s_rgb in one s_rgb_mtx block
            TICK->>PN: ONE atomic whole-panel flush in the BRIGHT panel, drain-witnessed
        else sleep entry mid-bake (s_compute_stop)
-           P->>P: deletes itself BEFORE the publish; the partial bounce never shows
+           P->>P: deletes itself BEFORE the publish — the partial bounce never shows
            Note over MIN,PN: wake re-arms the cycle (s_baked_hour never committed)
        else producer misses the 5 s budget
            Note over TICK,PN: nothing to restore, the OLD frame is still up
        end
-       Note over MIN,PN: s_baked_hour + s_baked_event commit ON SHOW; a cycle that never shows stays due and self-heals on the next minute tick
+       Note over MIN,PN: s_baked_hour + s_baked_event commit ON SHOW — a cycle that never shows stays due and self-heals on the next minute tick
    </pre>
 
 The bake key is the **hour centre**, ``hour * 3600 + 1800``. It is
