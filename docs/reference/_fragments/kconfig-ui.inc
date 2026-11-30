@@ -189,6 +189,28 @@ IMU and tilt coupling
        stayed locked to the stale pose). The measured at-rest drift
        (~0.4–0.7°/s, warmer boards faster) and the EMA-smoothed at-rest
        noise (~2°/s p90) sit well under the 3°/s default.
+   * - ``UI_IMU_WOM_ENABLE``
+     - ``y``
+     - Drive the dark-sleep tilt wake from the QMI8658C's own
+       Wake-on-Motion mode (the chip detects the motion in hardware at
+       low-power 128 Hz and its INT2 line — the direct wire to GPIO21,
+       CHANGE edge + pull-up — toggles per event; the host does zero I²C
+       while the panel is dark). Armed only at the dark-sleep transition
+       and disarmed on every wake (touch, tilt, alarm screen); the 1 Hz
+       monitor's wake bar stays the fallback when an arm fails. The arm
+       follows the datasheet's Figure 10 without a soft reset (this
+       board's stuck-chip history).
+   * - ``UI_IMU_WOM_THRESHOLD_MG``
+     - ``200``
+     - WoM motion threshold, 1–255 mg (1 mg/LSB): motion above this on
+       the accel is an event. 0 would disable the mode per the datasheet,
+       so the range excludes it; 200 mg sits above drift and
+       footstep-class bumps.
+   * - ``UI_IMU_WOM_BLANKING``
+     - ``32``
+     - WoM blanking time, 0–63 accel samples ignored after arming
+       (32 @ 128 Hz = 250 ms): suppresses the enable transient so the
+       arm itself cannot fire a spurious wake.
    * - ``UI_IMU_ANGLE_SIGN``
      - ``1``
      - IMU angle sign (+1/−1), flips the orbit direction. The

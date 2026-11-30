@@ -668,23 +668,24 @@ The lifecycle above is where both rule kinds land.
 The tilt: activity and wake
 ---------------------------
 
-The accelerometer feeds two decisions; this section covers the second: is someone handling the device?
+The accelerometer feeds the machine's answer to one question: is someone handling the device?
 The answer cannot be "the numbers moved", because a desk clock that wakes at every footstep has a flat battery by morning.
-So the machine keeps a slowly following estimate of the pose the device has settled into.
-It counts activity only when the readings sustain a move away from that pose: far enough, in a consistent direction, for a couple of samples in a row.
-The pose the device fell asleep at is the reference, and motion relative to it is the wake.
+So the machine counts only sustained motion, and it has two instruments for that, split on the panel state.
+**Awake**, the firmware keeps a slowly following estimate of the pose the device has settled into and counts activity only when the readings sustain a move away from that pose: far enough, in a consistent direction, for a couple of samples in a row — the pose the device sits at is the reference, and motion relative to it is the activity.
+**In the dark**, the host stops polling entirely: the QMI8658C decides in hardware (the Wake-on-Motion leg, below).
 
 The tilt sensor (QMI8658C) drives three things.
 The first is the **activity/wake** signal.
 The second is the whole-screen **90° orientation** pipeline (see `The 90° orientation steps`_), the tilt's only UI coupling while the orbit is off.
 The third is the moon's out-of-plane orbit (:doc:`the animation pipelines <animations>`).
 ``UI_MOON_ORBIT_ENABLE`` defaults to ``n`` because the ~2 s relief-DEM re-bake cannot keep up with the tilt cadence.
-The wake fires on **departure from a settled pose**, not on raw per-sample deltas:
+The wake fires on **sustained motion**, not on raw per-sample deltas:
 
-- The firmware tracks the settled pose as an EMA of the gravity vector.
-- A departure has to clear one of **two bars**, per-state thresholds on the same angle: ``UI_IMU_ACTIVITY_DEG`` (5°) while awake, and the deliberate pick-up ``UI_IMU_WAKE_DEG`` (20°) while asleep.
-  It must hold for a **2-sample streak** before it counts as activity.
-  While asleep, the band between the bars neither wakes nor holds.
+- **Awake** (the 1 Hz monitor): the firmware tracks the settled pose as an EMA of the gravity vector, and a departure from it has to clear the activity bar ``UI_IMU_ACTIVITY_DEG`` (5°) for a **2-sample streak** to hold the idle timer.
+- **In the dark** (the Wake-on-Motion leg): the host does not sample at all.
+  The QMI8658C runs its own Wake-on-Motion mode — low-power 128 Hz accel, in-chip motion detection, no data output — and each event it decides toggles its INT2 line (GPIO21, the direct wire).
+  The threshold is ``UI_IMU_WOM_THRESHOLD_MG`` (200 mg); a blanking of ``UI_IMU_WOM_BLANKING`` (32 samples) swallows the arm transient.
+  The 1 Hz monitor's deliberate pick-up bar ``UI_IMU_WAKE_DEG`` (20°) stays the **fallback**: it fires when a WoM arm fails, or when WoM is compiled out.
 
 The design prevents the device from waking right after it slept.
 A device on a desk, jostled by a fan or a footstep, sits at a slightly different pose than the EMA it fell asleep at.
@@ -692,14 +693,15 @@ A raw-delta wake would fire the moment the sleep screen appeared.
 The departure model treats the settled pose as the reference and wakes only on a sustained move away from it.
 That fixes the "the clock woke itself" bug class at the signal level, with no sleep debounce.
 
-The three graphs draw the chain from the code.
+The graphs draw the chain from the code.
 One read path serves two consumers on two clocks: the monitor's 1 Hz timer and the orientation pipeline's 100 ms gate on the UI tick.
 The settled state is the single edge between them, and the 2 s press re-sync carries its own stability and on-axis gates.
+A third leg is not a consumer of the read path at all: the Wake-on-Motion mode below, which replaces polling with an interrupt in the dark.
 
 .. graphviz:: ../_graphs/tilt-pipeline.dot
-   :alt: The tilt chain overview: one IMU read path, three consumers.
+   :alt: The tilt chain overview: one IMU read path, three consumers, plus the WoM dark leg.
    :align: center
-   :caption: The overview. The QMI8658C serves one burst-read path; ``imu_is_ready()`` gates every consumer, and the moon's orbit consumer is off by default.
+   :caption: The overview. The QMI8658C serves one burst-read path; ``imu_is_ready()`` gates every consumer, and the moon's orbit consumer is off by default. The dark leg is the same chip in a *mode* rather than a read: armed while the panel is dark, its INT2 interrupt replaces the poll, and the 1 Hz wake bar is the fallback when an arm fails.
 
 The QMI8658C sits on the shared I²C (0x6A/0x6B).
 The knob ships ``imu_stub.c`` (ready=false) and excludes ``moon_ui.c`` entirely, so its UI sits at the base orientation and tilt never wakes it.
@@ -709,9 +711,9 @@ The third consumer, the moon's out-of-plane orbit (``moon_imu_tick``, ``moon_ui.
 ``UI_MOON_ORBIT_ENABLE`` is ``n`` because the ~2 s relief-DEM re-bake cannot keep up with the tilt cadence on the S3, so orientation is the tilt's only UI coupling.
 
 .. graphviz:: ../_graphs/tilt-pipeline-monitor.dot
-   :alt: The 1 Hz activity and wake monitor.
+   :alt: The 1 Hz activity and wake monitor, plus the WoM dark leg.
    :align: center
-   :caption: The 1 Hz monitor (``moon_tilt_monitor_cb``): two EMAs, the at-rest velocity gate on the pose, the departure angle, the two bars and the 2-sample streak.
+   :caption: The 1 Hz monitor (``moon_tilt_monitor_cb``): two EMAs, the at-rest velocity gate on the pose, the departure angle, the two bars and the 2-sample streak — and the WoM dark leg: armed at the dark-sleep entry, the INT2 toggle on GPIO21, the 50 ms consumer into the same sink, and the arm-failure fallback back to the 1 Hz bars.
 
 ``moon_tilt_monitor_cb`` runs its own 1 s ``lv_timer`` (``moon_ui.c``), deliberately separate from the moon tick.
 The moon tick is paused in sleep, and the wake check must run there.
@@ -730,6 +732,24 @@ Asleep, the deliberate pick-up bar ``UI_IMU_WAKE_DEG`` (20°) cannot be cleared 
 A streak of 2 consecutive qualifying samples gates both bars.
 The 1 Hz call site caps ``clock_idle_notify_tilt_activity`` (``clock_idle.c``) at one call per second.
 That function always resets the idle stamp and, when asleep, opens the tilt door of ``wake-doors.dot``.
+
+The dark leg: the Wake-on-Motion interrupt
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While the panel is dark the host stops asking the QMI8658C anything: the 1 Hz monitor early-returns while the chip is in **Wake-on-Motion (WoM) mode** (``moon_tilt_monitor_cb``, ``moon_ui.c``), so there is no gravity poll, no EMA and no mean calculation in dark sleep — and no I²C traffic at all, because WoM mode emits **no data output**.
+Instead the chip does the motion detection in hardware: low-power 128 Hz accel, a threshold of ``UI_IMU_WOM_THRESHOLD_MG`` (200 mg, 1 mg/LSB), and a blanking of ``UI_IMU_WOM_BLANKING`` (32 samples = 250 ms) that swallows the arm transient.
+Every event it decides **toggles** its INT2 line — the direct wire to **GPIO21** (CHANGE interrupt + pull-up, the line rests high between events) — and the host's interrupt handler only sets a flag.
+A 50 ms LVGL timer (``moon_wom_event_cb``, ``moon_ui.c``) polls that flag and, on an event, reads STATUS1 — which clears the WoM bit and resets the line — then fires the *same* ``clock_idle_notify_tilt_activity`` the 1 Hz monitor fires on its wake bar: in dark sleep the idle mode is still active, so the call opens the tilt door of ``wake-doors.dot`` and the wake tail (``action_wake_screen``) runs.
+The wake latency is the interrupt + at most 50 ms, instead of the up to 1 s of the 1 Hz poll.
+
+The mode switch is the whole design: the chip **cannot** serve gravity reads while in WoM mode, and both the 10 Hz orientation pipeline and the 1 Hz monitor need normal-mode data while the panel is lit.
+So WoM is **armed only at the dark-sleep transition** (``action_switch_to_deep_sleep_screen`` arms it after the backlight goes off) and **disarmed on every wake** — the shared wake tail (``action_wake_screen``: touch, WoM tilt, boot) and the alarm screen (``action_alarm_triggered``: the RTC ALM poll can wake the S3 from the dark straight to the ring, which runs the 10 ms tick and the orientation pipeline).
+The arm follows the datasheet's Figure 10 sequence (accel off, ``CTRL2`` 0x2C for the LP 128 Hz ODR, threshold + INT2 pin select with blanking, the CTRL9 command handshake, accel on, INT2 output enable) **without a soft reset** — this board's stuck-chip history is the reason ``imu_init`` avoids resetting healthy chips.
+The disarm runs the datasheet's §9.6 exit (accel off, ``CAL1_L`` = 0, CTRL9 handshake) and restores the normal 1000 Hz 8 g configuration, so the first post-wake orientation samples are live data.
+All of this is in the driver (``imu_wom_arm`` / ``imu_wom_disarm`` / ``imu_wom_event_take``, ``components/imu/imu_qmi8658.c``).
+
+The 1 Hz wake bar is the **fallback**: if an arm fails (a failed register write or a timed-out CTRL9 handshake), the driver restores normal mode, logs a warning, and — because the chip was never armed — the monitor keeps polling and the wake fires on the ``UI_IMU_WAKE_DEG`` bar exactly as before.
+It is also the only wake path with ``UI_IMU_WOM_ENABLE`` off.
 
 .. graphviz:: ../_graphs/tilt-pipeline-orient.dot
    :alt: The 10 Hz orientation pipeline from sample to screen rotation.
@@ -758,7 +778,7 @@ When it acts, it re-anchors home and pushes the base orientation.
 The wake paths
 --------------
 
-Three doors open the same way: a finger (a tap), a hand (a sustained tilt away from the settled pose), and the clock itself (the alarm).
+Three doors open the same way: a finger (a tap), a hand (a deliberate tilt while the panel is dark — the chip's WoM interrupt; the 1 Hz departure bars while awake or after a failed arm), and the clock itself (the alarm).
 All three run one tail: stop any ring, relight the panel if it was off, and head for the airplane screen.
 The one deliberate split is the time check.
 The WiFi reconnect and SNTP run on their own background task, never on the LVGL task, so the screen you woke up to can repaint while the radio works.
@@ -791,8 +811,8 @@ The graphs show the overview plus its two ends.
 
 The touch door is ``indev_read_cb`` (LV_EVENT_PRESSED/PRESSING, registered by ``clock_idle_init``, ``clock_idle.c``).
 PRESSED while idle triggers the wake; while awake the same tap only resets the idle timer, and that asymmetry is the one-way door.
-The tilt door wakes only on departure from the settled-pose EMA.
-It uses the two per-state bars (5° activity awake, 20° ``UI_IMU_WAKE_DEG`` asleep) and a 2-sample streak, at most once per second from the 1 Hz call site.
+In the dark the tilt door is the QMI8658C's **WoM interrupt**: the chip's own motion detection (the threshold + blanking leg, above) toggles the INT2 line on GPIO21, and the 50 ms consumer opens the door — no poll, no EMA.
+The 1 Hz monitor's departure logic is the **awake** half and the **fallback** (a failed arm): it uses the two per-state bars (5° activity awake, 20° ``UI_IMU_WAKE_DEG`` asleep) and a 2-sample streak, at most once per second from the 1 Hz call site, and it skips the poll entirely while the chip is armed.
 Raw deltas are the "the clock woke itself" bug class; the full chain is ``tilt-pipeline.dot``.
 For the alarm door, ``action_alarm_triggered`` sets ``g_asleep = true`` (the ring screen counts as asleep).
 While awake at that screen the idle door cannot fire, so ``alarm_indev_read_cb``, the second indev callback, dismisses anyway (``g_alarm_active && !clock_is_idle()`` calls ``action_wake_screen`` on the same press).

@@ -25,6 +25,13 @@ hand-place):
                                                rhythm; the reveal's
                                                band tick it preceded
                                                2026-11-14)
+  lv_timer_create(moon_wom_event_cb, 50)          components/ui/moon_ui.c
+                                               (the QMI8658C Wake-on-Motion
+                                               flag poll — the sleep-side of
+                                               the tilt wake; one volatile
+                                               read per 50 ms while the chip
+                                               is armed, a static check while
+                                               disarmed)
   lv_timer_create(moon_tilt_monitor_cb, 1000)  components/ui/moon_ui.c
   lv_timer_create(seconds_increment_timer_cb, 1000) components/ui/actions.c
   CLOCK_IDLE_CHECK_INTERVAL_MS (Kconfig 1000)  components/clock/Kconfig
@@ -143,6 +150,7 @@ def main() -> None:
     adapter = c_field(BSP, "task_min_delay_ms")
     uitick = c_timer_period(ACTIONS, "ui_tick_timer_cb")
     moon_tick = c_define(MOON_UI, "MOON_TICK_MS")
+    wom = c_timer_period(MOON_UI, "moon_wom_event_cb")
     tilt = c_timer_period(MOON_UI, "moon_tilt_monitor_cb")
     seconds = c_timer_period(ACTIONS, "seconds_increment_timer_cb")
     idle_check, _ = kconfig_default(CLOCK_KCONFIG, "CLOCK_IDLE_CHECK_INTERVAL_MS",
@@ -157,6 +165,8 @@ def main() -> None:
          BLUE, False, "actions.c"),
         (f"moon tick (compute strip loop)\nMOON_TICK_MS", moon_tick, VIOLET,
          False, "moon_ui.c"),
+        (f"WoM event consumer (tilt wake,\narmed in the dark)\nlv_timer_create(moon_wom_event_cb)",
+         wom, AMBER, False, "moon_ui.c"),
         (f"idle check\nCLOCK_IDLE_CHECK_INTERVAL_MS", idle_check, AMBER, True,
          "clock/Kconfig"),
         (f"tilt monitor\nlv_timer_create(moon_tilt_monitor_cb)", tilt, AMBER,
@@ -215,7 +225,8 @@ def main() -> None:
                 pad_inches=0.08)
     print(f"wrote {os.path.relpath(OUT, HERE)}  "
           f"(adapter={adapter} tick={uitick} moon={moon_tick} "
-          f"idle={idle_check} tilt={tilt} sec={seconds} rtc={rtc})")
+          f"wom={wom} idle={idle_check} tilt={tilt} sec={seconds} "
+          f"rtc={rtc})")
 
 
 if __name__ == "__main__":

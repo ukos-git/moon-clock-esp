@@ -4,7 +4,11 @@
 // indev layer reads the touch chip every LV_DEF_REFR_PERIOD = 33 ms
 // (lv_indev.c read_timer; =33 in all three sdkconfigs); the 1 Hz
 // lv_timer tilt monitor asks the QMI8658C (chip streams at 1000 Hz ODR
-// — one ask per 1000 asks); the clock tick reads PCF85063A @0x51 + the
+// — one ask per 1000 asks) — while the panel is dark the monitor skips
+// and the ask becomes an INTERRUPT: the chip in its own Wake-on-Motion
+// mode (in-chip 128 Hz, zero host I2C) toggles INT2 on GPIO21 per
+// motion event (armed at the dark-sleep entry, disarmed on every wake);
+// the clock tick reads PCF85063A @0x51 + the
 // TCA9554's INT pin (EXIO_RTC_INT_PIN = PIN_NUM_3) every
 // RTC_POLL_INTERVAL_MS 1300 (main.cpp; the P4 leg is compiled out by
 // CLOCK_USE_PCF85063A=n); the hourly/boot producers interrogate the
@@ -59,7 +63,7 @@ digraph task_roster_chips {
     lvgl -> jd9365 [label="flush"];
     lvgl -> cst9217 [label="indev 33 ms"];
     lvgl -> gt911 [label="indev 33 ms"];
-    lvgl -> imu [label="1 Hz vs 1000 Hz"];
+    lvgl -> imu [label="1 Hz awake\n(WoM int on GPIO21 dark)"];
     lvgl -> rtc [label="1.3 s poll (S3)"];
     mill -> card [label="hour cache · replay"];
     shot1 -> c6 [style=dashed, label="P4 only, over SDIO"];

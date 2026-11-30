@@ -36,6 +36,20 @@
 // clock_trigger_idle_wake() — the tilt door of wake-doors.dot.
 // moon_ui_tilt_settled() exports the settled verdict for the
 // orientation anchor (tilt-pipeline-orient.dot).
+// THE DARK LEG — WoM replaces the poll (verified): armed only at
+// the dark-sleep transition (imu_wom_arm, the Figure 10 sequence:
+// CTRL2 0x2C LP-128 Hz ODR, threshold mg (UI_IMU_WOM_THRESHOLD_MG
+// 200), CAL1_H INT2 select + blanking (UI_IMU_WOM_BLANKING 32),
+// the CTRL9 command handshake — NO soft reset), the chip emits NO
+// data output and the 1 Hz monitor EARLY-RETURNS (imu_wom_active)
+// — no poll, no EMA, no I2C while dark. Each in-chip motion event
+// TOGGLES the INT2 line (GPIO21, CHANGE + pull-up; the line rests
+// high); the ISR sets a flag only; a 50 ms lv_timer (moon_wom_
+// event_cb) reads STATUS1 (clears the WoM bit + resets the line)
+// and fires the SAME notify sink. Disarmed on EVERY wake (the
+// section 9.6 exit + normal 1000 Hz restore): action_wake_screen
+// and action_alarm_triggered. Arm failure: the chip never arms,
+// the monitor keeps polling and the 1 Hz wake bar is the fallback.
 // The sealed version is tilt-pipeline.dot.
 // FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 // content column.
@@ -53,6 +67,10 @@ digraph tilt_pipeline_monitor {
 
     mon [label="its own 1 s timer —\nNEVER the moon tick\n(pauses in sleep)",
          fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
+    womarm [label="WAKE-ON-MOTION armed —\ndark-sleep entry only;\n128 Hz in the chip,\nno data output",
+            fillcolor="#dbe7f6", color="#2b5fb0", fontcolor="#1e3f70", penwidth=1.6];
+    womint [label="INT2 line TOGGLES\n(GPIO21, CHANGE +\npull-up) — isr:\nset a flag only"];
+    wom50 [label="50 ms lv_timer —\nSTATUS1 clears the\nbit + resets the line"];
     fast [label="fast EMA α 0.5 →\ns_pose_g unit-norm;\nfirst sample seeds"];
     vel [label="velocity = the fast\nEMA's change since the\nlast 1 Hz sample (deg/s)",
          fillcolor="#e7f2e4", color="#2f7d32", fontcolor="#1e5420"];
@@ -74,4 +92,9 @@ digraph tilt_pipeline_monitor {
     bars -> streak;
     streak -> sink [color="#2b5fb0", penwidth=1.6];
     settle -> flag [style=dashed, color="#b07d10"];
+    womarm -> womint;
+    womint -> wom50;
+    wom50 -> sink [color="#2b5fb0", penwidth=1.6];
+    womarm -> mon [style=dashed, color="#b07d10",
+                   label="armed: mon skips the poll;\narm fails: mon keeps the 1 Hz wake bar"];
 }

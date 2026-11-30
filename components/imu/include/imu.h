@@ -4,9 +4,14 @@
  * "ball-in-hand" rotation (components/ui/moon_ui.c): the screen-plane
  * roll of the device from the accelerometer's gravity vector,
  * EMA-smoothed, plus the raw calibrated 3-axis gravity vector for
- * motion detection (idle timer / wake). No gyro, no FIFO, no
- * interrupts -- one 6-byte burst read per call at the UI tick rate
- * (<= 20 Hz on a 50 ms tick).
+ * motion detection (idle timer / wake). No gyro, no FIFO. One 6-byte
+ * burst read per call at the UI tick rate (<= 20 Hz on a 50 ms tick).
+ *
+ * One interrupt: the QMI8658C's own Wake-on-Motion (WoM) mode (the
+ * imu_wom_* functions below) drives the dark-sleep tilt wake on the
+ * INT2 line (GPIO21, the direct wire). The ISR only sets a flag; the
+ * event is consumed in task context (imu_wom_event_take), which reads
+ * STATUS1 and clears it. No I2C in the ISR.
  *
  * Bus: the shared BSP I2C master (bsp_i2c_get_handle()). The board also
  * has the PCF85063A RTC @0x51, TCA9554 @0x20 and the CST9217 touch @0x15;
@@ -48,6 +53,47 @@ bool imu_read_gravity(float g[3]);
  * consumer applies its own orientation offset + sign (the board's IMU
  * mounting is not known at driver level). */
 bool imu_read_roll(float *angle_rad);
+
+/**
+ * Enter the QMI8658C's Wake-on-Motion mode (datasheet Figure 10, no soft
+ * reset): low-power 128 Hz accel, in-chip motion detection, no data
+ * output. Each motion event toggles the INT2 line (GPIO21, CHANGE
+ * interrupt); the host does zero I2C until an event. On first call the
+ * GPIO + ISR are set up once. Idempotent while already armed.
+ *
+ * @return ESP_OK when armed; ESP_FAIL on any failed I2C op or timed-out
+ *         CTRL9 handshake, with the chip restored to normal 1000 Hz mode
+ *         (the caller's 1 Hz poll stays the wake fallback);
+ *         ESP_ERR_INVALID_STATE when the chip is not ready.
+ */
+esp_err_t imu_wom_arm(void);
+
+/**
+ * Leave Wake-on-Motion mode (datasheet section 9.6): clear the accel,
+ * CAL1_L = 0, CTRL9 command, then reconfigure as after a reset (8 g @
+ * 1000 Hz + accel enable). Idempotent: a no-op (ESP_OK) when not armed.
+ *
+ * @return ESP_OK, including the no-op; the chip is left in normal mode on
+ *         the way out even when some restore op fails (the read fail-count
+ *         recovery picks up a stuck chip).
+ */
+esp_err_t imu_wom_disarm(void);
+
+/**
+ * @return True while the chip is in WoM mode (accel registers hold frozen
+ *         samples -- the 1 Hz monitor must not poll gravity while armed).
+ */
+bool imu_wom_active(void);
+
+/**
+ * Consume a pending WoM motion event: clears the ISR flag and reads
+ * STATUS1 (which clears the WoM bit and resets the INT line to its
+ * initial value).
+ *
+ * @return True on a real motion event; false when not armed, when no edge
+ *         arrived, or when the STATUS1 bit was not set (spurious edge).
+ */
+bool imu_wom_event_take(void);
 
 #ifdef __cplusplus
 }

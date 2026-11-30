@@ -3,9 +3,13 @@
  * Register map (from the Waveshare SensorLib that ships with this board --
  * the exact lib the board vendor's 03_QMI8658 example uses):
  *   WHO_AM_I  0x00 (0x05)
- *   CTRL1     0x02  (bit 6 = EN.ADDR_AI)
+ *   CTRL1     0x02  (bit 6 = EN.ADDR_AI, bit 4 = INT2 output enable)
  *   CTRL2     0x03  (bits 4-5 accel range, bits 0-3 accel ODR)
  *   CTRL7     0x08  (bit 0 = accel enable)
+ *   CTRL9     0x0A  (command register, the CTRL9 protocol)
+ *   CAL1_L/H  0x0B/0x0C (WoM threshold mg / WoM pin select + blanking)
+ *   STATUSINT 0x2D  (bit 7 = CTRL9 CmdDone, per the vendor writeCommand)
+ *   STATUS1   0x2F  (bit 2 = WoM event; reading the register clears it)
  *   ACC X/Y/Z 16-bit little-endian, 6-byte burst from 0x35..0x3A
  *
  * Config (mirrors the vendor app for this board): no soft reset on a
@@ -19,6 +23,18 @@
  * the screen-plane angle atan2(gy, gx) and the runtime |g| sanity band are
  * in calibrated units regardless of the chosen range.
  *
+ * Wake-on-Motion (the tilt wake, imu_wom_*): a chip MODE, not a flag --
+ * while armed the accel runs at low-power 128 Hz, the chip detects the
+ * motion internally and emits NO data output; each event toggles the
+ * selected INT line (here INT2 -> GPIO21, the direct wire; INT1 goes to
+ * the TCA9554's EXIO6, which the CPU only sees through the 1.3 s RTC
+ * expander poll). Entry follows datasheet Figure 10 WITHOUT the vendor
+ * lib's leading soft reset (the board's stuck-chip history above), exit
+ * follows section 9.6 (clear CTRL7, CAL1_L = 0, CTRL9 command, then
+ * reconfigure as after a reset: CTRL2 0x23 + accel enable). While armed
+ * the host does zero I2C until an event; the 1 Hz monitor's wake bar is
+ * the fallback when an arm fails.
+ *
  * Bus: the shared BSP I2C master. The bus handle is probed with
  * i2c_master_probe (both candidate addresses), then a device handle is
  * added (same pattern as the PCF85063A driver on this bus); transactions
@@ -26,6 +42,8 @@
  *
  * Cost: one 6-byte burst read per tick (a few hundred microseconds on the
  * shared 100 kHz bus); init does ~30 short transactions, once at boot.
+ * The WoM arm/disarm is ~9 short register ops each, once per dark-sleep
+ * transition.
  */
 #include "imu.h"
 
@@ -33,6 +51,7 @@
 #include <stddef.h>
 
 #include "board_display.h"
+#include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -49,18 +68,44 @@ static const char *TAG = "imu";
 #define IMU_RST_RESULT_VAL 0x80
 #define IMU_REG_CTRL1 0x02
 #define IMU_CTRL1_ADDR_AI_BIT 6
+#define IMU_CTRL1_INT2_EN_BIT 4 /* INT2 output enable (bit 3 would be INT1) */
 #define IMU_REG_CTRL2 0x03
 #define IMU_REG_CTRL7 0x08
 #define IMU_CTRL7_ACC_EN_BIT 0
 /* CTRL2: bits 4-5 = accel range (8 g = 0b10), bits 0-3 = ODR (1000 Hz = 3);
  * self-test (bit 7) stays clear. => 0x20 | 0x03 = 0x23. */
 #define IMU_CTRL2_ACC_8G_1KHZ 0x23
+/* WoM registers (datasheet section 9; the vendor lib's writeCommand for
+ * the CTRL9 handshake). */
+#define IMU_REG_CTRL9 0x0A
+#define IMU_CTRL9_WOM 0x08 /* the Write-WoM-Setting command (vendor table) */
+#define IMU_CTRL9_ACK 0x00 /* the ACK command */
+#define IMU_REG_CAL1_L 0x0B
+#define IMU_REG_CAL1_H 0x0C
+#define IMU_CAL1_H_INT2_HI 0x03u /* bits 7:6 = 01: INT2, initial value high */
+#define IMU_REG_STATUS_INT 0x2D
+#define IMU_STATUSINT_CMD_DONE_BIT 7 /* per the vendor writeCommand */
+#define IMU_REG_STATUS1 0x2F
+#define IMU_STATUS1_WOM_BIT 2
+/* CTRL2 while armed: 8 g range + low-power 128 Hz ODR (bits 0-3 = 12; the
+ * LP ODRs require the gyro disabled -- it never is enabled).
+ * => 0x20 | 0x0C = 0x2C. */
+#define IMU_CTRL2_WOM 0x2C
 #define IMU_REG_AX_L 0x35
 #define IMU_ACC_LEN 6
 #define IMU_XFER_TIMEOUT_MS 100
 #define IMU_CAL_SAMPLES 16
 #define IMU_CAL_SETTLE_MS 20 /* between samples (1000 Hz ODR settles fast) */
 #define IMU_ANG_EMA 0.3f     /* per read, shortest-path */
+
+/* WoM motion threshold and blanking (Kconfig UI_IMU_WOM_*): a Kconfig `n`
+ * leaves the macro undefined, so seed with #ifndef (project convention). */
+#ifndef CONFIG_UI_IMU_WOM_THRESHOLD_MG
+#define CONFIG_UI_IMU_WOM_THRESHOLD_MG 200 /* mg, 1 mg/LSB (vendor default) */
+#endif
+#ifndef CONFIG_UI_IMU_WOM_BLANKING
+#define CONFIG_UI_IMU_WOM_BLANKING 32 /* samples ignored after arming (250 ms @ 128 Hz) */
+#endif
 
 static i2c_master_bus_handle_t s_bus;
 static i2c_master_dev_handle_t s_dev;
@@ -70,6 +115,13 @@ static float s_angle;  /* EMA-smoothed atan2(gy, gx) */
 static bool s_have_angle;
 static bool s_ready;
 static int s_fail_count; /* consecutive I2C read failures (0 = healthy) */
+
+/* Wake-on-Motion state. INT2 (not INT1/EXIO6 -- that line reaches the CPU
+ * only through the 1.3 s RTC expander poll) is the direct wire: GPIO21. */
+#define IMU_WOM_GPIO_NUM 21
+static bool s_wom_armed;          /* the chip is in WoM mode (no data output) */
+static bool s_wom_gpio_done;      /* GPIO21 + ISR registered once */
+static volatile bool s_wom_event; /* set by the ISR, cleared by the consumer */
 
 static esp_err_t imu_write(uint8_t reg, uint8_t val) {
     uint8_t b[2] = {reg, val};
@@ -87,10 +139,18 @@ static uint8_t imu_read_reg(uint8_t reg) {
     return i2c_master_receive(s_dev, &v, 1, IMU_XFER_TIMEOUT_MS) == ESP_OK ? v : 0xFF;
 }
 
-static void imu_set_bit(uint8_t reg, uint8_t bit) {
+static bool imu_set_bit(uint8_t reg, uint8_t bit) {
     uint8_t v = imu_read_reg(reg);
-    if (v != 0xFF)
-        imu_write(reg, (uint8_t)(v | (1u << bit)));
+    if (v == 0xFF)
+        return false;
+    return imu_write(reg, (uint8_t)(v | (1u << bit))) == ESP_OK;
+}
+
+static bool imu_clear_bit(uint8_t reg, uint8_t bit) {
+    uint8_t v = imu_read_reg(reg);
+    if (v == 0xFF)
+        return false;
+    return imu_write(reg, (uint8_t)(v & ~(1u << bit))) == ESP_OK;
 }
 
 /* Software reset (the vendor lib's reset(), for a chip whose I2C reads
@@ -117,6 +177,96 @@ static bool imu_soft_reset(void) {
     }
     imu_set_bit(IMU_REG_CTRL1, IMU_CTRL1_ADDR_AI_BIT);
     return true;
+}
+
+/* ---------- Wake-on-Motion (the tilt wake; the public imu_wom_* below) ----------
+ *
+ * WoM is a chip MODE (see the file header): while armed the accel runs at
+ * low-power 128 Hz, the chip detects motion internally and emits NO data
+ * output -- the host does zero I2C until an event toggles the INT2 line
+ * (GPIO21). Entry follows datasheet Figure 10 WITHOUT the vendor lib's
+ * leading soft reset (the board's stuck-chip history above); exit follows
+ * section 9.6. All ops run from task context, on the existing
+ * STOP+fresh-START helpers. */
+
+/* Flag-only ISR (ISR-safe: no I2C, no allocation, no logging). The line
+ * toggles on every event and rests at the initial high, so CHANGE fires in
+ * both directions; STATUS1 (read in task context) is the real flag. */
+static IRAM_ATTR void s_wom_isr(void *arg) {
+    (void)arg;
+    s_wom_event = true;
+}
+
+/* First-call GPIO21 setup (idempotent via s_wom_gpio_done). INPUT + pull-up
+ * (the line floats nowhere but the pull-up keeps it defined at the initial
+ * high), CHANGE edge (vendor example: pinMode INPUT_PULLUP +
+ * attachInterrupt CHANGE). gpio_install_isr_service already installed is
+ * ESP_ERR_INVALID_ARG -- fine. */
+static esp_err_t imu_wom_gpio_setup(void) {
+    gpio_config_t io = {.pin_bit_mask = BIT64(IMU_WOM_GPIO_NUM),
+                        .mode = GPIO_MODE_INPUT,
+                        .pull_up_en = GPIO_PULLUP_ENABLE,
+                        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+                        .intr_type = GPIO_INTR_ANYEDGE}; /* CHANGE: the line toggles on each event */
+    if (gpio_install_isr_service(0) != ESP_OK && gpio_install_isr_service(0) != ESP_ERR_INVALID_ARG)
+        return ESP_FAIL;
+    if (gpio_config(&io) != ESP_OK)
+        return ESP_FAIL;
+    return gpio_isr_handler_add(IMU_WOM_GPIO_NUM, s_wom_isr, NULL);
+}
+
+/* The CTRL9 command protocol (datasheet section 5.8.5, vendor writeCommand):
+ * write the command, poll STATUSINT (0x2D) bit 7 (CmdDone) until set, write
+ * 0x00 (ACK), poll until the bit clears. 1000 ms budget per poll. */
+static bool imu_ctrl9_command(uint8_t cmd) {
+    if (imu_write(IMU_REG_CTRL9, cmd) != ESP_OK)
+        return false;
+    bool done = false;
+    for (int i = 0; i < 100 && !done; i++) {
+        uint8_t v = imu_read_reg(IMU_REG_STATUS_INT);
+        done = (v != 0xFF) && ((v >> IMU_STATUSINT_CMD_DONE_BIT) & 1u);
+        if (!done)
+            vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    if (!done || imu_write(IMU_REG_CTRL9, IMU_CTRL9_ACK) != ESP_OK)
+        return false;
+    for (int i = 0; i < 100; i++) {
+        uint8_t v = imu_read_reg(IMU_REG_STATUS_INT);
+        if (v == 0xFF) {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
+        }
+        if (!((v >> IMU_STATUSINT_CMD_DONE_BIT) & 1u))
+            return true;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    return false;
+}
+
+/* The section 9.6 exit / failure restore: clear the accel, CAL1_L = 0
+ * (0 disables WoM and returns the pins to their normal function), CTRL9
+ * command, then reconfigure as after a reset (8 g @ 1000 Hz + accel
+ * enable). EN.ADDR_AI (CTRL1 bit 6) was set at imu_init and survives --
+ * WoM never resets the chip. Returns true if every op succeeded. */
+static bool imu_wom_restore_normal(void) {
+    bool ok = imu_clear_bit(IMU_REG_CTRL7, IMU_CTRL7_ACC_EN_BIT);
+    ok &= (imu_write(IMU_REG_CAL1_L, 0x00) == ESP_OK);
+    ok &= imu_ctrl9_command(IMU_CTRL9_WOM);
+    uint8_t v = imu_read_reg(IMU_REG_CTRL2);
+    ok &= (imu_write(IMU_REG_CTRL2,
+                     v == 0xFF ? IMU_CTRL2_ACC_8G_1KHZ : (uint8_t)((v & 0x80u) | IMU_CTRL2_ACC_8G_1KHZ)) == ESP_OK);
+    ok &= imu_set_bit(IMU_REG_CTRL7, IMU_CTRL7_ACC_EN_BIT);
+    s_wom_armed = false;
+    return ok;
+}
+
+/* A failed arm must leave the chip serving normal-mode data (the 1 Hz
+ * wake bar is the fallback), so restore before giving up. */
+static esp_err_t imu_wom_arm_fail(void) {
+    bool restored = imu_wom_restore_normal();
+    ESP_LOGW(TAG, "WoM arm failed%s; the 1 Hz monitor's wake bar is the fallback",
+             restored ? "" : " (and the normal-mode restore did not fully succeed)");
+    return ESP_FAIL;
 }
 
 /* AXP2101 PMIC status probe (read-only): the board's power state decides
@@ -349,5 +499,68 @@ bool imu_read_roll(float *angle_rad) {
         s_have_angle = true;
     }
     *angle_rad = s_angle;
+    return true;
+}
+
+esp_err_t imu_wom_arm(void) {
+    if (s_wom_armed)
+        return ESP_OK;
+    if (!s_ready)
+        return ESP_ERR_INVALID_STATE;
+    if (!s_wom_gpio_done) {
+        if (imu_wom_gpio_setup() != ESP_OK)
+            return imu_wom_arm_fail(); /* the GPIO must be live before the I2C steps */
+        s_wom_gpio_done = true;
+    }
+    /* Datasheet Figure 10 (no soft reset -- see the file header). */
+    if (!imu_clear_bit(IMU_REG_CTRL7, IMU_CTRL7_ACC_EN_BIT))
+        return imu_wom_arm_fail();
+    uint8_t v = imu_read_reg(IMU_REG_CTRL2);
+    if (imu_write(IMU_REG_CTRL2, v == 0xFF ? IMU_CTRL2_WOM : (uint8_t)((v & 0x80u) | IMU_CTRL2_WOM)) != ESP_OK)
+        return imu_wom_arm_fail();
+    if (imu_write(IMU_REG_CAL1_L, (uint8_t)CONFIG_UI_IMU_WOM_THRESHOLD_MG) != ESP_OK)
+        return imu_wom_arm_fail();
+    /* CAL1_H = INT2 (initial value high) | blanking: (0x03 << 6) | 0x20 = 0xE0. */
+    if (imu_write(IMU_REG_CAL1_H, (uint8_t)((IMU_CAL1_H_INT2_HI << 6) | (CONFIG_UI_IMU_WOM_BLANKING & 0x3Fu))) !=
+        ESP_OK)
+        return imu_wom_arm_fail();
+    if (!imu_ctrl9_command(IMU_CTRL9_WOM))
+        return imu_wom_arm_fail();
+    if (!imu_set_bit(IMU_REG_CTRL7, IMU_CTRL7_ACC_EN_BIT))
+        return imu_wom_arm_fail();
+    if (!imu_set_bit(IMU_REG_CTRL1, IMU_CTRL1_INT2_EN_BIT))
+        return imu_wom_arm_fail();
+    s_wom_event = false; /* the blanking covers the enable transient; clear now */
+    s_wom_armed = true;
+    ESP_LOGI(TAG, "WoM armed (threshold %d mg, blanking %d samples, INT2 -> GPIO%d)", CONFIG_UI_IMU_WOM_THRESHOLD_MG,
+             CONFIG_UI_IMU_WOM_BLANKING, IMU_WOM_GPIO_NUM);
+    return ESP_OK;
+}
+
+esp_err_t imu_wom_disarm(void) {
+    if (!s_wom_armed)
+        return ESP_OK; /* idempotent: nothing armed */
+    if (!imu_wom_restore_normal())
+        ESP_LOGW(TAG, "WoM disarm incomplete: the chip may not be serving data; "
+                      "the fail-count recovery picks it up");
+    s_wom_event = false;
+    ESP_LOGI(TAG, "WoM disarmed (normal 1000 Hz accel mode restored)");
+    return ESP_OK;
+}
+
+bool imu_wom_active(void) { return s_wom_armed; }
+
+bool imu_wom_event_take(void) {
+    if (!s_wom_armed || !s_wom_event)
+        return false;
+    s_wom_event = false;
+    /* Reading STATUS1 clears the WoM bit (and resets the INT line to its
+     * initial value) -- the datasheet's way of acknowledging the event. */
+    uint8_t s1 = imu_read_reg(IMU_REG_STATUS1);
+    if ((s1 & (1u << IMU_STATUS1_WOM_BIT)) == 0)
+        return false; /* the edge was spurious (line noise); no event */
+    /* Note: a failed read (0xFF) has bit 2 set and wakes -- wake on
+     * uncertainty is the safe side for the wake door (a missed wake is a
+     * dark device; a spurious one lights the panel for a few seconds). */
     return true;
 }

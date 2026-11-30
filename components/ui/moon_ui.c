@@ -2426,6 +2426,25 @@ static void moon_unit3(float v[3]) {
     }
 }
 
+/* The WoM event consumer (the sleep-side of the tilt wake): while the
+ * chip is in WoM mode (armed only at the dark-sleep transition, see
+ * imu_wom_arm) its INT2 line (GPIO21) toggles per motion event -- the
+ * ISR only sets a flag; here, in the LVGL task, the event is
+ * acknowledged (imu_wom_event_take reads STATUS1, clearing the bit and
+ * resetting the line) and the SAME wake call the 1 Hz monitor makes on a
+ * wake-bar hit is fired: in dark sleep s_is_in_idle_mode stays true, so
+ * it fires clock_trigger_idle_wake -> action_wake_screen, which disarms
+ * WoM. An lv_timer (not an esp_timer): the wake tail manipulates LVGL
+ * and must run in the LVGL task; it is never paused, like the 1 Hz
+ * monitor (LVGL timers run in dark sleep). Cost while armed: one
+ * volatile read per 50 ms; while disarmed: imu_wom_event_take returns
+ * false with zero I2C. */
+static void moon_wom_event_cb(lv_timer_t *timer) {
+    (void)timer;
+    if (imu_wom_event_take())
+        clock_idle_notify_tilt_activity();
+}
+
 static void moon_tilt_monitor_cb(lv_timer_t *timer) {
     (void)timer;
     /* This timer runs on the LVGL task and is never paused, so it is the
@@ -2437,6 +2456,16 @@ static void moon_tilt_monitor_cb(lv_timer_t *timer) {
         return; /* the moon ignores the IMU (orbit off too); the task
                  * handle cache above is the only reason the timer keeps
                  * running in that case */
+#if defined(CONFIG_UI_IMU_WOM_ENABLE)
+    if (imu_wom_active())
+        return; /* the chip is in WoM mode (dark sleep): the accel
+                 * registers hold frozen samples, so the poll/EMA/mean
+                 * would compute on stale data -- the WoM interrupt IS
+                 * the wake path (zero I2C). This skip is also the
+                 * documented fallback's opposite: when an arm FAILED
+                 * the chip is never armed, so the monitor keeps
+                 * polling and the 1 Hz wake bar works as today. */
+#endif
     float dep_deg = -1.0f;
     float g[3];
     if (imu_read_gravity(g)) {
@@ -2760,6 +2789,13 @@ void moon_ui_init(void) {
      * caches the LVGL task handle (moon_on_lvgl), so the timer is
      * created even when UI_IMU_ENABLE is off (see the callback). */
     lv_timer_create(moon_tilt_monitor_cb, 1000, NULL);
+#if defined(CONFIG_UI_IMU_WOM_ENABLE)
+    /* The WoM event consumer (see moon_wom_event_cb): the 50 ms poll of
+     * the flag the QMI8658C's INT2 interrupt set -- the sleep-side of
+     * the tilt wake. Never paused; the cost while disarmed is one
+     * static check per 50 ms. */
+    lv_timer_create(moon_wom_event_cb, 50, NULL);
+#endif
     /* The panel-io watchdog (the restart guard for the lost-DMA-completion
      * bus stall; the panel handle exists, so its lock is the one to watch).
      * Low priority on core 0: it sleeps 3 s at a time and needs only a few

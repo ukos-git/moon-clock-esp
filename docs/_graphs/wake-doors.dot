@@ -5,7 +5,8 @@
 // components/clock/clock_idle.c, clock_cb.c, main/main.cpp and
 // components/ui/actions.c. The internals are in the details:
 //   wake-doors-doors.dot  the per-door guards (indev asymmetry,
-//                         departure bars, the ring-screen bypass)
+//                         the WoM interrupt / departure bars,
+//                         the ring-screen bypass)
 //   wake-doors-tail.dot   what action_wake_screen runs — ring stop,
 //                         relight, stale-alarm branch, the replay
 //                         hold, the radio hand-off
@@ -26,7 +27,7 @@ digraph wake_doors {
     edge [fontname="Helvetica", fontsize=12, color="#8a8a8a", penwidth=1.3];
 
     tap [label="the TOUCH door —\nPRESSED only while\nIDLE"];
-    tiltd [label="the TILT door — de-\nparture streak, ≤1/s"];
+    tiltd [label="the TILT door — WoM int\nin the dark (INT2 →\nGPIO21); bars otherwise"];
     ringd [label="the ALARM door —\nthe ring screen dis-\nmisses anyway"];
     funnel [label="clock_trigger_idle_\nwake — the ONE\nfunnel",
             fillcolor="#efece4", penwidth=1.6];

@@ -26,3 +26,14 @@ bool imu_read_roll(float *angle_rad) {
     }
     return false;
 }
+
+/* No IMU, no WoM: the shared ui's tilt-wake call sites see the same
+ * unsupported posture as the rest of the stub (imu_is_ready is false, so
+ * the arm guard never even reaches here in a live path). */
+esp_err_t imu_wom_arm(void) { return ESP_ERR_NOT_SUPPORTED; }
+
+esp_err_t imu_wom_disarm(void) { return ESP_ERR_NOT_SUPPORTED; }
+
+bool imu_wom_active(void) { return false; }
+
+bool imu_wom_event_take(void) { return false; }

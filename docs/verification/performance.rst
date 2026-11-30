@@ -613,11 +613,14 @@ The interactive pacing ladder
 -----------------------------
 
 This ladder measures how often the device wakes itself, not how long an
-event costs. Seven timers carry the product:
+event costs. Eight timers carry the product:
 
 - the 10 ms LVGL adapter park and UI tick;
 - the 50 ms moon tick, the rhythm of the compute strip loop (its
   per-strip row count drives the seconds-arc progress bar);
+- the 50 ms WoM event consumer (the sleep-side of the tilt wake: one
+  volatile flag read per 50 ms while the QMI8658C is armed, a static
+  check while it is not — the interrupt, not this timer, is the wake);
 - the 1 Hz idle trio (idle check, tilt monitor, seconds increment);
 - the 1300 ms RTC interrupt poll.
 
@@ -2379,7 +2382,10 @@ time:
   period (``lv_indev.c``), so every touch chip answers 2,618,181
   reads a day;
 - the tilt monitor's 1 s ask, against the QMI8658C's parsed 1000 Hz
-  ODR;
+  ODR — while the panel is dark the monitor skips: the chip sits in its
+  own Wake-on-Motion mode (in-chip 128 Hz, zero host asks) and the tilt
+  wake is the INT2 interrupt on GPIO21 instead (:doc:`the clock and
+  sleep machine <../implementation/clock-sleep>`);
 - the clocks' ``RTC_POLL_INTERVAL_MS`` 1300, which drives the
   expander-INT and PCF-CTRL2 double read;
 - the encoder's nominal ``ENC_POLL_MS`` 3, clamped to one tick at the

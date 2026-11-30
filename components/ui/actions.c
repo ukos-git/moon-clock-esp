@@ -1182,6 +1182,17 @@ void action_demo_allow_alarm(bool allow) { s_demo_alarm_allow = allow; }
 void action_alarm_triggered(lv_event_t *e) {
     ESP_LOGI(TAG, "Alarm triggered!");
 
+    // The RTC ALM poll can wake the S3 from DARK sleep straight to the
+    // alarm screen -- a path that does NOT run through
+    // action_wake_screen (the touch/tilt tail). The alarm screen runs the
+    // 10 ms UI tick + the 10 Hz orientation pipeline, both of which need
+    // the chip back in normal 1000 Hz mode (in WoM mode the accel
+    // registers are frozen). Idempotent: a no-op when the alarm rang
+    // from a light screen where WoM was never armed.
+#if defined(CONFIG_UI_IMU_WOM_ENABLE) && CONFIG_UI_IMU_ENABLE && !CONFIG_BOARD_P4
+    imu_wom_disarm();
+#endif
+
 #ifdef CONFIG_UI_DEMO_MODE
     if (action_demo_active() && !s_demo_alarm_allow) {
         ESP_LOGI(TAG, "Scheduled alarm suppressed (demo mode owns the alarm screen)");
@@ -1370,6 +1381,20 @@ void action_switch_to_deep_sleep_screen(lv_event_t *e) {
         }
     }
 
+    // Arm the QMI8658C's Wake-on-Motion mode: while the panel is dark
+    // the chip detects the tilt wake in hardware (128 Hz low-power
+    // accel, no data output, zero I2C from the host) and its INT2 line
+    // (GPIO21) is the wake edge. Armed ONLY here -- in WoM mode the chip
+    // cannot serve gravity reads, so the 10 Hz orientation pipeline and
+    // the 1 Hz monitor need normal mode while awake. On an arm failure
+    // the driver restores normal mode and the 1 Hz monitor's wake bar
+    // is the fallback (the panel is dark either way).
+#if defined(CONFIG_UI_IMU_WOM_ENABLE) && CONFIG_UI_IMU_ENABLE && !CONFIG_BOARD_P4
+    if (imu_is_ready() && imu_wom_arm() != ESP_OK) {
+        ESP_LOGW(TAG, "WoM arm failed in dark sleep: falling back to the 1 Hz tilt wake bar");
+    }
+#endif
+
     // Now pause UI tick timer for deep sleep
     if (g_ui_tick_timer) {
         lv_timer_pause(g_ui_tick_timer);
@@ -1394,6 +1419,16 @@ void action_switch_to_deep_sleep_screen(lv_event_t *e) {
  */
 void action_wake_screen(lv_event_t *e) {
     ESP_LOGI(TAG, "Wake: switching to the active flow");
+
+    // Every wake path (touch, the WoM tilt interrupt, boot) runs through
+    // here: leave the QMI8658C's WoM mode so the chip serves 1000 Hz
+    // gravity data again (the 10 Hz orientation pipeline and the 1 Hz
+    // monitor both need it; in WoM mode the accel registers are frozen).
+    // Idempotent -- a no-op when the chip was never armed (e.g. the boot
+    // wake, or an arm failure at the dark-sleep entry).
+#if defined(CONFIG_UI_IMU_WOM_ENABLE) && CONFIG_UI_IMU_ENABLE && !CONFIG_BOARD_P4
+    imu_wom_disarm();
+#endif
 
     // The touch dismiss (snooze) kills the ring if one is sounding: every
     // dismiss path (the awake touch, the asleep idle-wake, and the airplane

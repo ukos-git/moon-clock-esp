@@ -484,6 +484,58 @@ menu "UI Component Configuration"
             makes a re-pose settle faster but risks tracking a slow
             deliberate move as at-rest.
 
+    config UI_IMU_WOM_ENABLE
+        bool "QMI8658C Wake-on-Motion interrupt for the tilt wake"
+        default y
+        help
+            Drive the tilt wake from the QMI8658C's own Wake-on-Motion
+            mode instead of the 1 Hz gravity poll: when the device
+            enters dark sleep the chip is switched into WoM (accel at
+            low-power 128 Hz, motion detected inside the chip, no data
+            output) and its INT2 line (GPIO21, the direct wire -- the
+            INT1/EXIO6 route would only be seen by the 1.3 s RTC
+            expander poll, the same latency class the old 1 Hz wake
+            had) is watched with a CHANGE GPIO interrupt + pull-up
+            (the line toggles on each event and rests high). On a
+            motion event the device wakes within the 50 ms consumer
+            tick instead of up to 1 s, and while the panel is dark
+            there is no I2C traffic at all: the 1 Hz monitor skips
+            while the chip is armed (in WoM mode the accel registers
+            hold frozen samples). The chip CANNOT be in WoM mode and
+            serve gravity reads at once, so WoM is armed only at the
+            dark-sleep transition and disarmed on every wake (touch,
+            tilt, alarm screen -- the alarm screen runs the 10 Hz
+            orientation pipeline, which needs live data). The arm
+            follows the datasheet Figure 10 WITHOUT a soft reset
+            (this board's stuck-chip history: the reset path has been
+            seen to leave the accel stuck off); the 1 Hz monitor's
+            wake bar is the fallback when an arm fails (a logged
+            warning). The 10 Hz orientation pipeline is unchanged.
+
+    config UI_IMU_WOM_THRESHOLD_MG
+        int "QMI8658C WoM motion threshold (mg, 1 mg/LSB)"
+        default 200
+        range 1 255
+        help
+            The WoM threshold register (CAL1_L) in milligrams: motion
+            above this absolute level on the low-power 128 Hz accel
+            samples fires the interrupt. 200 mg (the vendor default)
+            sits well above the measured at-rest drift and a
+            footstep-class bump, below a deliberate pick-up. 0 would
+            disable WoM mode per the datasheet, so the range excludes
+            it; the switch is UI_IMU_WOM_ENABLE.
+
+    config UI_IMU_WOM_BLANKING
+        int "QMI8658C WoM blanking time (accel samples)"
+        default 32
+        range 0 63
+        help
+            The number of consecutive low-power accel samples ignored
+            right after WoM is enabled (CAL1_H bits 0:5), so the
+            enable transient (the accel restarting at 128 Hz on a
+            still device) cannot fire a spurious wake. 32 samples at
+            128 Hz is 250 ms (the vendor default).
+
     config UI_IMU_ANGLE_SIGN
         int "IMU angle sign (+1 or -1, flips the orbit direction)"
         default 1

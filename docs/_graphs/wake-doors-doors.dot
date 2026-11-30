@@ -4,13 +4,21 @@
 // clock_idle.c) — PRESSED while IDLE -> clock_trigger_idle_
 // wake; while AWAKE the same tap only RESETS the idle timer. That
 // asymmetry is the one-way-door note.
-// The tilt door: the 1 s tilt monitor (moon_ui) samples the
-// QMI8658C and calls clock_idle_notify_tilt_activity (actions.c).
-// It wakes only on DEPARTURE from the settled-pose EMA — two per-
-// state bars (5 deg activity while awake, 20 deg UI_IMU_WAKE_DEG
-// while asleep) held for a 2-sample streak; the <= 1/s rate cap is
-// the 1 Hz call site — raw deltas are the "the clock woke itself"
-// bug class. The full signal chain is tilt-pipeline.dot.
+// The tilt door, two instruments split on panel state (both verified):
+// IN THE DARK the QMI8658C's Wake-on-Motion mode IS the wake — the
+// chip detects motion in hardware (threshold UI_IMU_WOM_THRESHOLD_MG
+// 200 mg, blanking 32 samples @ 128 Hz) and toggles its INT2 line
+// (GPIO21, CHANGE + pull-up) per event; the ISR sets a flag, a 50 ms
+// lv_timer reads STATUS1 (clearing it) and fires the SAME
+// clock_idle_notify_tilt_activity the monitor fires. Arm at the
+// dark-sleep entry (Figure 10, no soft reset), disarm on every wake
+// (section 9.6 + the 1000 Hz restore). AWAKE — and after a failed
+// arm — the 1 s tilt monitor (moon_ui) samples the QMI8658C: it
+// wakes only on DEPARTURE from the settled-pose EMA — two per-state
+// bars (5 deg activity while awake, 20 deg UI_IMU_WAKE_DEG while
+// asleep) held for a 2-sample streak; the <= 1/s rate cap is the 1 Hz
+// call site — raw deltas are the "the clock woke itself" bug class.
+// The full signal chain is tilt-pipeline.dot.
 // The alarm door: action_alarm_triggered sets g_asleep = true (the
 // alarm screen counts as asleep) and g_alarm_active = true. While
 // AWAKE at the ringing screen the idle door cannot fire (tap-while-

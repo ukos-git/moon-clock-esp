@@ -8,8 +8,8 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,732,832 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
-The P4 binary is 1,895,792 B against 9216 K (80 % free), and the knob's is 1,494,432 B against 4096 K (64 % free).
+Today the S3 binary is 1,734,560 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
+The P4 binary is 1,895,792 B against 9216 K (80 % free), and the knob's is 1,494,528 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
@@ -42,9 +42,9 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,732,832 B (0x1a70e0)
+     - 1,734,560 B (0x1a77a0)
      - 2,097,152 B (2048 K)
-     - 364,320 B (17 %)
+     - 362,592 B (17 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
      - 1,895,792 B (0x1ced70)
@@ -52,9 +52,9 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - 7,541,392 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,494,432 B (0x16cda0)
+     - 1,494,528 B (0x16ce00)
      - 4,194,304 B (4096 K)
-     - 2,699,872 B (64 %)
+     - 2,699,776 B (64 %)
 
 The S3's 17 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
@@ -299,7 +299,7 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               the home arc and its fast-forward
                                               are untouched; −240 B net; 18%
                                               under the ceiling
-   binary    1,732,832 B  (0x1a70e0)  current (measured 2026-11-30) — the
+   binary    1,732,832 B  (0x1a70e0)  the 2026-11-30 take — the
                                               S3's manual time entry (user
                                               2026-11-28): the hub ring's clock
                                               entry ungated so the 8-icon ring
@@ -307,6 +307,19 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               ring radius 140 → 162) + the S3
                                               regular-icon font re-baked with
                                               the clock U+F017; +4,624 B net;
+                                              17% under the ceiling
+   binary    1,734,560 B  (0x1a77a0)  current (measured 2026-11-30) — the
+                                              QMI8658C Wake-on-Motion interrupt
+                                              (user 2026-11-30): the
+                                              dark-sleep tilt wake is the
+                                              chip's own WoM mode (128 Hz
+                                              in-chip detection, INT2 → GPIO21
+                                              CHANGE + pull-up, the 50 ms
+                                              consumer ``moon_wom_event_cb``,
+                                              the arm at the dark-sleep
+                                              transition + the disarms at the
+                                              wake tail and the alarm screen;
+                                              ``UI_IMU_WOM_*``); +1,728 B net;
                                               17% under the ceiling
 
 The widening is the lesson of this log.
