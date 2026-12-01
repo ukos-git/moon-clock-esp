@@ -135,17 +135,23 @@ One rigid rotation relates the two, described by two numbers:
 This is the standard IAU "IAU_Moon" description.
 The IAU publishes nominal values, but the project calibrates its own constants against the NASA SVS 5415 frames (:doc:`the image gate <../verification/image-gate>` documents the residual).
 A fraction of a degree of pole error shows up as a visible libration drift across the year.
-The calibrated constants live in ``moon_consts.h``, generated from the Python ``constants.py``, the one source shared by the C core and the Python prototype:
+The calibrated pole points to right ascension 269.839977° and declination 68.110423°.
+The prime meridian starts at :math:`W_0` = 40.017251° at the J2000 epoch (Julian Date 2451545.0) and advances 13.17617251° per day.
+One Python file holds these numbers, and both the C core and the Python prototype read them from it.
 
-.. code-block:: c
-   :caption: components/moon/generated/<board>/moon_consts.h (the calibrated body frame)
+.. for-developers:: The calibrated constants in ``moon_consts.h``
 
-   // --- Calibrated IAU_Moon body frame (pole + prime meridian) ---
-   #define MOON_POLE_RA_ICRF   269.839977
-   #define MOON_POLE_DEC_ICRF  68.110423
-   #define MOON_PRIME_MER_W0   40.017251
-   #define MOON_PRIME_MER_RATE 13.17617251 // deg / day
-   #define MOON_J2000_JD       2451545.0
+   The asset build generates ``moon_consts.h`` from the Python ``constants.py``, the one source shared by the C core and the prototype:
+
+   .. code-block:: c
+      :caption: components/moon/generated/<board>/moon_consts.h (the calibrated body frame)
+
+      // --- Calibrated IAU_Moon body frame (pole + prime meridian) ---
+      #define MOON_POLE_RA_ICRF   269.839977
+      #define MOON_POLE_DEC_ICRF  68.110423
+      #define MOON_PRIME_MER_W0   40.017251
+      #define MOON_PRIME_MER_RATE 13.17617251 // deg / day
+      #define MOON_J2000_JD       2451545.0
 
 The prime meridian at any epoch is a linear function of Julian Date:
 

@@ -268,6 +268,42 @@ A bake that runs faster but renders the wrong moon is not faster; it is wrong.
 The gate is also the precondition for the claim of :doc:`the artistic pass <../science/art-pass>`.
 That pass's byte-identical proof is the gate's ``PASS``, re-run with ``--neutral`` after the art constants went in.
 
+.. _nasa-series-by-hand:
+
+Fetch the full NASA series by hand
+----------------------------------
+
+The repository commits only the 36 frames the gate and the figures read (:doc:`the reference data <../science/reference-images>`).
+To fetch and crop all 8,760 frames, run this from ``assets/images/moon/``.
+The download goes to the Internet Archive's copy of the SVS ``/vis/`` tree:
+
+.. code-block:: bash
+
+   mkdir -p moon_phases_2025
+   cd moon_phases_2025
+   seq -f "%04g" 1 8760 | xargs -P 8 -I {} curl -fL -O \
+     "http://web.archive.org/web/2025id_/https://svs.gsfc.nasa.gov/vis/a000000/a005400/a005415/frames/1920x1080_16x9_30p/plain/moon.{}.tif"
+   cd ..
+   mkdir -p final_400x400
+   ls moon_phases_2025/moon.*.tif | parallel -j 8 --bar \
+     "magick {} -alpha on -background none -trim +repage -filter Lanczos \
+      -resize 400x400 -gravity center -extent 400x400 \
+      PNG32:final_400x400/{/.}.png"
+
+What the lines do:
+
+- The ``mkdir``/``cd`` lines make a download folder and an output folder.
+- ``seq -f "%04g" 1 8760`` prints the frame numbers ``0001`` to ``8760``, zero-padded, which are NASA's file names.
+- ``xargs -P 8 -I {}`` puts each number into the URL where ``{}`` sits and runs eight ``curl`` downloads at a time.
+- The second half hands every ``.tif`` to ImageMagick (``magick``, or ``convert`` on IM6 hosts; ``get_assets.py`` detects which).
+  GNU ``parallel`` again runs eight at a time.
+- ``-trim +repage`` cuts away the empty border around the Moon and recentres what is left.
+- ``-filter Lanczos -resize 400x400`` shrinks it with a high-quality resampling filter.
+- ``-gravity center -extent 400x400`` pads the result to a 400×400 square with the disk centred.
+- ``-alpha on -background none`` keeps that padding transparent.
+  What lands in ``final_400x400/`` is a round disk on a cleared field, the shape the round display and the gate's round mask want.
+- ``{/.}`` is ``parallel``'s shorthand for the input file name without its directory and extension.
+
 Where to go next
 ----------------
 

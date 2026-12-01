@@ -8,8 +8,7 @@ The interactive simulator
    Page type: explanation (with an API reference).
 
 This page runs the model in your browser. **Moon Lab**, below, is a
-line-by-line JavaScript port of the clock's C renderer
-(``moon_bake.c``). It uses the same displaced-normal Lambert, the same
+line-by-line JavaScript port of the clock's own renderer. It uses the same displaced-normal Lambert, the same
 relief gradients (from a 1024×512 downsample of the elevation map), the
 same tone curve, backlit night side, soft terminator and warm tint.
 Only the geometry is precomputed, as explained below.
@@ -175,84 +174,90 @@ failure for pages about validation.
    pages. If you change a constant in the C core, you change it here too
    — and the figures, the sim, and the device all agree.
 
-The JS API
-----------
+The JavaScript API
+------------------
 
-``moonlab.js`` exports a single class. The minimal driver:
+The page's figures and the lab are driven through one small JavaScript class.
+Its parameters are the model's knobs from the pages before: the backlit level, the terminator width, relief on or off, and the warm tint.
 
-.. code-block:: javascript
-   :caption: Baking one frame (Node or browser)
+.. for-developers:: The ``moonlab.js`` API: baking a frame, the geometry calls and the ``bake`` parameters
 
-   const { MoonLab } = require("./moonlab.js");      // or window.MOONLAB
-   const lab = new MoonLab(MOONLAB_DATA);            // the data from moonlab_data.js
+   ``moonlab.js`` exports a single class. The minimal driver:
 
-   const ms  = Date.parse("2026-04-15T12:00:00Z");
-   const gray = lab.bake(ms, 466, { K: 0.20, soft: 0.03, relief: true, backlit: true });
-   // gray: Uint8ClampedArray, 466*466, row-major, 0 outside the disk
+   .. code-block:: javascript
+      :caption: Baking one frame (Node or browser)
 
-   lab.draw(canvas, gray, 466, /* warm */ true);     // browser only
+      const { MoonLab } = require("./moonlab.js");      // or window.MOONLAB
+      const lab = new MoonLab(MOONLAB_DATA);            // the data from moonlab_data.js
 
-``new MoonLab(MOONLAB_DATA)`` takes the embedded asset bundle (albedo,
-relief, tone table and geometry table, all base64) and builds the
-relief gradient cache once. Every entry point takes the instant as
-milliseconds since the Unix epoch, UTC. ``bake`` interpolates the
-geometry for that instant and computes the frame; the example uses the
-S3 panel's 466 pixels and the shipped display constants. It returns one
-byte per pixel, row-major, 0 outside the disk, the same values the C
-core writes. ``draw`` paints the bytes onto a ``<canvas>`` through the
-warm or neutral colour table; in Node there is no canvas, so the
-``gray`` array is the output (``gen_figures.js`` writes it as PPM).
+      const ms  = Date.parse("2026-04-15T12:00:00Z");
+      const gray = lab.bake(ms, 466, { K: 0.20, soft: 0.03, relief: true, backlit: true });
+      // gray: Uint8ClampedArray, 466*466, row-major, 0 outside the disk
 
-.. code-block:: javascript
-   :caption: The geometry + phase API
+      lab.draw(canvas, gray, 466, /* warm */ true);     // browser only
 
-   const g = lab.geometryAt(ms);      // { S, E, right, up, phase, illum }
-   const p = lab.phaseLabel(ms);      // { name, illum, phase }
+   ``new MoonLab(MOONLAB_DATA)`` takes the embedded asset bundle (albedo,
+   relief, tone table and geometry table, all base64) and builds the
+   relief gradient cache once. Every entry point takes the instant as
+   milliseconds since the Unix epoch, UTC. ``bake`` interpolates the
+   geometry for that instant and computes the frame; the example uses the
+   S3 panel's 466 pixels and the shipped display constants. It returns one
+   byte per pixel, row-major, 0 outside the disk, the same values the C
+   core writes. ``draw`` paints the bytes onto a ``<canvas>`` through the
+   warm or neutral colour table; in Node there is no canvas, so the
+   ``gray`` array is the output (``gen_figures.js`` writes it as PPM).
 
-   // p.name is one of: "new moon", "waxing crescent", "first quarter",
-   // "waxing gibbous", "full moon", "waning gibbous", "last quarter",
-   // "waning crescent"
+   .. code-block:: javascript
+      :caption: The geometry + phase API
 
-The ``bake`` parameters:
+      const g = lab.geometryAt(ms);      // { S, E, right, up, phase, illum }
+      const p = lab.phaseLabel(ms);      // { name, illum, phase }
 
-.. list-table::
-   :header-rows: 1
-   :widths: 18 20 62
+      // p.name is one of: "new moon", "waxing crescent", "first quarter",
+      // "waxing gibbous", "full moon", "waning gibbous", "last quarter",
+      // "waning crescent"
 
-   * - param
-     - default
-     - meaning
-   * - ``K``
-     - required
-     - backlit dark-side level (``MOON_NIGHT_BACKLIT_K``)
-   * - ``soft``
-     - 0
-     - terminator smoothstep half-width (``MOON_TERM_SOFT``, in units of :math:`lns`)
-   * - ``relief``
-     - true
-     - displaced-normal model (false = flat base-sphere Lambert)
-   * - ``backlit``
-     - false
-     - true = display path (``dark_zero = 1``); false = gate/earthshine path
+   The ``bake`` parameters:
 
-.. for-developers:: The same frame from the C core
+   .. list-table::
+      :header-rows: 1
+      :widths: 18 20 62
 
-   The C equivalent, for reference:
+      * - param
+        - default
+        - meaning
+      * - ``K``
+        - required
+        - backlit dark-side level (``MOON_NIGHT_BACKLIT_K``)
+      * - ``soft``
+        - 0
+        - terminator smoothstep half-width (``MOON_TERM_SOFT``, in units of :math:`lns`)
+      * - ``relief``
+        - true
+        - displaced-normal model (false = flat base-sphere Lambert)
+      * - ``backlit``
+        - false
+        - true = display path (``dark_zero = 1``); false = gate/earthshine path
 
-   .. code-block:: c
-      :caption: The same frame from the C core
+   .. for-developers:: The same frame from the C core
 
-      moon_geom_t g;
-      moon_geometry(utc_epoch, &g);
-      uint8_t frame[SIZE * SIZE];
-      moon_bake(&g, albedo, &grel, frame, SIZE, RADIUS, CX, CY,
-                MOON_ALB_W, MOON_ALB_H,
-                /* dark_zero */ 1,          /* backlit */
-                /* dk_sup    */ 0.0f);
+      The C equivalent, for reference:
+
+      .. code-block:: c
+         :caption: The same frame from the C core
+
+         moon_geom_t g;
+         moon_geometry(utc_epoch, &g);
+         uint8_t frame[SIZE * SIZE];
+         moon_bake(&g, albedo, &grel, frame, SIZE, RADIUS, CX, CY,
+                   MOON_ALB_W, MOON_ALB_H,
+                   /* dark_zero */ 1,          /* backlit */
+                   /* dk_sup    */ 0.0f);
 
 Where to go next
 ----------------
 
+- :doc:`How the clock works <../how-it-works>`: the same story in plain words, without the maths.
 - :doc:`The image gate <../verification/image-gate>`: the same model
   compared with NASA, frame by frame.
 - :doc:`The C core <../implementation/core-c>`: how the bake is laid

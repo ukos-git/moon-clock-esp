@@ -262,6 +262,7 @@ What the pass is not
 Where to go next
 ----------------
 
+- :doc:`How the clock works <../how-it-works>`: the same story in plain words, without the maths.
 - :doc:`The interactive simulator <interactive>`: drive the shipped
   look and the physics look side by side.
 - :doc:`The image gate <../verification/image-gate>`: the numbers the

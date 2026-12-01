@@ -424,7 +424,7 @@ Here are the five steps from the top of the page as the ten lines the code runs 
    9. idx        = round(A * L)
    10. out       = TONE_LUT[idx] + earthshine(d)   (8-bit)
 
-Every step is a few FPU operations plus byte or word loads from PSRAM.
+Every step is a few floating-point operations and one or two memory reads, so a whole frame takes about 1.3 s on the S3 board (:doc:`the C core <../implementation/core-c>`).
 
 .. figure:: ../_static/figs/bake_pipeline.png
    :alt: Eight greyscale maps of the same waning gibbous Moon, one per step of the bake, from the smooth cosine d to the final output.

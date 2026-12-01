@@ -316,6 +316,7 @@ choice. Neither affects the other.
 Where to go next
 ----------------
 
+- :doc:`How the clock works <../how-it-works>`: the same story in plain words, without the maths.
 - :doc:`The artistic pass <art-pass>`: how :math:`K` was calibrated,
   and the soft terminator and warm tint.
 - :doc:`The image gate <../verification/image-gate>`: the night side

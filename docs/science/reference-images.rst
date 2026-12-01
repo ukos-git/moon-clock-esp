@@ -4,7 +4,7 @@ The reference data
 .. brief:
    Reader: a science or engineering reader who wants to know what the model is checked against.
    They already know: what albedo and elevation maps are, image bit depth, map projections.
-   After this page they can: name the three data sources, fetch and crop the NASA frames, and recognise the two loading traps.
+   After this page they can: name the three data sources, say how the NASA frames are prepared, and recognise the two loading traps.
    Page type: explanation.
 
 Every claim in this section is checked against data NASA published.
@@ -86,35 +86,7 @@ They come from the 1920×1080 series and live under ``assets/images/moon/moon_ph
 ``python3 assets/images/moon/get_assets.py --refs`` crops each committed frame to a 400×400 PNG.
 The crop is a circle because the display is round, and 400 px matches the gate's working resolution.
 
-To fetch and crop the full series by hand, run this from ``assets/images/moon/``.
-The download goes to the Internet Archive's copy of the SVS ``/vis/`` tree:
-
-.. code-block:: bash
-
-   mkdir -p moon_phases_2025
-   cd moon_phases_2025
-   seq -f "%04g" 1 8760 | xargs -P 8 -I {} curl -fL -O \
-     "http://web.archive.org/web/2025id_/https://svs.gsfc.nasa.gov/vis/a000000/a005400/a005415/frames/1920x1080_16x9_30p/plain/moon.{}.tif"
-   cd ..
-   mkdir -p final_400x400
-   ls moon_phases_2025/moon.*.tif | parallel -j 8 --bar \
-     "magick {} -alpha on -background none -trim +repage -filter Lanczos \
-      -resize 400x400 -gravity center -extent 400x400 \
-      PNG32:final_400x400/{/.}.png"
-
-What the lines do:
-
-- The ``mkdir``/``cd`` lines make a download folder and an output folder.
-- ``seq -f "%04g" 1 8760`` prints the frame numbers ``0001`` to ``8760``, zero-padded, which are NASA's file names.
-- ``xargs -P 8 -I {}`` puts each number into the URL where ``{}`` sits and runs eight ``curl`` downloads at a time.
-- The second half hands every ``.tif`` to ImageMagick (``magick``, or ``convert`` on IM6 hosts; ``get_assets.py`` detects which).
-  GNU ``parallel`` again runs eight at a time.
-- ``-trim +repage`` cuts away the empty border around the Moon and recentres what is left.
-- ``-filter Lanczos -resize 400x400`` shrinks it with a high-quality resampling filter.
-- ``-gravity center -extent 400x400`` pads the result to a 400×400 square with the disk centred.
-- ``-alpha on -background none`` keeps that padding transparent.
-  What lands in ``final_400x400/`` is a round disk on a cleared field, the shape the round display and the gate's round mask want.
-- ``{/.}`` is ``parallel``'s shorthand for the input file name without its directory and extension.
+The full 8,760-frame series can be fetched and cropped by hand; :ref:`the image gate <nasa-series-by-hand>` gives the commands.
 
 NASA also publishes the geometry as a JSON API (``https://svs.gsfc.nasa.gov/api/dialamoon/2025-01-01T00:00``).
 The gate's frame selector and the geometry cross-check (:doc:`the geometry <geometry>`) read it.
@@ -160,16 +132,23 @@ The symptoms look like renderer bugs rather than data bugs, which is why they ar
    The renderer adds 180° to the body longitude before every lookup.
    Without the offset, every pixel samples the opposite side of the map: the disk still looks like a moon, but it shows the far side's features.
 
-The guarded load in ``assets/images/moon/moon/textures.py`` handles trap 1, step by step:
+The fix for trap 1 is a guarded load.
+It reads the full 16 bits, scales the values to 0–1, undoes the sRGB display curve so the numbers describe actual light, and mixes the three colour channels into one grey.
+The fix for trap 2 is one constant, 180°, kept in one place and shared by the C core and the Python prototype.
 
-1. ``tifffile.imread`` reads the full 16 bits per channel (never PIL).
-2. Dividing by 65535 puts the values in 0–1.
-3. ``_srgb_linear`` undoes the sRGB display curve, so the numbers describe actual light, which the lighting maths expects.
-4. The three colour channels are mixed into one grey with the standard per-channel weights.
-5. The renderer receives a linear-light map of floats in 0–255.
+.. for-developers:: Where the two fixes live in the code
 
-Trap 2 is one constant, ``TEXTURE_LON_OFFSET_DEG = 180.0`` in ``assets/images/moon/moon/constants.py``.
-The asset build writes it into each board's ``moon_consts.h`` as ``MOON_TEX_LON_OFFSET``, so the C core and the Python prototype use the same number.
+   The guarded load in ``assets/images/moon/moon/textures.py`` handles trap 1, step by step:
+
+   1. ``tifffile.imread`` reads the full 16 bits per channel (never PIL).
+   2. Dividing by 65535 puts the values in 0–1.
+   3. ``_srgb_linear`` undoes the sRGB display curve, so the numbers describe actual light, which the lighting maths expects.
+   4. The three colour channels are mixed into one grey with the standard per-channel weights.
+   5. The renderer receives a linear-light map of floats in 0–255.
+
+   Trap 2 is one constant, ``TEXTURE_LON_OFFSET_DEG = 180.0`` in ``assets/images/moon/moon/constants.py``.
+   The asset build writes it into each board's ``moon_consts.h`` as ``MOON_TEX_LON_OFFSET``, so the C core and the Python prototype use the same number.
+
 An edge-NCC placement scan against the NASA frames confirms it: the match peaks sharply at exactly 180° (NCC 0.45, against 0.18 or less elsewhere), at every primary phase, with no mirror or latitude flip needed.
 
 The gate exercises both traps.
