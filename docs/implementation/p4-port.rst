@@ -58,7 +58,7 @@ The ``esp_wifi`` call leaves ``wifi_manager.c`` unchanged and reaches the C6 thr
    :alt: The P4 port as seams. The board-independent app tree sits above, the shim is the only #if, and the JD9365 panel and the remote C6 over SDIO sit below.
    :align: center
 
-   The port as a black box. The shim is the only place "S3" and "P4" meet in an ``#if``; the build side is the 3-file defaults split with its own build dir and own lock (:doc:`the merge <../devices/index>`). The next two figures open the app tree and the two chips.
+   The port as a black box. The shim is the only place "S3" and "P4" meet in an ``#if``; the build side is the 3-file defaults split with its own build dir and own lock (:doc:`the merge <../devices/build-and-flash>`). The next two figures open the app tree and the two chips.
 
 .. figure:: ../_graphs/p4-port-seams-app.svg
    :alt: The app tree. The moon core, ui, clock and wifi components sit above the components/board gate and do not depend on the board.

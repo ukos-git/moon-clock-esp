@@ -566,7 +566,7 @@ The boot sweep
 
 The sweep played the cycle from the last new moon before the static boot frame, and needed a longer acceptance.
 The bench S3 re-captured the full 1344-frame flow on 2026-11-08 at the native 400 px intermediate bake: about 36.5 min wall.
-The bench S3 is the project's own board, not a peer's; see the MAC-based port map in :doc:`the devices reference <../devices/index>`.
+The bench S3 is the project's own board, not a peer's; identify it before flashing as :doc:`build and flash any board <../devices/build-and-flash>` describes.
 
 .. code-block:: text
    :caption: Boot sweep acceptance (S3, 2026-11-08 bench capture,

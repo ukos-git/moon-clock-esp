@@ -95,7 +95,7 @@ The build commands
 
 .. code-block:: bash
    :caption: The three builds (``<port>`` = the board you identified; see
-             :doc:`the boards <../devices/index>`)
+             :doc:`build and flash any board <../devices/build-and-flash>`)
 
    source ~/esp/esp-idf/export.sh
 
@@ -149,6 +149,8 @@ By convention the knob is flashed with ``app-flash``, not a full flash, which ke
 This project rule applies to every ``idf.py`` build.
 The builds share the component manager's cache, and parallel configures corrupt each other's lock resolution.
 Build sequentially.
+
+.. _target-blocks:
 
 The P4, S3-clock and knob target blocks
 ---------------------------------------
@@ -227,6 +229,8 @@ The knob block's third line is the subtle one.
 A plain ``-D`` cache variable would not reach that pass: it is a ``cmake -P`` subprocess that sees only the four ``-D`` arguments it is given, plus the dump of build properties.
 With the promotion, the ``if(KNOB_BOARD)`` ``SRCS``/``REQUIRES`` branches of the ``board``, ``imu`` and ``knob_*`` components resolve in both the early pass and the target pass, the way ``IDF_TARGET`` itself resolves.
 
+.. _flash-data-partitions:
+
 The flash-data partitions
 -------------------------
 
@@ -285,7 +289,7 @@ project's C4 model draws it (:doc:`the architecture model <architecture-model>`)
 one dataset and one constants source through the bake CLI, the three
 ``FATAL_ERROR`` guards, the flashed ``moon_assets`` row, and the image gate that
 grades the same bytes.
-Beginners meet this branch as the optional amber box of the bring-up on :doc:`the getting-started page <../getting-started>`.
+Beginners meet this branch as the optional amber box of the bring-up (:ref:`the first bring-up, behind the scenes <bringup-behind>`).
 
 .. figure:: ../_graphs/c4/build-verification.svg
    :alt: The build and verification chain: the LROC albedo and LOLA DEM and constants.py feed the moon.assets CLI, which emits the tracked moon_consts.h, the gitignored blob, manifest and gen.c; the Kconfig albedo width and the manifest are checked by the three FATAL_ERROR guards before the moon_assets partition is flashed; the host image gate grades the same bytes
@@ -294,6 +298,118 @@ Beginners meet this branch as the optional amber box of the bring-up on :doc:`th
    The build and verification chain (C4, the ``build-verification`` view of the D2 model under ``docs/model/c4/``). The bake side: the LROC albedo is loaded 16-bit via ``tifffile`` with the LOLA DEM — one dataset for all three boards, only the per-board bake resolution differs — and ``moon/constants.py`` is the single source of the widths and the DEM quantisation range; it also generates the tracked ``components/moon/generated/<t>/moon_consts.h`` the firmware compiles (:doc:`the constants reference <moon-consts>`). The CLI's gitignored ``out/<target>/`` holds the blob (albedo u8 at offset 0, then the int8 DEM), the manifest (``alb_w``, ``combined_bytes``, DEM geometry — the guard's input and its witness) and the compiled-in fallback ``moon_assets_gen.c`` (a moonmedia staleness input). The referee side: the Kconfig widths (864 on S3/knob, 2048 on P4, the ``default … if BOARD_P4`` pattern) and the manifest are checked by the three ``FATAL_ERROR``s — the width is even, the manifest's ``alb_w`` equals it, and the combined blob fits the ``moon_assets`` row of the partition CSV the build actually uses (``PARTITION_TABLE_CUSTOM_FILENAME`` honoured, else ``partitions.csv``) — before ``idf.py flash`` lands the row; a missing blob stays a WARNING and the app boots without the moon. The knob runs the same root-CMakeLists trio for ``--target knob``. The host image gate grades the same bytes the device boots (``check_gate --target s3|p4|knob``, exit 2 on a sim built against the other board's texture).
 
 :ref:`The storage ladder <storage-ladder-perf>` counts the same rows in bytes: every data row's occupancy, the shipped blobs against their ceilings, and the what-ifs that the CSV comments keep, re-derived at figure time.
+
+.. _bringup-behind:
+
+The first bring-up, behind the scenes
+-------------------------------------
+
+This section shows what the steps of :doc:`the getting-started
+tutorial <../getting-started>` do inside the firmware, and how the
+Moon maps are made.
+
+.. figure:: ../_graphs/bringup-overview.svg
+   :alt: The bring-up as a black-box overview — the host, the optional asset branch, the chip_id gate, the per-target build and flash, the first boot resolving before the panel, and provisioning, closed by one loop into the credential file
+   :align: center
+
+   The bring-up as five sealed stages. The build and flash commands are drawn in detail on :doc:`build and flash any board <../devices/build-and-flash>` (``build-flash.d2``). The asset branch (pipeline, the configure-time ``FATAL_ERROR`` checks, the warning for a missing blob, the image gate) is the build-and-verification figure under :ref:`the flash-data partitions <flash-data-partitions>`; :ref:`the target blocks <target-blocks>` describe the target/board guard. The two step-7 boxes open in the next two figures. The blue loop: provisioning ends at the credential file that the next boot's sync reads.
+
+.. figure:: ../_graphs/bringup-boot-sync.svg
+   :alt: First boot — wifi_manager_init reads the credential file, NTP runs under its bound, the radio deinits before the panel, NTP-fixed wakes to the airplane screen, and the failed handshake shows the transient WiFi screen until the UI tick hands off
+   :align: center
+
+   First boot. The boot sync runs synchronously **before the panel exists** (main.cpp). On a new board the credential file is missing, so ``wifi.c`` logs "WiFi credentials not configured. Please set valid credentials." and the NTP leg runs into its 10 s bound (actions.c). ``wifi_manager_deinit()`` follows straight away, so the radio is off before the panel wakes (main.cpp; this stops the DTIM beacon wake-ups). On success the WiFi screen never appears (main.cpp). On failure it stays up through the ~8 s connect plus 10 s NTP handshake (actions.c), and one UI tick drops it on either outcome, so a failure cannot strand the device there. The sync task itself is ``wifi-sync.d2`` on :doc:`the WiFi screen <../ui/wifi>` page.
+
+.. figure:: ../_graphs/bringup-provisioning.svg
+   :alt: The provisioning chain — tap opens the hub, the WiFi ring entry arms the scan at entry, the roller tap opens the prefilled wheel keyboard, the circle-check writes both credential lines and re-runs the handshake
+   :align: center
+
+   Provisioning. The home and the transient WiFi screen share one root touch handler, but a wake tap never opens the hub; only a second tap does (screens.c). The hub ring's ``GLYPH_WIFI`` entry (screens.c) starts the scan when the screen opens, behind the panel hold (screens.c, wifi.c). Tapping a network row opens the wheel keyboard with the SSID filled in. The check mark refuses an empty password; ``wifi_credentials_write`` writes **both** lines to ``/spiffs/wifi_credentials.txt`` (wifi.c), and the same handshake runs again. That file is gitignored and must never be committed. ``idf.py flash`` rewrites the partition from ``spiffs/``, so the image carries only the tracked example file.
+
+Where the Moon maps come from
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The ``moon_assets`` partition holds two pre-baked maps per board: the
+brightness map (albedo, equirectangular) and the relief height map
+(DEM). The S3 gets an 864 × 432 albedo and a 2048 × 1024 DEM, which fit
+its 2560 K partition; the P4 gets a 2048 × 1024 pair in its 5120 K
+partition (:doc:`the partition tables <partitions>`).
+
+The NASA source data ships with the repository:
+
+- the CGI Moon Kit from SVS 4720 (``moon-kit/``): the 4096 × 2048
+  16-bit LROC albedo, read as 16-bit with tifffile and carrying a 180°
+  longitude offset, and the LOLA relief DEM;
+- the 36 SVS 5415 reference frames used by the image gate and the
+  quarter figures (``moon_phases_2025/``);
+- ``mooninfo_2025.json``, the 8760-hour table of Moon data, as plain
+  JSON.
+
+The image files are stored with Git LFS. All of it is public domain and
+pinned by sha256 and size. The data is static (the archive digest has
+not changed from 2020 to 2026), so a fresh clone needs no download from
+NASA. Only the *derived* files are gitignored and rebuilt: the
+``out/<target>/`` bakes, the ``final_400x400/`` answer-key crops,
+``tone_lut.bin`` and the ``.venv``.
+
+``get_assets.py`` (stdlib only) does the whole job and is safe to run
+again: it checks what already exists and builds only what is missing.
+In order, it:
+
+1. creates the local ``.venv`` (with ``uv`` if present, otherwise
+   ``venv`` and pip) from the tracked ``requirements.txt``;
+2. checks the committed sources against their **sha256 and size pins**.
+   A file that fails is downloaded again from the primary source, or
+   from the Internet Archive copy since SVS retired its ``/vis/`` tree
+   on 2026-11-26. A file that has moved is refused, not baked;
+3. regenerates ``tone_lut.bin`` from the table in ``moon/constants.py``;
+4. bakes each target's blob, its manifest and the tracked generated
+   header (``components/moon/generated/<target>/``) into
+   ``out/<target>/``;
+5. with ``--refs``, crops the committed SVS 5415 frames into
+   ``final_400x400/`` for the image gate and the NASA figures in these
+   docs.
+
+``mooninfo`` is already committed; the dialamoon download behind it is
+only needed to acquire fresh data. Every URL and pin is listed in
+``assets/images/moon/README.md``.
+
+The texture width is the Kconfig option ``MOON_ALBEDO_W`` (the height is
+half the width; the value must be even). Its default is the largest
+size each board's flash and PSRAM allow: 864 on the S3 and 2048 on the
+P4, through the first-match-wins line ``default 2048 if BOARD_P4`` in
+:csrc:`components/moon/Kconfig`. The **knob** (:doc:`its page
+<../devices/knob>`) has no Kconfig mirror. Its sizes (albedo 864, the
+relief DEM halved to 1024 × 512 to fit its PSRAM) live only in the
+pipeline's ``TARGETS["knob"]`` row, which is written into its generated
+header and checked by the knob's CMake guard against its own partition
+table.
+
+Rebake only after you change the pipeline or ``MOON_ALBEDO_W``. The
+sources stay cached under ``moon-kit/``, so this needs no network. The
+root ``CMakeLists`` stops the configure step (``FATAL_ERROR``) if the
+width, the manifest and the partition do not match:
+
+.. code-block:: bash
+
+   cd assets/images/moon && .venv/bin/python -m moon.assets --target s3 p4 knob
+
+Then run the image gate for **all three** board textures. It compares
+the result with NASA's reference renders. Each target has its own
+simulator build (``build/``, ``build-p4/``, ``build-knob/``, each
+configured with ``-DMOON_ASSETS_TARGET=<t>``):
+
+.. code-block:: bash
+
+   python3 assets/images/moon/get_assets.py --refs    # the reference crops, once
+   host_sim/.venv/bin/python host_sim/check_gate.py --target s3
+   host_sim/.venv/bin/python host_sim/check_gate.py --target p4
+   host_sim/.venv/bin/python host_sim/check_gate.py --target knob
+
+The whole asset branch (sources, per-board blobs, the three
+configure-time checks, the missing-blob warning and the gate) is drawn
+in the pipeline figure under :ref:`the flash-data partitions
+<flash-data-partitions>`.
 
 The Kconfig conventions
 -----------------------

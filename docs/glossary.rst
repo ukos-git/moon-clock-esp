@@ -9,7 +9,8 @@ Glossary
 
 This page defines the words the rest of the site uses.
 Each entry starts with a plain sentence; the technical detail follows.
-The groups are the Moon itself, the hardware, how the picture is drawn, how the firmware puts it on the screen, and the project's own words.
+The groups are the Moon itself, the hardware, how the picture is drawn, how it reaches the screen, and the project's own words.
+The last group, words from the firmware, is for developers.
 The sources behind the numbers are in :doc:`Sources and references <reference/sources>`.
 
 The Moon and its motion
@@ -64,12 +65,28 @@ The hardware
   The clock uses it over Wi-Fi and then switches the radio off (:doc:`the clock and sleep machine <implementation/clock-sleep>`).
 - **RTC**: real-time clock, a small chip or circuit that keeps counting time between NTP updates.
   The S3 board has a separate PCF85063A RTC chip; the other boards use the main chip's low-power timer.
+- **ESP-IDF**: Espressif's free toolkit for building programs for its chips: compilers, libraries and the ``idf.py`` command.
+  The project uses version 5.5.1 (:doc:`getting started <getting-started>`).
+- **Toolchain**: the set of programs that turn source code into firmware for one kind of chip.
+  ESP-IDF installs it for you.
+- **Flashing**: copying the firmware into the board's flash memory over the USB cable (``idf.py flash``).
+- **Serial port**: the name your computer gives the board when it is plugged in, such as ``/dev/ttyACM0`` on Linux.
+  You flash and read the board's log through it.
+- **esptool**: the program that talks to the chip over the serial port.
+  ``esptool.py chip_id`` tells you which chip is on a port (:doc:`build and flash any board <devices/build-and-flash>`).
+- **microSD card (TF card)**: the small memory card some boards take.
+  On the S3 and P4 the clock can keep ready-made Moon pictures on it, so it does not have to recompute them.
+- **LiPo**: a lithium-polymer rechargeable battery, as in a phone.
+  One cell is full at 4.2 V.
+  The knob board has one built in (:doc:`what's on each board <hardware/electronics>`).
 
 How the picture is computed
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - **Albedo**: how light or dark the surface is at a place, from 0 (black) to 1 (white).
   The clock stores it as a map of the whole Moon, made from NASA Lunar Reconnaissance Orbiter data (:doc:`the lighting model <science/lighting>`).
+- **Height map (DEM)**: a map of how high or low the ground is at each place on the Moon, a digital elevation model.
+  The clock uses NASA's LOLA map to tilt each pixel and draw shadows near the terminator (:doc:`the lighting model <science/lighting>`).
 - **Lambert's cosine law**: the rule that a surface looks brightest when light hits it head-on and dimmer as the light comes in at a slant.
   The brightness is the albedo times the cosine of the angle between the Sun and the surface's vertical (:doc:`the lighting model <science/lighting>`).
 - **Displaced-normal Lambert**: the clock's lighting model, Lambert's law applied with the surface tilted by the height map.
@@ -77,17 +94,9 @@ How the picture is computed
   It draws the mountain shadows at the terminator (:doc:`the geometry <science/geometry>` and :doc:`the lighting model <science/lighting>`).
 - **Bake**: the step that computes one complete picture of the Moon from the maps and the Sun and Earth directions.
   It runs pixel by pixel and takes about 1.3 s for a full frame on the S3 (:doc:`the C core <implementation/core-c>`).
-- **Base-sphere direction**: the unit vector from the Moon's centre to the point a pixel shows, ``r = u·right + v·up + w·E``.
-  It is the bake's first step (the 257-entry atan/row-frac table pass, :doc:`the C core <implementation/core-c>`).
 - **Backlit night side**: the clock's computed dark side (``dark_zero = 1``).
   The albedo and relief are lit from the direction opposite the Sun (``−S``) at a faint level (peak gray about 51), so craters stay visible on the night side.
   This follows the decision that the unlit side is fully calculated (:doc:`the dark side <science/darkside>`).
-- **dk_sup**: a bake parameter of the portable core that moves the dark-side bound from ``d < 0`` to ``d < dk_sup``.
-  Every device bake passes 0, the plain ``d < 0`` terminator; the parameter's origin is in :doc:`the design history </project/history>` (:doc:`the dark side <science/darkside>`).
-- **Shade map**: a pre-shaded map of the Moon in the body frame (equirectangular), which can be re-projected to any view.
-  Only host-side callers use it (:doc:`the dark side <science/darkside>` and :doc:`the animation pipelines <implementation/animations>`).
-- **Constant projection**: the property that a baked pixel's colour depends only on its body direction and the Sun at the epoch.
-  The camera basis chooses the view but never enters the colour, which is what makes a shade map re-projectable (:doc:`the dark side <science/darkside>`).
 - **Tone LUT**: a look-up table (LUT) of 256 entries that maps each computed gray to a displayed gray.
   It is fitted to NASA's balance in the lit region (:doc:`the lighting model <science/lighting>`); ``MOON_TONE_LUT``.
 - **Tint (warm LUT)**: the display's gray→RGB565 warm cast (R ×1.038 / B ×0.933).
@@ -101,8 +110,6 @@ Putting frames on the screen
 - **Atomic frame**: the rule that a new Moon picture always reaches the screen in one piece, never half old and half new.
   Every moon-pipeline frame goes to the panel as one whole-panel ``lv_refr_now`` under ``s_rgb_mtx``.
   The one sanctioned exception is the fade-to-black, a hardware brightness ramp that writes no pixels (:doc:`the architecture <implementation/architecture>` and :doc:`the compute progress <implementation/compute-progress>`).
-- **s_rgb_mtx / s_panel_mtx**: the two locks.
-  ``s_rgb_mtx`` is the image lock (bake and display of the Moon buffer); ``s_panel_mtx`` is the panel-io lock (LVGL flushes, the 0x51 brightness) (:doc:`the architecture <implementation/architecture>`).
 - **Fade-to-black**: the screen dims to black, changes, and brightens again.
   It uses the CO5300's hardware brightness ramp (0x51, 12 steps, 240 ms), which writes no pixels; the new frame's one atomic flush runs while the panel is still black.
   Two flows use it: the screen switch (``UI_SCREEN_SWITCH_FADE``) and the light-sleep dim/wake ramp.
@@ -131,12 +138,6 @@ Putting frames on the screen
   The bake stays north-up (the gate's frames and the TF hour cache are zone-agnostic).
   The gather runs at publish, so the seconds-arc progress bar counts the same rows with or without the tilt.
   A changed zone re-gathers the resting frame in place (``moon_ui_tz_changed``) (:doc:`the observer view <implementation/observer-view>`).
-- **Strip**: the block of rows the firmware writes to the panel at a time.
-  The S3 uses a 25-row (23,300 B) buffer and the P4 a 103/65-row buffer, set by the DMA (direct memory access) cap and the FIFO budget (:doc:`the display pipeline <implementation/display>` and :doc:`the P4 port <implementation/p4-port>`).
-- **DPI FIFO underrun**: the P4's picture breaks up because the display controller cannot read the strip from XIP PSRAM fast enough.
-  The fix is the 103/65-row strip (:doc:`the P4 port <implementation/p4-port>`).
-- **Panel-io watchdog**: the ``panel_wdg`` task, which restarts the board when the panel stops responding.
-  A stuck panel-io (the lost-DMA-completion freeze, :doc:`the display pipeline <implementation/display>`) triggers it after ``PANEL_IO_WATCHDOG_LIMIT_MS`` (3000 ms).
 - **Burn-in**: a faint ghost of a picture that stays on an AMOLED screen after it has been shown for a long time.
   The S3 shows the Moon statically, so a faint Moon is likely to settle into its panel over weeks of always-on use.
   The project counts this as a feature, not a bug, because it will likely not disturb reading the display (:doc:`the animation pipelines <implementation/animations>`).
@@ -144,26 +145,58 @@ Putting frames on the screen
   It uses the int4-quantized gravity vector, a 1 s windowed mean and an integer dot/cross quadrant test, with a +90° mount base (:doc:`the clock and sleep machine <implementation/clock-sleep>`).
 - **Departure wake**: the rule for waking the clock by movement.
   The wake fires when the pose departs from a settled-pose average (an EMA with two bars and a 2-sample streak), not on raw per-sample changes (:doc:`the clock and sleep machine <implementation/clock-sleep>`).
-- **moon_assets**: the flash partition, 2,560 K, that holds the Moon maps.
-  It carries the generated blob: the 864×432 equirectangular albedo and the 2048×1024 int8 relief DEM (digital elevation model), a 2,470,400 B combined image on the S3 (:doc:`the binary-size chronology <verification/binary>` and :doc:`the build system <reference/build-system>`).
-- **Relief gradient cache**: a table of the height map's slopes, built once at boot so each bake pixel needs fewer memory reads.
-  It packs the DEM's quantized slopes into a uint16 array, which brings the bake to 2 PSRAM loads per pixel (:doc:`the C core <implementation/core-c>` and :doc:`performance <verification/performance>`).
+- **Light sleep**: the clock's first sleep step after a minute without touch or movement.
+  The screen dims, and the clock keeps running (:doc:`using the clock <using-the-clock>`).
+- **Deep sleep**: the second sleep step: the screen goes dark.
+  A touch or a tilt wakes it. On the knob the chip really switches off and wakes on the dial, a tap or the alarm (:doc:`what's on each board <hardware/electronics>`).
 
 Project words
 ^^^^^^^^^^^^^
 
 - **The art pass**: the settings that make the Moon look good on the display but are not physics.
   It covers the backlit dark side, the soft terminator and the warm tint, and it sits deliberately outside the gate's physics path (:doc:`the artistic pass <science/art-pass>`).
+- **Board identification**: finding out which USB port belongs to which board before you flash it.
+  The S3 and P4 claim ``/dev/ttyACM*`` through their USB serial adapters; the knob's app MCU does the same via native USB, and the knob's second-MCU plug orientation claims ``/dev/ttyUSB*`` instead.
+  Which port is which changes with USB topology, so identify before flashing: ``lsusb`` / ``dmesg`` on plug-in, then ``esptool --port <port> chip_id`` (the procedure is in :doc:`build and flash any board <devices/build-and-flash>`).
+- **The wheel (v2)**: the round on-screen keyboard used to type a Wi-Fi password, with 12 letter sectors around the edge (:doc:`the round keyboard <keyboard>`).
+- **The lab**: the interactive design study of 13 ways to type on the round screen, at ``docs/_static/keyboard/round-keyboard-lab.html``.
+  Each input method is an operable panel in its own widget (:doc:`the round keyboard lab <keyboard-lab>`).
+- **Pomodoro**: a work timer that rings at a fixed interval, named after a tomato-shaped kitchen timer.
+  The clock offers one next to the daily alarm (:doc:`using the clock <using-the-clock>`).
+- **STL file**: the file format a 3D printer's slicer reads.
+  A **slicer** cuts the shape into layers and writes the printer's instructions (:doc:`print a case <housing>`).
+
+Words from the firmware
+^^^^^^^^^^^^^^^^^^^^^^^
+
+These words appear on the level-3 pages. You do not need them to use or understand the clock.
+
+- **LVGL**: the open-source graphics library that draws the clock's screens, buttons and text.
+  The project uses version 9.6 (:doc:`the firmware <implementation/index>`).
+- **Base-sphere direction**: the unit vector from the Moon's centre to the point a pixel shows, ``r = u·right + v·up + w·E``.
+  It is the bake's first step (the 257-entry atan/row-frac table pass, :doc:`the C core <implementation/core-c>`).
+- **dk_sup**: a bake parameter of the portable core that moves the dark-side bound from ``d < 0`` to ``d < dk_sup``.
+  Every device bake passes 0, the plain ``d < 0`` terminator; the parameter's origin is in :doc:`the design history </project/history>` (:doc:`the dark side <science/darkside>`).
+- **Shade map**: a pre-shaded map of the Moon in the body frame (equirectangular), which can be re-projected to any view.
+  Only host-side callers use it (:doc:`the dark side <science/darkside>` and :doc:`the animation pipelines <implementation/animations>`).
+- **Constant projection**: the property that a baked pixel's colour depends only on its body direction and the Sun at the epoch.
+  The camera basis chooses the view but never enters the colour, which is what makes a shade map re-projectable (:doc:`the dark side <science/darkside>`).
+- **s_rgb_mtx / s_panel_mtx**: the two locks.
+  ``s_rgb_mtx`` is the image lock (bake and display of the Moon buffer); ``s_panel_mtx`` is the panel-io lock (LVGL flushes, the 0x51 brightness) (:doc:`the architecture <implementation/architecture>`).
+- **Strip**: the block of rows the firmware writes to the panel at a time.
+  The S3 uses a 25-row (23,300 B) buffer and the P4 a 103/65-row buffer, set by the DMA (direct memory access) cap and the FIFO budget (:doc:`the display pipeline <implementation/display>` and :doc:`the P4 port <implementation/p4-port>`).
+- **DPI FIFO underrun**: the P4's picture breaks up because the display controller cannot read the strip from XIP PSRAM fast enough.
+  The fix is the 103/65-row strip (:doc:`the P4 port <implementation/p4-port>`).
+- **Panel-io watchdog**: the ``panel_wdg`` task, which restarts the board when the panel stops responding.
+  A stuck panel-io (the lost-DMA-completion freeze, :doc:`the display pipeline <implementation/display>`) triggers it after ``PANEL_IO_WATCHDOG_LIMIT_MS`` (3000 ms).
+- **moon_assets**: the flash partition, 2,560 K, that holds the Moon maps.
+  It carries the generated blob: the 864×432 equirectangular albedo and the 2048×1024 int8 relief DEM (digital elevation model), a 2,470,400 B combined image on the S3 (:doc:`the binary-size chronology <verification/binary>` and :doc:`the build system <reference/build-system>`).
+- **Relief gradient cache**: a table of the height map's slopes, built once at boot so each bake pixel needs fewer memory reads.
+  It packs the DEM's quantized slopes into a uint16 array, which brings the bake to 2 PSRAM loads per pixel (:doc:`the C core <implementation/core-c>` and :doc:`performance <verification/performance>`).
 - **The standing rule**: the project rule in CLAUDE.md that every change updates the docs.
   After every change, fix the affected RST pages, regenerate the screenshots when screens changed, and commit the docs with the code (:doc:`the build system <reference/build-system>`).
 - **The clean-tree gate**: the stop-hook that commits an in-flight working tree.
   The ``wip:`` commits in the project's history are its records (:doc:`the binary-size chronology <verification/binary>`).
-- **Board identification**: finding out which USB port belongs to which board before you flash it.
-  The S3 and P4 claim ``/dev/ttyACM*`` through their USB serial adapters; the knob's app MCU does the same via native USB, and the knob's second-MCU plug orientation claims ``/dev/ttyUSB*`` instead.
-  Which port is which changes with USB topology, so identify before flashing: ``lsusb`` / ``dmesg`` on plug-in, then ``esptool --port <port> chip_id`` (the procedure is in :doc:`the boards <devices/index>`).
-- **The wheel (v2)**: the round on-screen keyboard used to type a Wi-Fi password, with 12 letter sectors around the edge (:doc:`the round keyboard <keyboard>`).
-- **The lab**: the interactive design study of 13 ways to type on the round screen, at ``docs/_static/keyboard/round-keyboard-lab.html``.
-  Each input method is an operable panel in its own widget (:doc:`the round keyboard lab <keyboard-lab>`).
 - **uisim**: the UI simulator that runs the real screens on a PC and saves them as PNG pictures.
   It re-drives the input device with simulated timestamps (``host_sim/uisim``).
 - **moon_sim / moon_bench**: two PC programs built from the device's Moon code.

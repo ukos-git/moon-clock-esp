@@ -5,7 +5,7 @@ Getting started
    Reader: someone with a new board and no ESP-IDF experience.
    They already know: how to type commands into a Linux terminal.
    After this page they can: build, flash and connect a working clock.
-   Page type: tutorial (the "Behind the scenes" section is explanation for developers).
+   Page type: tutorial.
 
 This tutorial takes you from a new board to a working clock on your
 desk. You install the tools, build the firmware, copy it onto the
@@ -149,122 +149,17 @@ The clock connects, sets the time, and returns to the home screen.
 :doc:`Using the clock <using-the-clock>` explains the keyboard and the
 other settings.
 
-You now have a working clock on your desk. Everything else in these
-docs is for people who want to change it.
+You now have a working clock on your desk. The rest of these docs
+explain why its Moon looks right and how to change it.
 
 Where to go next
 ----------------
 
 - :doc:`Using the clock <using-the-clock>`: every screen and setting.
 - :doc:`How the clock works <how-it-works>`: why the Moon looks right.
+- :doc:`Print a case <housing>`: a 3D-printed stand for the board.
 - :doc:`The boards <devices/index>`: the details of each board, if you
   want to change the build.
-
-Behind the scenes
------------------
-
-This section is for developers. It shows what the steps above do in
-the firmware, and how the Moon maps are made.
-
-.. figure:: _graphs/bringup-overview.svg
-   :alt: The bring-up as a black-box overview — the host, the optional asset branch, the chip_id gate, the per-target build and flash, the first boot resolving before the panel, and provisioning, closed by one loop into the credential file
-   :align: center
-
-   The bring-up as five sealed stages. The build and flash commands are drawn in detail on :doc:`the boards page <devices/index>` (``build-flash.d2``). The asset branch (pipeline, the configure-time ``FATAL_ERROR`` checks, the warning for a missing blob, the image gate) is the pipeline figure in :doc:`the build system <reference/build-system>`, which also describes the target/board guard. The two step-7 boxes open in the next two figures. The blue loop: provisioning ends at the credential file that the next boot's sync reads.
-
-.. figure:: _graphs/bringup-boot-sync.svg
-   :alt: First boot — wifi_manager_init reads the credential file, NTP runs under its bound, the radio deinits before the panel, NTP-fixed wakes to the airplane screen, and the failed handshake shows the transient WiFi screen until the UI tick hands off
-   :align: center
-
-   First boot. The boot sync runs synchronously **before the panel exists** (main.cpp). On a new board the credential file is missing, so ``wifi.c`` logs "WiFi credentials not configured. Please set valid credentials." and the NTP leg runs into its 10 s bound (actions.c). ``wifi_manager_deinit()`` follows straight away, so the radio is off before the panel wakes (main.cpp; this stops the DTIM beacon wake-ups). On success the WiFi screen never appears (main.cpp). On failure it stays up through the ~8 s connect plus 10 s NTP handshake (actions.c), and one UI tick drops it on either outcome, so a failure cannot strand the device there. The sync task itself is ``wifi-sync.d2`` on :doc:`the WiFi screen <ui/wifi>` page.
-
-.. figure:: _graphs/bringup-provisioning.svg
-   :alt: The provisioning chain — tap opens the hub, the WiFi ring entry arms the scan at entry, the roller tap opens the prefilled wheel keyboard, the circle-check writes both credential lines and re-runs the handshake
-   :align: center
-
-   Provisioning. The home and the transient WiFi screen share one root touch handler, but a wake tap never opens the hub; only a second tap does (screens.c). The hub ring's ``GLYPH_WIFI`` entry (screens.c) starts the scan when the screen opens, behind the panel hold (screens.c, wifi.c). Tapping a network row opens the wheel keyboard with the SSID filled in. The check mark refuses an empty password; ``wifi_credentials_write`` writes **both** lines to ``/spiffs/wifi_credentials.txt`` (wifi.c), and the same handshake runs again. That file is gitignored and must never be committed. ``idf.py flash`` rewrites the partition from ``spiffs/``, so the image carries only the tracked example file.
-
-Where the Moon maps come from
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The ``moon_assets`` partition holds two pre-baked maps per board: the
-brightness map (albedo, equirectangular) and the relief height map
-(DEM). The S3 gets an 864 × 432 albedo and a 2048 × 1024 DEM, which fit
-its 2560 K partition; the P4 gets a 2048 × 1024 pair in its 5120 K
-partition (:doc:`the partition tables <reference/partitions>`).
-
-The NASA source data ships with the repository:
-
-- the CGI Moon Kit from SVS 4720 (``moon-kit/``): the 4096 × 2048
-  16-bit LROC albedo, read as 16-bit with tifffile and carrying a 180°
-  longitude offset, and the LOLA relief DEM;
-- the 36 SVS 5415 reference frames used by the image gate and the
-  quarter figures (``moon_phases_2025/``);
-- ``mooninfo_2025.json``, the 8760-hour table of Moon data, as plain
-  JSON.
-
-The image files are stored with Git LFS. All of it is public domain and
-pinned by sha256 and size. The data is static (the archive digest has
-not changed from 2020 to 2026), so a fresh clone needs no download from
-NASA. Only the *derived* files are gitignored and rebuilt: the
-``out/<target>/`` bakes, the ``final_400x400/`` answer-key crops,
-``tone_lut.bin`` and the ``.venv``.
-
-``get_assets.py`` (stdlib only) does the whole job and is safe to run
-again: it checks what already exists and builds only what is missing.
-In order, it:
-
-1. creates the local ``.venv`` (with ``uv`` if present, otherwise
-   ``venv`` and pip) from the tracked ``requirements.txt``;
-2. checks the committed sources against their **sha256 and size pins**.
-   A file that fails is downloaded again from the primary source, or
-   from the Internet Archive copy since SVS retired its ``/vis/`` tree
-   on 2026-11-26. A file that has moved is refused, not baked;
-3. regenerates ``tone_lut.bin`` from the table in ``moon/constants.py``;
-4. bakes each target's blob, its manifest and the tracked generated
-   header (``components/moon/generated/<target>/``) into
-   ``out/<target>/``;
-5. with ``--refs``, crops the committed SVS 5415 frames into
-   ``final_400x400/`` for the image gate and the NASA figures in these
-   docs.
-
-``mooninfo`` is already committed; the dialamoon download behind it is
-only needed to acquire fresh data. Every URL and pin is listed in
-``assets/images/moon/README.md``.
-
-The texture width is the Kconfig option ``MOON_ALBEDO_W`` (the height is
-half the width; the value must be even). Its default is the largest
-size each board's flash and PSRAM allow: 864 on the S3 and 2048 on the
-P4, through the first-match-wins line ``default 2048 if BOARD_P4`` in
-:csrc:`components/moon/Kconfig`. The **knob** (:doc:`its page
-<devices/knob>`) has no Kconfig mirror. Its sizes (albedo 864, the
-relief DEM halved to 1024 × 512 to fit its PSRAM) live only in the
-pipeline's ``TARGETS["knob"]`` row, which is written into its generated
-header and checked by the knob's CMake guard against its own partition
-table.
-
-Rebake only after you change the pipeline or ``MOON_ALBEDO_W``. The
-sources stay cached under ``moon-kit/``, so this needs no network. The
-root ``CMakeLists`` stops the configure step (``FATAL_ERROR``) if the
-width, the manifest and the partition do not match:
-
-.. code-block:: bash
-
-   cd assets/images/moon && .venv/bin/python -m moon.assets --target s3 p4 knob
-
-Then run the image gate for **all three** board textures. It compares
-the result with NASA's reference renders. Each target has its own
-simulator build (``build/``, ``build-p4/``, ``build-knob/``, each
-configured with ``-DMOON_ASSETS_TARGET=<t>``):
-
-.. code-block:: bash
-
-   python3 assets/images/moon/get_assets.py --refs    # the reference crops, once
-   host_sim/.venv/bin/python host_sim/check_gate.py --target s3
-   host_sim/.venv/bin/python host_sim/check_gate.py --target p4
-   host_sim/.venv/bin/python host_sim/check_gate.py --target knob
-
-The whole asset branch (sources, per-board blobs, the three
-configure-time checks, the missing-blob warning and the gate) is drawn
-in the pipeline figure in :doc:`the build system
-<reference/build-system>`.
+- :ref:`The first bring-up, behind the scenes <bringup-behind>`: what
+  these steps do inside the firmware and how the Moon maps are made
+  (level 3, for developers).

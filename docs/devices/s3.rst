@@ -277,7 +277,7 @@ Build and flash
 
 The S3 is the default target.
 A plain ``idf.py build`` on a fresh clone (no ``sdkconfig``) configures ``esp32s3`` from ``sdkconfig.defaults``.
-Before you start, identify the port and confirm the chip (:doc:`the board index <index>` has the procedure and the shared conventions).
+Before you start, identify the port and confirm the chip (:doc:`build and flash any board <build-and-flash>` has the procedure and the shared conventions).
 
 .. code-block:: bash
    :caption: The S3 target (``<port>`` = the identified port; run ``esptool.py --port <port> chip_id`` first)

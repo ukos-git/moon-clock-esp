@@ -1600,8 +1600,8 @@ The census shows three facts that the byte view cannot.
 
 The census is the ledger behind the seam sketches. ``build-seam.d2``
 (:doc:`the build system <../reference/build-system>`) shows where the
-names resolve. ``build-flash.d2`` (:doc:`the boards
-<../devices/index>`) shows what the command carries. The census counts
+names resolve. ``build-flash.d2`` (:doc:`build and flash any
+board <../devices/build-and-flash>`) shows what the command carries. The census counts
 how many parts each image assembles from, and the knob's answers are
 the only segments that compile to nothing.
 

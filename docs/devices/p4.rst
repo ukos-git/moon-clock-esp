@@ -184,7 +184,7 @@ Without it, the P4 configure reads the root ``sdkconfig``, sees its ``IDF_TARGET
 On a fresh clone the flag creates ``sdkconfig.p4`` from the defaults split.
 After that it also matches the ``build/p4`` cache entry, so keep passing it.
 
-Before you start, identify the port and confirm the chip (:doc:`the board index <index>` has the procedure, the sequential-build rule and the shared conventions).
+Before you start, identify the port and confirm the chip (:doc:`build and flash any board <build-and-flash>` has the procedure, the sequential-build rule and the shared conventions).
 
 .. code-block:: bash
    :caption: The P4 target (``<port>`` = the identified port; run ``esptool.py --port <port> chip_id`` first)

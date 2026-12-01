@@ -197,7 +197,7 @@ USB enumeration behaviour (bench-observed, 2026-11-07)
 ------------------------------------------------------
 
 With two MCUs, the board has two ways onto the USB bus, and the host sees a different device for each.
-That makes the identify-before-you-flash procedure stricter on this board than on the clock boards (:doc:`identifying the boards <index>`).
+That makes the identify-before-you-flash procedure stricter on this board than on the clock boards (:doc:`identifying the boards <build-and-flash>`).
 
 What the bench captured, in order:
 
@@ -518,4 +518,4 @@ Where to go next
 
 - :doc:`The knob display <../implementation/knob-display>`: the frame path, the opening act, the ladder and the dial.
 - :doc:`The build system <../reference/build-system>`: how one tree builds all three boards.
-- :doc:`The board index <index>`: identifying the boards before you flash.
+- :doc:`Build and flash any board <build-and-flash>`: identifying the boards before you flash.
