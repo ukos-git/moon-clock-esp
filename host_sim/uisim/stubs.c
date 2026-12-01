@@ -229,7 +229,6 @@ void action_clock_widget_label(int hour, int minute, int second) {
 
 static uint32_t s_idle_sec = 60, s_countdown_sec = 60;
 static bool s_idle_on = true, s_countdown_on = true; /* device default: both timers armed */
-static bool s_dusk_on = true;
 
 uint32_t settings_idle_timeout_sec(void) { return s_idle_sec; }
 void settings_set_idle_timeout_sec(uint32_t sec) {
@@ -256,15 +255,6 @@ bool settings_deep_sleep_countdown_enable(void) { return s_countdown_on; }
 void settings_set_deep_sleep_countdown_enable(bool on) {
     s_countdown_on = on;
     printf("[stub] deep-sleep countdown %s\n", on ? "ENABLED" : "DISABLED");
-}
-
-bool settings_boot_anim_enable(void) { return true; }
-void settings_set_boot_anim_enable(bool on) { (void)on; }
-
-bool settings_dusk_anim_enable(void) { return s_dusk_on; }
-void settings_set_dusk_anim_enable(bool on) {
-    s_dusk_on = on;
-    printf("[stub] dusk anim %s\n", on ? "on" : "off");
 }
 
 esp_err_t settings_store_save(void) { return ESP_OK; }

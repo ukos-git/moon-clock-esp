@@ -102,8 +102,6 @@ One parameterized builder, ``settings_create_sleep_screen``, makes both sleep-se
 The roller is centred on its row, and the row clears the exit button's band.
 The power-off glyph is 96 px solid, placed ``UI_PX`` 24 px to the right of the roller box.
 
-The store still accepts the legacy keys ``dusk_anim_enable`` and ``boot_anim_enable``, but nothing reads or exposes them; they are no-ops.
-
 Where to go next
 ----------------
 

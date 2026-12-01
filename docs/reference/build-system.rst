@@ -649,7 +649,7 @@ Three ledgers count the seam.
   It also shows which four ``REQUIRES`` literals make the early pass necessary at all.
 - :ref:`The configuration ladder <config-ladder-perf>` counts it in choices.
   The three menus define 69/57/85 menuconfig entries, and 29 inherited options stay silent in the knob build.
-  It also lists the dead letters, the guards that only act at configure time, and the nine keys of ``settings.txt``.
+  It also lists the dead letters, the guards that only act at configure time, and the seven keys of ``settings.txt``.
 - :ref:`The sharing ladder <sharing-ladder-perf>` transposes the table: how many of the twelve link images compile each source.
   The 17 portable-core TUs alone reach 12/12, and the 412-TU vendored LVGL stops at 6.
   The three screenshot rigs cost 1,236 vendored compiles that the gate and the bench never pay.

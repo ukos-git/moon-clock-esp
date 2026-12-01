@@ -39,18 +39,14 @@ documented option vanishes or a new one appears unread:
       the classification's yardstick, re-parsed from components/ui/CMakeLists.txt
   settings_store.c                 exactly the seven settings.txt keys (the
       parse_kv set == the save block's set); the two #ifndef Kconfig seeds,
-      the three constant seeds, the two LEGACY ghost seeds; the store's own
-      "LEGACY no-ops" + "stale card ... must not break parsing" comments;
-      the two timeouts' 60..1800 s clamp; the sound range twin (store's
+      the constant seeds; the two timeouts' 60..1800 s clamp; the sound range twin (store's
       SETTINGS_ALARM_SOUND_MAX == alarm_audio.h ALARM_SOUND_COUNT == 4);
       the rotation key's 0..359 clamp
   screens.c                        the five writer sites by token (the sleep
       roller's RELEASED handler writes both timeouts, the sleep kill-switch
       toggle writes the two enables, the tz commit, the sound commit, the
-      display-trim commit); ZERO callers of
-      settings_set_boot/dusk_anim_enable repo-wide (the ghost claim)
-  getter readers                   settings_boot/dusk_anim_enable read by
-      nobody (the ghosts), the seven live keys read at least once outside
+      display-trim commit)
+  getter readers                   the seven keys read at least once outside
       the store
   the live sdkconfigs              every parsed name present in sdkconfig,
       sdkconfig.p4, or sdkconfig.knob (value or "is not set") — the menu's
@@ -449,8 +445,7 @@ store = _read("components/clock/settings_store.c")
 parse_keys = set(re.findall(r'parse_kv(?:_str)?\(line,\s*"([a-z_]+)"', store))
 save_keys = set(re.findall(r'"([a-z_]+) = %', store))
 KEYS = ["idle_timeout_sec", "idle_timeout_enable", "deep_sleep_countdown_sec",
-        "deep_sleep_countdown_enable", "boot_anim_enable",
-        "dusk_anim_enable", "timezone", "alarm_sound_id",
+        "deep_sleep_countdown_enable", "timezone", "alarm_sound_id",
         "display_rotation_deg"]
 # the parser additionally accepts the RETIRED numeric timezone_idx (the
 # pre-2026-11-17 key, migrated once at load and never re-saved)
@@ -461,8 +456,6 @@ if parse_keys != set(KEYS) | {"timezone_idx"} or save_keys != set(KEYS):
 SEEDS = {
     "idle_timeout_sec": ("#ifndef CONFIG_CLOCK_IDLE_TIMEOUT_SEC", "kconfig"),
     "deep_sleep_countdown_sec": ("#ifndef CONFIG_UI_DEEP_SLEEP_COUNTDOWN_SEC", "kconfig"),
-    "boot_anim_enable": ("#ifndef CONFIG_UI_MOON_ANIM_ENABLE", "ghost"),
-    "dusk_anim_enable": ("#ifndef CONFIG_UI_MOON_DUSK_ENABLE", "ghost"),
     "timezone": ('static char s_timezone[40] = CONFIG_CLOCK_DEFAULT_TIMEZONE', "kconfig"),
     "alarm_sound_id": ("static int s_alarm_sound_id = SETTINGS_ALARM_SOUND_DEFAULT", "const"),
     "display_rotation_deg": ("static int s_display_rotation_deg = SETTINGS_DISPLAY_ROT_DEFAULT",
@@ -472,9 +465,6 @@ for key, (tok, kind) in SEEDS.items():
     if tok not in store:
         raise SystemExit(f"settings_store.c lost the seed '{tok}' for "
                          f"{key} — the seed column states it verbatim")
-if "LEGACY no-ops" not in store or "must not break parsing" not in store:
-    raise SystemExit("the LEGACY ghost comments vanished from "
-                     "settings_store.c — the ghost rows quote them")
 if not re.search(r"#define SETTINGS_TIMEOUT_MIN_SEC 60", store) or \
    not re.search(r"#define SETTINGS_TIMEOUT_MAX_SEC 1800", store):
     raise SystemExit("the two timeouts' 60..1800 s clamp changed — the range "
@@ -504,25 +494,6 @@ for key, tok in WRITERS.items():
     if tok not in screens_txt:
         raise SystemExit(f"screens.c lost the writer '{tok}' for {key} — the "
                          f"matrix's screen column states it")
-# "no screen writes them" is the honest claim: the ONLY writers repo-wide
-# are the TEST settings demo in main.cpp, which stamps them onto the card to
-# prove persistence. Any screen-side writer kills the ghost row.
-if "TEST settings demo" not in _read("main/main.cpp"):
-    raise SystemExit("main.cpp lost the TEST settings demo — the ghost "
-                     "row's sole writer is gone")
-for ghost in ("settings_set_boot_anim_enable", "settings_set_dusk_anim_enable"):
-    callers = {rel for rel, txt in C_SRC
-               if re.search(rf"\b{ghost}\(", txt)
-               and "settings_store" not in rel}
-    if callers - {"main/main.cpp"}:
-        raise SystemExit(f"{ghost} suddenly has callers {sorted(callers)} — "
-                         f"the ghost row's 'no screen writes it' is dead")
-for ghost in ("settings_boot_anim_enable", "settings_dusk_anim_enable"):
-    rs = {rel for rel, txt in C_SRC
-          if re.search(rf"\b{ghost}\(\)", txt) and "settings_store" not in rel}
-    if rs:
-        raise SystemExit(f"{ghost}() is suddenly read by {sorted(rs)} — the "
-                         f"ghost row's 'nothing reads them' is dead")
 for live in ("settings_idle_timeout_sec", "settings_deep_sleep_countdown_sec",
              "settings_timezone", "settings_alarm_sound_id",
              "settings_display_rotation_deg"):
@@ -655,10 +626,6 @@ KEY_ROWS = [
     ("display_rotation_deg", "settings-display", "const", True, True,
      f"screens.c:{line_of(WRITERS['display_rotation_deg'], 'display-trim commit')} "
      "· clamp 0..359°"),
-    ("boot_anim_enable", None, "ghost", False, False,
-     "SAVED for stale cards · the TEST settings\ndemo is its only writer · no reader"),
-    ("dusk_anim_enable", None, "ghost", False, False,
-     "SAVED for stale cards · the TEST settings\ndemo is its only writer · no reader"),
 ]
 if {k for k, *_ in KEY_ROWS} != set(KEYS):
     raise SystemExit("the drawn matrix and the store's key set drifted apart — "
@@ -689,10 +656,10 @@ ax_r.invert_yaxis()
 ax_r.set_xlim(-0.5, 8.6)
 ax_r.set_ylim(len(KEY_ROWS) - 0.3, -0.6)
 ax_r.set_title(f"right: the user's whole layer — {len(KEY_ROWS)} keys on\n"
-               "settings.txt; the two ghosts stay for the card",
+               "settings.txt, every one written by a screen",
                loc="left", fontsize=8.6)
 ax_r.set_xlabel("seed: blue = #ifndef Kconfig default · indigo = in-code "
-                "constant · grey = retired macro",
+                "constant",
                 fontsize=6.0)
 ax_r.grid(color=HAIR, linewidth=0.5, zorder=0)
 ax_r.set_axisbelow(True)

@@ -30,18 +30,6 @@ static const char *TAG = "settings_store";
 #ifndef CONFIG_UI_DEEP_SLEEP_COUNTDOWN_SEC
 #define CONFIG_UI_DEEP_SLEEP_COUNTDOWN_SEC 60
 #endif
-/* The boot-anim / dusk Kconfig keys were retired 2026-11-13 (the whole
- * animation stack). The two settings fields below stay as LEGACY no-ops:
- * the store still parses/saves their settings.txt lines (a stale card on an
- * existing install must not break parsing) and keeps their getters' shape,
- * but nothing reads them. The #ifndef seeds (the keys are now undefined in
- * sdkconfig.h) only keep those fields compiling. */
-#ifndef CONFIG_UI_MOON_ANIM_ENABLE
-#define CONFIG_UI_MOON_ANIM_ENABLE 1
-#endif
-#ifndef CONFIG_UI_MOON_DUSK_ENABLE
-#define CONFIG_UI_MOON_DUSK_ENABLE 1
-#endif
 
 /* Alarm sound selection: the index into the alarm_audio sound table
  * (components/ui/alarm_audio.h's ALARM_SOUND_COUNT — 0..3, default 0,
@@ -65,8 +53,6 @@ static uint32_t s_deep_sleep_countdown_sec = CONFIG_UI_DEEP_SLEEP_COUNTDOWN_SEC;
  * (clock_idle_check_cb, the countdown arm site, the knob supervisor). */
 static bool s_idle_timeout_enable = true;
 static bool s_deep_sleep_countdown_enable = true;
-static bool s_boot_anim_enable = (CONFIG_UI_MOON_ANIM_ENABLE != 0);
-static bool s_dusk_anim_enable = (CONFIG_UI_MOON_DUSK_ENABLE != 0);
 /* The timezone selection: the IANA name of a clock_tz table zone (see
  * clock_tz.h), seeded with the Kconfig default. The old numeric
  * timezone_idx (generic UTC offsets + one Berlin entry) was retired
@@ -140,11 +126,11 @@ esp_err_t settings_store_load(void) {
     if (!f) {
         ESP_LOGI(TAG,
                  "no %s (or missing SPIFFS entry); using Kconfig defaults "
-                 "(idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, boot_anim=%d, dusk_anim=%d, "
+                 "(idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
                  "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
                  SETTINGS_PATH, (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec,
-                 s_idle_timeout_enable, s_deep_sleep_countdown_enable, s_boot_anim_enable, s_dusk_anim_enable,
-                 s_timezone, s_alarm_sound_id, s_display_rotation_deg);
+                 s_idle_timeout_enable, s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id,
+                 s_display_rotation_deg);
         return ESP_ERR_NOT_FOUND;
     }
     char line[128];
@@ -165,10 +151,6 @@ esp_err_t settings_store_load(void) {
             s_idle_timeout_enable = (v != 0);
         else if (parse_kv(line, "deep_sleep_countdown_enable", &v))
             s_deep_sleep_countdown_enable = (v != 0);
-        else if (parse_kv(line, "boot_anim_enable", &v))
-            s_boot_anim_enable = (v != 0);
-        else if (parse_kv(line, "dusk_anim_enable", &v))
-            s_dusk_anim_enable = (v != 0);
         else if (parse_kv_str(line, "timezone", s_timezone, sizeof(s_timezone)))
             tz_named = true;
         else if (parse_kv(line, "timezone_idx", &v) && v >= 0 && v <= 53)
@@ -190,11 +172,10 @@ esp_err_t settings_store_load(void) {
         }
     }
     ESP_LOGI(TAG,
-             "settings loaded (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, boot_anim=%d, "
-             "dusk_anim=%d, timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
+             "settings loaded (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
+             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
              (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-             s_deep_sleep_countdown_enable, s_boot_anim_enable, s_dusk_anim_enable, s_timezone, s_alarm_sound_id,
-             s_display_rotation_deg);
+             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg);
     return ESP_OK;
 }
 
@@ -211,25 +192,21 @@ esp_err_t settings_store_save(void) {
                     "deep_sleep_countdown_sec = %u\n"
                     "idle_timeout_enable = %d\n"
                     "deep_sleep_countdown_enable = %d\n"
-                    "boot_anim_enable = %d\n"
-                    "dusk_anim_enable = %d\n"
                     "timezone = %s\n"
                     "alarm_sound_id = %d\n"
                     "display_rotation_deg = %d\n",
                     (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-                    s_deep_sleep_countdown_enable, s_boot_anim_enable, s_dusk_anim_enable, s_timezone, s_alarm_sound_id,
-                    s_display_rotation_deg);
+                    s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg);
     fclose(f);
     if (n < 0) {
         ESP_LOGE(TAG, "settings write failed");
         return ESP_FAIL;
     }
     ESP_LOGI(TAG,
-             "settings saved (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, boot_anim=%d, "
-             "dusk_anim=%d, timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
+             "settings saved (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
+             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
              (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-             s_deep_sleep_countdown_enable, s_boot_anim_enable, s_dusk_anim_enable, s_timezone, s_alarm_sound_id,
-             s_display_rotation_deg);
+             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg);
     return ESP_OK;
 }
 
@@ -260,14 +237,6 @@ void settings_set_idle_timeout_enable(bool on) { s_idle_timeout_enable = on; }
 bool settings_deep_sleep_countdown_enable(void) { return s_deep_sleep_countdown_enable; }
 
 void settings_set_deep_sleep_countdown_enable(bool on) { s_deep_sleep_countdown_enable = on; }
-
-bool settings_boot_anim_enable(void) { return s_boot_anim_enable; }
-
-void settings_set_boot_anim_enable(bool on) { s_boot_anim_enable = on; }
-
-bool settings_dusk_anim_enable(void) { return s_dusk_anim_enable; }
-
-void settings_set_dusk_anim_enable(bool on) { s_dusk_anim_enable = on; }
 
 const char *settings_timezone(void) { return s_timezone; }
 

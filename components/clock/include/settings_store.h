@@ -72,21 +72,6 @@ bool settings_deep_sleep_countdown_enable(void);
 /** Set the deep-sleep-countdown kill switch (true = the timer is armed). */
 void settings_set_deep_sleep_countdown_enable(bool on);
 
-/** Legacy no-op (the boot-sweep + dusk animation stack retired
- * 2026-11-13, their Kconfig keys deleted). The store still round-trips
- * the settings.txt lines so an existing card parses; nothing reads the
- * value. */
-bool settings_boot_anim_enable(void);
-
-/** Set the legacy boot-anim flag (round-tripped only). */
-void settings_set_boot_anim_enable(bool on);
-
-/** Legacy no-op (see settings_boot_anim_enable). */
-bool settings_dusk_anim_enable(void);
-
-/** Set the legacy dusk-anim flag (round-tripped only). */
-void settings_set_dusk_anim_enable(bool on);
-
 /** Timezone selection: the IANA zone name of the clock_tz table
  * (clock_tz.h), persisted as "timezone = Europe/Berlin". The name is the
  * stable key (a zone list edit never shifts the stored choice). Legacy

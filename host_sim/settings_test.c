@@ -1,5 +1,5 @@
 /* Host round-trip test for components/clock/settings_store.c: every key
- * of settings.txt is set to a non-default value, saved, scrambled in
+ * of settings.txt (seven) is set to a non-default value, saved, scrambled in
  * memory, loaded back and compared. A save format whose lines disagree
  * with its argument order (the 2026-12-01 bug) fails here.
  *
@@ -34,22 +34,18 @@ static void scramble(void) {
     s_deep_sleep_countdown_sec = 998;
     s_idle_timeout_enable = !s_idle_timeout_enable;
     s_deep_sleep_countdown_enable = !s_deep_sleep_countdown_enable;
-    s_boot_anim_enable = !s_boot_anim_enable;
-    s_dusk_anim_enable = !s_dusk_anim_enable;
     strcpy(s_timezone, "scrambled");
     s_alarm_sound_id = 0;
     s_display_rotation_deg = 0;
 }
 
 /* One save/load round trip with the given values. */
-static void round_trip(uint32_t idle, uint32_t countdown, bool idle_en, bool countdown_en, bool boot, bool dusk,
-                       const char *tz, int sound, int rot) {
+static void round_trip(uint32_t idle, uint32_t countdown, bool idle_en, bool countdown_en, const char *tz, int sound,
+                       int rot) {
     s_idle_timeout_sec = idle;
     s_deep_sleep_countdown_sec = countdown;
     s_idle_timeout_enable = idle_en;
     s_deep_sleep_countdown_enable = countdown_en;
-    s_boot_anim_enable = boot;
-    s_dusk_anim_enable = dusk;
     snprintf(s_timezone, sizeof(s_timezone), "%s", tz);
     s_alarm_sound_id = sound;
     s_display_rotation_deg = rot;
@@ -69,8 +65,6 @@ static void round_trip(uint32_t idle, uint32_t countdown, bool idle_en, bool cou
     CHECK_EQ("deep_sleep_countdown_sec", settings_deep_sleep_countdown_sec(), countdown);
     CHECK_EQ("idle_timeout_enable", settings_idle_timeout_enable(), idle_en);
     CHECK_EQ("deep_sleep_countdown_enable", settings_deep_sleep_countdown_enable(), countdown_en);
-    CHECK_EQ("boot_anim_enable", settings_boot_anim_enable(), boot);
-    CHECK_EQ("dusk_anim_enable", settings_dusk_anim_enable(), dusk);
     if (strcmp(settings_timezone(), tz) != 0) {
         fprintf(stderr, "FAIL timezone: got %s, want %s\n", settings_timezone(), tz);
         failures++;
@@ -83,8 +77,8 @@ int main(void) {
     snprintf(g_path, sizeof(g_path), "/tmp/settings_test_%d.txt", (int)getpid());
     /* Two value sets with every flag flipped between them, and the two
      * timeouts different from each other and from the 60 s defaults. */
-    round_trip(300, 1200, false, true, false, true, "America/New_York", 3, 270);
-    round_trip(1800, 120, true, false, true, false, "Asia/Tokyo", 1, 45);
+    round_trip(300, 1200, false, true, "America/New_York", 3, 270);
+    round_trip(1800, 120, true, false, "Asia/Tokyo", 1, 45);
     unlink(g_path);
     if (failures) {
         fprintf(stderr, "settings_test: %d failure(s)\n", failures);

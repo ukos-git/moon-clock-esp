@@ -139,16 +139,6 @@ A bad or missing value falls back to the Kconfig-seeded default, through an ``#i
    * - ``deep_sleep_countdown_enable``
      - ``0``/``1``
      - ``true`` (in-code default: the kill switch defaults to armed; the deep-sleep screen's power-off toggle writes it)
-   * - ``boot_anim_enable``
-     - ``0``/``1``
-     - none: legacy no-op, not shown in any screen.
-       Nothing reads it and no Kconfig key seeds it (an in-code fallback of 1 in :csrc:`components/clock/settings_store.c` stands in for the deleted ``UI_MOON_ANIM_ENABLE``).
-       The store keeps it so the file round-trips unchanged.
-   * - ``dusk_anim_enable``
-     - ``0``/``1``
-     - none: legacy no-op, not shown in any screen.
-       Nothing reads it and no Kconfig key seeds it (an in-code fallback of 1 stands in for the deleted ``UI_MOON_DUSK_ENABLE``).
-       The store keeps it so the file round-trips unchanged.
    * - ``timezone``
      - IANA zone name (≤39 chars)
      - ``CONFIG_CLOCK_DEFAULT_TIMEZONE`` (``Europe/Berlin``)
@@ -159,20 +149,21 @@ A bad or missing value falls back to the Kconfig-seeded default, through an ``#i
      - 0–359
      - ``SETTINGS_DISPLAY_ROT_DEFAULT`` (0)
 
-These nine keys are the whole user layer:
+These seven keys are the whole user layer:
 
 - two timeout counters;
 - two kill switches that turn each timer off entirely (the sleep screens' power-off toggles);
-- the timezone, the alarm sound and the display rotation;
-- the two legacy keys.
+- the timezone, the alarm sound and the display rotation.
 
-A host test guards the save format: ``host_sim/settings_test.c`` (CMake target ``settings_test``, run by ``ctest``) saves all nine keys with non-default values, loads them back and compares.
+An older file may still carry ``boot_anim_enable`` and ``dusk_anim_enable`` lines from the removed boot sweep and dusk; the parser skips unknown lines, and the next save drops them (:doc:`/project/history`).
+
+A host test guards the save format: ``host_sim/settings_test.c`` (CMake target ``settings_test``, run by ``ctest``) saves all seven keys with non-default values, loads them back and compares.
 A save line whose key disagrees with its argument fails it.
 
-:ref:`The configuration ladder <config-ladder-perf>` draws the table as a dot matrix (writer, seed origin, validated range, still read), with the two legacy keys as the only open rows.
+:ref:`The configuration ladder <config-ladder-perf>` draws the table as a dot matrix (writer, seed origin, validated range, still read).
 The file is storage at human pace.
 :ref:`The write ladder <write-ladder-perf>` counts its writers: six settings-screen actions (four counters and the two kill switches) and the TEST settings demo.
-Each call rewrites 329 B, and nothing writes the file on a schedule.
+Each call rewrites 287 B, and nothing writes the file on a schedule.
 
 The timeouts
 ~~~~~~~~~~~~
@@ -215,7 +206,7 @@ A live change re-anchors every root by the difference, so the current tilt carri
 How the file is saved
 ~~~~~~~~~~~~~~~~~~~~~
 
-:c:func:`settings_store_save` rewrites the whole file: a two-line header ("Runtime settings … do not edit by hand — a full flash resets this file") followed by the nine keys.
+:c:func:`settings_store_save` rewrites the whole file: a two-line header ("Runtime settings … do not edit by hand — a full flash resets this file") followed by the seven keys.
 The file therefore always describes itself.
 
 Where to go next

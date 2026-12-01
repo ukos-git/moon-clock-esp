@@ -51,9 +51,10 @@ Parsed at figure time (a drifted source kills the run):
     knob sdkconfig.knob (fallback: build/knob/config/sdkconfig.h
         absence)  "# CONFIG_CLOCK_USE_PCF85063A is not set"
   components/clock/settings_store.c
-    SETTINGS_PATH; the 11 fprintf lines asserted verbatim (2 comment
-    + 9 keys — the two counters + their power-off kill switches + the
-    five remaining) -> byte size computed from the asserted literals
+    SETTINGS_PATH; the 9 fprintf lines asserted verbatim (2 comment
+    + 7 keys — the two counters + their power-off kill switches + the
+    timezone, alarm sound and display trim) -> byte size computed from
+    the asserted literals
   settings_store_save call sites == exactly 6 total: screens.c's five
     writers (the shared sleep-roller commit + the shared sleep kill-switch
     toggle handler — one handler each serves BOTH sleep screens — / tz /
@@ -262,11 +263,9 @@ def main() -> None:
         r'"# Runtime settings (owned by the settings screens; do not\n"',
         r'"# edit by hand -- a full flash resets this file).\n"',
         r'"idle_timeout_sec = %u\n"',
-        r'"idle_timeout_enable = %d\n"',
         r'"deep_sleep_countdown_sec = %u\n"',
+        r'"idle_timeout_enable = %d\n"',
         r'"deep_sleep_countdown_enable = %d\n"',
-        r'"boot_anim_enable = %d\n"',
-        r'"dusk_anim_enable = %d\n"',
         r'"timezone = %s\n"',
         r'"alarm_sound_id = %d\n"',
         r'"display_rotation_deg = %d\n"',
@@ -278,11 +277,9 @@ def main() -> None:
         "# Runtime settings (owned by the settings screens; do not\n",
         "# edit by hand -- a full flash resets this file).\n",
         "idle_timeout_sec = %u\n",
-        "idle_timeout_enable = %d\n",
         "deep_sleep_countdown_sec = %u\n",
+        "idle_timeout_enable = %d\n",
         "deep_sleep_countdown_enable = %d\n",
-        "boot_anim_enable = %d\n",
-        "dusk_anim_enable = %d\n",
         "timezone = %s\n",
         "alarm_sound_id = %d\n",
         "display_rotation_deg = %d\n",
@@ -450,7 +447,7 @@ def main() -> None:
         (f"TF hourly frame — P4 cap\nS²+S²/{div}+{tail}", cap_p4, VERM, True, ""),
         (f"TF hourly frame — S3 cap\nS²+S²/{div}+{tail}", cap_s3, BLUE, True, ""),
         ("coredump partition — knob\n(only on a crash)", cd_bytes, VIOLET, False, ""),
-        ("settings.txt rewrite\n(2 comments + 9 keys)", settings_bytes, AMBER, False, ""),
+        ("settings.txt rewrite\n(2 comments + 7 keys)", settings_bytes, AMBER, False, ""),
         (f"meta.txt rewrite (7 lines)\nS3 {m_s3} B / P4 {m_p4} B", m_p4, AMBER, False, ""),
         ("wifi_credentials.txt\n(3 comments + SSID + pw)", wifi_bytes, AMBER, False, ""),
         ("NVS epoch commit\n(nvs_set_i64 value)", 8, STEEL, False, ""),

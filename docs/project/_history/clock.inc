@@ -22,3 +22,8 @@ settings.txt saved two keys under each other's names
    The save format listed ``idle_timeout_enable`` before ``deep_sleep_countdown_sec`` while the arguments passed the countdown first, so a reboot read the countdown back as its default and the idle kill switch as always on.
    :commit:`28e256c8` matched the format to the arguments, and :commit:`8b3c4996` added the host round trip (``host_sim/settings_test.c``) that catches it.
    See :doc:`/reference/spiffs-store`.
+
+The legacy animation keys left settings.txt
+   ``boot_anim_enable`` and ``dusk_anim_enable`` outlived the boot sweep and the dusk (removed 2026-11-13): the store parsed and re-saved them so an old card round-tripped, no screen wrote them and nothing read them.
+   The user dropped them (issue #5, 2026-12-01). The parser already skips unknown lines, so an old card still loads; its next save writes the seven live keys only.
+   See :doc:`/reference/spiffs-store`.

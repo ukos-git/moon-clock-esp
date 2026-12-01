@@ -1505,9 +1505,7 @@ void tick_screen_settings_alarm_time() {}
  * airplane -> light-sleep transition; stored as seconds).
  * SETTINGS_DEEP_SLEEP: the deep-sleep countdown roller (light ->
  * deep), also in minutes. One centred roller: the icon-only dusk
- * animation toggle left the screen 2026-11-13 with the dusk itself
- * (the store's dusk_anim_enable -- and the boot sweep's
- * boot_anim_enable -- stay as legacy no-ops, unexposed). The
+ * animation toggle left the screen 2026-11-13 with the dusk itself. The
  * countdown takes effect at the next sleep entry; the idle
  * timeout is applied live via clock_idle_set_timeout_ms().
  *

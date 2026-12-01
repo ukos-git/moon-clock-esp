@@ -26,8 +26,9 @@ stops being shared verbatim between the device component and the host tools:
       esp/moon_esp_movie.c, retired 2026-11-28 with the boot movie); the
       host side carries host/moon_host_assets.c + the generated
       per-target asset table
-  the images                           exactly two add_executable targets in
-      host_sim/CMakeLists.txt (moon_sim, moon_bench — dark_test.c,
+  the images                           exactly two core-linking add_executable
+      targets in host_sim/CMakeLists.txt (moon_sim, moon_bench; the third,
+      settings_test, is asserted to link no core TU — dark_test.c,
       newmoon_test.c and viewport_test.c are asserted present and ABSENT
       from the build file: throwaway probes, drawn at zero, each rides its
       own wave's commit — viewport_test the tz wave's — and the zero row
@@ -143,9 +144,17 @@ if sorted(core_host) != sorted(CORE_MATH) or sorted(erfa_host) != sorted(ERFA):
                      "'shared verbatim' (CLAUDE.md) has broken: "
                      f"{sorted(set(core_dev) ^ set(core_host))}")
 exes = re.findall(r'add_executable\((\w+)', host_cm)
-if sorted(exes) != ["moon_bench", "moon_sim"]:
+if sorted(exes) != ["moon_bench", "moon_sim", "settings_test"]:
     raise SystemExit(f"host_sim links {exes} — the figure models exactly two "
-                     f"linked executables (moon_sim, moon_bench)")
+                     f"core-linking executables (moon_sim, moon_bench) plus "
+                     f"the core-free settings_test")
+# settings_test round-trips settings.txt (components/clock/settings_store.c)
+# and links NO core TU, so it is not one of the twelve images; the day it
+# pulls in the core it must join the ladder.
+st_line = re.search(r'add_executable\(settings_test[^)]*\)', host_cm).group(0)
+if "MOON_CORE" in st_line or "moon" in st_line.replace("settings_test", ""):
+    raise SystemExit("settings_test now links the moon core — draw it as an "
+                     "image on the ladder")
 # phase_dummy_test.c retired 2026-11-28 with the B/W boot disc it
 # probed (its last caller, the dummy disc, is gone) — the zero row now
 # carries the three surviving probes.
