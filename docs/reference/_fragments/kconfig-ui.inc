@@ -414,6 +414,12 @@ All default off (``0`` = off, except the two bools default ``n``).
      - N seconds after boot, log per-task CPU % once per second —
        10 s on the home screen, then 30 s on the settings hub
        (loading it once; enables the FreeRTOS run-time stats tick).
+   * - ``TEST_CPU_STATS_RUNTIME``
+     - bool (hidden)
+     - On whenever ``TEST_CPU_STATS_SEC`` is non-zero; selects
+       ``FREERTOS_USE_TRACE_FACILITY`` and
+       ``FREERTOS_GENERATE_RUN_TIME_STATS`` so the hook never compiles
+       to its silent no-op.
    * - ``TEST_ROLL_TILT_SEC``
      - 0–3600
      - Feed the real 90°-step orientation pipeline synthetic

@@ -347,6 +347,16 @@ menu "UI Component Configuration"
             the settings-idle CPU on the hub. Headless CPU profiling
             aid; 0 (default) = off.
 
+    config TEST_CPU_STATS_RUNTIME
+        bool
+        default y if TEST_CPU_STATS_SEC != 0
+        select FREERTOS_USE_TRACE_FACILITY
+        select FREERTOS_GENERATE_RUN_TIME_STATS
+        help
+            Hidden: turns on the FreeRTOS run-time stats whenever
+            TEST_CPU_STATS_SEC is set, so the hook never compiles to its
+            silent no-op.
+
     config TEST_ROLL_TILT_SEC
         int "Test: headless screen-orientation tilt script N seconds after boot (0 = off)"
         default 0
