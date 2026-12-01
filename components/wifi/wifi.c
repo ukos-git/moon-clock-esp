@@ -248,8 +248,22 @@ esp_err_t wifi_manager_init(void) {
     }
 
     // Create default WiFi STA interface if not exists
-    if (esp_netif_get_handle_from_ifkey("WIFI_STA_DEF") == NULL) {
-        esp_netif_create_default_wifi_sta();
+    esp_netif_t *sta_netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (sta_netif == NULL) {
+        sta_netif = esp_netif_create_default_wifi_sta();
+    }
+    /* Re-arm the DHCP client that wifi_manager_deinit stopped. A stopped
+     * client stays stopped across esp_wifi_start: the default
+     * STA_CONNECTED handler then takes the netif for a static-IP one,
+     * logs "invalid static ip" and the join times out without an
+     * address -- every sync after the boot one failed that way. On a
+     * down netif this only resets the client to INIT; it starts when
+     * the link comes up. */
+    if (sta_netif != NULL) {
+        esp_err_t dh = esp_netif_dhcpc_start(sta_netif);
+        if (dh != ESP_OK && dh != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STARTED) {
+            ESP_LOGW(TAG, "DHCP client re-arm failed: %s", esp_err_to_name(dh));
+        }
     }
 
     // Initialize WiFi
@@ -370,10 +384,9 @@ void wifi_manager_deinit(void) {
      * trace tcpip_thread -> esp_netif_down_api -> dhcp_stop). Stopping
      * dhcpc here sends the release over a LIVE ieee80211 (or finds it
      * already off -- INVALID_STATE is fine); the later netif-down
-     * dhcp_stop then has nothing to transmit. The next esp_wifi_start
-     * re-starts the client through the driver's own default event
-     * handler, so re-association still gets an IP (hammer cycles
-     * prove it). */
+     * dhcp_stop then has nothing to transmit. The client stays stopped
+     * until wifi_manager_init re-arms it (esp_netif_dhcpc_start); the
+     * driver's default handlers do NOT restart it. */
     esp_netif_t *sta_netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
     if (sta_netif != NULL) {
         esp_netif_dhcpc_stop(sta_netif);

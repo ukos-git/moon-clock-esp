@@ -8,8 +8,8 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,734,560 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
-The P4 binary is 1,896,176 B against 9216 K (80 % free), and the knob's is 1,497,792 B against 4096 K (64 % free).
+Today the S3 binary is 1,734,688 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
+The P4 binary is 1,896,208 B against 9216 K (80 % free), and the knob's is 1,497,920 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
@@ -41,19 +41,19 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,734,560 B (0x1a77a0)
+     - 1,734,688 B (0x1a7820)
      - 2,097,152 B (2048 K)
-     - 362,592 B (17 %)
+     - 362,464 B (17 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,896,176 B (0x1ceef0)
+     - 1,896,208 B (0x1cef10)
      - 9,437,184 B (9216 K)
-     - 7,541,008 B (80 %)
+     - 7,540,976 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,497,792 B (0x16dac0)
+     - 1,497,920 B (0x16db40)
      - 4,194,304 B (4096 K)
-     - 2,696,512 B (64 %)
+     - 2,696,384 B (64 %)
 
 The S3's 17 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
@@ -305,7 +305,7 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               regular-icon font re-baked with
                                               the clock U+F017; +4,624 B net;
                                               17% under the ceiling
-   binary    1,734,560 B  (0x1a77a0)  current (measured 2026-11-30) — the
+   binary    1,734,560 B  (0x1a77a0)  the 2026-11-30 take — the
                                               QMI8658C Wake-on-Motion interrupt
                                               (user 2026-11-30): the
                                               dark-sleep tilt wake is the
@@ -318,6 +318,10 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               wake tail and the alarm screen;
                                               ``UI_IMU_WOM_*``); +1,728 B net;
                                               17% under the ceiling
+   binary    1,734,688 B  (0x1a7820)  current (measured 2026-12-01) — the
+                                              Wi-Fi sync re-arms the DHCP client
+                                              that the radio teardown stopped;
+                                              +128 B net; 17% under the ceiling
 
 The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.
