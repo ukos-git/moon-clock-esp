@@ -563,7 +563,7 @@ So the CI build is the canonical media pipeline, not a shortcut.
 The job runs ``sphinx-build -b media`` with both opt-in legs: ``MEDIA_NASA=1`` for the five ``.. figure::`` answer-key refs and ``MEDIA_VIDEOS=1`` for the two raw ``<video>`` embeds.
 It then runs the ``-W`` html build, so a missing media file is a warning and a warning is a failure.
 
-``housing.rst`` embeds three housing renders (``render_hero_s3``/``render_hero_p4``/``render_chassis`` under ``hardware/housing/renders/``).
+``housing.rst`` and ``hardware/housing.rst`` embed the housing renders (``render_hero_s3``/``render_hero_p4``/``render_chassis`` under ``hardware/housing/renders/``).
 They are gitignored Blender output like the other media, so a clean build presumes a render run.
 The job runs ``render.py`` headless with the proven Blender 5.2.0 LTS: the official tarball, sha256-pinned and cached, with Cycles on the CPU, the scene built from the committed ``params.json``, and no network.
 

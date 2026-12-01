@@ -7,9 +7,10 @@ How these docs are written
    After this page they can: write a page that fits the rest of the site.
    Page type: reference.
 
-These rules keep the site readable for its three audiences: anyone
-with a school education, readers with a science background, and
-developers changing the firmware.
+These rules keep the site readable for its audiences: anyone with a
+school education, readers with a science background, and, at level 3,
+developers changing the firmware and electronics hobbyists or makers
+working on the boards and the case.
 The research behind them, with sources, is in
 ``docs/research/documentation-practices.md`` and, for the split into
 three levels, ``docs/research/documentation-levels.md``.
@@ -45,13 +46,22 @@ title, together with the page brief's *They already know* line.
        source references (by symbol, never by line number) and buffer
        and task names go into a ``for-developers`` box. Do not explain
        dot products here; link the glossary.
-   * - 3 · The firmware
+   * - 3 · In depth, firmware track
      - ``implementation/``, ``ui/``, ``verification/``,
-       ``reference/``, the keyboard pages
+       ``reference/``, the board pages ``devices/*``, the keyboard
+       pages
      - C, FreeRTOS, ESP-IDF and LVGL. Name the files, functions,
        tasks, locks and Kconfig options — by symbol, never by line
        number (the *Code references* rule). The Breathe API pages and
        the GitHub source are the source pages.
+   * - 3 · In depth, hardware track
+     - ``hardware/``
+     - Ohm's law, I²C/SPI, reading a schematic and a datasheet pin
+       table; no C needed. Name parts by their part number and lines
+       by net or pin name (``ALM``, ``GPIO 21``). Exact pin tables
+       stay on the board pages and are linked, not copied. Firmware
+       detail goes into a ``for-developers`` box or a link to the
+       firmware track.
 
 A fact can appear on more than one level, told at the right depth for
 each, but it has one home: the deepest page owns the numbers, and the

@@ -4,7 +4,10 @@ The site is written in three levels, one per kind of reader:
 
 1. *The clock*: anyone with a school education.
 2. *The science*: readers with a science or engineering degree.
-3. *The firmware*: developers who want to read or change the code.
+3. *In depth*: two tracks for advanced readers. The *firmware* track
+   is for developers who want to read or change the code; the
+   *hardware* track (``hardware/``) is for electronics hobbyists and
+   makers: chips, buses, power, the case and the proposed own board.
 
 This extension makes the level visible and keeps the levels apart:
 
@@ -31,8 +34,19 @@ from docutils.parsers.rst import Directive, directives
 LEVELS = {
     1: ("The clock", "how-it-works", "for everyone"),
     2: ("The science", "science/index", "for science readers"),
-    3: ("The firmware", "implementation/index", "for developers"),
+    3: ("In depth", "implementation/index", "for developers and makers"),
 }
+
+# Level 3 has two tracks. The track picks the level-3 pill's target and
+# the reader named in the strip. First matching prefix wins.
+TRACKS = {
+    "firmware": ("implementation/index", "for developers"),
+    "hardware": ("hardware/index", "for electronics hobbyists and makers"),
+}
+_TRACK_OF = [
+    ("hardware/", "hardware"),
+    ("", "firmware"),
+]
 
 # First matching prefix wins. ``None`` means no strip.
 _LEVEL_OF = [
@@ -44,6 +58,7 @@ _LEVEL_OF = [
     ("science/", 2),
     ("devices/index", 1),
     ("devices/", 3),
+    ("hardware/", 3),
     ("implementation/", 3),
     ("ui/", 3),
     ("verification/", 3),
@@ -65,6 +80,13 @@ def level_of(docname: str) -> int | None:
     return None
 
 
+def track_of(docname: str) -> str:
+    for prefix, track in _TRACK_OF:
+        if docname.startswith(prefix):
+            return track
+    return "firmware"
+
+
 def _prerequisites(app, docname: str) -> str | None:
     try:
         text = Path(app.env.doc2path(docname)).read_text(encoding="utf-8")
@@ -81,8 +103,11 @@ def _prerequisites(app, docname: str) -> str | None:
 
 
 def _strip_html(app, pagename: str, level: int, pathto) -> str:
+    track = track_of(pagename) if level == 3 else None
     pills = []
     for n, (name, target, who) in LEVELS.items():
+        if n == 3 and track:
+            target = TRACKS[track][0]
         cls = "moonlevel-pill" + (" moonlevel-here" if n == level else "")
         href = pathto(target)
         label = f"{n} · {name}"
@@ -92,6 +117,9 @@ def _strip_html(app, pagename: str, level: int, pathto) -> str:
             f"{current}>{html.escape(label)}</a>"
         )
     name, _, who = LEVELS[level]
+    if track:
+        name = f"{name}, {track} track"
+        who = TRACKS[track][1]
     know = _prerequisites(app, pagename)
     need = (
         f'<span class="moonlevel-need"><strong>You need:</strong> '

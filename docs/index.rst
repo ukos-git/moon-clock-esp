@@ -44,7 +44,8 @@ Three ways to read these docs
 The site is written at three levels. Start at the one that fits you.
 Each level stands on its own, and each page links one level up or
 down when you want more or less detail. A strip at the top of every
-page shows which level you are on.
+page shows which level you are on. Level 3 splits into two tracks, one
+for the firmware and one for the hardware.
 
 .. list-table::
    :header-rows: 1
@@ -65,11 +66,17 @@ page shows which level you are on.
        and how the result is tested against NASA.
      - :doc:`The science <science/index>`. It uses vectors, the dot
        product and some photometry, but no C.
-   * - **3 · The firmware**
+   * - **3 · In depth: firmware**
      - Developers who want to read, port or change the code: tasks,
        buffers, the display path, the sleep machine, the build.
      - :doc:`The firmware <implementation/index>`. It assumes C and
        FreeRTOS, and links into the browsable source.
+   * - **3 · In depth: hardware**
+     - Electronics hobbyists and makers: the chips and buses on each
+       board, power and battery, which wires can wake a sleeping chip,
+       the 3D-printed case and a proposed board of our own.
+     - :doc:`The hardware <hardware/index>`. It assumes Ohm's law,
+       I²C and SPI, and reading a schematic, but no C.
 
 If you have a task in mind rather than a level:
 
@@ -111,8 +118,9 @@ The same code runs on three boards from Waveshare. You need only one.
        clock chip or speaker.
 
 :doc:`The boards <devices/index>` compares them in detail, and
-:doc:`the housing <housing>` describes a 3D-printed case that fits all
-three.
+:doc:`Print a case <housing>` describes a 3D-printed stand that fits all
+three. :doc:`The hardware track <hardware/index>` opens the boards up:
+chips, buses, power and wake wiring.
 
 About these docs
 ----------------
@@ -164,13 +172,19 @@ public-domain NASA imagery and the fonts, are in the ``NOTICE`` file.
 
 .. toctree::
    :hidden:
-   :caption: 3 · The firmware
+   :caption: 3 · In depth: firmware
 
    implementation/index
    ui/index
    keyboard
    keyboard-lab
    verification/index
+
+.. toctree::
+   :hidden:
+   :caption: 3 · In depth: hardware
+
+   hardware/index
 
 .. toctree::
    :hidden:

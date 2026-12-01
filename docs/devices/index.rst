@@ -80,7 +80,7 @@ The S3 is the product's face.
 The 4C is a full sibling port with the largest screen and the fastest chip.
 The knob is the family's third board.
 It builds as its own project that links the clock's shared ``clock``, ``wifi``, ``moon`` and ``ui`` components behind its own board shim, and it adds the dial, the battery gauge and real deep sleep (:doc:`the Knob board <knob>`).
-The :doc:`housing </housing>` page describes a 3D-printed case that seats all three.
+The :doc:`housing </housing>` page describes a 3D-printed case that seats all three, and :doc:`the hardware track </hardware/index>` compares the boards' electronics.
 
 Install the toolchain
 ---------------------

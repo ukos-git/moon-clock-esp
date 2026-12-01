@@ -178,7 +178,9 @@ alarm-wake / deep-sleep pitfalls — the PCF85063A ALM0 wired direct to an
 EXT1/deep-sleep-capable S3 GPIO, real `esp_deep_sleep`, charge-IRQ + ADC1
 battery gauge; `hardware/moonv1/`, KiCad 10) and the **universal 3D-printed
 housing** that seats all three boards (a common chassis + four swappable seat
-cartridges; `hardware/housing/`). `docs/housing` is the single-sourced page.
+cartridges; `hardware/housing/`). `docs/hardware/housing` is the single-sourced
+design page (`docs/housing` is the level-1 "Print a case" how-to); the hardware
+track `docs/hardware/` (level 3) also holds `electronics` and `moonv1`.
 
 - **Source vs build output (the gitignore split):** committed = the KiCad
   project (`moonv1.kicad_pro` / `_sch` / `_pcb` / footprints / parts), the
