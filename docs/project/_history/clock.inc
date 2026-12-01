@@ -11,3 +11,14 @@ S3's alarm interrupt gated on the rule cache
    Deactivating the last rule reloaded the scheduler with zero rules but did not fire the same alarm-update callback a rule write does, so the home's alarm row kept showing the deactivated time from a stale cache (on the PCF85063A boards the cache clear was even compiled out).
    :commit:`94806f03` dropped the cached next-alarm time on **every** board and fired the callback on the 0-rule reload too, so the row goes to ``--:--`` immediately.
    See :doc:`/ui/settings-alarm`.
+
+Wake syncs failed on a stopped DHCP client
+   The radio teardown stops the DHCP client while the radio is still up, so the RELEASE goes out over a live softmac.
+   Nothing restarted it: the default connect handler took the netif for a static-IP one (``invalid static ip``), and every sync after the boot one timed out without an address on the S3 and the P4 (bench 2026-12-01).
+   :commit:`a9f734bb` re-arms the client in ``wifi_manager_init``; the wake syncs then got an IP in ~2.4 s (S3) and ~4.5 s (P4).
+   See :doc:`/implementation/display`.
+
+settings.txt saved two keys under each other's names
+   The save format listed ``idle_timeout_enable`` before ``deep_sleep_countdown_sec`` while the arguments passed the countdown first, so a reboot read the countdown back as its default and the idle kill switch as always on.
+   :commit:`28e256c8` matched the format to the arguments, and :commit:`8b3c4996` added the host round trip (``host_sim/settings_test.c``) that catches it.
+   See :doc:`/reference/spiffs-store`.

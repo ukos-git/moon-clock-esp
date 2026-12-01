@@ -455,6 +455,11 @@ Deinit stops the DHCP client while the radio is still up, so the
 release goes out over a live ieee80211 and the netif-down ``dhcp_stop``
 has nothing left to send. It then lets the tcpip queue drain for one
 100 ms beat before ``esp_wifi_deinit`` frees the softmac RAM.
+A stopped client stays stopped across the next ``esp_wifi_start``, so
+``wifi_manager_init`` re-arms it with ``esp_netif_dhcpc_start``. Without
+that, the default connect handler takes the netif for a static-IP one,
+logs ``invalid static ip`` and the join times out
+(:doc:`/project/history`).
 
 The final proof ran on 2026-11-12 on the same hammer rig: auto-wake
 125 s into DEEP and a connected AP. **Ten consecutive DEEP→wake cycles

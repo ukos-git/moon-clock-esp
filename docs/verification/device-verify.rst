@@ -360,7 +360,7 @@ The hammer then caught two more thieves in the same window, plus a leak:
 - The still-associated station's DTIM beacon wake (about every 300 ms) stole completions after the release.
   Fix: the sync task deinitialises the radio before it releases the hold, and boot likewise switches to airplane mode before the panel wakes.
 - LWIP's DHCP RELEASE was transmitting through the softmac that ``esp_wifi_deinit`` was freeing.
-  Fix: the DHCP client stops while the radio is still up, then one 100 ms settle before the free.
+  Fix: the DHCP client stops while the radio is still up, then one 100 ms settle before the free; the next init re-arms the client.
 - A per-cycle event-handler leak fragmented the DMA-capable heap until the 10th ``esp_wifi_init`` hit NO_MEM inside an ``ESP_ERROR_CHECK`` abort.
   Fix: unregister on every deinit, and log and return instead of aborting.
 
