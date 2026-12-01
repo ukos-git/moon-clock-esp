@@ -87,7 +87,7 @@ Before you start, identify the board's port (see the board-identification steps 
    Check for the light-sleep lines in `Light sleep and deep sleep`_.
 4. Wait out the deep-sleep countdown (60 s by default) and check for the deep-sleep lines.
 5. Wake the board (touch, tilt or alarm; see :doc:`the clock and sleep machine <../implementation/clock-sleep>`).
-   Watch the panel: the transient WiFi screen must be up with its grey indicator during the sync (it carries no seconds arc — no arc during the sync, user decision 2026-11-28), the indicator must turn white on connect, and the airplane screen's seconds arc must be running once the sync lands (see `Wake`_).
+   Watch the panel: the transient WiFi screen must be up with its grey indicator during the sync (it carries no seconds arc), the indicator must turn white on connect, and the airplane screen's seconds arc must be running once the sync lands (see `Wake`_).
 6. Count the failure lines over the whole capture:
 
    .. code-block:: bash
@@ -110,46 +110,64 @@ If a capture fails, compare its signature with `The incidents the device caught`
 The capture, in pictures
 ------------------------
 
-This page sets the standard; the three figures below draw the machine that reads it.
-Every quoted line was checked against its emitting ``ESP_LOG`` call before it was drawn, and the captions give the source lines.
+This page sets the standard, and the three figures below draw the machine that reads it.
+Every quoted line was checked against its emitting ``ESP_LOG`` call before it was drawn.
 
-The first figure is the capture: the defined flow the acceptance is read on.
-It has the boot bake pair, the idle pair (at the parsed 60 s ``CONFIG_CLOCK_IDLE_TIMEOUT_SEC``), the light-sleep quartet and the deep-sleep trio.
-The light-sleep quartet is the switch, the seconds pause, the ``panel dim ramp`` line and the countdown arm; the light-sleep entry arms the RTC one-shot itself.
-The wake's acceptance is not a log line but a signature: the transient WiFi screen is up with its grey indicator during the reconnect, the indicator turns white on connect, and the screen drops back to the airplane screen with the seconds arc running again — the transient screen carries no arc (no arc during the sync, user decision 2026-11-28), so those repaints are the proof the UI task did not freeze.
-
-The second figure is the grammar.
-It maps the three line classes onto the acceptance triple (endpoint, rate and zero failure lines), with the two one-sided verdicts.
-
-The third figure is the four verification surfaces: the log, the WDT and bus lock, the panel's scanout, and the eye.
-Each incident hangs off the only surface that could see it.
-The dashed blind edges are the figure's point.
-Three of the four incidents (the silent lost DMA completion, the DPI-FIFO underrun, the seam lines) were invisible to the log.
-That is why the coredump, the scanout and the eye are verification surfaces in their own right.
+The first figure is the whole machine as five boxes.
+The capture feeds the grammar, the grammar feeds the acceptance triple, and the triple is read on the four surfaces.
+A pipeline is accepted only when all four surfaces agree: a number without the eye's sign-off is a hypothesis, not a verification.
+The host half proves the math renders (:doc:`the image gate <image-gate>`); this machine is the device half.
 
 .. figure:: ../_graphs/device-verify.svg
-   :alt: The device verification machine: the capture flow, the line grammar, the acceptance triple and the four surfaces.
+   :alt: The device verification machine as five boxes: the capture, the line grammar, the acceptance triple, the four surfaces and the rule that all four must agree.
    :align: center
 
-   The page's standard in one box. A pipeline is accepted when all four surfaces agree; a number without the eye's sign-off is a hypothesis, not a verification. The host half proves the math renders (:doc:`the image gate <image-gate>`); this machine is the device half.
+   Read top to bottom: each box feeds the next, from the serial capture to the verdict. The last box is the page's rule.
+
+The second figure opens the capture: the defined flow the acceptance is read on, and the grammar that maps its lines onto the triple.
+Each stage logs from a named site:
+
+- Boot logs ``panel-io watchdog armed (3000 ms stuck limit)`` in ``moon_ui_init``, then the bake pair in ``moon_bake_epoch``: ``bake | phase %.1f%% illum, subsolar (…) | geo Xms bake Yms`` and ``bake | rgb565 Xms (total Yms)``.
+  The pair repeats on every day-roll; a bake that never logs its rgb565 line stalled.
+- Idle logs ``Idle monitoring enabled`` (``clock_idle.c``; the re-arm variant is in ``actions.c``), then ``Idle timeout reached after X ms`` in ``clock_idle_check_cb``.
+  The timeout is ``CONFIG_CLOCK_IDLE_TIMEOUT_SEC``, 60 s by default (``clock/Kconfig``).
+- Light sleep logs a quartet: the switch and the seconds pause (``actions.c``), ``panel dim ramp: brightness 100 -> 25% (240 ms)`` (``moon_ui_panel_dim_ramp``), and ``RTC countdown %u s to deep sleep armed`` (``actions.c``).
+  The light-sleep entry arms the RTC one-shot itself.
+- Deep sleep logs a trio in ``action_switch_to_deep_sleep_screen`` (``actions.c``).
+- The wake's acceptance is not a log line but a signature.
+  The transient WiFi screen is up with its grey indicator during the reconnect, and the indicator turns white on connect.
+  The screen then drops back to the airplane screen with the seconds arc running again.
+  The transient screen carries no arc, so these repaints are the proof the UI task did not freeze.
+
+On the grammar side, progress is witnessed by the boot pair, the dim-and-arm pair and the wake signature.
+Timing reads the boot bake against the ``shown`` delta: about 304 ms when display-paced, against the ~1.3 s bake if the backpressure fails.
+Failure is any WDT or panic line, ``PANEL IO STUCK`` (``moon_ui.c``), ``panel draw not accepted`` (in ``moon_panel_draw_wait``) or ``ESP_ERR_NO_MEM``.
+The count of failure lines over the window must be 0.
 
 .. figure:: ../_graphs/device-verify-capture.svg
-   :alt: The boot-to-wake capture flow, with its three line classes feeding the acceptance triple.
+   :alt: The boot-to-wake capture as five stages, with their log lines feeding the three line classes and the acceptance verdict.
    :align: center
 
-   Every line quoted against its ``ESP_LOG`` site: boot logs ``bake | phase %.1f%% illum, subsolar (…) | geo Xms bake Yms`` plus ``bake | rgb565 Xms (total Yms)`` (in ``moon_bake_epoch``, one pair per boot and per day-roll; a bake that never logs its rgb565 line stalled) behind ``panel-io watchdog armed (3000 ms stuck limit)`` (in ``moon_ui_init``); idle logs ``Idle monitoring enabled`` (``clock_idle.c``; re-arm variant ``actions.c``) then ``Idle timeout reached after X ms`` (in ``clock_idle_check_cb``) at ``CONFIG_CLOCK_IDLE_TIMEOUT_SEC`` = 60 s (``clock/Kconfig``); light sleep logs the switch (``actions.c``), the seconds pause (``actions.c``), ``panel dim ramp: brightness 100 -> 25% (240 ms)`` (``moon_ui.c``) and ``RTC countdown %u s to deep sleep armed`` (``actions.c``; the entry arms the RTC one-shot itself, ``actions.c``); deep sleep the trio at ``action_switch_to_deep_sleep_screen`` in ``actions.c``. Progress is witnessed by the boot pair, the dim+arm pair and the wake arc signature; timing reads the boot bake against the shown delta (~304 ms display-paced, not the ~1.3 s bake; backpressure failing would show bake-paced); failure means any WDT/panic line, ``PANEL IO STUCK`` (``moon_ui.c``), ``panel draw not accepted`` (in ``moon_panel_draw_wait``) or ``ESP_ERR_NO_MEM``, and the count over the window must be 0.
+   The left column is the flow, top to bottom (boot, idle, light sleep, deep sleep, wake). Each stage feeds the line class it proves; the three classes meet in the verdict box with its two one-sided outcomes.
+
+The third figure is the four verification surfaces: the log, the WDT and bus lock, the panel's scanout, and the eye.
+Each incident of `The incidents the device caught`_ hangs off the only surface that could see it.
+Three of the four incidents (the silent lost DMA completion, the DPI-FIFO underrun, the seam lines) were invisible to the log.
+That is why the coredump, the scanout and the eye are verification surfaces in their own right.
+The log's one clear catch is ``ESP_ERR_NO_MEM`` mid-flush, with a half-updated screen.
+The seam fix is :commit:`4d361afe`.
 
 .. figure:: ../_graphs/device-verify-surfaces.svg
-   :alt: The four verification surfaces (log, WDT and bus lock, scanout, eye) with the four incidents and the blind edges.
+   :alt: The four verification surfaces (log, WDT and bus lock, scanout, eye), each with the incident only it could see.
    :align: center
 
-   Three of the four incidents were invisible to the log. The lost DMA completion was silent to both log and WDT (parked tasks keep the idles alive) and was rooted only by the coredump shape ``two tasks on one bus lock, no holder``. The P4 DPI-FIFO underrun logged nothing (the DPI controller does not log underruns by default) and showed as one tear per ~28 s of load, fixed by 103 → 65-row strips. The seam lines were invisible because the write path was correct and the per-strip QSPI re-latch was not; the eye caught it (:commit:`4d361afe`, one continuous window write). The log's one clear catch: ``ESP_ERR_NO_MEM`` mid-flush with a half-updated screen, fixed with 25-row strips and queue depth 1 (the 32 KiB SPI DMA cap; the host malloc has neither cap nor staging). The silent case's witness: the coredump's custom 32 B phdr + 588 B CORE notes; the TCB in the notes is the thread id; symbolize with the ROM-ELF, not the app ELF.
+   Each surface links to the incident it caught; a dashed edge is a blind edge, a surface that could not see that incident. Each incident box carries its symptom and its fix.
 
 The flows the capture reads have their own diagrams:
 
 - the fade machine (``docs/_graphs/screen-switch.d2``);
 - the dim-and-arm machine (``sleep-entry.d2``);
-- the hourly refresh's producers and the compute watermark (:doc:`the compute progress <../implementation/compute-progress>`; the hour cache's producer flow is ``tf-hour-cache-dot``);
+- the hourly refresh's producers and the compute watermark (:doc:`the compute progress <../implementation/compute-progress>`; the hour cache's producer flow is ``tf-hour-cache-flow.d2``);
 - the wake doors (``wake-doors.d2``);
 - the bus lock (``flush-path.d2``, :doc:`the display pipeline <../implementation/display>`).
 
@@ -162,7 +180,6 @@ Boot
 Boot is one static bake.
 The acceptance is the ``bake | phase … | geo … bake …`` + ``bake | rgb565 …`` pair on every boot, followed by the sleep chain.
 The P4 board (Waveshare ESP32-P4-WIFI6-Touch-LCD-XC) has the same acceptance flow on its 650 px disk.
-Captures from the longer boot sweep the firmware once ran are in `Captures from retired flows`_.
 
 Light sleep and deep sleep
 --------------------------
@@ -190,7 +207,9 @@ The wake shows the current phase static.
 The backlight ramps back through the serialized 0x51 path.
 If a sync is owed, it runs on the background task.
 The acceptance is that the wake screen keeps repainting during the reconnect.
-The freeze's signature was the wake screen frozen for the whole reconnect; the fix's signature is the transient WiFi screen's indicator repainting (grey while connecting, white on connect) and the drop back to the airplane screen, with its seconds arc running, once the sync lands — the transient screen itself carries no arc (user decision 2026-11-28).
+The freeze's signature was the wake screen frozen for the whole reconnect.
+The fix's signature is the transient WiFi screen's indicator repainting (grey while connecting, white on connect).
+Once the sync lands, the screen drops back to the airplane screen with its seconds arc running; the transient screen itself carries no arc.
 
 Panel writes
 ------------
@@ -200,7 +219,7 @@ The P4 keeps the async-DSI reject accounting.
 The ``moon_panel_draw_wait`` retries log a warning only when a strip is not accepted after the loop of about 100 attempts (about 2 s per strip): that is a dropped strip.
 The acceptance is 0 such warnings over the window.
 The throughput-floor rejects (``ESP_ERR_INVALID_STATE`` on back-to-back calls, retried at 1 ms) are counted separately.
-A long session measured about 3,900 rejects and 0 dropped strips (in the spin era; the same path carries the atomic flushes today).
+The P4 bring-up measured about 3,900 rejects and 0 dropped strips over a long session; the same path carries the atomic flushes today.
 
 The incidents the device caught
 -------------------------------
@@ -247,13 +266,13 @@ The panel's scanout, not the CPU's write, is a verification surface: the write c
 4. The seam lines (:doc:`the display pipeline <../implementation/display>`)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Faint lines appeared on the spinning moon at the 25-px band edges.
+Faint lines appeared at the 25-px band edges of the burn-in spin, a direct-write flow since removed (:doc:`/project/history`).
 The serial log could not show them, because the write path was correct; the panel's per-strip QSPI window re-latch was not.
 The eye caught them.
 A diagnostic build (``TEST_SPIN_BANDS=1``) rendered the spin's 25-row strips as 16 distinct gray bands through the same write path as the moon, and the bands confirmed the lines sat at the band edges.
 The fix (:commit:`4d361afe`) writes the moon as one continuous 400×400 window.
 It was verified with a 120 s sustained-spin window on the S3.
-The spin is gone, but the single-window write path stays underneath the atomic flushes.
+The lesson outlived the spin: a correct write path does not prove a correct picture.
 
 Reading a bus-stall coredump
 ----------------------------
@@ -294,7 +313,7 @@ The firmware handles this family today with four guards, all described in :ref:`
 - a heal in place when a completion is swallowed, and a restart at the site when the queue is wedged, under a per-boot restart budget.
 
 This section is the capture record that led to those guards, in the order it happened.
-Several captures predate the removal of the spin and the boot sweep, so the sites they name include those flows.
+Several captures were taken while the firmware still ran the spin, the boot sweep and the dusk (:doc:`/project/history`), so some sites they name belong to those flows.
 
 The alarm-window stall
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -391,12 +410,7 @@ The previous binary produced an ~80 s task-WDT storm in the failing-boot-sync wi
 Three flash-reset cold boots (5-frame sweep, marginal bench AP, so the sync timed out and the trigger window fired 3/3) each ran hold on then off, spin started, hook timers alive.
 They logged zero task WDT, zero flush-wait timeouts (the 2 s cap never needed to fire) and zero aborts.
 
-Steady-state CPU from the same captures (``TEST_CPU_STATS_SEC`` 45, one-core basis, IDLE excluded):
-
-- home (with the hook holding the spin active): 54–64 % busy, of which moon_spin 51–57 % and lvgl 1–5 %;
-- the hub: a one-time load burst of about 44 %, then 4–5 % idle.
-
-Touch had headroom all along; the unresponsiveness was the wedged state, which is now bounded.
+The same captures' CPU statistics (``TEST_CPU_STATS_SEC``) showed touch had headroom all along: the unresponsiveness was the wedged state, which is now bounded.
 
 The light-sleep wake crash and the drain check (:commit:`0d2737f2`)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -535,89 +549,21 @@ The spin parked at the same millisecond, the alarm ring completed, and the count
 The predicted honest fallback fired once: the wake-preflush heal parked on a truly undelivered completion, and the watchdog restarted 6.5 s later naming the parked holder (``PANEL IO STUCK: panel mutex held 3000 ms ... by task lvgl``).
 Boot 2 stayed clean to the end of the capture.
 There were zero drain restarts, and the ``RTC_NOINIT`` budget went unused.
-The ~30 s ``IDLE1``/``moon_sweep`` task-WDT bite storm during the boot sweep predates this work, is unaffected by it, and never aborts.
 
 One grace, then heal (:commit:`9549a2ef`)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ladder's healthy path never existed, and the bake-reveal trace proved it.
-The reveal pacing investigation instrumented every displayed reveal state and found the witness billing a flat ~641 ms each.
-(Its page was retired with the compute-progress change, :commit:`ee4e3efd`; the numbers live in :doc:`../implementation/compute-progress`.)
-Every probe that follows a multi-strip ``lv_refr_now`` freezes its own completion: 6/6 on the reveal legs.
+The ladder's healthy path never existed, and a trace of the strip-by-strip bake display proved it.
+That display is gone (:commit:`ee4e3efd`); its numbers live in :doc:`../implementation/compute-progress`.
+The trace instrumented every displayed strip state and found the witness billing a flat ~641 ms each.
+Every probe that follows a multi-strip ``lv_refr_now`` freezes its own completion: 6/6 on the traced legs.
 That matches capture 7's boot logs ("strips 19/19 per frame, probe 0/2") and capture 11's 6 heals and 0 restarts.
 The accepted-probe branch was the only branch ever taken, and the two-probe ladder only delayed the heal by two 300 ms poll windows.
 
 The witness now grants one 30 ms grace (a delivered completion lands in about 1–10 ms) and heals directly, at about 53 ms per site.
 The second probe is gone: its depth-1-accept-as-proof role became moot once the heal was the driver's own drain loop.
 The two detectable shapes and their treatments above are unchanged.
-The 20-row reveal, meanwhile, showed two visible collapsed bands behind a 641-ms toll per state.
-The tuning (40/50 one-strip states) is measured on the compute-progress page (the watermark's strip steps, :doc:`../implementation/compute-progress`).
-
-.. _retired-flow-captures:
-
-Captures from retired flows
----------------------------
-
-The firmware once ran a synodic boot sweep, an animated dusk and a burn-in spin; all three are gone (:doc:`/project/history`).
-Their acceptance captures stay here as measured evidence, because other pages quote their numbers.
-
-The boot sweep
-^^^^^^^^^^^^^^
-
-The sweep played the cycle from the last new moon before the static boot frame, and needed a longer acceptance.
-The bench S3 re-captured the full 1344-frame flow on 2026-11-08 at the native 400 px intermediate bake: about 36.5 min wall.
-The bench S3 is the project's own board, not a peer's; identify it before flashing as :doc:`build and flash any board <../devices/build-and-flash>` describes.
-
-.. code-block:: text
-   :caption: Boot sweep acceptance (S3, 2026-11-08 bench capture,
-             1344-frame default at the native 400 px bake; the capture
-             also shows the full sleep chain after the sweep; the
-             ``spin started`` line is from the spin era, which ended
-             2026-11-13)
-
-   I (11987) moon_ui: panel-io watchdog armed (3000 ms stuck limit)
-   I (15127) moon_ui: synodic boot sweep started: 1344 frames (new moon -> now)
-   I (837267) moon_ui: sweep 472/1344 baked in 1210ms @400px (illum 68.2%)
-   I (837547) moon_ui: sweep 472/1344 shown in 272ms
-   ...
-   I (2236617) moon_ui: sweep 1344/1344 baked in 1354ms @400px (illum 1.8%)
-   I (2236927) moon_ui: sweep 1344/1344 shown in 281ms
-   I (2236927) moon_ui: sweep bake done in 2193384ms
-   I (2236927) moon_ui: spin started (active 300 s/turn, settled 600 s/turn, 8 fps)
-   I (2236927) clock_idle: Idle monitoring enabled
-   I (2297827) clock_idle: Idle timeout reached after 60888 ms
-   I (2297827) ui_actions: Switching to light sleep screen
-   I (2310517) moon_ui: dusk done; RTC countdown 60 s to deep sleep armed
-
-The sweep acceptance checked three properties:
-
-- The span was found: the new-moon scan logged a plausible day count (a degenerate ephemeris logs a full 29.53 d fallback).
-- The per-frame ``shown`` deltas were display-paced, not bake-paced: about 270–280 ms on the S3's 25-row-strip flush path and about 190 ms on the P4, never the ~1.2–2 s bake.
-- The capture carried on into the sleep chain.
-
-The sweep and dusk logged per-frame ``sweep f/1344 baked/shown`` and ``dusk k/N shown in Mms`` lines, the per-frame forms of today's progress and timing lines.
-The 2026-11-08 S3 capture ran the whole sleep chain after the sweep: idle re-arm, ``Idle timeout reached after 60888 ms``, the light-sleep switch, the 15-frame dusk (shade map 990 ms), the 60 s RTC countdown and the deep-sleep backlight-off line.
-
-The P4's 1344-frame capture (2026-11-07, 28 d old-moon span, 0 WDT or panic) ran 1344/1344 frames in about 40.5 min wall.
-The bake median was 1543 ms (1138 ms bright to 2083 ms dark, the 2048-albedo PSRAM-load spread), the ``shown`` median 187 ms, and the spin hand-off logged at t = 2462 s.
-In the 618-albedo era the final full-res bake measured 599 ms at 618 px and 959 ms at 650 px.
-The RISC-V vector unit and the X16 PSRAM bandwidth put the P4 about 2–3× ahead of the S3 per pixel, until the 2048 albedo brought the bake back to the PSRAM-load-latency floor (:doc:`performance <performance>`).
-
-In the demo takes the sweep ran the 1344-frame spec (693 frames at that day's cycle age) from the last new moon on every device.
-With a warm TF cache it replayed (measured 2026-11-08: S3 295 s at 400 px, about 2.3 fps; P4 217 s at 650 px, about 3.2 fps).
-Cold, it baked at about 1.5 s per frame: about 17 min on the S3 and about 1120 s (about 19 min) on the P4.
-Identical frame pacing and identical illumination curves were the first look-test.
-In the first formal take both boards swept 693/693 frames from the warm TF cache (S3 295 s, P4 217 s).
-The S3 logged intermittent ``task_wdt`` IDLE0-starvation bursts during the boot sweep, which were non-fatal.
-
-The spin's sustained window
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The spin's acceptance was a sustained window (120 s of continuous settled spin on the S3), not a boot flow.
-The spin's failure modes were panel-io ones (the lost-DMA-completion stall, the seam lines), which take a while to show.
-The seam fix (the single 400×400 window write, :commit:`4d361afe`) was verified with exactly this window.
-The seam lines themselves were confirmed with the ``TEST_SPIN_BANDS=1`` diagnostic build (`4. The seam lines (the display pipeline)`_).
-The flow and its diagnostic were removed together with the spin.
+The watermark's strip steps are measured on :doc:`../implementation/compute-progress`.
 
 Where to go next
 ----------------

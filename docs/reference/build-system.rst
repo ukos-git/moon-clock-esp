@@ -291,11 +291,26 @@ one dataset and one constants source through the bake CLI, the three
 grades the same bytes.
 Beginners meet this branch as the optional amber box of the bring-up (:ref:`the first bring-up, behind the scenes <bringup-behind>`).
 
+The bake side starts from one dataset for all three boards: the LROC albedo, loaded 16-bit through ``tifffile``, and the LOLA DEM.
+Only the per-board bake resolution differs.
+``moon/constants.py`` is the single source of the widths and the DEM quantisation range.
+It also generates the tracked ``components/moon/generated/<t>/moon_consts.h`` that the firmware compiles (:doc:`the constants reference <moon-consts>`).
+The CLI's gitignored ``out/<target>/`` holds three products:
+
+- the blob: the albedo as u8 at offset 0, then the int8 DEM;
+- the manifest (``alb_w``, ``combined_bytes``, the DEM geometry), which is the guards' input and witness;
+- the compiled-in fallback ``moon_assets_gen.c``, a moonmedia staleness input.
+
+The referee side checks the Kconfig widths (864 on the S3 and the knob, 2048 on the P4, the ``default … if BOARD_P4`` pattern) against the manifest.
+The partition-fit guard reads the partition CSV the build actually uses (``PARTITION_TABLE_CUSTOM_FILENAME`` when set, else ``partitions.csv``).
+Only then does ``idf.py flash`` land the row.
+The host image gate grades the same bytes the device boots (``check_gate --target s3|p4|knob``, exit 2 on a sim built against the other board's texture).
+
 .. figure:: ../_graphs/c4/build-verification.svg
-   :alt: The build and verification chain: the LROC albedo and LOLA DEM and constants.py feed the moon.assets CLI, which emits the tracked moon_consts.h, the gitignored blob, manifest and gen.c; the Kconfig albedo width and the manifest are checked by the three FATAL_ERROR guards before the moon_assets partition is flashed; the host image gate grades the same bytes
+   :alt: The build and verification chain: the NASA albedo and DEM and constants.py feed the moon.assets CLI; its blob and manifest pass the three FATAL_ERROR guards before the moon_assets partition is flashed, and the host image gate grades the same bytes.
    :align: center
 
-   The build and verification chain (C4, the ``build-verification`` view of the D2 model under ``docs/model/c4/``). The bake side: the LROC albedo is loaded 16-bit via ``tifffile`` with the LOLA DEM — one dataset for all three boards, only the per-board bake resolution differs — and ``moon/constants.py`` is the single source of the widths and the DEM quantisation range; it also generates the tracked ``components/moon/generated/<t>/moon_consts.h`` the firmware compiles (:doc:`the constants reference <moon-consts>`). The CLI's gitignored ``out/<target>/`` holds the blob (albedo u8 at offset 0, then the int8 DEM), the manifest (``alb_w``, ``combined_bytes``, DEM geometry — the guard's input and its witness) and the compiled-in fallback ``moon_assets_gen.c`` (a moonmedia staleness input). The referee side: the Kconfig widths (864 on S3/knob, 2048 on P4, the ``default … if BOARD_P4`` pattern) and the manifest are checked by the three ``FATAL_ERROR``s — the width is even, the manifest's ``alb_w`` equals it, and the combined blob fits the ``moon_assets`` row of the partition CSV the build actually uses (``PARTITION_TABLE_CUSTOM_FILENAME`` honoured, else ``partitions.csv``) — before ``idf.py flash`` lands the row; a missing blob stays a WARNING and the app boots without the moon. The knob runs the same root-CMakeLists trio for ``--target knob``. The host image gate grades the same bytes the device boots (``check_gate --target s3|p4|knob``, exit 2 on a sim built against the other board's texture).
+   The ``build-verification`` view of the C4 model (``docs/model/c4/``). Each box is a C4 element with its type in brackets; arrows read as data flow, labelled with what passes, and amber marks the configure guards.
 
 :ref:`The storage ladder <storage-ladder-perf>` counts the same rows in bytes: every data row's occupancy, the shipped blobs against their ceilings, and the what-ifs that the CSV comments keep, re-derived at figure time.
 
@@ -308,23 +323,47 @@ This section shows what the steps of :doc:`the getting-started
 tutorial <../getting-started>` do inside the firmware, and how the
 Moon maps are made.
 
+The first figure seals the bring-up into six boxes, each labelled with its tutorial step; the asset box is optional.
+The build and flash commands are drawn in detail on :doc:`build and flash any board <../devices/build-and-flash>` (``build-flash.d2``).
+The asset branch (the pipeline, the configure-time ``FATAL_ERROR`` checks, the warning for a missing blob, the image gate) is the build-and-verification figure under :ref:`the flash-data partitions <flash-data-partitions>`.
+:ref:`The target blocks <target-blocks>` describe the target/board guard.
+Look for the blue loop at the end: provisioning ends at the credential file that the next boot's sync reads.
+
 .. figure:: ../_graphs/bringup-overview.svg
    :alt: The bring-up as a black-box overview — the host, the optional asset branch, the chip_id gate, the per-target build and flash, the first boot resolving before the panel, and provisioning, closed by one loop into the credential file
    :align: center
 
-   The bring-up as five sealed stages. The build and flash commands are drawn in detail on :doc:`build and flash any board <../devices/build-and-flash>` (``build-flash.d2``). The asset branch (pipeline, the configure-time ``FATAL_ERROR`` checks, the warning for a missing blob, the image gate) is the build-and-verification figure under :ref:`the flash-data partitions <flash-data-partitions>`; :ref:`the target blocks <target-blocks>` describe the target/board guard. The two step-7 boxes open in the next two figures. The blue loop: provisioning ends at the credential file that the next boot's sync reads.
+   Each box is one tutorial step, numbered as in the tutorial. Blue edges are the main path, the amber box is the optional asset branch, and the dashed edge closes the loop into the next boot.
+
+The first boot's sync runs synchronously, before the panel exists (``main.cpp``).
+On a new board the credential file is missing, so ``wifi.c`` logs "WiFi credentials not configured. Please set valid credentials."
+The NTP leg then runs into its 10 s bound (``actions.c``).
+``wifi_manager_deinit()`` follows straight away, so the radio is off before the panel wakes; this stops the DTIM beacon wake-ups.
+On success the WiFi screen never appears.
+On failure it stays up through the ~8 s connect plus the 10 s NTP handshake.
+One UI tick drops it on either outcome, so a failure cannot strand the device there.
+The sync task itself is ``wifi-sync.d2`` on :doc:`the WiFi screen <../ui/wifi>` page.
 
 .. figure:: ../_graphs/bringup-boot-sync.svg
    :alt: First boot — wifi_manager_init reads the credential file, NTP runs under its bound, the radio deinits before the panel, NTP-fixed wakes to the airplane screen, and the failed handshake shows the transient WiFi screen until the UI tick hands off
    :align: center
 
-   First boot. The boot sync runs synchronously **before the panel exists** (main.cpp). On a new board the credential file is missing, so ``wifi.c`` logs "WiFi credentials not configured. Please set valid credentials." and the NTP leg runs into its 10 s bound (actions.c). ``wifi_manager_deinit()`` follows straight away, so the radio is off before the panel wakes (main.cpp; this stops the DTIM beacon wake-ups). On success the WiFi screen never appears (main.cpp). On failure it stays up through the ~8 s connect plus 10 s NTP handshake (actions.c), and one UI tick drops it on either outcome, so a failure cannot strand the device there. The sync task itself is ``wifi-sync.d2`` on :doc:`the WiFi screen <../ui/wifi>` page.
+   Read top to bottom: the boot sync splits into the success branch and the failure branch (amber), and both end at the UI tick's hand-off.
+
+Provisioning starts with a tap.
+The home and the transient WiFi screen share one root touch handler, but a wake tap never opens the hub; only a second tap does (``screens.c``).
+The hub ring's ``GLYPH_WIFI`` entry starts the scan when the screen opens, behind the panel hold (``screens.c``, ``wifi.c``).
+Tapping a network row opens the wheel keyboard with the SSID filled in.
+The check mark refuses an empty password.
+Otherwise ``wifi_credentials_write`` writes both lines to ``/spiffs/wifi_credentials.txt`` (``wifi.c``), and the same handshake runs again.
+That file is gitignored and must never be committed.
+``idf.py flash`` rewrites the partition from ``spiffs/``, so the image carries only the tracked example file.
 
 .. figure:: ../_graphs/bringup-provisioning.svg
    :alt: The provisioning chain — tap opens the hub, the WiFi ring entry arms the scan at entry, the roller tap opens the prefilled wheel keyboard, the circle-check writes both credential lines and re-runs the handshake
    :align: center
 
-   Provisioning. The home and the transient WiFi screen share one root touch handler, but a wake tap never opens the hub; only a second tap does (screens.c). The hub ring's ``GLYPH_WIFI`` entry (screens.c) starts the scan when the screen opens, behind the panel hold (screens.c, wifi.c). Tapping a network row opens the wheel keyboard with the SSID filled in. The check mark refuses an empty password; ``wifi_credentials_write`` writes **both** lines to ``/spiffs/wifi_credentials.txt`` (wifi.c), and the same handshake runs again. That file is gitignored and must never be committed. ``idf.py flash`` rewrites the partition from ``spiffs/``, so the image carries only the tracked example file.
+   Read top to bottom: each blue box is one user action and what the firmware does with it. The dashed side branch is the credential file's rule.
 
 Where the Moon maps come from
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -524,35 +563,80 @@ The sections above describe the machine in prose: one project, three boards, two
 This section draws it as a sealed overview plus four detail sketches.
 Every quoted line was read out of ``CMakeLists.txt`` and the shared components' ``CMakeLists`` when the sketches were drawn.
 
+The overview shows one project building three boards.
+The blue edge from the knob build is the seam itself: the same ``components/`` tree compiled with the knob-gated pieces added (the ``knob_*`` components and the board/imu knob rows), not a second tree.
+The two-pass band is the reason for every rule the detail sketches carry.
+
 .. figure:: ../_graphs/build-seam.svg
    :alt: The build seam: one project building three boards; the knob build (an esp32s3 target selected by -D KNOB_BOARD=ON) compiles the four shared components alongside its knob_* components and the board/imu knob rows, with KNOB_BOARD branches confined to SRCS because the early requirements pass sees neither project variables nor CONFIG_ symbols
    :align: center
 
-   The seam, drawn: one project, three boards. The blue edge from the knob build is the seam itself. It is the same ``components/`` tree compiled with the knob-gated pieces added (the ``knob_*`` components and the board/imu knob rows), not a second tree. The two-pass band is the reason for every rule the details carry.
+   Each box is sealed; the four detail sketches below open them. The blue edge is the knob build compiling the shared tree, and amber marks the passes and guards.
+
+The first detail opens the three builds.
+The P4 is a sibling target (``-D IDF_TARGET=esp32p4 -B build/p4``).
+Its target block's ``EXCLUDE_COMPONENTS`` keeps the vendored S3 BSP and the ``knob_board`` component (manifest targets: ``[esp32s3]``) "out of the P4 build AND of the component manager's local-manifest list".
+It pins ``DEPENDENCIES_LOCK dependencies.lock.p4`` before ``project()`` ("which runs the component manager"); the tracked root ``dependencies.lock`` stays the S3's.
+The S3 clock block excludes ``knob_board``, so its knob-only managed dependencies never enter the S3 lock.
+The knob is a third build of the same tree on the esp32s3 target (``-D KNOB_BOARD=ON -B build/knob``, inside the repo).
+Its block excludes the vendored S3 BSP and pins ``DEPENDENCIES_LOCK dependencies.lock.knob``.
+It promotes ``KNOB_BOARD`` into the component manager's early requirements pass via ``idf_build_set_property``, because "a plain ``-D`` cache variable does NOT [reach that pass]".
 
 .. figure:: ../_graphs/build-seam-projects.svg
    :alt: One project, three builds opened: the P4 target that excludes the vendored S3 BSP and the knob_board component and pins its own lock before project(), the S3 clock that excludes knob_board, and the knob build whose KNOB_BOARD flag is promoted into the early pass before project() because the component manager runs there, pre-Kconfig
    :align: center
 
-   One project, three builds. The P4 is a sibling target (``-D IDF_TARGET=esp32p4 -B build/p4``). Its target block's ``EXCLUDE_COMPONENTS`` keeps the vendored S3 BSP and the ``knob_board`` component (manifest targets: ``[esp32s3]``) "out of the P4 build AND of the component manager's local-manifest list". It pins ``DEPENDENCIES_LOCK dependencies.lock.p4`` before ``project()`` ("which runs the component manager"); the tracked root ``dependencies.lock`` stays the S3's. The S3 clock block excludes ``knob_board``,` so its knob-only managed dependencies never enter the S3 lock. The knob is a third build of the same tree on the esp32s3 target (``-D KNOB_BOARD=ON -B build/knob``, inside the repo). Its block excludes the vendored S3 BSP, pins ``DEPENDENCIES_LOCK dependencies.lock.knob``, and promotes ``KNOB_BOARD`` into the component manager's early requirements pass via ``idf_build_set_property``, because "a plain ``-D`` cache variable does NOT [reach that pass]".
+   Each column is one build, read top to bottom to the component manager that all three feed. Amber marks the steps that must run before ``project()``.
+
+The second detail opens the two CMake passes.
+The early pass (``cmake -P component_get_requirements.cmake``) evaluates every component ``CMakeLists`` with neither project variables nor ``CONFIG_`` symbols.
+So ``REQUIRES``/``PRIV_REQUIRES`` are spelled out unconditionally on purpose, and every name must resolve in all three board builds (the ``ui`` comment).
+That pass cannot see an ``if()`` hiding a missing component.
+This is why the knob answers ``ui``'s ``esp_codec_dev`` requirement with the real managed dependency that ``knob_board``'s manifest declares under a ``target == "esp32s3"`` rule.
+A ``$CONFIG{…}`` rule could not resolve there, because that step runs before kconfig.
+The root CMakeLists promotes the knob branch key ``KNOB_BOARD`` into this pass.
+The ``KNOB_BOARD`` branches live in the target pass, and only in ``SRCS``/``INCLUDES``: ``CONFIG_BOARD_P4`` "reads false in that pass (harmless: SRCS are only consumed by the second, target-owning pass)".
+The branches drop four ui translation units (``alarm_audio.c``, ``demo.c``, ``moon_ui.c``, ``moon_tfcache.c``) and flip to ``fonts_knob``.
+The three font tiers are fonts/ 96-48-32, fonts_p4/ 148-74-50 and fonts_knob/ 74-37-25, with identical ``lv_font_t`` symbol names, "so fonts.h and every consumer are unchanged".
 
 .. figure:: ../_graphs/build-seam-passes.svg
    :alt: The two CMake passes opened: the early requirements pass that sees neither project variables nor CONFIG_ symbols and forces literal REQUIRES, and the target pass where KNOB_BOARD branches live, with the four dropped ui translation units and the fonts_knob flip
    :align: center
 
-   The passes. The early pass (``cmake -P component_get_requirements.cmake``) evaluates every component ``CMakeLists`` with neither project variables nor ``CONFIG_`` symbols. So ``REQUIRES``/``PRIV_REQUIRES`` are spelled out unconditionally on purpose, and every name must resolve in all three board builds (the ``ui`` comment). That pass cannot see an ``if()`` hiding a missing component. This is why the knob answers ``ui``'s ``esp_codec_dev`` requirement with the real managed dependency that ``knob_board``'s manifest declares under a ``target == "esp32s3"`` rule; a ``$CONFIG{…}`` rule could not resolve there, because that step runs before kconfig. The root CMakeLists promotes the knob branch key ``KNOB_BOARD`` into this pass. The ``KNOB_BOARD`` branches live in the target pass, and only in ``SRCS``/``INCLUDES``: ``CONFIG_BOARD_P4`` "reads false in that pass (harmless: SRCS are only consumed by the second, target-owning pass)". The branches drop four ui translation units (``alarm_audio.c``, ``demo.c``, ``moon_ui.c``, ``moon_tfcache.c``) and flip to ``fonts_knob`` (fonts/ 96-48-32, fonts_p4/ 148-74-50, fonts_knob/ 74-37-25, with identical ``lv_font_t`` symbol names, "so fonts.h and every consumer are unchanged").
+   Read top to bottom: the early pass first, then the target pass. Amber marks the rule each pass forces, and blue the knob branch inside the target pass.
+
+The third detail shows who names what.
+``clock`` REQUIRES board, and ``ui`` REQUIRES imu, board and ``esp_codec_dev``, unconditionally, so every name must resolve in every board build.
+``moon`` and ``wifi`` name neither board nor imu, because the portable core sits below the board.
+The knob answers with its own rows in the shared components, not a second tree:
+
+- ``board``: the ``KNOB_BOARD`` branch of ``components/board`` dispatches to the ``knob_board`` component (SH8601 display, touch and dial).
+  The shared ``choice BOARD`` carries the ``BOARD_KNOB`` row, with ``BOARD_S3``/``BOARD_P4`` selectable but unused "so the shared Kconfig's if BOARD_P4 clauses parse".
+- ``imu``: ``imu_stub.c`` on ``KNOB_BOARD``, a fixed upright with no chip.
+- ``esp_codec_dev``: a real managed dependency declared in ``knob_board``'s manifest under a ``target == "esp32s3"`` rule.
+  The component manager's ``prepare_dependencies`` step runs before kconfig, so a ``$CONFIG{…}`` rule could not resolve on a fresh knob build.
+  The clock locks stay clean through their ``EXCLUDE_COMPONENTS knob_board``, and the codec-less knob never links its objects.
 
 .. figure:: ../_graphs/build-seam-shims.svg
    :alt: The knob's rows opened: the shared board component dispatching to knob_board on KNOB_BOARD, the shared imu component compiling its absent-IMU stub, and the real esp_codec_dev managed dep under a target == esp32s3 rule in knob_board's manifest, kept out of the clock locks by their EXCLUDE_COMPONENTS knob_board
    :align: center
 
-   The knob's rows: who names what. ``clock`` REQUIRES board; ``ui`` REQUIRES imu, board and ``esp_codec_dev``, unconditionally, so every name must resolve in every board build. ``moon`` and ``wifi`` name neither board nor imu, because the portable core sits below the board. The knob answers with its own rows in the shared components, not a second tree. ``board``: the ``KNOB_BOARD`` branch of ``components/board`` dispatches to the ``knob_board`` component (SH8601 display, touch and dial), and the shared ``choice BOARD`` carries the ``BOARD_KNOB`` row, with ``BOARD_S3``/``BOARD_P4`` selectable but unused "so the shared Kconfig's if BOARD_P4 clauses parse". ``imu``: ``imu_stub.c`` on ``KNOB_BOARD``, a fixed upright with no chip. ``esp_codec_dev``: a real managed dependency declared in ``knob_board``'s manifest under a ``target == "esp32s3"`` rule. The component manager's ``prepare_dependencies`` step runs before kconfig, so a ``$CONFIG{…}`` rule could not resolve on a fresh knob build. The clock locks stay clean through their ``EXCLUDE_COMPONENTS knob_board``. The codec-less knob never uses it, so its objects never link.
+   The top box is the reason (one shared tree); each box below it is one required name and the knob row that answers it.
+
+The last detail opens the guards.
+One guard block in the root ``CMakeLists`` runs for all three boards.
+It holds the ``FATAL_ERROR`` trio of even width, manifest width and partition fit ("All three mismatches have historically surfaced as obscure build/boot failures … so they are FATAL_ERRORs here"; the fit message names the KiB, "they need >= X K").
+A missing blob is only a warning for every board, and the app boots without the moon.
+The knob runs the same block on its esp32s3 target, with one difference: the manifest-width cross-check is skipped.
+The knob has no ``MOON_ALBEDO_W`` Kconfig mirror, and its code reads the width from the generated header and the manifest.
+``CONFIG_`` symbols come from the ``sdkconfig.defaults`` files: ``sdkconfig.defaults.esp32p4`` and ``sdkconfig.defaults.knob`` pin their board row and partition CSV, and the knob's file is passed explicitly via ``-D SDKCONFIG_DEFAULTS``.
+The root's target/board mismatch guard and the knob-flag guard are the referees.
 
 .. figure:: ../_graphs/build-seam-guards.svg
    :alt: The configure guards opened: one FATAL_ERROR trio in the root CMakeLists run by all three boards (even-width, manifest-width, partition-fit), the missing blob as warning only, the knob running the same block with only the width check skipped, and the sdkconfig.defaults files as the source of CONFIG_ symbols
    :align: center
 
-   The guards. One guard block in the root ``CMakeLists`` (runs for all three boards. It holds the ``FATAL_ERROR`` trio of even width, manifest width and partition fit ("All three mismatches have historically surfaced as obscure build/boot failures … so they are FATAL_ERRORs here"; the fit message names the KiB, "they need >= X K"). A missing blob is only a warning for every board, and the app boots without the moon. The knob runs the same block on its esp32s3 target, with one difference: the manifest-width cross-check is skipped for the knob target. It has no ``MOON_ALBEDO_W`` Kconfig mirror, and the knob code reads the width from the generated header and the manifest. ``CONFIG_`` symbols come from the ``sdkconfig.defaults`` files instead: ``sdkconfig.defaults.esp32p4`` and ``sdkconfig.defaults.knob`` pin their board row and partition CSV, and the knob's file is passed explicitly via ``-D SDKCONFIG_DEFAULTS``. The root's target/board mismatch guard (and the knob-flag guard (are the referees.
+   The guard block fans out to the three checks, read in order; the dashed boxes are the missing-blob warning, the knob's skip and the Kconfig source.
 
 The seam's runtime side is :doc:`the knob display implementation <../implementation/knob-display>`: ``knob_moon_render.c`` implementing ``moon_ui.h``, the reentrant mutex and the deep-sleep ladder.
 The blob that the fit guard prices is the asset-pipeline figure in *"The flash-data partitions"* above, counted in bytes at :ref:`the storage ladder <storage-ladder-perf>`.
@@ -710,7 +794,6 @@ The ground truth (the kit TIFs and the 36 SVS 5415 gate/quarter frames via LFS, 
 So the job only crops the answer key with ``get_assets.py --refs``; the committed copies re-verify against their sha256/size pins, and the Internet Archive fallback covers a ``--force``.
 
 The perf figs also parse the live sources (``BOOT_CLOCK_WAIT_MS``, the Kconfig wait constants, the partition tables), so no second bake is needed.
-They read no movie manifests; those left with the boot movie on 2026-11-28.
 The asset step's ``moon.assets`` bake of all three boards drives the gate and the per-board host sim.
 So the job builds all three sims first (``host_sim/build``, ``host_sim/build-p4``, ``host_sim/build-knob``), each configured with its board's ``MOON_ASSETS_TARGET``.
 

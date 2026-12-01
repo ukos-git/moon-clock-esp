@@ -128,63 +128,123 @@ The wrapper serializes panel writes. Every LVGL flush strip takes
 holds it through ``moon_panel_draw_wait`` (the accept/reject retry,
 below). The panel io's own bus lock serializes the actual transfers.
 The mutex keeps this project's code from queueing a 0x51 write behind a
-strip that might never complete (the freeze, below). The wrapper once
-also refreshed a front mirror for the burn-in spin, removed in
-:commit:`79937e37` (:doc:`/project/history`).
+strip that might never complete (the freeze, below).
 
 The atomic whole-panel flush (``moon_ui_screen_switched``) uses the
 same path. The synchronous ``lv_refr_now`` drains all 19 strips back to
 back through the wrapper. The moon image is stable under ``s_rgb_mtx``,
 so no strip can show a mixed frame.
 
-The figure below compares the strip pacing and the staging queue on
+The figure below compares the strip pacing and the staging buffers on
 both boards. The S3 uses 25-row strips because its 16 MB board's PSRAM
 is not SPI-DMA-capable. Every strip is staged through internal RAM, and
 a 466-wide 25-row buffer is 23,300 B, under the 32 KiB SPI-DMA cap. With
 queue depth 1, one strip is one buffer and one QSPI transfer. On the P4
 the 130-row pacing is a choice. MIPI-DSI has no SPI-DMA ceiling, and the
-flush uses the XC BSP's 50-row DPI-DMA buffer.
+flush uses the XC BSP's 50-row DPI-DMA buffer. In both panels, only the
+moon disk's rows are staged; the black surround never enters a strip.
 ``docs/tools/gen_strip_staging.py`` draws the figure from the same
 constants the code uses.
 
 .. figure:: ../_static/figs/strip_staging.png
-   :alt: Strip staging, S3 vs P4: the 400 px disk split into 16 25-row strips with a 25-row in-flight buffer and 2 queued (23.3 KiB under the 32 KiB SPI-DMA cap, queue depth 1), and the 650 px P4 disk into 5 130-row strips riding three 50-row MIPI buffers
+   :alt: Two panels side by side: the S3's 400 px moon disk cut into 16 strips of 25 rows, and the P4's 650 px disk cut into 5 strips of 130 rows, each with its stack of staging buffers.
    :align: center
    :width: 100%
 
-   Only the moon disk's rows are staged; the black surround never
-   enters a strip.
+   Left the S3, right the P4. The blue box is the moon disk and the thin
+   blue lines are the strip boundaries; the two cyan rows are strips
+   being staged. The stack to the right is the draw buffers (cyan in
+   flight, grey waiting). Amber text gives the size limit.
 
 :doc:`The performance page <../verification/performance>` charts what
 these transactions cost on each bus as the bus ladder. It shows the
 bytes per refresh against the 32 KiB SPI-DMA cap, and the raw wire time
 one full panel takes on the QSPI x4 wire against the 33 ms beat.
 
-The three figures below draw the whole flush path from the code. The
-first is the sealed overview: who may produce a panel state (the atomic
-rule and its one exception). The second follows one strip: PSRAM draw
-buffer, byte-order swap, the vtable wrapper and 25-row DMA staging. The
-third shows the three witnesses on ``s_panel_mtx``: the 2 s flush-wait
-gate, the 3 s watchdog, and the drain verify, which either heals in
-place or restarts within a budget.
+Three figures below draw the whole flush path from the code: an
+overview, one strip, and the witnesses that guard the bus.
+
+The overview shows who may produce a panel state. Every moon-pipeline
+frame reaches the panel as one atomic whole-panel ``lv_refr_now`` under
+``s_rgb_mtx`` (``moon_ui_screen_switched``), never a composite of old
+and new. The one exception is the 0x51 hardware brightness ramp, which
+writes no pixels: the fade-to-black screen switch
+``UI_SCREEN_SWITCH_FADE`` and the light-sleep dim and wake ramp. The
+hourly refresh does not use the ramp (:commit:`ee4e3efd`). The old
+frame stays up the whole cycle, and the new frame lands atomically in
+the bright panel. A computing frame keeps the old frame up for the
+whole bake. After each strip the producer records how many rows are
+done, and that count drives the seconds-arc progress bar. Recording it
+never writes to the panel
+(:doc:`the compute progress <../implementation/compute-progress>`).
 
 .. figure:: ../_graphs/flush-path.svg
-   :alt: The flush path overview: rule, the one no-pixel exception, draw path, BSP, witnesses
+   :alt: The flush path overview: the atomic rule and the no-pixel brightness exception feed the LVGL draw path, which feeds the BSP strips and the panel, watched by three witnesses.
    :align: center
 
-   The overview. The rule: every moon-pipeline frame reaches the panel as one atomic whole-panel ``lv_refr_now`` under ``s_rgb_mtx`` (``moon_ui_screen_switched``), never a composite of old and new. The one exception is the 0x51 hardware brightness ramp, which writes no pixels: the fade-to-black screen switch ``UI_SCREEN_SWITCH_FADE`` and the light-sleep dim and wake ramp. The hourly refresh does not use the ramp (:commit:`ee4e3efd`): the old frame stays up the whole cycle and the new frame lands atomically in the bright panel. A computing frame keeps the old frame up for the whole bake. After each strip the producer records how many rows are done, and that count drives the seconds-arc progress bar; recording it never writes to the panel (:doc:`the compute progress <../implementation/compute-progress>`).
+   Read top to bottom; arrows run the way pixels travel. Blue boxes and
+   thick blue edges are the sanctioned pixel path; amber boxes are the
+   exception and the witnesses; the grey box is the LVGL draw path. The
+   dashed edge is supervision, not data.
+
+The second figure follows one strip from its PSRAM draw buffer to the
+panel. The buffer is octal PSRAM (``esp_ptr_dma_capable`` is false
+below ``SOC_DMA_LOW``), so every strip is staged. The
+``ESP_LV_ADAPTER_PANEL_IF_OTHER`` bridge runs
+``lv_draw_sw_rgb565_swap`` so bytes arrive in panel order. The vtable
+wrapper takes LVGL flushes, drain probes and 0x51 ramp steps alike under
+``s_panel_mtx``. Its accept retry absorbs the P4 DPI panel's
+async-DMA2D ``ESP_ERR_INVALID_STATE`` rejects. The S3's QSPI writes
+synchronously, so the first attempt wins.
+
+The strip is ``buffer_height`` 25 rows: 466×25×2 = 23.3 KiB. A 50-row
+strip's 32 KiB first chunk exceeds the largest DMA-capable internal
+block (~31 KiB), so every full-panel flush fails ``ESP_ERR_NO_MEM``.
+That is a hardware invariant, not tuning. Staging obeys the 32 KiB
+``SPI_LL_DMA_MAX_BIT_LEN`` cap, and the vendored BSP pins
+``max_transfer_sz`` to exactly the 23,300 B strip. The queue depth is
+1, because the depth-1 ``trans_pool[0]`` descriptor carries the
+per-transaction completion flag. That is the slot the lost-completion
+family recycles under the ISR.
 
 .. figure:: ../_graphs/flush-path-strip.svg
-   :alt: One strip's journey from PSRAM to panel
+   :alt: One strip's path: the PSRAM draw buffer, the byte swap, the vtable wrapper, the 25-row strip, the internal-RAM staging copy, the depth-1 queue and the QSPI DMA to the panel.
    :align: center
 
-   One strip. The buffer is octal PSRAM (``esp_ptr_dma_capable`` is false below ``SOC_DMA_LOW``), so every strip is staged. The ``ESP_LV_ADAPTER_PANEL_IF_OTHER`` bridge runs ``lv_draw_sw_rgb565_swap`` so bytes arrive in panel order. The vtable wrapper takes LVGL flushes, drain probes and 0x51 ramp steps alike under ``s_panel_mtx``. Its accept retry absorbs the P4 DPI panel's async-DMA2D ``ESP_ERR_INVALID_STATE`` rejects; the S3's QSPI writes synchronously and the first attempt wins. ``buffer_height`` 25 rows = 466×25×2 = 23.3 KiB. A 50-row strip's 32 KiB first chunk exceeds the largest DMA-capable internal block (~31 KiB), so every full-panel flush fails ``ESP_ERR_NO_MEM``: a hardware invariant, not tuning. Staging obeys the 32 KiB ``SPI_LL_DMA_MAX_BIT_LEN`` cap and the vendored BSP's ``max_transfer_sz`` of 23,300 B. The queue depth is 1, because the depth-1 ``trans_pool[0]`` descriptor carries the per-transaction completion flag, the slot that the lost-completion family recycles under the ISR.
+   Read top to bottom; each box is one stage a strip passes. Blue boxes
+   are the stages this project's code owns or pins; grey boxes are
+   driver and buffer facts.
+
+The third figure shows the three witnesses on ``s_panel_mtx``: the 2 s
+flush-wait gate, the 3 s watchdog, and the drain verify. A legitimate
+hold is a strip (~10 ms) or a whole-panel flush (<500 ms). Only a stuck
+bus crosses the 3000 ms watchdog limit, when the bus lock's REQ/PEND
+bit is never cleared. A lost DMA completion freezes ``dev_wait`` at
+``portMAX_DELAY`` with no mutex holder, silently and invisible to the
+WDT. The watchdog replaces the dead screen with a logged clean reboot.
+
+The drain verify (S3 and knob, ``#if !P4``) holds ``s_panel_mtx``
+across the whole submit and witness window; no call site holds it
+(audited 2026-11-13). It writes the last panel row, waits a 20 ms
+lead-in (a strip DMAs in ~10 ms) and watches ``s_panel_done_cnt``.
+Post-flush probes lose their completion every time, so the build
+grants one 30 ms grace and heals at ~50 ms. That is a fraction of the
+watchdog's 3 s + 3 s.
+
+Accepted but silent means the ISR's ``en_trans_done_cb`` flag was
+lost. A stale ``ret_queue`` double-post lets the inflight count run
+ahead, and the unconditional ``pool[0]`` memset clears the flag. A
+no-op ``tx_param(-1)`` then runs the driver's own drain loop and
+re-arms the queue in place. Not accepted at all means a wedged queue
+and the budgeted restart at the site, ``drain_recovery``.
 
 .. figure:: ../_graphs/flush-path-witness.svg
-   :alt: The three witnesses on s_panel_mtx
+   :alt: The three witnesses on the panel mutex: the 2 s flush-wait gate, the 3 s watchdog, and the drain verify with its two outcomes, heal in place or budgeted restart.
    :align: center
 
-   The witnesses. A legitimate hold is a strip (~10 ms) or a whole-panel flush (<500 ms), so only a stuck bus can cross the 3000 ms watchdog limit: the bus lock's REQ/PEND bit was never cleared. A lost DMA completion freezes ``dev_wait`` at ``portMAX_DELAY`` with no mutex holder, silently and invisible to the WDT, and the watchdog replaces the dead screen with a logged clean reboot. The drain verify (S3 and knob, ``#if !P4``) holds ``s_panel_mtx`` across the whole submit and witness window; no call site holds it (audited 2026-11-13). It writes the last panel row, waits a 20 ms lead-in (a strip DMAs in ~10 ms) and watches ``s_panel_done_cnt``. Post-flush probes lose their completion every time, so the build grants one 30 ms grace and heals at ~50 ms, a fraction of the watchdog's 3 s + 3 s. (An earlier ladder with two 300 ms poll windows cost ~640 ms per verified flush.) Accepted but silent means the ISR's ``en_trans_done_cb`` flag was lost: a stale ``ret_queue`` double-post lets the inflight count run ahead, and the unconditional ``pool[0]`` memset clears the flag. A no-op ``tx_param(-1)`` then runs the driver's own drain loop and re-arms the queue in place. Not accepted at all means a wedged queue and the budgeted restart at the site, ``drain_recovery``.
+   The wrapper on the left feeds the three witnesses. Amber boxes are
+   the outcomes that recover a stuck bus: the watchdog reboot, the
+   in-place heal and the budgeted restart.
 
 The relay in ``docs/_graphs/buffers-relay.d2``
 (:doc:`the architecture <architecture>`) shows who hands pixels to this
@@ -196,67 +256,28 @@ one reentrant-wrapped key on the knob, and no queues anywhere.
 :ref:`The guards sketch <guards-arch>` draws the whole guard family as a
 node graph.
 
-Two lessons from the direct-write spin
---------------------------------------
-
-The burn-in spin is gone, but two hardware lessons from it still
-constrain the panel path. Until :commit:`79937e37` the home moon rotated
-at 8 fps through **direct** ``esp_lcd_panel_draw_bitmap`` writes under
-``s_panel_mtx``, bypassing LVGL. The LVGL version had cost ~175 ms of
-touch-core work per frame. The LVGL task was 100% busy redrawing pixels
-95% identical to the previous frame, and the spin fell to ~6 fps with
-visible jitter. The direct version kept the clock label and seconds arc
-legible over the disk with a per-pixel UI keep-mask (an analytic ring
-band plus a full-screen ``lv_snapshot`` with the moon hidden) and a
-front mirror ``s_front`` that the wrapper refreshed.
-:doc:`/project/history` has the full story.
-
-- **One window, not sixteen.** The spin wrote its 320 KB disk as a
-  single ``CASET`` + ``RASET`` + ``0x2C``, holding CS active between the
-  io driver's 23,300-B chunks. An earlier variant re-latched the window
-  and toggled CS for each of 16 25-row strips. It left a **visible seam
-  line at every strip boundary**. The seam was a QSPI artifact of the
-  re-latch, not a data error: a run measured 2026-11-01 had zero errors
-  and zero WDT resets or reboots over 120 s of sustained spin. Because
-  the S3's largest DMA-capable internal block is ~31 KiB, the vendored
-  BSP pins ``max_transfer_sz`` to exactly the 23,300-B strip size. A
-  32 KiB first chunk would NO_MEM the staging copy. The LVGL flush path
-  uses the same cap.
-- **The snapshot can starve.** A keep-mask rebuild was a ~434 KB
-  full-screen ``lv_snapshot`` from the PSRAM pool. A live TF codec
-  scratch (~1.1 MB of gray-JPEG buffers) could squeeze it out. The
-  rebuild then kept ``s_mask_dirty`` and retried on the tilt monitor's
-  1 s tick, and a stale mirror pasted old clock digits between fresh
-  flushes. The fix (:commit:`fcd44274`) made the sweep return the codec
-  scratch after its last frame.
-
-The subsystem (keep-mask, mirror, step-rotate, byte-swap helper,
-direct writes) was removed in one piece the same day: *"It does more
-things worse than good."* The home moon is plain LVGL, shown static,
-and every moon frame takes the atomic ``lv_refr_now`` path.
-
 The lost-DMA-completion freeze and the watchdog
 -----------------------------------------------
 
-The worst bug this project hit was a **silent, permanent freeze that no
-WDT caught**. It had a deterministic repro: a whole-panel LVGL flush in
-flight while the spin's strip writes raced it. The root cause runs in
-five steps:
+The worst failure on this panel is a **silent, permanent freeze that no
+WDT catches**. It takes a whole-panel LVGL flush in flight while a
+second writer races it on the same bus (the original repro's racer, the
+burn-in spin, is gone; see :doc:`/project/history`). The root cause
+runs in five steps:
 
 1. Every QSPI panel write (LVGL flush strip, drain probe, 0x51
    brightness) goes through the panel io's single ``spi_device`` and
    the GPSPI **bus lock**, a hardware-managed background request.
-2. A queued DMA transfer's completion was lost. This is a CO5300 +
+2. A queued DMA transfer's completion is lost. This is a CO5300 +
    QSPI driver failure mode on this board.
-3. The bus lock's REQ/PEND bit was never cleared.
+3. The bus lock's REQ/PEND bit is never cleared.
 4. Every later ``spi_device_acquire_bus`` (LVGL's next flush, a 0x51
-   write) **blocked forever** in ``dev_wait`` (``portMAX_DELAY``), and
-   the panel mutex stayed held the whole time.
-5. Two tasks were parked on one bus lock, with no holder and no
-   timeout. The Task WDT does not fire, because parked tasks keep the
-   idle tasks running. The screen stops. The coredump showed the tell:
-   ``lvgl`` and ``moon_spin`` both parked on the same bus-lock
-   semaphore.
+   write) **blocks forever** in ``dev_wait`` (``portMAX_DELAY``), and
+   the panel mutex stays held the whole time.
+5. Two tasks park on one bus lock, with no holder and no timeout. The
+   Task WDT does not fire, because parked tasks keep the idle tasks
+   running. The screen stops. The coredump shows the tell: two tasks
+   parked on the same bus-lock semaphore.
 
 The fix has three layers. The watchdog is the last:
 
@@ -304,8 +325,7 @@ The fix has three layers. The watchdog is the last:
   honours the same flag, so the ramp's 0x51 writes are the only
   brightness traffic on the panel io. The flag makes 0x51 ramps
   mutually exclusive and keeps other brightness writers out of the
-  ramp's window. (While the spin existed, the flag also paused the
-  spin's panel write for the ramp's ~240 ms.)
+  ramp's window.
 - **Layer 3, the watchdog.** ``s_panel_mtx`` is held only for a strip
   (~10 ms), a 0x51 ramp step, or a whole-panel flush (< 500 ms). No
   legitimate path waits longer, so a test take that overruns 3 s means
@@ -321,9 +341,8 @@ So it gets one owner at a time by construction, a bounded hold time,
 and a watchdog that turns the silent failure into a logged reboot. The
 user sees a ~3 s pause and a reboot. Without the watchdog the clock
 would stop being a clock. The three layers, plus the drain verify that
-later closed this family by separating in-place heals from budgeted
-restarts, form the witness cluster in the whole-path picture above
-(``docs/_graphs/flush-path.d2``).
+separates in-place heals from budgeted restarts, form the witness
+cluster in the flush-path overview above.
 
 .. _display-lost-dma:
 
@@ -337,12 +356,11 @@ deterministic repro. A bench hammer (``TEST_AUTO_WAKE_SEC`` auto-wakes
 ``PANEL IO STUCK`` 4.0–6.3 s into the wake, the panel watchdog,
 ``rst:0xc`` RTC_SW_CPU_RST, and no panic.
 
-The concurrent writer was neither the spin alone nor a 0x51 ramp. The
-wake's on-demand Wi-Fi sync runs ``esp_wifi_init`` in the sync task.
-That is the full Wi-Fi firmware load into RAM plus RF calibration on
-the priority-23 driver task. At the same time the resumed spin and the
-10 ms LVGL tick flushes were live on the panel bus. That storm took the
-DMA completion. Three observations confirmed it:
+The thief is not a 0x51 ramp. The wake's on-demand Wi-Fi sync runs
+``esp_wifi_init`` in the sync task. That is the full Wi-Fi firmware
+load into RAM plus RF calibration on the priority-23 driver task. At
+the same time the 10 ms LVGL tick flushes are live on the panel bus.
+That storm takes the DMA completion. Three observations confirmed it:
 
 - Boot runs the identical storm before LVGL exists, and it never
   stalls.
@@ -439,14 +457,14 @@ has nothing left to send. It then lets the tcpip queue drain for one
 100 ms beat before ``esp_wifi_deinit`` frees the softmac RAM.
 
 The final proof ran on 2026-11-12 on the same hammer rig: auto-wake
-125 s into DEEP, a 5-frame sweep, a connected AP. **Ten consecutive
-DEEP→wake cycles produced zero** ``PANEL IO STUCK``, WDT or panic
-lines. The largest DMA-capable block settled from 31,744 B at boot to a
-stable 15,360 B floor by wake 4 and stayed there. That is well above
-what the panel's strip staging needs, since it is allocated once and
-per-strip allocs do not hit the heap. The Wi-Fi-side allocs that once
-starved now fail gracefully. Transient ~7.5 KB dips during a sync were
-driver buffers that the DEEP window hands back.
+125 s into DEEP and a connected AP. **Ten consecutive DEEP→wake cycles
+produced zero** ``PANEL IO STUCK``, WDT or panic lines. The largest
+DMA-capable block settled from 31,744 B at boot to a stable 15,360 B
+floor by wake 4 and stayed there. That is well above what the panel's
+strip staging needs, since it is allocated once and per-strip allocs do
+not hit the heap. The Wi-Fi-side allocs fail gracefully. Transient
+~7.5 KB dips during a sync were driver buffers that the DEEP window
+hands back.
 
 The P4 runs the same code path as a precaution: its wake storm is the
 remote C6's init over SDIO. The knob's render seam stubs both APIs,
@@ -463,9 +481,8 @@ sync does. The bench repro (the ``TEST_SETTINGS_RETURN_SEC`` hook)
 logged 400 ``co5300`` write failures in ~3 s, with two strips silently
 dropped over exactly the clock row (y 176..214, y 214..252).
 
-Dropped strips stay dropped there. LVGL received "ready" for the held
-writes, and nothing invalidated those rows again. (At the time the
-spin's direct write covered only the moon window.) The clock row keeps
+Dropped strips stay dropped there. LVGL receives "ready" for the held
+writes, and nothing invalidates those rows again. The clock row keeps
 whatever the last full paint left. The password screen made the bug
 routine. Leaving it for the AP list restarts the scan, and the exit to
 home then lands the home switch's atomic flush inside the running
@@ -484,11 +501,11 @@ the screen**:
   scan task is done, wherever the user has gone meanwhile.
 - The release's whole-screen repaint heals everything the storm ate.
 
-Leaving the screen mid-scan does not cut the guard, on purpose. The
-first version of the fix released from the settings screen's own tick
-and from ``loadScreen``. That re-opened the drop exactly on the
-operator's path: an atomic flush into the live storm, with no pending
-repaint to heal it.
+Leaving the screen mid-scan does not cut the guard, on purpose. A
+release from the settings screen's own tick or from ``loadScreen``
+re-opens the drop exactly on the operator's path: an atomic flush into
+the live storm, with no pending repaint to heal it. The first version
+of the fix did that.
 
 The bench proof used the same hook with a 2 s dwell, so the home switch
 lands mid-scan. The log reads: hold ON 45000, ``-> home`` fires while
@@ -500,25 +517,46 @@ test hook, not a panel-path fault.
 
 The three figures below draw the lifecycle: first sealed, then opened
 at each end. The kickoff arms the hold, the end of the radio session
-releases it, and the screen itself touches neither end.
+releases it, and the screen itself touches neither end. In the
+overview, the settings screen arms the hold and starts the scan task,
+the completion thief. While the hold is live, panel writers are stubbed
+and ``flush_cb`` answers READY. The generic UI tick owns the release.
 
 .. figure:: ../_graphs/scan-panel-hold.svg
-   :alt: The scan hold lifecycle overview
+   :alt: The scan hold lifecycle: the settings screen arms the hold and starts the scan task; the held state stubs the writers; the UI tick releases the hold and repaints the screen.
    :align: center
 
-   The overview. The settings screen arms the refcounted hold (45 s cap; re-entry extends it rather than guarding twice) and starts the scan task, the completion thief. While the hold is live, panel writers are stubbed and ``flush_cb`` answers READY. The generic UI tick owns the release, and the release repaints the whole screen wherever the user went meanwhile.
+   Read top to bottom. Blue boxes are the hold and its two owners (the
+   screen arms it, the UI tick releases it); grey boxes are the storm,
+   the held state and the healing repaint.
+
+The arm side shows why ``settings_wifi_screen_refresh`` calls
+``scan_panel_hold_arm()`` before ``wifi_scan_begin``: the storm starts
+when the scan task reaches ``esp_wifi_init``, not when the screen
+opens. The grey box at the bottom is the bench repro from above.
 
 .. figure:: ../_graphs/scan-panel-hold-arm.svg
-   :alt: The scan hold arm side
+   :alt: The arm side of the scan hold: the screen refresh arms the refcounted hold before the scan kickoff, leaving mid-scan keeps the guard, and the scan's Wi-Fi init is the thief that caused the repro.
    :align: center
 
-   Arming. ``settings_wifi_screen_refresh`` calls ``scan_panel_hold_arm()`` before ``wifi_scan_begin``, because the storm starts when the scan task reaches ``esp_wifi_init``. Leaving mid-scan does not cut the guard, on purpose: the operator's path lands the home switch's atomic flush inside the running storm. (The first version of the fix released from the screen's own tick and from ``loadScreen``, which re-opened the drop exactly there.) Bench repro 2026-11-12: ~400 ``co5300`` write failures plus 2 silently dropped strips over the clock row (y 176..214 / 214..252) in ~3 s.
+   Arrows point from a cause to what it arms or triggers. The amber box
+   is the deliberate keep-the-guard rule; the grey boxes are the storm
+   and its measured damage.
+
+The release side shows the tick's order. ``screens_wifi_scan_hold_poll``
+is registered before the repaint poll, so one tick sees the release
+stamp. The guard drops only when ``wifi_scan_in_progress`` is false,
+with the sync path's proven 4 s ``esp_wifi_stop``/deinit teardown tail.
+The release queues ``moon_ui_panel_repaint_pending`` →
+``lv_obj_invalidate(active)``, which heals every strip the storm ate.
 
 .. figure:: ../_graphs/scan-panel-hold-release.svg
-   :alt: The scan hold release side
+   :alt: The release side of the scan hold: the scan task's in-progress flag feeds the UI tick's hold poll, which releases after a 4 s teardown tail and queues a whole-screen repaint.
    :align: center
 
-   Releasing. ``screens_wifi_scan_hold_poll`` is registered before the repaint poll, so one tick sees the release stamp. The guard drops only when ``wifi_scan_in_progress`` is false, with the sync path's proven 4 s ``esp_wifi_stop``/deinit teardown tail. The release queues ``moon_ui_panel_repaint_pending`` → ``lv_obj_invalidate(active)``, which heals every strip the storm ate.
+   Read top to bottom, one step per box. Blue boxes are the UI tick's
+   own steps; grey boxes are the radio flag it watches and the repaint
+   it queues.
 
 LVGL's flush wait
 -----------------
@@ -527,8 +565,7 @@ The fifth member sits above the seam, where no hold can reach it:
 LVGL's own flush wait. ``wait_for_flushing`` is a non-yielding
 ``while (disp->flushing);`` spin on whichever task enters it. On the
 LVGL task its indev poll dies with the spin, so touch goes dead; the
-report was "touch is very unresponsive on the AMOLED". (The boot sweep
-task, since removed, also entered it at ``lv_refr_now``.)
+report was "touch is very unresponsive on the AMOLED".
 
 The spin is normally unreachable, because the adapter keeps up. A
 **lost trans-done hand** makes it permanent. ``disp->flushing`` was
@@ -614,32 +651,29 @@ The drain verify
 ----------------
 
 Every sanctioned atomic whole-panel flush on the S3 is followed by a
-**drain verify** that proves the last strip's completion arrived. The
-member it closes was found on the light-sleep dusk replay, which has
-since been removed (:commit:`f7740500`). The discovery bench on
-2026-11-13 read "the S3 AMOLED crashed coming back from light sleep via
-touch".
+**drain verify** that proves the last strip's completion arrived. It
+closes the quietest member of the family: a lost completion that waits
+for the next writer. The discovery bench on 2026-11-13 read "the S3
+AMOLED crashed coming back from light sleep via touch".
 
-The failure works like this. ``moon_tick_cb`` showed each published
-dusk frame with the tick's atomic ``lv_refr_now``, while the dusk task
-baked the next frame on core 1. ``lv_refr_now`` returns with the
-frame's last strip's DMA still in flight. When that one trans-done is
-lost (the same driver failure mode), the depth-1 flush queue stays
-occupied, and nothing shows it. Nothing touches the bus until the
-user's wake runs its atomic pose flush into the occupied slot. On the
-bench the loss surfaced right after an atomic whole-panel display: a
-dusk frame in the first two ``TEST_AUTO_WAKE_SEC`` hammer captures,
-later a boot-sweep last frame and a scan-hold release repaint.
+The failure works like this. ``lv_refr_now`` returns with the frame's
+last strip's DMA still in flight. When that one trans-done is lost (the
+same driver failure mode), the depth-1 flush queue stays occupied, and
+nothing shows it. Nothing touches the bus until the next writer, for
+example the user's wake flush, runs into the occupied slot. On the
+bench the loss surfaced right after atomic whole-panel displays,
+including a scan-hold release repaint. (The other captures ran on
+animations that are since removed; see :doc:`/project/history`.)
 
-The capture reads cleanly. The last dusk strip was enqueued, then came
-~700 ms of quiet. Then every wake strip was rejected on attempt 0
+A capture reads cleanly. The last strip of a display was enqueued, then
+came ~700 ms of quiet. Then every wake strip was rejected on attempt 0
 ("spi transmit (queue) color failed", task ``lvgl`` per the wrapper's
 attribution probe). Each strip spent ~2 s of the 100-attempt retry
 loop, and the panel watchdog restarted the board (``PANEL IO STUCK ...
 by task lvgl``, ``rst:0xc``). The user saw a ~4.5 s freeze and then a
 reboot that looked like a crash.
 
-The fix applies the family's logic one step earlier.
+The drain applies the family's logic one step earlier.
 ``moon_panel_drain_verify(site)`` waits 20 ms (a strip DMAs in ~10 ms,
 so the healthy path is an attempt-0 accept). It then writes one black
 **full-width row** at the panel's bottom edge through the real
@@ -649,14 +683,13 @@ black is invisible on AMOLED black. Passing ``NULL`` instead
 dereferences the CO5300 panel struct inside ``s_orig_draw``, a core-0
 ``LoadProhibited`` that the first probe build hit.
 
-The row's shape matters. The original probe was one 2-byte pixel from a
-``static const`` buffer in flash (DROM). It was the only color write on
-the bus that ``spi_master`` heap-bounces per write, and the only write
-whose io callback never fired at any site in any boot (capture 7:
-strips 19/19 per frame, probe 0/2). Every earlier "probe accepted" was
-real, but its own completion never existed. That is why the witness
-below demands the probe's own done, and why the probe first had to
-become a DMA-capable single-chunk row.
+The row's shape matters. A single 2-byte pixel from a ``static const``
+buffer in flash (DROM) is the only color write on the bus that
+``spi_master`` heap-bounces per write. Its io callback never fired at
+any site in any boot (capture 7: strips 19/19 per frame, probe 0/2), so
+its accept proved nothing about its own completion. That is why the
+witness below demands the probe's own done, and why the probe is a
+DMA-capable single-chunk row.
 
 The write forces the pending trans-done to be consumed now, at the
 flush site. If it does not come back (``moon_panel_draw_wait`` rejects
@@ -664,18 +697,14 @@ for ~2 s), the log names the site. The recovery the watchdog would run
 seconds later, inside the next writer's freeze, runs here instead,
 while the panel is dark and the user cannot see it.
 
-The bench showed the probe has to run on every path. The next capture's
-first boot lost the boot sweep's last-frame hand: the spin's first
-window write was rejected on attempt 0, 120 ms after ``sweep 5/5
-shown``. It then lost another after the scan-hold release repaint, with
-the watchdog naming task ``moon_spin``. (Those captures predate the
-removal of the spin, the sweep and the dusk.) So the helper runs after
-every atomic display. The sites in ``moon_ui.c`` are the orbit batch,
-the wake's static pose display, the convert and the deferred re-bake
-display, the timezone re-gather, the hourly refresh's show in the
-bright panel (``drain_verify("hourly")``), and the screen-switch flush
-with its fade-in leg. It runs on every build except the P4 (the S3 and the knob); the DPI P4 rejects
-legitimately and needs no probe.
+The captures lost the hand after several different atomic displays, so
+the helper runs after every one. The sites in ``moon_ui.c`` are the
+convert (``re-bake``, which also lands the wake's static display), the
+deferred re-bake display, the boot producer's two shows, the orbit batch, the
+timezone re-gather, the hourly refresh's show in the bright panel
+(``drain_verify("hourly")``), and the screen-switch flush with its
+fade-in leg. It runs on every build except the P4 (the S3 and the
+knob); the DPI P4 rejects legitimately and needs no probe.
 
 Proving the probe's own completion
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -683,14 +712,13 @@ Proving the probe's own completion
 An accepted probe proves the previous write finished, because a depth-1
 queue accepts only when it is empty. It cannot prove its **own**
 completion, and no chain of probes closes that gap: the next writer that
-would prove it is itself the frozen victim. The next capture hit exactly
-this. The dusk-replay probe was accepted ~700 ms before the wake. The
-wake-join burst then ate the probe pixel's trans-done: the deferred
-re-bake task starting on core 1 and the cache-invalidation storm around
-it. The wake flush's strip 1 met the occupied queue. The result was the
-same 2 s-per-strip freeze one write later, logged as ``last accepted:
-lvgl y465..466 @ 1500 ms ago (the culprit)``, with one signature across
-three boots.
+would prove it is itself the frozen victim. A capture hit exactly this.
+A probe was accepted ~700 ms before a wake. The wake-join burst then
+ate the probe's trans-done: the deferred re-bake task starting on core
+1 and the cache-invalidation storm around it. The wake flush's strip 1
+met the occupied queue. The result was the same 2 s-per-strip freeze
+one write later, logged as ``last accepted: lvgl y465..466 @ 1500 ms
+ago (the culprit)``, with one signature across three boots.
 
 The proof therefore comes from the driver itself, from the completion
 whose loss starts the family: the io's ``on_color_trans_done``. It is a
@@ -723,9 +751,9 @@ With the counter the drain can prove its probe's own completion. But
 the first witnessed builds (captures 6–9) turned the witness into a
 deterministic false positive. Probes were accepted while their counter
 stayed dead, at exactly the sites that share the bus with other
-writers: the spin park during the alarm-ring storm, the switch fade-in,
-the screen switch. It never happened at the sites with the queue to
-themselves (the sweep frames, 19/19 completions per frame).
+writers: the alarm-ring storm, the switch fade-in, the screen switch.
+It never happened at the sites with the queue to themselves (19/19
+completions per frame).
 
 Capture 9 settled it with an RTC-FAST mirror and a throttled log on
 the ISR side. At a frozen site the **callback side was dead too**, which
@@ -734,7 +762,7 @@ driver's per-transaction completion flag, ``en_trans_done_cb``. It
 lives inside the depth-1 pool *descriptor*, and the next writer
 ``memset``\ s that slot before reuse (``esp_lcd_panel_io_spi.c``). A
 concurrent writer that slips in during the probe's ~10 ms flight (a
-fade-ramp 0x51 ``tx_param``, an LVGL strip, a spin strip) recycles the
+fade-ramp 0x51 ``tx_param`` or an LVGL strip) recycles the
 descriptor under the ISR and silently clears the flag. The accept stays
 genuine, because the recycle path puts the io's ``num_trans_inflight``
 count off by one. The probe's own callback never fires, and the
@@ -772,13 +800,9 @@ own completion.
 
 On the bench the increment never comes behind a multi-strip flush.
 Every post-flush probe loses its own completion to the recycle race, so
-the heal is the normal path, and the witness is built around that. An
-earlier two-probe ladder with two 300 ms poll windows cost ~641 ms per
-verified flush. The 2026-11-15 trace that exposed it ran on the band
-flushes of the bake reveal, since replaced
-(:doc:`the compute progress <compute-progress>`). A completion that is
-merely late is reaped by the heal's own drain loop, at worst logging a
-false "swallowed".
+the heal is the normal path, and the witness is built around that. A
+completion that is merely late is reaped by the heal's own drain loop,
+at worst logging a false "swallowed".
 
 Serialization does not prevent the loss. It makes the witness
 airtight, and that lets the drain treat the two failure shapes
@@ -806,10 +830,7 @@ differently:
   ``get_trans_result`` under the panel mutex, and the watchdog restarts
   in 3 s + 3 s, the fallback for a wedge.
 
-While the dusk existed, its wake branch also probed before starting the
-pose flush (``wake preflush``), so a loss surfaced at the flush site in
-the dark rather than as a freeze and crash in front of the user. The
-static wake display today carries the normal post-flush probe.
+The wake's static display carries the normal post-flush probe.
 
 A healthy probe costs one row write and ~10 ms per site. The de-facto
 post-flush cost, through the heal, is ~53 ms. The boot-time arm test
@@ -891,8 +912,7 @@ Panel byte order
 The QSPI io sends 16-bit pixels **MSB-first**, the byte-swapped form of
 LVGL's native RGB565. The adapter's bridge pre-swaps the LVGL flush
 path (``lv_draw_sw_rgb565_swap`` fires for this panel interface), so
-LVGL's strips reach the panel correct. (The spin's direct write
-bypassed the adapter and swapped every pixel itself.)
+LVGL's strips reach the panel correct.
 
 The P4 board (Waveshare ESP32-P4-WIFI6-Touch-LCD-XC) has a MIPI-DSI
 panel that wants LVGL-native order. Its adapter bridge does not swap,
@@ -906,7 +926,8 @@ Where to go next
 ----------------
 
 - :doc:`The animation pipelines <animations>`: how the fade and the
-  orbit's atomic displays use these pieces. The dusk, the free spin and
-  the boot sweep were callers until their removal (:commit:`79937e37`).
+  orbit's atomic displays use these pieces. Removed callers (the dusk,
+  the spin, the boot sweep) are in :doc:`/project/history`
+  (:commit:`79937e37`).
 - :doc:`The compute progress <compute-progress>`: how a bake keeps the
   old frame up and lands the new one atomically.

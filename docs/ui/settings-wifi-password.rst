@@ -58,9 +58,14 @@ The centre preview
 
 The centre
    A plain tap on the centre backspaces. A 400 ms long press on the
-   centre is the only way back to the WiFi list. Version 2 has no exit
-   inside the ring: the wheel uses the circle-xmark glyph for discard,
-   so the standard circle-xmark exit button is deliberately left out.
+   centre returns to the WiFi list, and so does the discard key on an
+   empty entry. Version 2 has no exit inside the ring: the wheel uses
+   the circle-xmark glyph for discard, so the standard circle-xmark
+   exit button is deliberately left out.
+
+The three captures below show the wheel keyboard on each family panel:
+the S3, the P4 and the knob. On the S3 and P4 captures the numbered
+badges match the Elements table; the knob capture is the raw panel.
 
 .. figure:: ../img/screens/annot/settings-wifi-password_s3.png
    :alt: The wheel keyboard for the WiFi password on the S3 panel (466 px), annotated with numbered badges.
@@ -122,12 +127,12 @@ Elements
 
    * - 4
      - Discard (circle-xmark)
-     - Clears the running entry (and the prefilled SSID) without saving. The circle-xmark key at r 114 (LVGL ~91.5..148.5). The icon is built from rotated bars, not a font glyph.
+     - Clears the running entry without saving; on an empty entry it returns to the WiFi list. The circle-xmark key at r 114 (LVGL ~91.5..148.5). The icon is built from rotated bars, not a font glyph.
      - ``event_handler_cb_wheel_discard``
 
    * - 5
      - Centre: tap backspaces, hold returns
-     - The centre tap box (r ~55) never overlaps the sweep band r 140..233. A plain tap backspaces. A 400 ms long press is the only way back to the WiFi list.
+     - The centre tap box (r ~55) never overlaps the sweep band r 140..233. A plain tap backspaces. A 400 ms long press returns to the WiFi list.
      - the ``s_wheel_center`` box + ``wheel_hold`` (the sim's long-press re-drive)
 
    * - 6

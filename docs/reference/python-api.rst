@@ -47,12 +47,13 @@ Two more tools, ``render_demo.py`` and ``gen_media.py``, import none of it; they
 
 The figures follow the site's usual pattern: one overview of five closed boxes, then one detail figure per box.
 The detail figures show the import ledger, the third-party dependencies, the artifacts with their firmware ends, and the importers module by module.
+In the overview, five tracked files import the package; two import nothing and run binaries instead.
 
 .. figure:: ../_graphs/python-surface.svg
    :align: center
    :alt: Five boxes in a column (consumers, package, third parties, outputs, firmware ends) joined by import and write arrows.
 
-   The Python side as the repository uses it, with no internals. Blue arrows are imports and writes; dashed arrows go to third parties and the firmware. Five tracked files import the package; two import nothing and run binaries instead.
+   The Python side as the repository uses it, with no internals. Blue arrows are imports and writes; dashed arrows go to third parties and the firmware.
 
 The overview makes three claims:
 
@@ -116,11 +117,14 @@ The package's own venv is ``assets/images/moon/.venv``; ``host_sim/.venv`` runs 
 What the package writes
 ~~~~~~~~~~~~~~~~~~~~~~~
 
+The figure below shows the three writer modules and their four artifacts; the list after it names each file.
+Two artifacts cross into the firmware: the asset blob and the generated header.
+
 .. figure:: ../_graphs/python-surface-products.svg
    :align: center
-   :alt: Three writer modules (assets.py, validate.py, animation.py) pointing to four artifacts: the asset blob and manifest, the generated header, the fitted tone curve with its diff images, and the sweep frames and video. Two dashed arrows lead from the blob and the header into the firmware.
+   :alt: Three writer modules (assets.py, validate.py, animation.py) pointing to their artifacts: the asset blob and manifest, the generated header, the fitted tone curve with its diff images, and the sweep frames and video.
 
-   The artifacts each module writes. Dashed arrows mark the two artifacts the firmware consumes.
+   Each writer module points to the artifacts it writes. Dashed arrows mark the two artifacts the firmware consumes.
 
 - ``assets.gen_assets_c`` writes ``out/<t>/moon_assets.bin``, plus ``albedo.bin``, ``dem.bin`` and the manifest.
   The blob is 2,470,400 / 4,194,304 / 897,536 B for s3 / p4 / knob; the storage ladder owns those byte counts.

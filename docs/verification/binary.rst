@@ -17,7 +17,6 @@ The current binaries
 
 The sizes below come from the bench build trees, measured on 2026-11-30.
 The three trees are configured at the ``0.2.0`` commitizen checkpoint.
-The app has no ``moon_movie`` partition row, flash-resident movie reader or black-and-white quick phase disc.
 While the now-frame bakes, the boot shows the newest stored TF hour, or black when there is none (:doc:`the compute progress <../implementation/compute-progress>`).
 ``esp_new_jpeg`` stays linked into the app, because the TF hour cache decodes gray JPEGs with it.
 
@@ -68,14 +67,16 @@ Its binary header declares the family's 16 MB, less than the hardware's 32 MB, s
 The knob's 4096 K ceiling is twice the S3's.
 The knob links the same components minus the codecs and sensors, and its binary has never come close to that ceiling.
 
+The figure below puts the table and the S3's history side by side.
+On the left, the S3 fills 83 % of its partition, against 20 % for the P4 and 36 % for the knob.
+On the right, the S3 binary breaks through the original 1392 KiB ceiling, the partition widens to 2048 K, and the family build grows to 83 % under it.
+
 .. figure:: ../_static/figs/binary_budget.png
    :alt: Left, each board's current binary as a bar inside its factory partition. Right, the S3 binary size over time against its old and new ceilings.
    :figclass: align-center
 
-   The flash budget.
-   **Left:** each current binary against its ``factory`` partition (gray is the partition, the filled bar is the app).
-   The S3 at 83 % is the live constraint; the P4 at 20 % and the knob at 36 % have headroom by design.
-   **Right:** the S3 chronology as a step history: the production build breaking through the original 1392 KiB ceiling, the widening to 2048 K, and the family build growing to 83 % under it.
+   **Left:** one bar per board; gray is the ``factory`` partition, the filled bar is the app.
+   **Right:** the S3 binary size as a step history (bytes, oldest left), with the old and the widened ceiling as horizontal lines.
 
 ``docs/tools/gen_binary_figs.py`` draws the left panel from the table above, which it parses from this page.
 :doc:`The docs drift check <../reference/build-system>` (``docs/tools/check_docs_drift.py``) compares the same table with the binaries on disk.
@@ -129,10 +130,6 @@ The P4 binary's header declares 16 MB of flash although the chip has 32 MB, so e
 The flash-size setting lives in the per-target defaults files: both ``sdkconfig.defaults.esp32s3`` and ``sdkconfig.defaults.esp32p4`` set 16 MB.
 The P4 table ends at 0xE30000 (14464 K), inside the 16 MB the header declares.
 The knob needs no such note: its chip has 16 MB, and header and hardware agree.
-
-The header declared 16 MB until :commit:`1703e278`.
-On 2026-11-25 it went to 32 MB for the ``moon_movie`` row, which started at 14464 K and read back correctly on the real chip (bench-verified).
-It returned to 16 MB when that row was removed on 2026-11-28; see :doc:`/project/history`.
 
 The S3 ceiling's chronology
 ---------------------------

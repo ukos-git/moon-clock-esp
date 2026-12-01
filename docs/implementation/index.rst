@@ -51,8 +51,8 @@ The pages in this section
      - The tasks, the two CPU cores, the buffers, and the rules that
        keep frames from tearing.
    * - :doc:`core-c`
-     - The portable C library that turns a time into a 400 × 400 Moon
-       image. The same code runs on the boards and on a PC.
+     - The portable C library that turns a time into a square Moon
+       image (400 × 400 on the S3). The same code runs on the boards and on a PC.
    * - :doc:`rotate-lut`
      - Rotating the Moon in the screen plane, and converting gray
        levels to the panel's colour format.
@@ -60,8 +60,7 @@ The pages in this section
      - How a finished frame gets to the panel in one piece.
    * - :doc:`animations`
      - What still moves: the re-bake when the clock is tilted, the
-       hourly refresh and the screen fades, plus the animations that
-       were removed.
+       hourly refresh, the boot's first frame and the screen fades.
    * - :doc:`compute-progress`
      - What the screen shows while a new Moon is being computed, and
        the boot first frame (the newest stored hour or the knob's

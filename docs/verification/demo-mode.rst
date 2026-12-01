@@ -123,6 +123,7 @@ On the S3, the alarm's wake/dismiss window was where the panel's lost-DMA-comple
 With the alarm at the end of the cycle, the ``roll`` and ``sync`` phases stay comparable on every cycle even if that watchdog recovery runs.
 The race was traced to the wake path's WiFi-init storm and closed by the sync-storm panel-traffic hold (:ref:`display-lost-dma`, :commit:`3b61fa9d`).
 :ref:`The lost-completion record <lost-completion-record>` on the on-device verification page has the captures.
+The order dates from the 2026-11-08 bench take, which showed the race firing about 29 s into the alarm phase (:commit:`bc4d0b0b`); the root cause was found on 2026-11-12.
 
 Where the tour taps
 ^^^^^^^^^^^^^^^^^^^
@@ -142,31 +143,39 @@ The tour edits only the pomodoro and real-alarm entry screens, and those edits o
 The tour as figures
 ^^^^^^^^^^^^^^^^^^^
 
-The first figure shows ``demo.c``'s phase machine as one box; the second opens it phase by phase.
+The first figure shows ``demo.c``'s phase machine as one box.
+Armed on schedule, the tour owns the display until reset, and the cycle loops through ``s_cycle++`` with the moon index reset.
+Look for the alarm at the tail of the cycle, the order explained above.
 
 .. figure:: ../_graphs/demo-tour.svg
    :alt: The demo tour as one box: arm, the scripted phases, the alarm that rings last, and the loop back through s_cycle.
    :align: center
 
-   Armed on schedule, the tour owns the display until reset. The cycle loops via ``s_cycle++`` with the moon index reset. The alarm sits at the cycle's tail on purpose (:commit:`bc4d0b0b`): the 2026-11-08 bench take showed the QSPI completion-loss race firing ~29 s into the alarm phase, and placing it last keeps roll and sync comparable on every cycle (the race was root-caused 2026-11-12 to the wake path's WiFi-init storm).
+   Read top to bottom: the arm step hands over to the scripted phases, the alarm rings last, and the dashed back edge is the loop to the next cycle. The side box is the tap mechanism every phase uses.
+
+The second figure opens the box phase by phase, in the order of the table above.
+The five-screen moon rotation follows ``s_moon_order`` (modem-sleep, WiFi, light-sleep, deep-sleep, alarm).
+The wheel walks the keyboard register tour (ABC + A, 123 + 1, back to abc) with DISCARD only, so the tour never commits a credential.
+The sync phase runs one bounded on-demand sync (``home_drain_sync``, 45 s cap).
 
 .. figure:: ../_graphs/demo-tour-phases.svg
    :alt: The scripted phases as a chain (moons, hub walk, WiFi, wheel, back, home, roll, sync, alarm), looping via s_cycle.
    :align: center
 
-   The five-screen moon rotation follows ``s_moon_order`` (modem-sleep, WiFi, light-sleep, deep-sleep, alarm). The wheel walks the keyboard register tour (ABC + A, 123 + 1, back to abc) with DISCARD only, so the tour never commits a credential. The sync phase runs one bounded on-demand sync (``home_drain_sync``, 45 s cap).
+   Each box is one phase, named by its ``phase=`` marker; the arrows give the order, and the last edge loops back to the next cycle.
 
 What the tour switches off
 --------------------------
 
 The tour owns the display until reset.
-The action layer (``components/ui/actions.c``) refuses anything that would take the display away while ``action_demo_active()`` is true:
+The action layer (``components/ui/actions.c``) refuses anything that would take the display away while ``action_demo_active()`` is true.
+The figure below lists the six changes, and the list after it states them one by one; the boot producer shares the idle gate.
 
 .. figure:: ../_graphs/demo-tour-suppress.svg
-   :alt: The six refusals actions.c applies while the demo is active.
+   :alt: The six behaviours actions.c changes while the demo is active: idle, deep sleep, alarms, the sync hand-off, the hourly sync and the MM:SS clock.
    :align: center
 
-   The six refusals while ``action_demo_active()`` is true, the same list as below. The boot producer shares the idle gate. The alarm phase re-arms the ring it needs with ``action_demo_allow_alarm(true)``.
+   The top box is the gate, ``action_demo_active()``; each box under it is one behaviour the gate changes.
 
 * The deep-sleep transition returns early and disarms the source countdown.
 * ``action_alarm_triggered`` drops scheduled alarms.
@@ -174,6 +183,7 @@ The action layer (``components/ui/actions.c``) refuses anything that would take 
 * The hourly on-demand sync and the sync-complete hand-off are skipped.
   The flag stays unclaimed until the tour claims it with ``action_sync_demo_done``.
 * The idle monitor is switched off at ``arm`` and the idle timer is held every second, so no sleep countdown expires during a take.
+* The shared clock widget shows MM:SS, a live odometer for the recording.
 
 The knob tour
 -------------
@@ -283,7 +293,7 @@ The boards ran a binary that predated the 900 ms tap settle and the alarm-last o
   This was the lost-completion race, and it is why the alarm runs last.
   :ref:`The lost-completion record <lost-completion-record>` follows it from this take to the fix.
 * The take logged zero ``ESP_ERR_NO_MEM`` on either board and zero WDT lines on the P4.
-  The S3's intermittent, non-fatal ``task_wdt`` IDLE0-starvation bursts came from the boot sweep, a retired flow (:ref:`retired-flow-captures`).
+  The S3's intermittent, non-fatal ``task_wdt`` IDLE0-starvation bursts came from the boot sweep, which the firmware no longer runs (:doc:`/project/history`).
 * The knob was not on the bench for this take (a sleeping knob has no serial node until the dial is turned); it is build-gated with the clocks.
 
 Where to go next

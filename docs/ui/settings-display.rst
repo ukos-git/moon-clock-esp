@@ -34,6 +34,10 @@ would be too small to grab reliably on a touch panel. Scrolling moves
 the working angle live: ``LV_EVENT_VALUE_CHANGED`` tips the preview
 card. ``LV_EVENT_RELEASED`` persists the value and re-pushes it.
 
+The three captures below show the display trim on each family panel: the
+S3, the P4 and the knob. On the S3 and P4 captures the numbered badges
+match the Elements table; the knob capture is the raw panel.
+
 .. figure:: ../img/screens/annot/settings-display_s3.png
    :alt: The display trim on the S3 panel (466 px), annotated with numbered badges.
    :align: center

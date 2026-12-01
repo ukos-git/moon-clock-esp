@@ -116,7 +116,7 @@ When the figure is built, it converts each published WPM and every back-of-envel
    :align: center
    :alt: The study as black boxes: the literature and six constraints feed the thirteen methods, which feed the shipped wheel, with what the wheel kept marked on the edge.
 
-   The thirteen in black boxes. Three claims hold the field up; the text below the figure states them.
+   The thirteen as sealed boxes, each opened in a figure below. Blue arrows are the literature vouching, dashed red arrows a constraint striking a method down, and violet dashed arrows what the shipped wheel kept.
 
 Three claims hold the overview up, and they are this page's own:
 
@@ -130,21 +130,23 @@ Three claims hold the overview up, and they are this page's own:
    The corpus's best-supported method, the physical encoder, is a hardware revision.
 
 The constraints, the task and the size arithmetic all come from the report.
-The constraint list is its line 12: "CST9217 capacitive touch, no haptics, no microphone, no camera, no NFC".
-The task is its line 16: "8-64 arbitrary chars".
-The size arithmetic is its lines 250-251: a 4×4 grid puts "≈ 0.75 mm per key — 10× below the ~8-10 mm fingertip".
+Its constraint list reads "CST9217 capacitive touch, no haptics, no microphone, no camera, no NFC".
+Its task is "8-64 arbitrary chars".
+Its size arithmetic puts a 4×4 grid at "≈ 0.75 mm per key — 10× below the ~8-10 mm fingertip".
+
+The corpus figure opens the literature box: twelve studies from the 37 sources, each with arrows to the methods it vouches for.
 
 .. figure:: _graphs/keyboard-lab-corpus.svg
    :align: center
    :alt: The literature opened: twelve studies in a column, with arrows to the nine operable methods coloured by verdict.
 
-   The corpus opened (37 sources). The text below the figure gives the headline numbers the nodes leave out.
+   Read left to right: one study per box on the left, one method per box on the right, coloured by its verdict. An arrow means the study vouches for the method.
 
 The headline numbers the corpus nodes leave out to save width:
 
 - C-QWERTY 2020 is finding 1, "a soft keyboard whose keys run" around the bezel.
 - COMPASS CHI 2017 brought the hot-sector idea ("last-typed sector hottest").
-- WrisText CHI 2018, Crownboard CHI 2023 and RingByte UIST 2025 stand for "a small number of large angular sectors" (report lines 47-48, 185).
+- WrisText CHI 2018, Crownboard CHI 2023 and RingByte UIST 2025 stand for "a small number of large angular sectors" (the report's words).
 - Crownboard's 2.3 % / 0.53 % errors are the corpus's best (findings 4/6). They vouch both for auto-scan (scan + press) and for the encoder card.
 - Tap'nSwipe IJHCI 2025's 9×4 swipe beats QWERTY accuracy on small watches.
 - SAGE 2019 carries tap 18-20 WPM at 14-15 % WER, trace 29-33 WPM, and handwriting at 25 % WER.
@@ -157,11 +159,13 @@ The headline numbers the corpus nodes leave out to save width:
 The comparison table's verdict cells colour the methods: G and H infeasible, I "rejected now".
 The lab cards I as INFEASIBLE NOW; both spellings are kept.
 
+The constraints figure opens the six constraints of `The task and the constraints`_ and shows which methods each one strikes down.
+
 .. figure:: _graphs/keyboard-lab-constraints.svg
    :align: center
    :alt: The constraints opened: six hardware and task constraints in a column, with dashed red strikes on QWERTY, twist, the three sensor-less methods and the two dictionary methods, and the firmware cost of the three SHIP methods.
 
-   The constraints opened (report lines 12/16/250-251 and `The task and the constraints`_). The text below the figure walks each strike.
+   Read left to right: one constraint per box on the left. A dashed red arrow strikes a method down, with the reason on the arrow; dotted grey arrows are the firmware cost of the three SHIP methods.
 
 Each constraint in the figure strikes specific methods:
 
@@ -173,11 +177,13 @@ Each constraint in the figure strikes specific methods:
   All three sit on the wheel's existing ring geometry: ``WHEEL_SHARE`` 360.0f / 26.0f, ``WHEEL_N_SECTORS`` 12, the twelve frequency groups and ``WHEEL_PW_MAX`` 63.
   The lab mock's own ring runs ``const C = 233, LARC = 360 / 26``.
 
+The methods figure opens the thirteen methods and shows what the shipped wheel took from the ones it rejected.
+
 .. figure:: _graphs/keyboard-lab-methods.svg
    :align: center
    :alt: The methods opened: the twelve non-wheel methods in a column coloured by verdict, with what the wheel kept from multi-tap, dwell and glide, and the HOLD from swipe, all landing on the shipped wheel.
 
-   The methods opened. Fill colour is the lab's recorded verdict; the text below the figure gives the sources.
+   Read left to right: one method per box, filled with the lab's recorded verdict colour, then the shipped wheel. Violet dashed arrows name what the wheel kept from a method; the amber dashed arrow is the HOLD.
 
 The fill colours come from the lab's ``CARDS`` ranks 1..9, with chips keep/ship/ship/ship-setting/hold/rej/rej-primary/exp/v2, plus the ``OFF`` trio and the T9 card (13 in total).
 The widgets run the device's own timings: multi-tap ``const T = 700`` ms, the dwell checks ``< 400 / >= 400``, and the scan step ``Math.floor((t - t0) / 1000) % 12``.
@@ -409,8 +415,9 @@ The evidence rows on the widgets come from the research report.
    It needs a board revision (a 6 mm encoder with detents).
 :Pros: The strongest evidence base in the corpus: Crownboard-class 2.3 % error, glance-free use and physical certainty.
    It has the in-car study's distraction win and crown-class rotate-and-press speed.
-:Cons: It is a hardware item (a board revision), not a firmware one, and out of scope for the current product.
-:Verdict: The right upgrade for a v2 board; out of scope today.
+:Cons: It is a hardware item (a board revision), not a firmware one, for the two clocks.
+   The knob board already has a detented dial (EC1): on the knob, a detent steps the wheel's lit letter and a tap commits it (:ref:`dial-semantics-knob <dial-semantics-knob>`).
+:Verdict: The right upgrade for a board revision of the clocks; the knob has it today.
 
 .. raw:: html
 

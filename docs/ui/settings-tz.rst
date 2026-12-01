@@ -37,6 +37,10 @@ re-gather the day tick picks up -- the knob's gray scratch is
 producer-owned, so the re-rotation rides the normal atomic swap instead
 of an in-place re-fill, :doc:`../implementation/knob-display`).
 
+The three captures below show the timezone screen on each family panel:
+the S3, the P4 and the knob. On the S3 and P4 captures the numbered
+badges match the Elements table; the knob capture is the raw panel.
+
 .. figure:: ../img/screens/annot/settings-tz_s3.png
    :alt: The timezone screen on the S3 panel (466 px), annotated with numbered badges.
    :align: center

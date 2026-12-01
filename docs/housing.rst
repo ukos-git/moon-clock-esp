@@ -12,13 +12,16 @@ It has two parts.
 The **chassis** is the stand itself: a round base with feet and a front plate tilted 18° back, like a picture frame.
 A **seat** presses into the back of that plate and holds one board.
 There is one seat for each board, so to change boards you swap the seat.
+The picture below shows the stand with the seat for the S3 board.
 
 .. figure:: ../hardware/housing/renders/render_hero_s3.png
    :width: 420
    :alt: The stand with the seat for the S3 board fitted
    :align: center
 
-   The stand with the S3 seat. (A computer render, not a photo.)
+   The stand seen at an angle from slightly above, with the S3 board's
+   seat in place.
+   It is a computer drawing, not a photo.
 
 Print one
 ---------

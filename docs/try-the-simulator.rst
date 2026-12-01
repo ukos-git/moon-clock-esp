@@ -76,13 +76,17 @@ few days after full moon. ``--darkzero`` draws the night side the way
 the clock shows it, faintly lit, so the craters stay visible. Leave it
 out to get a dark night side like NASA's reference images.
 
+Compare your picture with the phases in the figure below. A Moon lit
+on the left, as seen from the northern hemisphere, is waning.
+
 .. figure:: _graphs/moon-phases.svg
-   :alt: The eight Moon phases, from new moon through full moon to waning crescent
+   :alt: Top: the Moon at eight points of its orbit around the Earth, lit from the Sun on the left. Bottom: the eight shapes seen from Earth, from new moon through full moon to waning crescent.
    :width: 80%
    :align: center
 
-   Compare your picture with the phases. A Moon lit on the left, as
-   seen from the northern hemisphere, is waning.
+   Top: the Moon's orbit seen from above the North Pole, with the Sun
+   on the left. Bottom: the shape you see from the northern hemisphere
+   at each numbered position.
 
 5. Draw a month
 ---------------

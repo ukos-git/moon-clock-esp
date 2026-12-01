@@ -47,29 +47,52 @@ points cover the rest of the page.
    treat agreement as proof.
 
 The three figures below show the data flow from one UTC epoch to one
-frame. The first draws it as a sealed box. The second opens the core's
-internals (geometry, assets, relief, bake, event tint, render). The
-third opens the device side, which lands every published state as one
-atomic flush under ``s_rgb_mtx`` (the invariant on
-:doc:`the display pipeline <display>`).
+frame. The first draws it as a sealed box: the core is board-blind and
+allocation-free, and the device, ``host_sim`` and the knob compile the
+same ``.c`` files. That shared source is what makes the
+:doc:`image gate <../verification/image-gate>` proof portable, and the
+host tools (bench, ``check_gate``, uisim) start from the same epoch.
 
 .. figure:: ../_graphs/moon-core-flow.svg
-   :alt: The portable core as a black box: UTC epoch in, one atomic whole-panel flush out, the same .c files on host and device
+   :alt: The portable core as a black box: UTC epoch in, one atomic whole-panel flush out, the same .c files on host and device.
    :align: center
 
-   The core is board-blind and allocation-free, and the device, ``host_sim`` and the knob compile the same ``.c`` files. That shared source is what makes the :doc:`image gate <../verification/image-gate>` proof portable. The two figures below open the core's internals and the device side; the host tools (bench, ``check_gate``, uisim) start from the same epoch.
+   The data flow as a sealed box, read top to bottom from the epoch to the flush. The core box sits between its inputs and the device side; the next two figures open them.
+
+The second figure opens the core's internals: geometry, assets, relief,
+bake, event tint and render. The assets and the geometry meet in the row
+bake. The relief gradient cache (int8, 0.003 rad) is built once at boot
+from one DEM pass, in ~1.3 s on the S3 and 727 ms on the knob.
+``moon_bake_rows`` publishes rows as they finish; each pixel costs one
+nearest-neighbour albedo tap and one packed gradient load. The event
+classifier tints the gray→RGB565 LUT once (the blood-moon occlusion
+rides the LUT), and rotate (Q15.15) and gray565 finish the rows.
 
 .. figure:: ../_graphs/moon-core-flow-core.svg
-   :alt: The core opened: geometry, assets, relief cache, moon_bake_rows, event LUT, rotate and gray565
+   :alt: The core opened: geometry, assets, relief cache, moon_bake_rows, event LUT, rotate and gray565.
    :align: center
 
-   The assets and the geometry meet in the row bake. The relief gradient cache (int8, 0.003 rad, ~1.3 s on the S3, 727 ms on the knob) is built once at boot from one DEM pass. ``moon_bake_rows`` publishes rows as they finish; each pixel costs one nearest-neighbour albedo tap and one packed gradient load. The event classifier tints the gray→RGB565 LUT once (the blood-moon occlusion rides the LUT), and rotate (Q15.15) and gray565 finish the rows.
+   The core opened. Each box is one stage of the core, named by its function or file; an arrow carries data from one stage to the next, and an edge label says what it carries.
+
+The third figure opens the device side, which lands every published
+state as one atomic flush under ``s_rgb_mtx`` (the invariant on
+:doc:`the display pipeline <display>`). ``moon_ui.c`` is the only panel
+writer. Its core-1 producers (hourly, boot replay and the day tick's re-bake) never run
+concurrently, because the boot producer's gate holds the hourly probe
+shut. After each strip the running producer records under
+``s_rgb_mtx`` how many rows are done, whatever the tick does. The home
+screen's seconds arc reads that count as the compute progress bar; it is
+a plain LVGL object, never a panel write. The transient Wi-Fi screen
+carries no arc. Publication is one atomic whole-panel ``lv_refr_now``
+plus the drain witness. ``s_frame`` is written whole, and the partial
+bounce of an in-flight bake is never displayed, so no heal path exists
+(:doc:`the compute progress <compute-progress>`).
 
 .. figure:: ../_graphs/moon-core-flow-panel.svg
-   :alt: The device side opened: core-1 producers, the row watermark, the seconds-arc progress, one atomic lv_refr_now
+   :alt: The device side opened: core-1 producers, the row watermark, the seconds-arc progress, one atomic lv_refr_now.
    :align: center
 
-   ``moon_ui.c`` is the only panel writer. Its core-1 producers (hourly, boot replay, day tick) never run concurrently, because the replay gate holds the hourly probe. After each strip the running producer records under ``s_rgb_mtx`` how many rows are done, whatever the tick does. The home screen's seconds arc reads that count as the compute progress bar (the transient Wi-Fi screen carries no arc — no arc during the sync, user decision 2026-11-28); it is a plain LVGL object, never a panel write. Publication is one atomic whole-panel ``lv_refr_now`` plus the drain witness. ``s_frame`` is written whole, and the partial bounce of an in-flight bake is never displayed, so no heal path exists (:doc:`the compute progress <compute-progress>`).
+   The device side opened. Boxes are the producers, the row watermark, the seconds arc, the atomic show and the buffers; solid arrows are writes and publishes, dashed lines tie a box to what it relies on.
 
 Three other pages own parts of this picture. The left half, the black
 box ``moon_geometry`` and its internals edge by edge, is the geometry
@@ -175,9 +198,8 @@ The public surface is small on purpose:
                   uint8_t *frame, int size, int radius, int cx, int cy,
                   int alb_w, int alb_h, int dark_zero, float dk_sup);
    void moon_bake_rows(const moon_geom_t *g, ...);       /* one row sweep */
-   void moon_shade_map_build(const moon_geom_t *g, ...);/* the dusk's map (host-side only
-                                                           since the dusk was retired
-                                                           — shared verbatim) */
+   void moon_shade_map_build(const moon_geom_t *g, ...);/* pre-shaded map, host-side
+                                                           only (shared verbatim) */
    void moon_reproject(const uint8_t *map, int map_w, int map_h,
                        const moon_geom_t *g, uint8_t *frame, int size, ...);
    void moon_rotate(const uint8_t *src, int n, uint16_t *dst, int dst_w,
@@ -366,9 +388,9 @@ DEM's steepest two-cell slopes, so the clamp only bites on synthetic
 input. The error per slope is < 0.3% of :math:`L`.
 
 The 4-wide unroll in ``moon_relief_row`` matters for speed. A
-sequential per-cell loop leaves ~12 M PSRAM byte accesses each waiting
-on its own latency, and the whole build took ~4 s on the S3. With the
-unroll the loads overlap and the build takes ~1.3 s.
+sequential per-cell loop would leave ~12 M PSRAM byte accesses each
+waiting on its own latency, and the whole build would take ~4 s on the
+S3. With the unroll the loads overlap and the build takes ~1.3 s.
 
 ``moon_relief_row`` processes one DEM row, reading three PSRAM rows
 (north, mid, south). ``moon_relief_build`` is 1024 calls of it. The
@@ -464,10 +486,10 @@ property of the code.
   color enters. It is a LUT, so the core never knows the panel exists.
   That page's last-mile sketch shows who calls the LUT and from where:
   the device convert path, the TF cache's replay, the knob's gather
-  (the identity angle being its fixed north-up viewport), and the
-  host tools. The C API page widens the same census to
-  the whole surface, all 23 exported entries and every caller with its
-  line numbers (:ref:`the surface in one picture <c-api-surface>`).
+  (at the observer angle, or the identity angle when the tilt is off),
+  and the host tools. The C API page widens the same census to
+  the whole surface, all 23 exported entries and every caller by file
+  (:ref:`the surface in one picture <c-api-surface>`).
 
 The host/device split is safe because ``moon_bake`` is a **pure
 function of (geometry, albedo, gradient, parameters)**. The same inputs

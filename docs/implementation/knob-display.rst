@@ -107,9 +107,11 @@ The frame path
 
 The moon is one LVGL ``lv_image`` over a PSRAM (external pseudo-static RAM) RGB565 square.
 It reaches the panel through the existing partial flush, which uses two 360×18 internal-DMA buffers (12,960 B each, well clear of the S3's 32 KiB SPI-DMA cap).
-The strip is 18 rather than 30 rows: the two 21,600 B buffers ate 43 K of the ~228 K internal pool and left the LAST task created (``knob_boot``) no room to fit by the creation phase — the 2026-11-28 bench, where the arm task silently never existed (no transient WiFi screen, no SNTP window, the time stranded on the NVS snapshot).
-Two changes made it fit: the stack right-sized to 12 K (its ``last_frame_warm`` path had moved to ``app_main`` in 2026-11-22, so 16 K was paying for work that no longer ran on it), and the rows-per-buffer cut (18) freeing the internal headroom the create needs.
-The panel sees 20 strips per full frame instead of 12; the atomic ``lv_refr_now`` invariant is unchanged.
+The strip is 18 rows, not 30, because of the internal-RAM budget.
+Two 30-row buffers (21,600 B each) take 43 K of the ~228 K internal pool.
+That leaves the last task created, ``knob_boot``, no room, and its create fails silently: no WiFi screen, no SNTP window, the time stranded on the NVS snapshot.
+With 18-row buffers and a 12 K ``knob_boot`` stack (its ``last_frame_warm`` work runs in ``app_main``), the create fits (:commit:`76f8420c`).
+The panel sees 20 strips per full frame; the atomic ``lv_refr_now`` invariant holds.
 Three tasks share the work.
 
 The producer task bakes frames into a PSRAM double buffer.
@@ -146,7 +148,7 @@ The F1 fallback (one continuous window write against QSPI seam lines) was specif
 Measured on the S3R8: relief build 727 ms, the boot bake 991 ms, about 6.8 MB PSRAM free after assets and buffers, 0 TWDT.
 When no saved frame is on glass, the disk stays hidden under the pre-frame caption until the finished bake unhides it (:doc:`the compute progress <compute-progress>`).
 The seconds arc sweeps the per-row watermark while the roughly 1 s bake runs behind it.
-The earlier bench figures (the boot sweep and the band-display reveal) are in :doc:`/project/history`.
+The earlier presentations of this window and their bench figures are in :doc:`/project/history`.
 
 The render seam (P1)
 --------------------
@@ -163,7 +165,7 @@ The knob answers their public headers from its own components.
 
 ``knob_moon_render.c`` implements the ``moon_ui.h`` seam: the eighteen functions the shared screens and actions call.
 
-- ``moon_ui_tz_changed`` arms the observer-view re-gather (the no-op it was at the P1 parity step, :commit:`d177a8fb`, retired 2026-12-01 for full parity).
+- ``moon_ui_tz_changed`` arms the observer-view re-gather (:commit:`3c24316f`).
   The knob's producer core carries the clocks' posture: the bake gathers the north-up gray frame at the active timezone's city angle (``knob_moon_bake_display_progress`` takes the Q15.15 gather, the identity being the fixed north-up viewport), and a zone change re-rotates the resting frame without a re-bake.
   The gray scratch is producer-owned, so the settings commit only sets a flag (``knob_ui_tz_regather``) and the day tick re-gathers + publishes through the normal atomic swap.
   The TIMEZONE screen still applies and persists its zone through the clock component first (:doc:`the observer view <observer-view>`).
@@ -175,7 +177,6 @@ The knob answers their public headers from its own components.
 - ``moon_ui_day_tick`` is a documented no-op.
   The classify and event probe is the producer task's job on CPU1, never the LVGL tick's (the S3's minute-freeze lesson, :doc:`the animations page <animations>`).
 - Tilt reports settled.
-  The seam has no spin, panel-step, keep-mask or dusk entries (:commit:`79937e37`).
 
 ``knob_alarm_audio_stub.c`` answers ``alarm_audio.h``.
 Ring and preview are silent no-ops, and every selectable sound is named "Silent" because the board has no codec.
@@ -205,7 +206,9 @@ No watchdog fires, because the producer tasks keep the ack and idle path alive.
 
 ``knob_ui.c`` therefore wraps every take and release in a holder task plus a depth counter.
 A same-task take bumps the depth; an unlock from a non-owner logs an error and is ignored.
-``main.c``'s ``lvgl_lock``/``lvgl_unlock`` delegate to it, and the power ladder's rungs ride the SAME pair (``knob_power_set_lvgl_lock`` takes the two wrapper functions, not a raw handle — the 2026-11-28 bench, where the ladder's raw mutex take plus the seam's re-take inside ``loadScreen`` parked the supervisor on its own non-recursive lock at the first idle dim, and the board froze on the home frame with the LVGL task parked behind it: no panic, a frozen wrong-time display).
+``main.c``'s ``lvgl_lock``/``lvgl_unlock`` delegate to it, and the power ladder's rungs use the same pair: ``knob_power_set_lvgl_lock`` takes the two wrapper functions, not a raw handle.
+With a raw mutex take, the seam's re-take inside ``loadScreen`` parks the supervisor on its own lock at the first idle dim.
+The board then freezes on the home frame with the LVGL task parked behind it: no panic, a frozen wrong-time display (the 2026-11-28 bench, :commit:`76f8420c`).
 The clocks cannot hit this.
 Their seam locks ``s_rgb_mtx``/``s_panel_mtx``, never the LVGL task's own mutex, and boot/wake ``loadScreen`` runs lock-free on other tasks.
 The full synchronization census behind that claim (the wrapper's eighteen entries feeding its one physical take, the clocks' two keys, the four fences and zero queues) is :ref:`the guards sketch <guards-arch>`, counted in :ref:`the guard ladder <guard-ladder-perf>`.
@@ -262,7 +265,6 @@ The caption is seeded from the saved instant.
 The fresh bake then swaps over it as one atomic flush, with the seconds arc sweeping the re-bake's per-row watermark.
 
 With no usable saved frame (the first boot after a fresh flash, which wipes the file with the spiffs image), the disk stays **hidden** under the pre-frame caption (``no time`` / ``moon unavailable`` staging) until the finished bake unhides it.
-The B/W dummy disc and the boot movie that once filled this window are in :doc:`/project/history`.
 The fresh bake lands over it old-frame-then-atomic, the arc sweeping its per-row watermark.
 ``maybe_persist_frame`` writes only real bakes, so ``/spiffs/moon_frame.bin`` always holds the last real bake.
 Wake and day-tick re-bakes keep the old-frame-then-atomic posture.
@@ -345,9 +347,11 @@ The sleep screens' power-off kill switches are read live on every pass:
 The boot banner quotes each rung with "OFF" while its flag is off.
 
 The dim rung has two parts, like the clocks' light sleep.
-On the shared-UI path (the default) the supervisor loads the FAMILY's light-sleep screen (``SCREEN_ID_LIGHT_SLEEP`` — the clocks' posture, ``components/ui/actions.c``): the dusk screen replaces the home as one atomic flush, the shared clock widget drops to ``UI_CLOCK_ALPHA_PCT`` (20 %), then the panel LEDC ramps to ``UI_LIGHT_SLEEP_DIM_PCT`` 25 % (the P1 dim-parity value that matches the clocks' light-sleep panel; the ramp writes no pixels — the sanctioned brightness exception).
-Both are restored on activity (the un-dim rung reloads the home and ramps back to full through the same lock).
-The screen switch rides the reentrant LVGL wrapper, because ``loadScreen`` re-takes it inside the seam (`the reentrancy section above <Why the LVGL mutex is reentrant>`_ — the 2026-11-28 deadlock this wording exists for).
+On the shared-UI path (the default) the supervisor loads the family's light-sleep screen (``SCREEN_ID_LIGHT_SLEEP``, the clocks' posture in ``components/ui/actions.c``).
+The light-sleep screen replaces the home as one atomic flush, and the shared clock widget drops to ``UI_CLOCK_ALPHA_PCT`` (20 %).
+Then the panel LEDC ramps to ``UI_LIGHT_SLEEP_DIM_PCT`` (25 %), the value that matches the clocks' light-sleep panel; the ramp writes no pixels, the sanctioned brightness exception.
+Both are restored on activity: the un-dim rung reloads the home and ramps back to full through the same lock.
+The screen switch rides the reentrant LVGL wrapper, because ``loadScreen`` re-takes it inside the seam (`the reentrancy section above <Why the LVGL mutex is reentrant>`_).
 The legacy own-screen view (``KNOB_UI_ENABLE=n``) keeps the in-place dim: the LEDC duty drops to ``KNOB_DIM_DUTY`` 64 = 25 % and a registered dim observer (``knob_power_set_dim_cb``) drops the clock widget alongside.
 
 Activity is touch contacts (pushed from the input read) and dial detents on non-home screens only.
@@ -357,8 +361,8 @@ The boot arm and the opening act both hold the ladder, so a presentation is neve
 The hold starts when ``boot_arm_task`` begins, not when the producer task exists.
 That keeps a slow join + NTP window from dimming at 60 s and sleeping at 120 s over a glass that has not shown a frame yet.
 Only a board that will never present (no assets, or no fix and no snapshot) leaves the ladder free to sleep it.
-The ladder was device-verified on the earlier Kconfig pair: dim fired at idle 15.1 s and sleep at idle 60.1 s, with the USB-JTAG node vanishing host-side (a real deep sleep, not a hang).
-The store-driven rungs are re-measured in the P2 bench pass.
+The ladder was device-verified with the Kconfig seed pair (15 s / 60 s): dim fired at idle 15.1 s and sleep at idle 60.1 s, with the USB-JTAG node vanishing host-side (a real deep sleep, not a hang).
+The store-driven rungs are still to be re-measured in the P2 bench pass.
 
 The alarm across deep sleep
 ...........................
@@ -459,7 +463,7 @@ That is harmless: the screens are exactly panel-sized, so nothing can scroll, an
 
 The screen side lives in ``components/ui/screens.c`` behind ``#ifdef CONFIG_BOARD_KNOB`` (the trio ``screens_dial_init`` / ``screens_dial_step`` / ``screens_dial_commit``).
 Only the knob's board-shim ``choice BOARD`` defines that symbol, so in the clocks' builds the preprocessor drops the block and their UI is structurally untouched.
-Even in the knob's own build the block adds no objects: between ``screens.c`` and its ``#endif`` at there is not one ``lv_*_create``.
+Even in the knob's own build the block adds no objects: between its ``#ifdef`` and its ``#endif`` there is not one ``lv_*_create``.
 The dial cursor only restyles the existing shared population (the 265-object build-once city it restyles is counted in :ref:`the assembly ladder <assembly-ladder-perf>`).
 
 The commit never duplicates handler logic: it re-sends the event the touch path already handles.
@@ -531,17 +535,25 @@ Battery gauge (P4)
 The gauge is the knob's only addition to the home screen.
 It is a knob-side overlay by design, so the shared home stays byte-identical.
 
+The first sketch below is the read path, from the ADC pin to a percent and a charging flag.
+Its two amber boxes are the numbers still waiting on the multimeter ritual (*Not shipped*, below): the 3300–4200 mV percent pair and the ≥ 4400 mV docked-USB charging threshold.
+The eFuse calibration falls back to raw × 3100/4095, placeholder accuracy either way.
+The hardware side is :doc:`the knob wiring <../devices/knob>`.
+
 .. figure:: ../_graphs/knob-battery.svg
    :alt: The knob battery read path, from ADC1 channel 0 behind a 10K/10K divider to a percent and a charging flag.
    :align: center
 
-   The read path. One ADC read on ``ADC1_CH0`` (ADC2 is unusable with the radio on) at 12 dB; an init failure turns the gauge off and makes every entry point inert. The eFuse calibration falls back to raw × 3100/4095 (placeholder accuracy either way), then the 10K/10K divider. The two amber boxes are placeholders waiting on the multimeter ritual: the 3300–4200 mV percent pair and the ≥ 4400 mV docked-USB charging heuristic (bench ~4522 mV). The hardware side is :doc:`the knob wiring <../devices/knob>`.
+   The read path, top to bottom. The blue box is the ADC init, gray boxes the calibration and divider, amber boxes the placeholder thresholds. Dashed edges lead to the icon, drawn in the next sketch.
+
+The second sketch is the icon itself: how it attaches to the home, how often it refreshes, and its four display states.
+The text after it describes each state.
 
 .. figure:: ../_graphs/knob-battery-ui.svg
    :alt: The battery icon on the home screen and its four display states, refreshed once a minute.
    :align: center
 
-   The view. A capsule and nub at ``BOTTOM_MID`` minus ``UI_PX(26)``, added last and click-transparent so the home tap → hub gesture still owns every tap. A 60 s timer refreshes it after an immediate first fill. The four states: dead-chrome grey capsule, the hand-rasterised bolt over the theme's moon color while charging, red at or below ``KNOB_BATTERY_LOW_PCT``, and proportional white otherwise.
+   The view. The blue attach box feeds the 60 s timer; the timer fans out to the four states, from left to right: no reading (grey), charging (bolt), low (red) and normal (white).
 
 ``knob_battery_ui.c`` adds a status-bar battery icon (in the iPhone style) to the shared home root after everything else.
 It is a grey-outlined capsule with a right nub and a proportional fill, and it is click-transparent so the home tap → hub gesture keeps owning every tap.
@@ -552,7 +564,7 @@ The cell moves on the minute scale, not the second.
 - While ``knob_battery_charging()`` is true, a hand-rasterised bolt sits over a fill in the theme's moon color (``theme_colors[active_theme_index][0]``, the seconds-arc ink, :commit:`3cd836aa`).
   It is read live, so a theme change shows on the next minute tick.
 - The charging state is a heuristic, not a signal: a cell read at or above ``KNOB_BATTERY_CHARGING_MV`` (0 = bolt off) is the docked-USB signature (bench ~4522 mV, far over the cell ceiling).
-- With no reading, the capsule is empty and pale grey.
+- With no reading, the capsule is empty and pale grey (the dead-chrome outline).
 
 The icon shows no digit label (:commit:`e9fbd623`).
 

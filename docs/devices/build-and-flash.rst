@@ -81,11 +81,17 @@ Build and flash
 
 Before you start, you have sourced ``export.sh`` and identified the board's port.
 
+The figure below is the chain every board goes through.
+It starts with ``source ~/esp/esp-idf/export.sh`` and the asset bake.
+``python3 assets/images/moon/get_assets.py`` re-verifies the committed NASA kit (LFS, sha256-pinned) and bakes; the bake alone is ``cd assets/images/moon && .venv/bin/python -m moon.assets``, and its outputs are local and gitignored.
+The size check compares the binary with the ``factory`` partition (2048 K S3, the binding constraint; 9216 K P4; 4096 K knob).
+The chain ends with the flash and the serial monitor; flash the ``chip_id``-verified port, never a remembered one.
+
 .. figure:: ../_graphs/build-flash.svg
    :alt: The build and flash sequence: export the toolchain, bake the assets, merge the configuration, build, check the size, flash and monitor.
    :align: center
 
-   The build and flash chain, left to right. It starts with ``source ~/esp/esp-idf/export.sh`` and the asset bake: ``python3 assets/images/moon/get_assets.py`` re-verifies the committed NASA kit (LFS, sha256-pinned) and bakes, and the bake alone is ``cd assets/images/moon && .venv/bin/python -m moon.assets``; its outputs are local and gitignored. The size check compares against the factory partition (2048 K S3, the binding constraint; 9216 K P4; 4096 K knob). The chain ends with the port rule: flash the ``chip_id``-verified port, never a remembered one.
+   Read top to bottom: each box is one command or check, in the order you run them.
 
 The chain above is one leg of the first bring-up.
 :ref:`The first bring-up, behind the scenes <bringup-behind>` draws the whole journey: the host shell, the optional asset branch behind its configure-time guards, the ``chip_id`` gate, the two command shapes separated by the target/board check, the boot sync, and the provisioning chain that ends in the credential file.
@@ -124,12 +130,16 @@ How the default configuration is merged
 The build configuration is a ``sdkconfig.defaults`` split: one shared file, plus a per-target file that the build system appends automatically.
 The later file wins.
 The knob is an esp32s3 target, so the auto-append would give it the S3's file; its defaults are passed explicitly instead.
+The figure below shows the order.
+The live files are the gitignored ``sdkconfig``, ``sdkconfig.p4`` and ``sdkconfig.knob``.
+A hand-edited pin in a live file beats every ``default`` line, so after you change a default, delete the stale pin.
+The knob has no auto-appended file: ``-D SDKCONFIG_DEFAULTS`` selects ``sdkconfig.defaults.knob`` and ``-D SDKCONFIG`` the live ``sdkconfig.knob``.
 
 .. figure:: ../_graphs/sdkconfig-merge.svg
-   :alt: The sdkconfig merge order: the shared file, then the per-target file, then the live configuration, checked by the board guard; the knob's explicitly passed file and live config as the third lane.
+   :alt: The sdkconfig merge order for the three boards: the shared file, then the board file, then the live configuration, checked by the board guard.
    :align: center
 
-   The merge order, top to bottom. kconfgen appends the per-target file when it exists, and the later file wins. The live files are the gitignored ``sdkconfig``, ``sdkconfig.p4`` and ``sdkconfig.knob``. A hand-edited pin in a live file beats every ``default`` line, so after you change a default, delete the stale pin. The knob's lane is the explicitly passed one: ``-D SDKCONFIG_DEFAULTS`` selects ``sdkconfig.defaults.knob`` and ``-D SDKCONFIG`` the live ``sdkconfig.knob``.
+   Read top to bottom: each file overrides the one above it, and the board guard checks the result. The shared file feeds three lanes: the S3, the P4 and the knob.
 
 ``sdkconfig.defaults``
    The shared values: the LVGL 9.6 setup, the component-manager manifest, ``CONFIG_PARTITION_TABLE_CUSTOM=y``, the clock and UI defaults, and target ``esp32s3`` so that a plain build picks the S3.

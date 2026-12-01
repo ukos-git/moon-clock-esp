@@ -19,10 +19,15 @@ scroll wheel, or (on the knob board) a turn of the dial.
 The home screen
 ---------------
 
+The picture below shows the home screen in its round case.
+
 .. figure:: _static/photos/sim_home.png
    :alt: The home screen in the round case: the Moon, the time in large digits, the next alarm time below it, and a thin seconds ring at the edge
    :width: 60%
    :align: center
+
+   The home screen: the Moon in the middle, the time and the next
+   alarm across it, and the seconds ring around the edge.
 
 The home screen shows:
 
@@ -40,13 +45,16 @@ Tap anywhere on the home screen to open the settings.
 Settings
 --------
 
+The picture below shows the settings screen, which opens when you tap
+the home screen.
+
 .. figure:: img/screens/settings_hub.png
-   :alt: The settings hub: a white close button in the centre and a ring of seven icons around it
+   :alt: The settings hub: a white close button in the centre and a ring of eight icons around it
    :width: 50%
    :align: center
 
-   The settings hub. Tap an icon to open that setting; tap the centre
-   button to go back.
+   The settings hub. Each icon in the ring opens one setting; the
+   white button in the centre goes back.
 
 The settings screen is a ring of icons around a close button. Tap an
 icon to open its screen. Every setting screen has the same close
@@ -83,7 +91,7 @@ value when you let go.
      - :doc:`The mounting angle <ui/settings-display>`. If you hang the
        clock on a wall at a slant, turn this until the screen is level.
        The screen tilts as you go, so you can judge it by eye.
-   * - Clock (4C board only)
+   * - Clock
      - :doc:`Set the time by hand <ui/settings-time>`, for use without
        Wi-Fi.
 
@@ -105,12 +113,16 @@ about once an hour and keeps its radio off the rest of the time.
 The password is stored on the clock and survives a power cut
 (:doc:`the settings store <reference/spiffs-store>`).
 
+The picture below shows the round keyboard before you type.
+
 .. figure:: _static/photos/sim_keyboard.png
    :alt: The round keyboard: letters arranged around the edge in twelve groups
    :width: 50%
    :align: center
 
-   The round keyboard.
+   The round keyboard: the letters in twelve groups around the edge,
+   the case and digit switches in the arc at the top, and the check
+   mark and cross at the bottom.
 
 **Typing on the round keyboard.** The letters sit around the edge in
 twelve groups. Press a group and only its letters appear, larger.

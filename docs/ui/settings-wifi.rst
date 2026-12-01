@@ -86,6 +86,10 @@ exit. The bottom row of :doc:`the UI index <index>` lists the computed
 geometry per panel: the roller box, the cursor row and the band the
 placeholder shares (``docs/tools/gen_roller_screens.py``).
 
+The three captures below show the network list on each family panel: the
+S3, the P4 and the knob. On the S3 and P4 captures the numbered badges
+match the Elements table; the knob capture is the raw panel.
+
 .. figure:: ../img/screens/annot/settings-wifi_s3.png
    :alt: The network list on the S3 panel (466 px), annotated with numbered badges.
    :align: center

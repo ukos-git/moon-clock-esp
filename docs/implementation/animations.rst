@@ -21,9 +21,9 @@ wake, so these pipelines run rarely:
    stays up for the whole cycle while the producer makes the
    current-phase frame, from a cache hit or a cold bake. During a bake
    the home screen's seconds arc shows the bake's progress (:doc:`the
-   compute progress <compute-progress>`); the transient WiFi screen
-   carries no arc (no arc during the sync, user decision 2026-11-28),
-   so a bake that lands while it covers the home shows no progress bar.
+   compute progress <compute-progress>`). The transient WiFi screen
+   carries no arc, so a bake that runs while it covers the home shows
+   no progress bar.
    The finished frame lands as one atomic whole-panel flush in the
    bright panel. The refresh sends no 0x51 traffic.
 3. **The fade** dims the panel on a screen switch, on light-sleep entry
@@ -41,32 +41,27 @@ producer, ``moon_boot``, puts the newest stored TF hour up as the old
 frame when the card has one. It uses a neutral tint, because the
 stored grays do not depend on the sky event. The live current phase
 bakes in parallel, and the home screen's seconds arc shows the bake's
-progress (the bar is visible only while the home screen is up: on a
-boot with a failed sync, the transient WiFi screen — which carries no
-arc, user decision 2026-11-28 — covers the home for the sync window,
-so the progress is not shown). The finished frame lands over the old
-one as one atomic whole-panel flush, and the bookkeeping commits
-there.
+progress. The bar is visible only while the home screen is up. On a
+boot with a failed sync, the transient WiFi screen covers the home for
+the sync window, and it carries no arc. The finished frame lands over
+the old one as one atomic whole-panel flush, and the bookkeeping
+commits there.
 
 With no card, or no stored hour, the panel rests on **boot black**
 until the bake lands. This follows the brief's *"if no cache is
-available, the display stays black"* (:doc:`the design history
-<../project/history>`). The stored hours are not replayed in order:
+available, the display stays black"*. The stored hours are not replayed in order:
 only the newest one stands in. The TF card serves the hourly refresh
 as the **hour cache** (below), and boot touches the SD bus only when
 the TF leg runs. Demo mode boots straight to the static current phase,
 because the producer is compiled out (``#if !CONFIG_UI_DEMO_MODE``).
 
-The home's moon is plain LVGL, shown static. The motion pipelines that
-existed before it (the free spin, the computed boot sweep, the dusk,
-the looping boot movie of :commit:`7693bffa` and the black-and-white
-quick phase disc) are described in :doc:`the design history
-<../project/history>`, with their per-frame measurements.
+The home's moon is plain LVGL, shown static. The removed motion
+pipelines, with their per-frame measurements, are in :doc:`the design
+history <../project/history>`.
 
 **Burn-in is accepted.** The S3's AMOLED shows the moon in one place
 for weeks, so a faint burn-in of the moon is likely over the device's
-life. This is a settled product decision (:doc:`the design history
-<../project/history>`). A burned-in moon counts as a feature rather
+life. This is a settled product decision. A burned-in moon counts as a feature rather
 than a bug: the ghost is the clock's own subject, and it will likely
 not disturb reading the display. Adding any anti-burn-in machinery (a
 rotation, a pixel nudge, anything else) needs a new product decision
@@ -85,13 +80,8 @@ Once per hour the moon redraws while the old frame stays up for the
 whole cycle, with no fade and no black window. The clock, the alarm
 row and the seconds keep running throughout. The new frame lands over
 the old one as one atomic whole-panel flush (:doc:`the compute
-progress <compute-progress>`).
-
-The original brief asked for a fade: *"Update the moon hourly with a
-fade to black, redraw and fade-in"*. The compute-progress change of
-:commit:`ee4e3efd` replaced it. With a computed image present the
-product stays on that image, and the compute shows in the seconds arc
-instead.
+progress <compute-progress>`). With a computed image present, the
+product stays on that image, and the compute shows in the seconds arc.
 
 The refresh is a producer/consumer split, like the deferred re-bake,
 so the LVGL task never blocks on a bake. It has three roles, all in
@@ -205,23 +195,47 @@ detail. They answer four questions: what a warm hour is, where the
 folder's key comes from, who may touch the card (never both producers
 at once), and why a missing card is a normal path rather than an error.
 
+The first sketch is the sealed view: the folder key, the card and the
+two core-1 producers. The producers never run at once. The first one
+to run mounts the card lazily and pays the ~1 s card-less probe once.
+``tfcache_ready()`` false is the normal, silent posture: the refresh
+then bakes every hour, like the knob's card-less path.
+
 .. figure:: ../_graphs/tf-hour-cache.svg
-   :alt: The TF hour cache sealed: folder keyed by calcver/target/bakepx, the card with one gray JPEG per hour and a bounded ≈709-file window, the two core-1 producers single-caller by construction, the lazy first-producer mount, tfcache_ready false as the normal card-less posture
+   :alt: The TF hour cache sealed: the folder key, the card with one gray JPEG per hour in a bounded window of about 709 files, the two core-1 producers, the lazy mount and the not-ready posture.
    :align: center
 
-   The sealed view. It shows the folder key, the card, and the two core-1 producers, which never run at once. The first producer mounts the card lazily and pays the ~1 s card-less probe once. ``tfcache_ready()`` false is the normal, silent posture (missing card, failed mount, bad decode, card pulled mid-run): the refresh then bakes every hour, like the knob's card-less path.
+   The sealed view. Blue boxes are the producers and the card, amber boxes the key and the window rules, gray the mount. The dashed box is the card-less posture. Dashed edges are conditional paths.
+
+The second sketch opens the card. The hour key ``hour·3600 + 1800``
+makes each gray JPEG stable across boots and boards, so one card
+serves them all. A resolution mismatch in ``meta.txt`` wipes and
+recreates the folder; its non-authoritative floor line never does.
+The window floor is the newer of one synodic month back and the
+new-moon floor, and ``list_hours``, store and evict all agree on it
+(``moon_tfcache.c``).
 
 .. figure:: ../_graphs/tf-hour-cache-card.svg
-   :alt: The card opened: folder named calcver underscore target underscore bakepx, one hour-centre gray JPEG per hour stable across boots and boards, meta.txt whose resolution mismatch wipes the folder while its non-authoritative new-moon floor line never does, the bounded ≈709-file window agreed by list, store and evict
+   :alt: The card opened: the folder name, meta.txt and its floor line, one hour-centre gray JPEG per hour, the wipe on a resolution mismatch, and the bounded window of about 709 files.
    :align: center
 
-   On the card. The folder is ``/moon_cache/<calcver>_<target>_<bakepx>/``. The hour key ``hour·3600 + 1800`` makes the gray JPEG stable across boots and boards, so one card serves them all. A resolution mismatch in ``meta.txt`` wipes and recreates the folder; its non-authoritative floor line never does. The window floor is the newer of one synodic month back and the new-moon floor the producers supply, and ``list_hours``, store and evict all agree on it (``moon_tfcache.c``).
+   On the card. The blue box is the per-hour image, amber boxes the naming, floor and wipe rules, gray boxes ``meta.txt`` and the bounded window. The dashed edge is the wipe, taken only on a mismatch.
+
+The third sketch opens the producers. The boot producer lists the
+stored hours and takes only the newest as the old frame, with a
+neutral tint and no playback in order. The hourly probe and spawn hold
+off meanwhile. A fetch hit tints through the LUT and publishes in
+185–235 ms, landing atomically over the old frame. A miss bakes in
+strip chunks, with the rows watermark driving the seconds arc, then
+stores write-through so the next fetch hits. The boot producer ends
+with its final now-bake leg, which commits on show. The scratch stays
+resident; the decode output buffer stays lazy.
 
 .. figure:: ../_graphs/tf-hour-cache-flow.svg
-   :alt: The producers opened: the boot producer listing hours and taking only the NEWEST, the hourly probe holding off while it does, a fetch HIT tinting and publishing in 185–235 ms, a MISS baking then write-through storing, the lazy once-only mount and the not-ready normal posture
+   :alt: The producers opened: the boot producer takes only the newest stored hour while the hourly probe holds off; the hourly producer publishes a hit or bakes and stores a miss; no card means boot black.
    :align: center
 
-   The producers. The boot producer lists the stored hours and takes only the newest as the old frame, with a neutral tint and no playback in order. The hourly probe and spawn hold off meanwhile, so the two core-1 producers never run at once. A fetch hit tints through the LUT and publishes in 185–235 ms, landing atomically over the old frame (the hourly has had no black window since :commit:`ee4e3efd`). A miss bakes in strip chunks, with the rows watermark driving the seconds arc, then stores write-through so the next fetch hits. The boot producer ends with its final now-bake leg, which commits on show. Init runs once, driven by the first producer: a card-less boot pays one ~1 s probe, and the scratch stays resident (the decode output buffer stays lazy).
+   The producers. The two blue boxes are the boot and hourly producers; the amber hold-off between them keeps them apart. Gray boxes are their outcomes, and the dashed box is the not-ready posture both share.
 
 The folder is ``/moon_cache/<calcver>_<target>_<px>/``, and its name
 carries the calculation version. The repo sets that version by hand
@@ -284,9 +298,7 @@ flush. The old frame comes from storage: it is one hour off the card,
 not an animation, so boot touches the SD bus only when the TF keys are
 on. There is no ``moon_movie`` partition row and no movie Kconfig
 option (the partition tables and :doc:`the build system
-<../reference/build-system>`). The earlier flash-resident movie of
-:commit:`7693bffa` is in :doc:`the design history
-<../project/history>`.
+<../reference/build-system>`).
 
 The work is one core-1 task, ``moon_boot_bake_task`` (task name
 ``moon_boot``), with a 12 KB internal-RAM stack at the hourly/rebake
@@ -398,12 +410,11 @@ rests on the last complete frame (the old frame or boot black), so
 there is nothing to heal.
 
 The first frame plays one **stored** hour: one JPEG decode, with no
-playback ladder, ending on the computed now-frame. The computed boot
-sweep it replaced (the current synodic month played at boot, 1344
-baked frames, with its own per-frame bake task) is in :doc:`the design
-history <../project/history>`, together with what the sweep's TF-cache
-era established. ``new_moon_epoch`` now only sets the TF hour cache's
-new-moon floor. Demo mode boots straight to the static current phase.
+playback ladder, ending on the computed now-frame. The boot
+presentations that came before it are in :doc:`the design history
+<../project/history>`. ``new_moon_epoch`` only sets the TF hour
+cache's new-moon floor. Demo mode boots straight to the static current
+phase.
 The knob boots to its saved frame, or to the hidden disk without one
 (:doc:`the compute progress <compute-progress>`, :doc:`the knob display
 <knob-display>`).
@@ -421,9 +432,9 @@ covers the cost.
 The scan is one sweep of a 60-day window on a 6 h grid. The code caps
 it at *up to ~600* ``se_dot`` evaluations, and the knob-only
 ``s_scan_evals`` INFO line prints the true number once a day. On the
-LVGL task it froze the clock between minute ticks and flooded the log
-from the unwatched IDLE0 until the watchdog fired (the root cause
-fixed in :commit:`36f1a635`).
+LVGL task the scan freezes the clock between minute ticks and floods
+the log from the unwatched IDLE0 until the watchdog fires
+(:commit:`36f1a635` moved it off).
 
 Four facts fix where the scan runs:
 
@@ -438,31 +449,65 @@ Four facts fix where the scan runs:
 3. The worker is pinned to the unwatched core, at a priority below
    the bake tasks, so a waiting bake outranks a warm-up.
 4. The knob has no worker. It compiles a 20 ms wall-clock yield budget
-   into the scan loops themselves. On the bench, a fixed yield every 32
-   evaluations still starved IDLE1, because the argmax's 73 samples
-   never yielded at all.
+   into the scan loops themselves. On the bench of 2026-11-11, a fixed
+   yield every 32 evaluations still starved IDLE1, because the argmax's
+   73 samples never yielded at all.
 
 The surface sketch in :doc:`the C API <../reference/c-api>` shows who
 in the shipped tree calls each of the core's 23 entries. Its amber
 guard node is this wrapper.
 
+The first sketch below is the chain sealed: the gate, the worker, the
+scan and its three uses. The minute day tick runs the pipeline-busy
+guard before the classify on purpose. A running pipeline task
+classifies its own epoch and warms the day for free; on a cold day
+``classify_here`` returns false and the tick returns. The worker
+(``moon_event_task``) runs on core 1 with IDLE1 unwatched, so the
+15–20 s scan can never trip a watchdog. It has a 12 KiB SPIRAM stack
+(the era chain) at priority MAX−4. Its notify-take loop re-checks
+``s_ev_want_day`` before warming. A torn 64-bit read of the day cache
+is allowed for: the worst case is one extra re-bake.
+
 .. figure:: ../_graphs/sky-events.svg
-   :alt: The sky-events chain sealed: classify_here as the only gate every caller walks, the core-1 worker, the once-a-day scan cached per calendar day and never on LVGL, and the three consumers: tint LUT, eclipse bite, minute probe
+   :alt: The sky-events chain sealed: classify_here as the one gate every caller walks, the core-1 worker, the once-a-day scan, and its three uses (tint LUT, eclipse bite, minute probe).
    :align: center
 
-   The sealed view. Every caller goes through ``moon_event_classify_here``. The five core-1 pipeline tasks (``moon_ev_scan_allowed``) may classify in place and warm the day. Any other caller on a cold day hands the scan to the worker and gets a zeroed event: a plain untinted bake that corrects itself the next minute, when the probe sees the signature change. The minute day tick deliberately runs the pipeline-busy guard before the classify: a running pipeline task classifies its own epoch and warms the day for free, and on a cold day ``classify_here`` returns false and the tick returns. The worker (``moon_event_task``) runs on core 1 with IDLE1 unwatched, so the 15–20 s scan can never trip a watchdog. It has a 12 KiB SPIRAM stack (era chain) at priority MAX−4, so a waiting bake outranks a warm-up. Its notify-take loop re-checks ``s_ev_want_day`` before warming, and a torn 64-bit read of the day cache is allowed for (worst case: one extra re-bake).
+   The sealed view. Blue boxes are the gate and the scan, the gray box the worker, the green box the three uses. The bold blue edges run the scan; the dashed amber edge is the cold-day hand-off to the worker.
+
+The second sketch opens the scan. ``full_moments`` sweeps the 6 h grid
+over [−45 d, +15 d], cached per calendar day. ``se_argmax`` refines
+each strict peak at ±6 h in 10 min steps (73 samples). A peak needs
+S·E > 0.9; F is the nearest one and F_prev the one before it (the blue
+test). ``classify`` sets the five flags: the ±18 h moment test, the
+shared-month blue test, super/micro measured at F (357 500 / 405 500
+km), and blood. Blood is tested always, because an eclipse can start
+hours before the window opens.
 
 .. figure:: ../_graphs/sky-events-scan.svg
-   :alt: The day scan opened: full_moments' 6 h grid over the minus-45 to plus-15 day window, about 600 se_dot evals cached per calendar day, se_argmax refining each peak at plus-minus 6 h in 10 min steps with peaks gated S·E greater than 0.9, classify's five flags on F and F_prev, and the knob's 20 ms yield budget compiled into both scan loops
+   :alt: The day scan opened: the 6 h grid over minus 45 to plus 15 days, the peak refinement, the five-flag classify, and the knob's 20 ms yield budget inside both scan loops.
    :align: center
 
-   The scan. ``full_moments`` sweeps a 6 h grid over [−45 d, +15 d], up to ~600 ``se_dot`` evaluations, cached per calendar day. ``se_argmax`` refines each strict peak at ±6 h in 10 min steps (73 samples). A peak needs S·E > 0.9; F is the nearest one and F_prev the one before it (the blue test). ``classify`` sets the five flags: the ±18 h moment test, the shared-month blue test, super/micro measured at F (357 500 / 405 500 km), and blood, tested always because an eclipse can start hours before the window opens. The knob has no worker, so the 20 ms wall-clock yield budget is compiled into both scan loops. The bench of 2026-11-11 showed that a fixed yield every 32 evaluations still starves IDLE1.
+   The scan, top to bottom: the grid sweep, the peak refinement and the classify (blue for the two main stages, gray for the refinement). The amber box is the knob's yield budget; its dashed edge marks where it applies.
+
+The third sketch shows the three uses of the flags. Every core-1
+producer calls ``moon_gray565_set_event(&ev)`` before its bake
+(``moon_render.c``). The event multipliers compose over the warm base.
+``set_warm(0)`` wins over ``set_event``, so the neutral gate LUT stays
+untinted and the image gate stays byte-identical. The bite is per-pixel
+lit Lambert × (1 − 0.85 × ``moon_event_occ``): 1 fully in the umbra, 0
+outside the penumbra, linear between. It is part of the hour-centre
+bake, so the hourly refresh tracks its drift across the disk without
+extra work. The minute probe compares the 5-bit signature against
+``s_baked_event`` (blood on entering the shadow, off at exit). It
+commits only on show, so a cycle that never shows stays due and
+retries. When the hourly probe takes the hour, it covers the re-bake
+too.
 
 .. figure:: ../_graphs/sky-events-consumers.svg
-   :alt: The consumers opened: the event tint LUT composed over the warm base with the neutral gate LUT never tinted, the per-pixel eclipse bite riding the hour-centre bake, and the minute probe's 5-bit signature deciding the re-bake with the commit on show
+   :alt: The three uses of the sky-event flags: the tint LUT over the warm base, the per-pixel eclipse bite, and the minute probe's 5-bit signature.
    :align: center
 
-   The three uses. Every core-1 producer calls ``moon_gray565_set_event(&ev)`` before its bake (``moon_render.c``). The event multipliers compose over the warm base, and ``set_warm(0)`` wins over ``set_event``, so the neutral gate LUT stays untinted and the image gate stays byte-identical. The bite is per-pixel lit Lambert × (1 − 0.85 × ``moon_event_occ``): 1 fully in the umbra, 0 outside the penumbra, linear between. It is part of the hour-centre bake, so the hourly refresh tracks its drift across the disk without extra work. The minute probe compares the 5-bit signature against ``s_baked_event`` (blood on entering the shadow, off at exit) and commits only on show, so a cycle that never shows stays due and retries. When the hourly probe takes the hour, it covers the re-bake too.
+   The three uses. The blue box is the classify's answer (the five flags and the umbra axis); each green box is one consumer, fed by a gray edge.
 
 Wakes: the deferred re-bake
 ...........................
@@ -525,10 +570,7 @@ The light-sleep entry is a static dim:
    depth follows the timer (:doc:`the clock and sleep machine
    <clock-sleep>`).
 
-The dusk spin that once rotated the pole to the dark side at this
-point, and the constant-projection property that made it cheap, are in
-:doc:`the design history <../project/history>`. The bake entry point
-still has the ``dk_sup`` backlit-sliver parameter, because the
+The bake entry point has the ``dk_sup`` backlit-sliver parameter, because the
 portable core is shared verbatim with the host tools. Every device
 bake passes 0, and :doc:`the dark side <../science/darkside>` documents
 the model.
@@ -550,23 +592,52 @@ shows the machine; the two after it open the fade-out leg and the
 three branches of ``moon_ui_screen_switched``, including the rescue
 of a starved fade-in.
 
+In the sealed sketch, ``loadScreen`` (``ui.c``) runs the both-moon
+test first. It fades every switch except one where old ≠ new and both
+sides show the moon (``moon_ui_screen_is_moon`` walks
+``s_moon_roots``); dimming a shared moon image would fade nothing.
+Then come the self-guarded fade-out, the reparent while black, and the
+one branch taken (``moon_ui.c``).
+
 .. figure:: ../_graphs/screen-switch.svg
-   :alt: The screen-switch fade machine sealed: loadScreen's both-moon decision, the self-guarded 0x51 fade-out ramp from the tracked level, the clock-widget reparent while black, and the three branches of moon_ui_screen_switched: the #34 starved-fade-in rescue (amber), the while-black atomic flush plus fade-in ramp, and the plain atomic switch
+   :alt: The screen-switch fade machine sealed: the both-moon test, the 0x51 fade-out, the clock-widget reparent while black, and the branch that lands the new screen.
    :align: center
 
-   The sealed view. ``loadScreen`` runs the both-moon test (``ui.c``): it fades every switch except one where old ≠ new and both sides show the moon (``moon_ui_screen_is_moon`` walks ``s_moon_roots``). Airplane, WiFi and the sleep screens share the one moon image, so dimming it would fade nothing. Then come the self-guarded fade-out, the reparent while black, and the one branch taken (``moon_ui.c``).
+   The sealed view, top to bottom in the order a switch runs. The bold blue edge is the fade path; the dashed gray edge skips the fade. The amber box is the 0x51 rule every ramp obeys.
+
+The second sketch opens the fade-out leg. ``moon_ui_fade_out`` guards
+itself: with no moon, FADE ≤ 0, or a bake running, it paints plain
+without setting pending. Once it commits, the fade-in is owed either
+way. ``s_fade_busy`` arbitrates between the 0x51 writers, and the
+light-sleep dim queues behind it. A 0x51 queued behind a strip that
+never completes would park its writer forever (the settings-entry
+freeze). The ramp starts at the tracked level ``s_panel_pct``, so
+after the light-sleep dim it fades from 25 %. ``panel_hold_live()``
+drops all steps and leaves the panel at its correct tracked level.
 
 .. figure:: ../_graphs/screen-switch-fade.svg
-   :alt: The fade-out leg opened: the self-guard that paints plain without pending, the owed fade-in flagging the 0x51 writers' multiplex, the ramp starting from the tracked cent (25 % after the light-sleep dim), and the scan-storm rule that drops every step
+   :alt: The fade-out leg opened: the self-guard, the owed fade-in, the ramp from the tracked level, and the radio-traffic hold that drops every step.
    :align: center
 
-   The fade-out leg. ``moon_ui_fade_out`` (guards itself: with no moon, FADE ≤ 0, or a bake running, it paints plain without setting pending. Once it commits, the fade-in is owed either way. ``s_fade_busy`` arbitrates between the 0x51 writers, and the light-sleep dim queues behind it: a 0x51 queued behind a strip that never completes would park its writer forever (the settings-entry freeze). The ramp starts at the tracked level ``s_panel_pct``, so after the light-sleep dim it fades from 25 %. ``panel_hold_live()`` drops all steps and leaves the panel at its correct tracked level. The overlay fade the ramp replaced charged a full-screen ``lv_refr_now`` per step (~175 ms of QSPI strips each) and showed as a top-to-bottom crawl.
+   The fade-out leg, top to bottom. The blue box is the commit point after which the fade-in is owed; gray boxes are the guard, the ramp and its start level. The amber box, on a dashed edge, is the storm case that drops the steps.
+
+The third sketch opens the three branches of
+``moon_ui_screen_switched``. Entry bookkeeping comes first: it sets
+the pipelines' display gate ``s_moon_screen``, and leaving the moon
+mid-presentation aborts it (``s_replay_abort``). The fade-in branch
+lands the new screen while the panel is still black (drain witness
+"switch fade-in"), then ramps 0→100. The plain branch is the
+invariant's atomic switch under ``s_rgb_mtx``, witness "screen
+switch". The starved branch (#34) is the rescue described below the
+code block. The shared clock widget reparents onto the new root and
+refreshes from the RTC during the black window, so the wake's one
+frame shows the current minute.
 
 .. figure:: ../_graphs/screen-switch-branches.svg
-   :alt: The three branches opened: entry bookkeeping with the presentation abort, the #34 starved fade-in rescue landing raw 100 percent under the panel mutex ignoring the hold, the fade-in leg's atomic flush while still black then the ramp to 100, and the plain atomic switch with its drain witness
+   :alt: The three branches of moon_ui_screen_switched: the starved fade-in rescue, the fade-in leg that flushes while black and then ramps up, and the plain atomic switch.
    :align: center
 
-   The three branches. Entry bookkeeping comes first: it sets the pipelines' display gate ``s_moon_screen``, and leaving the moon mid-presentation aborts it (``s_replay_abort``). The #34 starved branch fires when the bake guard won the race after the fade-out ramp landed (tracked 0). It writes a raw ``bsp_display_brightness_set(100)`` under ``s_panel_mtx`` and ignores the radio hold, because a black panel on a live app is worse than one 0x51 on the busy bus (P4 bench, 2026-11-13: pitch black, app fully alive). It logs ``fade-in starved by the bake guard``. The fade-in leg lands the new screen as one atomic whole-panel ``lv_refr_now`` while the panel is still black (drain witness "switch fade-in"), and only then ramps 0→100, so the fully rendered screen appears at once. The plain branch is the invariant's atomic switch under ``s_rgb_mtx``, witness "screen switch". The shared clock widget reparents onto the new root and refreshes from the RTC during the black window, so the wake's one frame shows the current minute.
+   The three branches, left to right from the entry box. Amber is the starved-fade-in rescue, blue (bold edge) the normal fade-in leg, gray the plain atomic switch. Exactly one branch runs per switch.
 
 .. code-block:: c
    :caption: components/ui/moon_ui.c (the fade ramp, shared by the screen switch and the light-sleep dim)
@@ -603,12 +674,13 @@ The leg itself does not guarantee the fade-in; it is owed. When a bake
 pipeline owns the buffers (today the orbit, the rebake or the hourly),
 ``moon_ui_screen_switched`` takes its early return and paints plain.
 That branch rescues a starved fade-in. If the fade-out ramp actually
-landed (tracked level at 0), it brings the panel back to 100 % under
-the panel mutex and ignores the radio-traffic hold. A black panel on a
-live app is worse than one 0x51 write on the busy bus, and the wake
-path makes the same write. The branch logs ``fade-in starved by the
-bake guard``. The P4 bench caught the version without the rescue on
-2026-11-13: boot was pitch black while the app was fully alive.
+landed (tracked level at 0), it writes a raw
+``bsp_display_brightness_set(100)`` under ``s_panel_mtx`` and ignores
+the radio-traffic hold. A black panel on a live app is worse than one
+0x51 write on the busy bus, and the wake path makes the same write.
+The branch logs ``fade-in starved by the bake guard``. Without it, the
+P4 bench of 2026-11-13 booted pitch black while the app was fully
+alive.
 
 The 0x51 fade writes no pixels. The panel scales everything on screen
 at once (the moon, the labels, the arc), with no overlay to composite.
@@ -648,23 +720,21 @@ full benchmark context is in :doc:`performance
    * - Hourly refresh, warm card (TF hour-cache fetch)
      - **measured 185–235 ms** whole cycle (read + decode +
        publish; ``new_moon_epoch_cached`` memoization, :commit:`dabbf475`
-       forced-hourly bench). No fade legs: the panel does not dim
-       (:commit:`ee4e3efd`), and the hit frame lands atomically over
-       the old one in the bright panel.
+       forced-hourly bench). The panel does not dim, and the hit frame
+       lands atomically over the old one in the bright panel.
      - read ~55 ms + decode ~79 ms per hour (fetch path carried;
        P4 bench pending)
    * - Hourly refresh, cold card (bake + write-through store)
      - strip-loop bake internals **2687 ms**, whole cycle
-       **3083 ms** (2026-11-14 bench). No fade legs are owed
-       (:commit:`ee4e3efd`), so the whole cycle is the bake, one
-       atomic show and the store, inside the 5 s budget. The old
+       **3083 ms** (2026-11-14 bench). The whole cycle is the bake,
+       one atomic show and the store, inside the 5 s budget. The old
        frame is up the whole cycle while the seconds arc sweeps the
        watermark (:doc:`the compute progress <compute-progress>`).
      - bake ~2.4 s; strip loop shared (P4 bench pending)
    * - Boot now-frame bake (the producer's final leg; the newest
        stored hour, or boot black, stands in meanwhile)
      - final strip-loop leg measured **2009–2615 ms** (400/400 rows,
-       reveal-era bench, carried)
+       2026-11-14/15 bench, carried; the strip loop is unchanged)
      - measured **2662 ms** (650/650 rows)
    * - Screen-switch fade (0x51 ramp, no pixels)
      - 240 ms × 2 legs, 12 steps (~100 µs param each)
@@ -676,11 +746,9 @@ full benchmark context is in :doc:`performance
 
 The bake paths share one pattern: everything expensive is built once
 (the relief cache at boot, the static frame when a bake completes),
-and the per-frame work is gather-class (8–50 ms). The motion
-pipelines in the design history were paced by the display, not by the
-bake. That is why they could run for minutes without the touch core
-ever waiting on a bake. Their full per-frame tables are in the git
-history of this page.
+and the per-frame work is gather-class (8–50 ms). The per-frame tables
+of the removed motion pipelines are in :doc:`the design history
+<../project/history>`.
 
 The clock digit roll (opt-in)
 -----------------------------
@@ -689,7 +757,7 @@ The clock digits can animate a minute-pair change as a roll, like a
 roller: a two-line strip with ease-out over ``CLOCK_ROLL_MS`` (300 ms),
 in the direction of the wheel delta. ``UI_CLOCK_ROLL_ENABLE`` gates it,
 and it is **off by default**. The roll fires exactly when the seconds
-arc completes its cycle, and on the bench it looked like a spurious
+arc completes its cycle, and on the bench it looks like a spurious
 arc animation ("the arc seems to have an animation active when
 completing the full cycle"). With the roll off, every pair change
 takes the mixed-jump hard-swap branch, and the label changes in one
@@ -699,23 +767,26 @@ below.
 The seconds arc fast-forward (default)
 --------------------------------------
 
-The seconds arc never jumps (user 2026-11-29): a value change larger
-than one position — a time re-latch (manual commit, NTP step,
-wake/sleep re-latch, the screen-switch attach) or the seconds ↔
-bake-progress hand-off — fast-forwards the arc instead of snapping: a
-forward ease-out sweep over the forward distance on the 61-position
-value circle (0..60; 60 is the full ring and 59 → 0 is ONE position,
-the minute rollover a real clock makes), 5 ms per position — 300 ms
-at most around the full circle, the clock roll's ``CLOCK_ROLL_MS``
-budget. The sweep is always clockwise, the way the seconds advance: a
-manual commit sweeps through the top to 0, and a bake end unwinds
-full → empty → the real seconds. The one-position change — the steady
-+1 seconds tick and each progress strip step — stays instant, and the
-steady tick never starts a sweep (unlike the roll above, which fired
-*at* the rollover and read as a spurious animation).
-``UI_ARC_SLEW_ENABLE`` (default on) gates it; off restores the plain
-snap as the bench kill switch. The sweep is plain LVGL invalidates,
-like the arc's whole life: no whole-panel flush, no drain witness.
+The seconds arc never jumps. Two kinds of change move it by more than
+one position: a time re-latch (manual commit, NTP step, wake or sleep
+re-latch, the screen-switch attach) and the hand-off between seconds
+and bake progress. Each fast-forwards the arc instead of snapping it.
+
+The fast-forward is a forward ease-out sweep on the 61-position value
+circle (0..60). Position 60 is the full ring, and 59 → 0 is one
+position, the minute rollover a real clock makes. The sweep takes 5 ms
+per position, so a full circle takes at most 300 ms, the clock roll's
+``CLOCK_ROLL_MS`` budget. It always runs clockwise, the way the
+seconds advance. A manual commit sweeps through the top to 0, and a
+bake end unwinds full → empty → the real seconds.
+
+A one-position change stays instant: the steady +1 seconds tick and
+each progress strip step. The steady tick never starts a sweep, unlike
+the roll above, which fires *at* the rollover.
+``UI_ARC_SLEW_ENABLE`` (default on) gates the sweep; off restores the
+plain snap as the bench kill switch. The sweep is plain LVGL
+invalidates, like every other arc update: no whole-panel flush, no
+drain witness.
 
 Where to go next
 ----------------

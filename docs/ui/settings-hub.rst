@@ -29,6 +29,11 @@ On the knob, a dial detent moves a focus cursor round the ring and a tap commits
 Screenshots
 -----------
 
+The first three captures below show the hub on each family panel: the
+S3, the P4 and the knob at rest. On the S3 and P4 captures the
+numbered badges match the Elements table. The fourth capture shows the
+knob's dial cursor after one detent.
+
 .. figure:: ../img/screens/annot/settings-hub_s3.png
    :alt: The settings hub on the S3 panel, with numbered callouts on the exit and each ring icon.
    :align: center
@@ -48,13 +53,16 @@ Screenshots
    Knob, 360×360, at rest: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
    Eight icons, like the P4 and the S3; the centre exit is white.
 
+The knob's EC1 encoder moves a cursor over the same shared handlers
+(:ref:`dial-semantics-knob <dial-semantics-knob>`). The next capture
+is the hub after one clockwise detent (``screens_dial_step(+1)``).
+
 .. figure:: ../img/screens/knob/settings_hub_dial.png
    :alt: The settings hub on the knob after one clockwise dial detent, with one ring icon white and the others grey.
    :align: center
 
-   The same hub after one clockwise dial detent (``screens_dial_step(+1)``).
+   The same hub after one clockwise dial detent.
    The focused ring icon is white and the unfocused ones grey; when the centre exit is the cursor, it carries the focus ring.
-   The knob's EC1 encoder moves the cursor over the shared handlers (:ref:`dial-semantics-knob <dial-semantics-knob>`).
 
 Elements
 --------
@@ -119,10 +127,10 @@ Implementation notes
 The centre exit is the fa-circle-xmark glyph itself: the white disk is the 96 px font's ink.
 The ``UI_PX(150)`` argument only widens the tap box.
 The ring radius is uniform across the family at ``UI_PX(162)`` — 162 px on the S3, 250 on the P4 and 125 on the knob.
-The S3's ring moved 140 → 162 when the manual-time entry became every board's: at 140 the 8-icon chord (~107 px) barely clears the 96 px icon ink, and at 162 (~124 px) the inner and outer margins (exit disk, panel rim) still clear with headroom.
+The radius is 162 and not 140 because at 140 the 8-icon chord (~107 px) barely clears the 96 px icon ink; at 162 (~124 px) the inner and outer margins (exit disk, panel rim) still clear with headroom.
 
 The wheel keyboard (:doc:`settings-wifi-password <settings-wifi-password>`) has no hub icon.
-You reach it by tapping an access-point row on the WiFi screen, and its only way back is the centre long press.
+You reach it by tapping an access-point row on the WiFi screen, and its ways back are the centre long press and the discard key on an empty entry.
 
 The ring, computed per variant
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -189,16 +197,16 @@ The chord clearance is the crowding margin.
 Every ring keeps at least 21 px between neighbouring icons; the knob's 8-icon ring is the tightest (21 px, about a quarter of an icon).
 Integer division floors each literal separately, so the gaps are exact differences of ``UI_PX`` values, not ``UI_PX`` of a difference: at 720, ``250 − 148 = 102``, while ``UI_PX(44)`` floors to 67.
 
-``docs/tools/gen_hub_ring.py`` draws the figure from the code's ring arithmetic.
+``docs/tools/gen_hub_ring.py`` draws the figure below from the code's ring arithmetic.
 The icon centres are the positions ``create_screen_settings_hub`` computes: θ clockwise from 12 o'clock, ``θ = 180° + step·(i − deep)``, position ``(R·sin θ, −R·cos θ)``.
+All three panels show the same 8-icon lattice: the clock icon at 45° (about 1:30), alarm at 3 o'clock, light sleep at 4:30, deep sleep at exactly 6, WiFi at 7:30, timezone at 9, the speaker at 10:30 and rotate at 12.
+The deep-sleep anchor holds on every board because the code finds it by target, not index.
 
 .. figure:: ../_static/figs/hub_ring.png
    :alt: The hub ring on the three panels, drawn to scale: panel edge, ring circle, exit disk and icon centres at the computed angles.
    :align: center
 
    The three rings to scale: panel edge (solid), ring circle at ``R`` (dashed), exit disk (amber, tap box dotted) and icon centres (blue) with the clock position they land on.
-   All three are the same 8-icon lattice: the clock icon at 45° (about 1:30), alarm at 3 o'clock, light sleep at 4:30, deep sleep at exactly 6, WiFi at 7:30, timezone at 9, the speaker at 10:30 and rotate at 12.
-   The deep-sleep anchor holds on every board because the code finds it by target, not index.
 
 Where to go next
 ----------------

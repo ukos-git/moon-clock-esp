@@ -25,6 +25,11 @@ The "Mo-Fr" summary above the time states the range in words.
 Screenshots
 -----------
 
+The three captures below show the real-alarm screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/settings-alarm-time_s3.png
    :alt: The real-alarm screen on the S3 panel, with numbered callouts on the day arc, both handles, the rollers, the range summary and the exit.
    :align: center

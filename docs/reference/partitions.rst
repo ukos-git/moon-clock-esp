@@ -35,33 +35,47 @@ S3: ``partitions.csv``
 
 .. include:: _fragments/partitions-s3.inc
 
+In the strip below, the ``factory`` 2048 K row is the tightest limit of the three boards.
+The ``moon_assets`` 2560 K row holds the 864×432 albedo and the 2048×1024 DEM (2,470,400 B combined) and is the last row.
+The chip's leftover 11648 K stays unallocated.
+
 .. figure:: ../_graphs/partition-s3.svg
    :alt: The S3 partitions in flash order: bootloader and table, factory 2048 K, storage 64 K, moon_assets 2560 K, then unallocated headroom.
    :align: center
 
-   The S3 table in flash order. The ``factory`` 2048 K row is the tightest limit of the three boards. The ``moon_assets`` 2560 K row holds the 864×432 albedo and the 2048×1024 DEM (2,470,400 B combined) and is the last row. The chip's leftover 11648 K stays unallocated.
+   The S3 table in flash order, low addresses at the top. Each block is one row, labelled with its name and size; the last block is the unallocated rest of the chip.
 
 P4: ``partitions_p4.csv``
 -------------------------
 
 .. include:: _fragments/partitions-p4.inc
 
+On the P4, ``factory`` is 9216 K.
+``moon_assets`` 5120 K holds the 2048×1024 albedo and the 2048×1024 DEM (4096 K combined) and is the last row; the rows end at 0xE30000 (14464 K).
+The chip's leftover 18304 K stays unallocated.
+The binary header is the family's 16 MB, smaller than the 32 MB chip, so esptool's size-mismatch warning is expected on this board (:doc:`the binary budget <../verification/binary>`).
+
 .. figure:: ../_graphs/partition-p4.svg
    :alt: The P4 partitions in flash order: bootloader and table, factory 9216 K, storage 64 K, moon_assets 5120 K, then unallocated headroom.
    :align: center
 
-   The P4 table in flash order. ``factory`` is 9216 K. ``moon_assets`` 5120 K holds the 2048×1024 albedo and the 2048×1024 DEM (4096 K combined) and is the last row; the rows end at 0xE30000 (14464 K). The chip's leftover 18304 K stays unallocated. The binary header is the family's 16 MB, smaller than the 32 MB chip, so esptool's size-mismatch warning is expected on this board (:doc:`the binary budget <../verification/binary>`).
+   The P4 table in flash order, read the same way as the S3 strip.
 
 Knob: ``partitions_knob.csv``
 -----------------------------
 
 .. include:: _fragments/partitions-knob.inc
 
+On the knob, ``factory`` is 4096 K and ``storage`` is a larger 512 K.
+``moon_assets`` 2560 K holds the 864×432 albedo and the 1024×512 DEM (876 K combined).
+The last row is the 64 K ``coredump`` partition, auto-placed at 0x710000 right after ``moon_assets``.
+The chip's leftover 9088 K stays unallocated.
+
 .. figure:: ../_graphs/partition-knob.svg
    :alt: The knob partitions in flash order: bootloader and table, factory 4096 K, storage 512 K, moon_assets 2560 K, coredump 64 K, then unallocated headroom.
    :align: center
 
-   The knob table in flash order. ``factory`` is 4096 K and ``storage`` is a larger 512 K. ``moon_assets`` 2560 K holds the 864×432 albedo and the 1024×512 DEM (876 K combined). The last row is the 64 K ``coredump`` partition, auto-placed at 0x710000 right after ``moon_assets``. The chip's leftover 9088 K stays unallocated.
+   The knob table in flash order, read the same way as the S3 strip.
 
 To read the knob's ``coredump`` partition, run ``esptool read_flash`` at the partition's data offset, then decode the dump with ``espcoredump.py``.
 
@@ -81,7 +95,6 @@ The root ``CMakeLists`` flashes the data partitions together with the ``factory`
    The app then boots without the moon, so learn to recognise that symptom.
 
 ``moon_assets`` is the only generated blob.
-Until 2026-11-28 a second row, ``moon_movie``, held the boot movie; it sat between ``moon_assets`` and the knob's coredump ring, which then lived at 0xE00000 (:doc:`the design history <../project/history>`).
 While the now-frame bakes, the boot shows the newest stored TF hour, or black when there is none (:doc:`the compute progress <../implementation/compute-progress>`).
 
 The knob build runs through the same root ``CMakeLists``, so the guards above cover it with no knob-side copy:

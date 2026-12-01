@@ -1,5 +1,7 @@
 Boot movie and the B/W phase disc retired
    The flash-resident boot movie (the ``moon_movie`` partition, the ``moon.movie`` bake, the ``esp_new_jpeg``-based flash reader) and the black-and-white flat phase disc (``moon_bake_phase_dummy``) both went, all three boards: the clocks' first frame is now taken by a single core-1 producer — the newest stored TF hour published as the old frame (boot black when the card has none), the live now-frame baked in parallel, the finished frame landing as ONE atomic whole-panel flush; the knob keeps its saved frame (or the honest pre-frame caption) until its fresh bake lands. The ``moon_movie`` partition rows retired with the movie (the knob's coredump ring moved to the offset they left free); the movie's Kconfig knobs (``UI_MOON_BOOT_REPLAY`` / ``UI_MOON_REPLAY_FPS`` / ``UI_MOON_REPLAY_BUDGET_MS`` / ``KNOB_UI_MOVIE_ENABLE`` / ``KNOB_UI_MOVIE_FPS``) are gone.
+   The ``moon_movie`` row (added 2026-11-25) sat after ``moon_assets`` on every board: on the S3 it took the space that is now the 11648 K unallocated rest, and on the knob it took today's 9088 K rest, with the knob's ``coredump`` ring after it at 0xE00000 (today auto-placed at 0x710000).
+   The knob's one bake path stayed byte-identical to the final frame of its removed boot sweep (:commit:`e8efbee3`).
 
 Compute progress replaces the bake reveal
    The bake reveal (``UI_MOON_BAKE_REVEAL`` / ``KNOB_UI_BAKE_REVEAL``, added :commit:`5008dade`) showed a computing frame as a black canvas plus one atomic strip band per 50 ms tick.
@@ -7,7 +9,12 @@ Compute progress replaces the bake reveal
    :commit:`ee4e3efd` deleted its display side (band state machine, pacing, heal path, the hourly fade choreography); the strip loop and its rows watermark survived as the progress source for the seconds arc.
    The same change added the phase disc and stopped the hourly refresh from riding the fade-to-black, so the old frame stays up the whole cycle.
    The 2026-11-14/15 bench numbers of the reveal remain the accepted bake-cost measurements.
+   The 2026-11-14 reveal bench counted the drain witness across the reveal legs: ~5 in-place heals per boot leg, 0 site restarts, 0 ``PANEL IO STUCK``. With the reveal's display side, the hourly cycle's fade-back happened at the first strip (``bake reveal: first strip up, panel brightness 0 -> 100``).
    See :doc:`/implementation/compute-progress`.
+
+Knob observer view
+   At the P1 parity step (:commit:`d177a8fb`) the knob's ``moon_ui_tz_changed`` was a no-op; :commit:`3c24316f` (2026-12-01) gave the knob full observer-view parity, with the producer gathering at the zone's city angle and a zone change re-gathering the resting frame.
+   See :doc:`/implementation/observer-view`.
 
 Observer view added
    ``UI_MOON_OBSERVER_ENABLE`` (:commit:`d177a8fb`) rotates the north-up frame to the parallactic angle of the time zone's reference city; the same change replaced the fixed UTC±hh:mm offsets with the 67 named IANA zones, which alone can carry the reference lat/lon the view is computed from.

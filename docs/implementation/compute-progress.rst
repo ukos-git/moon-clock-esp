@@ -7,8 +7,9 @@ Compute progress: the watermark and the arc
    After this page they can: say what the panel shows while a bake runs, and change the progress seam without breaking the frame rule.
    Page type: explanation.
 
-While the clock computes a new moon frame (a *bake*, about 1.3 s on the S3), the panel never shows a half-finished image.
-It keeps the last complete frame on the panel, and the home screen's seconds arc turns into a progress bar (the transient Wi-Fi screen carries no arc — no arc during the sync, user decision 2026-11-28 — so a bake landing while it is up shows no progress bar).
+While the clock computes a new moon frame (a *bake*, about 1.3 s of compute on the S3; the strip loop's measured times are in `Measured bake cost`_), the panel never shows a half-finished image.
+It keeps the last complete frame on the panel, and the home screen's seconds arc turns into a progress bar.
+The transient Wi-Fi screen carries no arc, so a bake that lands while it is up shows no progress bar.
 At boot that frame is the newest stored hour, or the knob's saved frame.
 When the bake finishes, the new frame lands in one atomic whole-panel flush.
 This page explains the two pieces that make this work, the watermark and the arc.
@@ -18,7 +19,7 @@ The page also covers what the panel shows meanwhile and what the design costs.
 Every image that reaches the panel (the old frame, the finished bake) is one atomic ``lv_refr_now`` under ``s_rgb_mtx``.
 The only thing that moves during a bake is the arc, and the arc is an ordinary LVGL object, not a panel write.
 That leaves one sanctioned exception to the atomic-frame rule: the screen-switch brightness ramp (register 0x51), which writes no pixels.
-The strip-by-strip bake reveal and the black-and-white flat phase disc that came before this design are described in :doc:`/project/history`.
+Earlier ways of showing a computing frame are in :doc:`/project/history`.
 
 The two pieces
 --------------
@@ -42,7 +43,7 @@ Nothing on the display side converts the watermark; the screens read it through 
 
 The tick of the home screen, ``arc_seconds_tick`` in :csrc:`components/ui/screens.c`, drives its seconds arc from the seam.
 The arc is ``objects.arc_clock_seconds_modem``, with a range of 0 to 60.
-The transient Wi-Fi screen carries no arc (no arc during the sync, user decision 2026-11-28), so ``arc_seconds_tick`` has a single caller — ``tick_screen_modem_sleep``.
+The transient Wi-Fi screen carries no arc, so ``arc_seconds_tick`` has a single caller, ``tick_screen_modem_sleep``.
 While a compute is active the arc value is ``progress * 60 / 100``.
 The watermark advances per strip, so the arc sweeps in 40 steps on the S3 and 50 on the P4 over the final bake.
 On the first tick after the compute completes, the arc shows the real seconds again.
@@ -76,7 +77,7 @@ What the panel shows while it computes
 --------------------------------------
 
 The watermark design works because the panel always holds a complete frame or a caption, so the old frame can stay up.
-This is the compute-progress posture of 2026-11-24; at boot the old frame comes from the newest stored hour.
+At boot the old frame comes from the newest stored hour.
 The table lists each case:
 
 .. list-table::
@@ -88,7 +89,7 @@ The table lists each case:
      - Notes
    * - Clock boot, TF hour cache on and a card holding stored hours
      - the newest stored hour (``moon_boot_bake_task`` publishes it via ``boot_publish``, the boot-bake section)
-     - a q90 decode into the shared ``s_hourly_gray`` bounce, no bake (the 2026-11-14 old-frame-then-atomic posture); shown by the ordinary tick as one atomic flush; moves no ``s_baked_day``/``s_baked_hour`` bookkeeping (set from the real epoch); the finished now-bake replaces it atomically; the arc sweeps the final bake
+     - a q90 decode into the shared ``s_hourly_gray`` bounce, no bake; shown by the ordinary tick as one atomic flush; moves no ``s_baked_day``/``s_baked_hour`` bookkeeping (set from the real epoch); the finished now-bake replaces it atomically; the arc sweeps the final bake
    * - Clock boot, no card / no stored hours / cache off
      - boot black
      - the card-less boot pays the ~1 s SD probe once; the finished now-bake lands as the first image; the day-tick re-bake is the backstop past ``BOOT_CLOCK_WAIT_MS``
@@ -123,7 +124,7 @@ There is no 0x51 traffic, no extra flush and no churn on the drain witness.
 A probe that follows a multi-strip flush loses its own completion (see :doc:`display`), but that does not apply here.
 The bake is still one atomic whole-panel show at the end, so the clock pays the ~53 ms witness once per completed flush, not once per strip.
 
-The hourly cycle has no fade legs (the earlier design spent 2 × 240 ms of 0x51 traffic on them).
+The hourly cycle has no fade legs and sends no 0x51 traffic.
 The dark window on the hourly refresh is zero, because the old frame is up the whole cycle.
 
 The knob's boot bake runs at its ~991 ms plain baseline.
@@ -144,16 +145,17 @@ Outside demo mode, ``moon_ui_start`` always hands the first frame to the boot pr
 Measured bake cost
 ------------------
 
-The bench numbers below were taken with the earlier reveal firmware.
-They remain the accepted bake-cost measurements, because the producer (the strip loop with the watermark) is the same.
+The bench numbers below come from the 2026-11-14/15 runs of an earlier strip-band display (:doc:`/project/history`).
+They are the accepted bake-cost measurements, because the producer (the strip loop with the watermark) is the same.
 On the clocks, its internals do not depend on the display.
-The knob's numbers include the band-flush tax of the reveal display; :doc:`on-device verification <../verification/device-verify>` re-measures them on the current firmware.
+The "Measured" column carries that bench; the "Today" column says what the current firmware does instead.
+The knob's numbers include the band-flush tax of that display; :doc:`on-device verification <../verification/device-verify>` re-measures them on the current firmware.
 
 .. list-table::
    :header-rows: 1
    :widths: 40 28 32
 
-   * - Flow (reveal-era bench)
+   * - Flow (2026-11-14/15 bench)
      - Measured
      - Today
    * - S3 boot final bake, strip loop

@@ -27,6 +27,11 @@ Activating one replaces the other's rule, so only one kind of rule ever exists.
 Screenshots
 -----------
 
+The three captures below show the alarm rules screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/settings-alarm_s3.png
    :alt: The alarm rules screen on the S3 panel, with numbered callouts on the three glyphs and the exit.
    :align: center

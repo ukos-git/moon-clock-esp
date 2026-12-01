@@ -73,9 +73,9 @@ It is the only way ``s_rgb`` is built:
 Every producer publishes through the helper, at the epoch the displayed frame was baked for:
 
 - the hourly refresh at the hour centre;
-- the boot replay's middle frames at their own hour centres (``hours[i]·3600 + 1800``), so a replayed 21:00 frame tilts as the 21:00 sky had it, not as the sky is now;
-- the replay's final leg at the current instant;
-- the orbit bake and the heal, restore and convert legs at ``s_orbit_epoch``.
+- the boot producer's old frame (the newest stored hour) at its own hour centre (``hour·3600 + 1800``), so a stored 21:00 frame tilts as the 21:00 sky had it, not as the sky is now;
+- the boot producer's final leg at the current instant;
+- the orbit bake, the convert leg and the panel watchdog's restore at ``s_orbit_epoch``.
 
 The frame is whole or nothing.
 The orbit task bakes its rows, then builds the tilt in one locked pass, so the gather never samples a row that is not baked yet.
@@ -121,7 +121,11 @@ The function flushes only when the moon is on screen and the panel is free (no h
 Otherwise it leaves the frame rebuilt but not flushed, and the next screen switch's own atomic flush presents it.
 When it does flush, the drain witness runs as everywhere else.
 
-On the **knob** (:doc:`the knob display <knob-display>`) the same posture rides the producer core instead of ``moon_ui.c``: the bake gathers the north-up gray frame at the active zone's angle (``knob_moon_bake_display_progress`` takes the ``Q15.15`` angle, the identity being the fixed north-up viewport), and ``moon_ui_tz_changed`` arms the re-gather -- the gray scratch is **producer-owned** (the knob has no frame mutex over a resting frame), so the settings commit only sets a flag and the day tick re-rotates the resting frame through the new city's angle at the frame's own epoch, publishing it through the normal atomic swap (``knob_ui_tz_regather``).
+On the **knob** (:doc:`the knob display <knob-display>`) the same posture rides the producer core instead of ``moon_ui.c``.
+The bake gathers the north-up gray frame at the active zone's angle: ``knob_moon_bake_display_progress`` takes the Q15.15 angle, and the identity is the fixed north-up viewport.
+``moon_ui_tz_changed`` arms the re-gather.
+The gray scratch is **producer-owned** (the knob has no frame mutex over a resting frame), so the settings commit only sets a flag (``knob_ui_tz_regather``).
+The day tick then re-rotates the resting frame through the new city's angle at the frame's own epoch and publishes it through the normal atomic swap.
 A commit racing an in-flight bake lands with the new city either way: that bake reads the active zone at publish time.
 The zone still applies and persists through the clock component first.
 

@@ -99,14 +99,14 @@ Each control is one decision from an earlier page.
    * - Warm tint
      - On: the warm gray-to-RGB565 table. Off: neutral.
 
+With every toggle at its display setting, the simulator renders the strip below.
+The relief shows along every terminator, and the backlit night side carries the maria through the whole cycle.
+
 .. figure:: ../_static/figs/phase_strip.png
    :alt: Eight Moons in a row, from new through full and back to crescent, rendered by the simulator
    :figclass: align-center
 
-   One synodic month, rendered by the simulator at the display
-   settings (backlit night side, K = 0.20, soft terminator, warm tint).
-   The relief shows along every terminator, and the backlit night side
-   carries the maria through the whole cycle.
+   One synodic month left to right, rendered by the simulator at the display settings (backlit night side, K = 0.20, soft terminator, warm tint).
 
 .. for-developers:: How the port maps to the C core
 

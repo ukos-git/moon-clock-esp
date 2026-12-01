@@ -85,15 +85,15 @@ matched gate frames with the neutral colour table. With
 The clock now sits at about 90 % of the reference's night-side level
 across the phase range.
 
+The figure below shows why ``K`` = 0.20 was chosen.
+At 0.05 the night side is a silhouette, and 0.10 was the earlier value.
+At 0.20, the display value, the maria and highlands resolve; at 0.35 the night side starts to compete with the crescent.
+
 .. figure:: ../_static/figs/k_ab.png
    :alt: Four versions of a waxing crescent with the night side at K = 0.05, 0.10, 0.20 and 0.35
    :figclass: align-center
 
-   The backlit level ``K`` compared at a waxing crescent (the
-   simulator's own bake, warm tint). Top left: K = 0.05, a silhouette.
-   Top right: K = 0.10, the earlier value. Bottom left: K = 0.20, the
-   display value, where the maria and highlands resolve. Bottom right:
-   K = 0.35, where the night side starts to compete with the crescent.
+   The simulator's own bake of a waxing crescent, warm tint, with only ``K`` changed: 0.05 top left, 0.10 top right, 0.20 bottom left, 0.35 bottom right.
 
 The soft terminator
 -------------------
@@ -149,8 +149,8 @@ takes this path. The gate falls through to the hard step.
    what a night pixel would show. ``t`` runs from 0 on the far night
    side to 1 on the far lit side and is bent into the S-curve. The
    ``return`` skips the hard path. The ``dk_sup > 0`` case belonged to
-   the dusk animation, removed in :commit:`f7740500`; the parameter
-   stays in the portable core. :doc:`The dark side <darkside>` draws the
+   the removed dusk animation (:commit:`f7740500`); the parameter
+   stays in the portable core for the host tools. :doc:`The dark side <darkside>` draws the
    whole branch around this blend.
 
 The warm tint
@@ -210,22 +210,22 @@ bulb.
    :doc:`rotation and the LUT <../implementation/rotate-lut>`, in "The
    last mile in one picture".
 
+The figure below compares the two tables on a nearly full Moon: the warm one shifts the whole disk toward NASA's colour without changing its brightness.
+
 .. figure:: ../_static/figs/tint_ab.png
    :alt: The same nearly full Moon with the neutral colour table on the left and the warm one on the right
    :figclass: align-center
 
-   The gray-to-RGB565 table at a nearly full phase. Left: neutral, the
-   gate's choice. Right: warm, the display's choice.
+   The same bake through the gray-to-RGB565 table. Left: neutral, the gate's choice. Right: warm, the display's choice.
+
+The last figure puts the whole pass together.
+Each step is one isolated constant on top of the same bake, and the bottom-right panel is the look the panel ships.
 
 .. figure:: ../_static/figs/art_ab.png
    :alt: Four versions of a waxing crescent: earthshine neutral, earthshine warm, backlit neutral, and backlit with soft terminator and warm tint
    :figclass: align-center
 
-   The whole pass at a waxing crescent. Top left: earthshine night side,
-   neutral table (the gate-validated look). Top right: earthshine, warm.
-   Bottom left: backlit night side, neutral. Bottom right: backlit, soft
-   terminator and warm table, the look the panel ships. Each step is one
-   isolated constant on top of the same bake.
+   One waxing crescent, four builds. Top row: earthshine night side, neutral (left, the gate-validated look) and warm (right). Bottom row: backlit night side, neutral (left) and with soft terminator and warm table (right).
 
 The gate cannot see the pass
 ----------------------------

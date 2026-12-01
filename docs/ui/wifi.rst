@@ -8,7 +8,8 @@ The transient WiFi screen
    Page type: reference.
 
 The transient WiFi screen shows while the clock syncs its time over WiFi and NTP.
-It carries the same moon image and clock widget as the airplane screen, plus a connection indicator below the clock — but no seconds arc (user decision 2026-11-28: the arc is not shown during the sync, and this screen exists only while a sync runs).
+It carries the same moon image and clock widget as the airplane screen, plus a connection indicator below the clock.
+It has no seconds arc: the screen exists only while a sync runs, so a moon bake that lands meanwhile shows no progress bar (:doc:`the design history </project/history>`).
 It drops back to the airplane screen when the sync completes.
 
 How it behaves
@@ -28,6 +29,11 @@ Its background SNTP join at boot (``boot_arm_task``) shows no screen.
 
 Screenshots
 -----------
+
+The three captures below show the transient WiFi screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
 
 .. figure:: ../img/screens/annot/wifi_s3.png
    :alt: The transient WiFi screen on the S3 panel, with numbered callouts on each element.
@@ -87,24 +93,26 @@ This screen and the airplane screen share the one moon image.
 The switch between them is therefore the atomic whole-panel flush with no fade, the both-moon case in :doc:`the display pipeline <../implementation/display>`.
 
 The three figures below draw the whole lifecycle from the code: the three starters, what runs off the UI task, and the one poll that drops the screen.
+The first is the outline: there is no menu entry, the three starters are the only way in, and one poll on the UI tick is the only exit.
 
 .. figure:: ../_graphs/wifi-sync.svg
    :alt: The sync lifecycle as sealed boxes: three starters, the sync kickoff, the shown screen, the sync task, the tick poll and the return to the airplane screen.
    :align: center
 
-   The lifecycle in outline. There is no menu entry: the hourly gate, the wake path and the keyboard commit are the only starters, and one poll on the UI tick is the only exit.
+   Read top to bottom: the starters, the guarded kickoff, the shown screen and the sync task, then the tick poll that returns to the airplane screen. Each box is sealed; the next two figures open it.
 
 The hourly gate fires only at rest: at minute 0, not idle, not in demo mode, not connected, SNTP due per ``CLOCK_NTP_SYNC_INTERVAL_HOURS``, and on the airplane screen.
 That keeps a sleeping clock from waking for a 30 s radio fetch and keeps a settings session from being pulled away.
 The wake path runs on the wake task itself, and the keyboard commits credentials first.
 All three enter the one guarded ``action_start_wifi_sync``.
 It checks a re-entry guard, disables the idle ladder (so no sleep transition races the task's init), sets the panel dim to 100, holds display traffic before the radio starts, and starts the task (6144 B stack, priority 10).
+The second figure opens the starters and shows them meeting at that one kickoff.
 
 .. figure:: ../_graphs/wifi-sync-start.svg
    :alt: The three starters (hourly gate at rest, wake path when the RTC is due, keyboard commit), all entering the guarded sync kickoff.
    :align: center
 
-   The three starters opened. The hourly gate is drawn near line 940 of the actions file; all three paths meet at ``action_start_wifi_sync``.
+   Read top to bottom: the three starters (hourly gate, wake path, keyboard commit) each run their own checks, then enter ``action_start_wifi_sync``.
 
 The sync task first probes the heap (the leak watch), then initialises the WiFi manager, and runs SNTP only if it is due.
 An NTP failure keeps the RTC (real-time clock) time and still returns to airplane mode.
@@ -117,11 +125,13 @@ The tick poll claims the done flag, with three exceptions:
 - In demo mode the flag stays unclaimed for the demo's own SYNC phase.
 - The return to airplane mode re-arms the idle ladder, unless the boot replay holds it (the P4's sync runs for about 30 s through the boot).
 
+The third figure opens the sync task and the tick poll with these deferrals.
+
 .. figure:: ../_graphs/wifi-sync-task.svg
    :alt: The sync task opened: SNTP with the RTC time kept on failure, airplane mode inside the task, the tick poll claiming the done flag, and the idle and demo deferrals.
    :align: center
 
-   The sync task opened. Read top to bottom: init, the optional SNTP step, airplane mode, then the tick poll that decides whether to leave the screen.
+   Read top to bottom: init, the optional SNTP step, airplane mode, then the tick poll that decides whether to leave the screen; the side branches are the idle and demo deferrals.
 
 Where to go next
 ----------------

@@ -68,13 +68,15 @@ The answer key is a public NASA video: one rendered frame for every hour of 2025
 The project reduces each frame it uses to a 400×400 PNG with the round disk centred.
 The gate scores 32 of the 8,760 frames, picked to cover every phase and a spread of libration and position angle.
 
+The strip below shows five of those crops.
+They are read from the answer-key crops under ``assets/images/moon/final_400x400/`` (``moon.NNNN.png``, 1-based; hour *h* is ``moon.{h+1:04d}.png``, the gate's own mapping).
+``docs/tools/gen_nasa_quarters.py`` composites the strip from those frames; it never re-renders them.
+
 .. figure:: ../img/nasa/nasa_quarters.png
    :alt: Five NASA SVS 5415 frames from 2025, from new moon to gibbous, side by side.
    :figclass: align-center
 
-   Five crops from the 8,760-frame series: the four quarter marks and the final frame.
-   They are read from the answer-key crops under ``assets/images/moon/final_400x400/`` (``moon.NNNN.png``, 1-based; hour *h* is ``moon.{h+1:04d}.png``, the gate's own mapping).
-   ``docs/tools/gen_nasa_quarters.py`` composites the strip from those frames; it never re-renders them.
+   Five NASA frames of 2025, left to right: the four quarter marks and the series' final frame.
 
 Each caption's illumination comes from the project's own ``moon.astro.geometry``, the same physics the devices run.
 It agrees with the frame's measured lit-pixel fraction to ±0.003.

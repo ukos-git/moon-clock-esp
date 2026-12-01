@@ -23,6 +23,10 @@ The timeout is the ``idle_timeout_sec`` setting, seeded by ``CLOCK_IDLE_TIMEOUT_
 Screenshots
 -----------
 
+The three captures below show the airplane screen on each family panel:
+the S3, the P4 and the knob. On the S3 and P4 captures the numbered
+badges match the Elements table; the knob capture is the raw panel.
+
 .. figure:: ../img/screens/annot/modem-sleep_s3.png
    :alt: The airplane screen on the S3 panel, with numbered callouts on each element.
    :align: center
@@ -95,9 +99,11 @@ The arc's centre radius from ``get_center`` is the stroke's *outer* edge, and th
    :align: center
    :width: 100%
 
-   The seconds arc ink band is 212..223 on the S3, 334..345 on the P4 and 162..173 on the knob.
-   The limb-to-ink gaps are 12, 9 and 12 px, and each disk diameter is given as a percent of the panel.
-   The limb always clears the arc ink; the knob's shared-home seam (disk r 150 at cy 180) is set to exactly that rule (:doc:`knob display <../implementation/knob-display>`).
+   One panel per column (S3, P4, knob). The grey band is the seconds arc ink and the blue disk the moon; the orange arrow marks the limb-to-ink gap, and the labels give the ink band and the disk diameter as a percent of the panel.
+
+The seconds arc ink band is 212..223 on the S3, 334..345 on the P4 and 162..173 on the knob.
+The limb-to-ink gaps are 12, 9 and 12 px.
+The limb always clears the arc ink; the knob's shared-home seam (disk r 150 at cy 180) is set to exactly that rule (:doc:`knob display <../implementation/knob-display>`).
 
 Where to go next
 ----------------

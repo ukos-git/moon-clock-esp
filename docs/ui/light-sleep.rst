@@ -30,6 +30,11 @@ The tick period here is ``UI_LIGHT_SLEEP_TICK_MS``, against 10 ms while awake.
 Screenshots
 -----------
 
+The three captures below show the light-sleep screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/light-sleep_s3.png
    :alt: The light-sleep screen on the S3 panel, with numbered callouts on each element.
    :align: center

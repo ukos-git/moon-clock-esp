@@ -87,26 +87,40 @@ A frame that fails only the first is a transcription bug.
 A frame that fails only the second shows the model's residual: the ephemeris, or the reference's own processing.
 
 The three figures below draw the gate.
-The first is the whole gate as one box: one subject, two references, two thresholded comparisons, three board textures.
+The first is the whole gate as one box: one subject (the x86 build of the device's own C core), two references, two thresholded comparisons, three board textures.
+The gate runs on the 32-frame set at the reference geometry.
 The second opens the dataflow, and the third the thresholds and the verdict.
 
 .. figure:: ../_graphs/image-gate.svg
    :alt: The host image gate as one box. The C core is the subject, compared with two references by two MAE checks, with one verdict per board.
    :align: center
 
-   One subject (the x86 build of the device's own C core), two references, two thresholded MAE comparisons, three board textures. The gate runs on the 32-frame set at the reference geometry.
+   Read top to bottom: the subject (blue edge) and the two references feed the two comparisons, which feed the verdict (red edge), one per board texture.
+
+The second figure opens the dataflow.
+The subject is the device path (float32, the cheap ERFA ephemeris, the relief-gradient cache).
+It is compared with the float64 Python model (``moon.astro`` + ``moon.renderer``).
+That model uses the same low-order ephemeris, so a disagreement is a porting bug, not physics.
+The second reference is NASA SVS 5415 CGI Moon Kit ground truth (8,760 frames).
+The ``final_400x400`` crops are pixel-aligned to the C frames, so the MAE needs no registration step.
 
 .. figure:: ../_graphs/image-gate-references.svg
    :alt: Dataflow from the C core, the Python model and the NASA frames into the two MAE comparisons.
    :align: center
 
-   The subject is the device path (float32, the cheap ERFA ephemeris, the relief-gradient cache). It is compared with the float64 Python model (``moon.astro`` + ``moon.renderer``, the same low-order ephemeris, so a disagreement is a porting bug, not physics) and with NASA SVS 5415 CGI Moon Kit ground truth (8,760 frames). The ``final_400x400`` crops are pixel-aligned to the C frames, so the MAE needs no registration step.
+   Read left to right: the three image sources on the left flow into the two MAE comparisons on the right.
+
+The third figure opens the thresholds and the verdict.
+C vs Python (per-frame MAE ≤ 2, current mean 1.03) is the porting-fidelity gate; C vs NASA (≤ 12, mean 6.68) is the model-accuracy gate.
+All three implementations render one geometry (400×400, r 199.3, c 199.3/199.5) with ``--neutral`` and ``dark_zero = 0``.
+SSIM (mean 0.908) is reported, not gated.
+``check_gate.py --target s3|p4|knob`` compares each board with its own texture; exit 2 means a stale simulator binary.
 
 .. figure:: ../_graphs/image-gate-thresholds.svg
    :alt: The two MAE thresholds, the shared render geometry, the reported SSIM and the per-board check_gate verdict.
    :align: center
 
-   C vs Python (per-frame MAE ≤ 2, current mean 1.03) is the porting-fidelity gate; C vs NASA (≤ 12, mean 6.68) is the model-accuracy gate. All three implementations render one geometry (400×400, r 199.3, c 199.3/199.5) with ``--neutral`` and ``dark_zero = 0``. SSIM (mean 0.908) is reported, not gated. ``check_gate.py --target s3|p4|knob`` compares each board with its own texture; exit 2 means a stale simulator binary.
+   The two threshold boxes feed the per-board verdict along the red edges. Dashed edges are inputs or report-only: the shared geometry above both comparisons, and the SSIM box.
 
 The 32-frame set and the render configuration
 ---------------------------------------------

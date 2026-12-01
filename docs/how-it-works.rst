@@ -10,7 +10,8 @@ How the clock works
 This page explains the idea behind the clock without code. If you
 know what a cosine is and that the Earth goes round the Sun, you have
 all the background you need. Each section ends with a link to the
-page that does the same thing properly, with the maths.
+page that does the same thing properly, with the maths. The picture
+below is the result: the clock's home screen.
 
 .. figure:: _static/photos/sim_home.webp
    :alt: The clock's home screen: a waning gibbous Moon on a black round screen, with the time in large digits

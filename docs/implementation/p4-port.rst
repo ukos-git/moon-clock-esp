@@ -50,27 +50,40 @@ The layering (:doc:`the architecture <architecture>`) is what makes a second pan
 The moon core does not know which board it runs on, and the UI scales with the panel.
 The board shim is the only place where "S3" and "P4" meet in an ``#if``.
 
-The figures show the whole port as seams.
-One app tree sits above the P4's two chips.
+The three figures below show the whole port as seams.
+The first is the overview: one app tree sits above the P4's two chips, and the shim between them is the only place "S3" and "P4" meet in an ``#if``.
+The build side is the 3-file defaults split, with its own build dir and its own lock (:doc:`the merge <../devices/build-and-flash>`).
 The ``esp_wifi`` call leaves ``wifi_manager.c`` unchanged and reaches the C6 through ``esp_wifi_remote`` and ``esp_hosted``.
 
 .. figure:: ../_graphs/p4-port-seams.svg
    :alt: The P4 port as seams. The board-independent app tree sits above, the shim is the only #if, and the JD9365 panel and the remote C6 over SDIO sit below.
    :align: center
 
-   The port as a black box. The shim is the only place "S3" and "P4" meet in an ``#if``; the build side is the 3-file defaults split with its own build dir and own lock (:doc:`the merge <../devices/build-and-flash>`). The next two figures open the app tree and the two chips.
+   The port as a black box, read top to bottom: the app tree, the shim, then the two chips. Each sealed box opens in one of the next two figures.
+
+The second figure opens the app tree.
+The core keeps one ``#if`` (``MOON_PX`` 400/650).
+The ui scales everything through ``UI_PX(x) = x·panel/466``, with baked font tiers (``fonts`` and ``fonts_p4``).
+The clock drops the PCF85063A (``CONFIG_CLOCK_USE_PCF85063A=n``, because the RTC is S3-side hardware) for a software minute tick plus an ``esp_timer`` countdown.
+``wifi_manager.c`` does not change; the C6 reaches it as the host ``esp_wifi`` API.
 
 .. figure:: ../_graphs/p4-port-seams-app.svg
    :alt: The app tree. The moon core, ui, clock and wifi components sit above the components/board gate and do not depend on the board.
    :align: center
 
-   The app tree. The core keeps one ``#if`` (``MOON_PX`` 400/650). The ui scales everything through ``UI_PX(x) = x·panel/466`` with baked font tiers (fonts / fonts_p4). The clock drops the PCF85063A (``CONFIG_CLOCK_USE_PCF85063A=n``, because the RTC is S3-side hardware) for a software minute tick plus an esp_timer countdown. ``wifi_manager.c`` does not change; the C6 reaches it as the host esp_wifi API.
+   The app tree. Each box is one component with the P4 difference it carries; all of them sit above the ``components/board`` gate and call down into it.
+
+The third figure opens the two chips.
+The panel is the JD9365 720×720 round IPS over MIPI-DSI DPI DMA, RGB888, with one framebuffer and tear mode ``NONE``, behind the XC BSP's ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH``.
+The radio is ``esp_wifi_remote`` 0.14.5 plus ``esp_hosted`` 1.4.7: RPC over SDIO, 4-bit at 40 MHz (CLK 18, CMD 19, D0–D3 14–17, slave reset GPIO 54) to the C6 slave.
+It runs STA only, with ``SOFTAP_SUPPORT=n`` on both sides.
+Three component-manager guard keys (``int``, default 0; a bool would hard-error) silence the USB-transport clauses of the esp_hosted 3.1.0 registry.
 
 .. figure:: ../_graphs/p4-port-seams-chips.svg
    :alt: The P4's two chips. The shim drives the JD9365 DSI panel, and wifi_manager feeds the remote C6 radio.
    :align: center
 
-   The two chips. The panel is the JD9365 720×720 round IPS over MIPI-DSI DPI DMA, RGB888, one framebuffer with tear mode NONE, behind the XC BSP's ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH``. The radio is esp_wifi_remote 0.14.5 + esp_hosted 1.4.7: RPC over SDIO, 4-bit at 40 MHz (CLK 18, CMD 19, D0–D3 14–17, slave reset GPIO 54) to the C6 slave, STA only, ``SOFTAP_SUPPORT=n`` on both sides. Three component-manager guard keys (``int``, default 0; a bool would hard-error) silence the USB-transport clauses of the esp_hosted 3.1.0 registry.
+   The two chips. The shim drives the panel box on one side and ``wifi_manager`` feeds the radio box on the other; each box lists its bus, pins and component versions.
 
 The board shim
 --------------
@@ -153,13 +166,13 @@ The moon disk scales with the panel in one place:
 
 Everything else derives from ``MOON_PX``: the disk radius, the image position and the strip count.
 The port is a *scale factor*, not a second layout.
-The P4 disk grew from 618 to 650 px after the M3/M4 milestones; the bake cost table in :doc:`performance <../verification/performance>` carries both sizes.
+The bake cost table in :doc:`performance <../verification/performance>` carries both the 650 px disk and the earlier 618 px one.
 
 The UI scale factor
 -------------------
 
 The ``UI_PX`` macro in ``ui_px.h`` scales the LVGL screens with the panel.
-The ~70 pixel literals in ``screens.c`` are written in UI units, and the S3 build stays byte-identical at 466 (checked against a stash control).
+The ~70 pixel literals in ``screens.c`` are written in UI units, and the S3 build stays byte-identical at 466.
 The P4 gets its own font subset (``fonts_p4/``: 148/74/50 px) with **identical ``lv_font_t`` symbols**, selected by CMake's ``FONT_DIR`` on ``CONFIG_BOARD_P4``.
 The UI code therefore uses the same font names on both boards.
 Every face re-bakes the same glyph set as the S3 baseline: the regular icon face carries the clock glyph U+F017 of the hub ring's first entry on every board; see :ref:`the type sketch <type-family-ui>`, priced by :ref:`the glyph ladder <glyph-ladder-perf>`.
@@ -188,7 +201,7 @@ The display strip pitch is a *pacing* constant for the invalidations of the atom
    #error "MOON_PX must be a multiple of MOON_STRIP_ROWS"
    #endif
 
-The strips only pace LVGL invalidations (the orbit's strip-by-strip display).
+The strips only pace LVGL invalidations (the orbit batch of ``MOON_NSTRIPS`` strips per atomic whole frame).
 Every flush goes through the LVGL adapter's own buffers, and ``moon_panel_draw_wait`` (below) still wraps every write.
 
 The async-DSI retry (``moon_panel_draw_wait``)
@@ -226,7 +239,7 @@ The wrapper retries until the panel accepts the write (the listing is shortened;
 Callers must hold ``s_panel_mtx``.
 On the P4 the retry absorbs the async-DMA throughput floor, which shows up in the atomic flushes' back-to-back bursts.
 The rejects are the panel's *throughput* limit, not a bug.
-The single framebuffer with tear mode ``NONE`` (:commit:`ee4e688e`) avoids the triple-buffer flip that showed a stale pose from a framebuffer's last visit.
+The panel runs a single framebuffer with tear mode ``NONE`` (:commit:`ee4e688e`); a triple-buffer flip could show a stale frame from a framebuffer's last visit.
 The retries keep the remaining throughput floor from dropping a frame; :doc:`/project/history` has the reject counts measured on the bench.
 
 The byte-order seam
@@ -242,49 +255,12 @@ The remote C6 Wi-Fi
 
 The P4 has **no on-chip radio**.
 Wi-Fi runs on a separate **ESP32-C6** over **SDIO**, driven by ``esp_hosted`` (1.4.7) and ``esp_wifi_remote`` (0.14.5).
-This has three consequences:
+This has two consequences:
 
 - The Wi-Fi API is the same (``esp_wifi_*``). The ``esp_wifi_remote`` shim presents the C6's radio through the host API, so ``wifi_manager.c`` does not depend on the board: it calls ``esp_wifi_init``/``esp_wifi_connect`` and does not know the radio is a different chip on an SDIO bus.
-- The C6 link was verified over SDIO (association, SNTP and scan) at the M2 milestone, before the moon port (M3) and the UI upscale (M4) started.
 - The scan (settings screen) and the on-demand sync (:doc:`the clock and sleep machine <clock-sleep>`) run the same background-task shape on both boards. With the remote radio, the SDIO bus is the bottleneck that the background task hides.
 
-The milestones (M0–M4)
-----------------------
-
-Milestones gated the port, and each was verified on the device before the next started (the on-device numbers are in :doc:`performance <../verification/performance>`):
-
-.. list-table::
-   :header-rows: 1
-   :widths: 8 30 62
-
-   * - M
-     - Name
-     - Verified
-   * - M0
-     - Board bring-up
-     - rev v1.3 read; PSRAM 200 MHz; JD9365 + GT911 + 32 MB OK
-   * - M1
-     - Board plumbing
-     - the shim + Kconfig + 3-file sdkconfig split +
-       ``partitions_p4.csv`` + ``EXCLUDE_COMPONENTS`` + per-target
-       lock
-   * - M2
-     - App Wi-Fi
-     - C6 over SDIO (``esp_hosted``) assoc + SNTP + scan
-   * - M3
-     - Moon @ 720
-     - ``MOON_PX``/``MOON_R`` board-conditional (no new Kconfig);
-       spin strips 103 rows (DPI-FIFO underrun at 206 = X16+XIP
-       PSRAM); identity byte-swap; ``uisim --panel 720``
-   * - M4
-     - UI upscale
-     - ``ui_px.h`` UI_PX panel-scaled ``screens.c`` (~70 literals,
-       S3 byte-identical @ 466 via a stash control); ``fonts_p4/``
-       148/74/50 with identical ``lv_font_t`` symbols; keep-mask
-       315/357 finalized on the upscaled arc; ``uisim --wheel``
-       panel-scaled
-
-The on-device acceptance runs of M3 and M4 are in :doc:`/project/history`; the full binary chronology is in :doc:`the binary-size chronology <../verification/binary>`.
+The port's milestones (M0–M4) and their on-device acceptance runs are in :doc:`/project/history`; the full binary chronology is in :doc:`the binary-size chronology <../verification/binary>`.
 
 What the port does not touch
 ----------------------------

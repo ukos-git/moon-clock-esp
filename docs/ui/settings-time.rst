@@ -28,6 +28,11 @@ The screen compiles unconditionally and the ring entry is unconditional
 too, so every board's uisim set shows the shared layout at its panel's
 scale.
 
+The three captures below show the manual time entry screen on each
+family panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/settings-time_s3.png
    :alt: The manual time entry screen on the S3 panel (466 px), annotated with numbered badges.
    :align: center

@@ -73,14 +73,14 @@ Every screen pixel :math:`(x, y)` maps to a unit direction :math:`\hat{\mathbf{r
 Outside the unit circle (:math:`u^2 + v^2 > 1`) the pixel is off the disk and black.
 The :math:`w` term is the part of the direction along the line of sight; it is what makes the surface curve toward the viewer at the limb.
 
+The figure below draws the construction: the screen offset gives two components, and :math:`w` lifts the point toward the viewer.
+
 .. figure:: ../_graphs/lighting_ortho.svg
    :alt: Two panels. (a) The pixel's screen offset (u, v) plus w times E form the base direction. (b) A side view in which w equals cos(phi), 1 at the disk centre and 0 at the limb.
    :figclass: align-center
    :width: 100%
 
-   The orthographic view.
-   (a) The in-page part of the base direction is the 2-D offset :math:`(u, v)`; the third component :math:`w\,\mathbf{E}` points at the viewer, out of the page.
-   (b) Side view: the pixel sits off the line of sight by the angle :math:`\varphi`, and :math:`w = \cos\varphi` is 1 at the disk centre and 0 at the limb.
+   Panel (a), the page plane: the 2-D offset :math:`(u, v)` plus :math:`w\,\mathbf{E}` pointing out of the page. (b) Side view: the pixel sits off the line of sight by the angle :math:`\varphi`, and :math:`w = \cos\varphi` runs from 1 at the disk centre to 0 at the limb.
 
 The :math:`w` term pulls :math:`\hat{\mathbf{r}}` back toward the camera and makes the limb curve.
 
@@ -122,15 +122,16 @@ It fixes points like N, and every slope that turns away from the Sun.
 It does not trace cast shadows: a point like M, whose own slope faces the Sun but which sits behind a ridge, stays lit.
 That is the model's main known omission.
 
+The cross-section below shows both failures of the flat model.
+M is on the day side of the flat line but in the ridge's cast shadow: the flat model calls it lit, the true surface is dark.
+N is on the night side of the flat line, but its inner wall turns toward the Sun: the flat model calls it black, the true surface is lit.
+
 .. figure:: ../_graphs/lighting_terminator.svg
    :alt: Cross-section of a ridge at the terminator, with a straight blue boundary for the flat model and a jagged red true boundary. Point M is in the ridge's shadow; point N is on a lit inner wall beyond the flat line.
    :figclass: align-center
    :width: 78%
 
-   Why the flat model fails, in one cross-section.
-   The flat model's terminator is the straight line :math:`d = 0` (blue); the true lit/dark boundary (red) is jagged.
-   M is on the day side of the flat line but in the ridge's cast shadow: the flat model calls it lit, the true surface is dark.
-   N is on the night side of the flat line, but its inner wall turns toward the Sun: the flat model calls it black, the true surface is lit.
+   A cross-section of a ridge at the terminator, Sun from the left. The blue straight line is the flat model's terminator :math:`d = 0`; the red jagged line is the true lit/dark boundary.
 
 The displaced-normal Lambert
 ----------------------------
@@ -180,14 +181,15 @@ The lit-side Lambert is the clip:
 
 The code keeps the unclipped :math:`lns` because the dark side (:doc:`the dark side <darkside>`) needs :math:`\mathrm{clip}(-lns, 0, 1)`: the same surface lit from the anti-solar direction.
 
+The figure below shows the effect on a flank that slopes toward a grazing Sun.
+The radial normal reads :math:`d \approx 0.07`, barely lit; the slope-tilted normal reads :math:`lns \approx 0.22`.
+
 .. figure:: ../_graphs/lighting_displaced_normal.svg
    :alt: Two panels. (a) A flank sloping toward a grazing Sun, where the radial normal gives d about 0.07 and the tilted normal gives lns about 0.22. (b) The small-slope formula for lns.
    :figclass: align-center
    :width: 100%
 
-   The displaced-normal construction.
-   (a) On a flank that slopes toward the grazing Sun, the radial normal reads :math:`d \approx 0.07` (barely lit) and the slope-tilted normal reads :math:`lns \approx 0.22`.
-   (b) The small-slope form :math:`lns = (d - \mathbf{G}\cdot\mathbf{S}) / \sqrt{1 + \lVert\mathbf{G}\rVert^2}`.
+   Panel (a) is the flank with its radial normal and its slope-tilted normal, each labelled with its dot product with the Sun direction. (b) The small-slope form :math:`lns = (d - \mathbf{G}\cdot\mathbf{S}) / \sqrt{1 + \lVert\mathbf{G}\rVert^2}`.
 
 In panel (a) the tilted normal gives three times the brightness of the flat one.
 That difference is the ridge-shadow contrast the flat model cannot see.
@@ -360,13 +362,15 @@ This is the physics dark side.
 The display dark side, the computed backlit surface, is the subject of :doc:`the dark side <darkside>`.
 The display-only adjustments that make it read as a real moon are :doc:`the artistic pass <art-pass>`.
 
+The figure below plots the fitted curve with the device constants (``moon_consts.h``).
+The glow peaks at the centre of the night disk at only about 16 grey levels.
+
 .. figure:: ../_static/figs/earthshine.png
    :alt: A curve that starts at zero at x = 0 and rises to about 16 grey levels at x = 1.
    :figclass: align-center
    :width: 72%
 
-   The fitted earthshine cubic with the device constants (``moon_consts.h``).
-   :math:`x = 0` is the terminator and :math:`x = 1` the centre of the night disk, where the glow peaks at only about 16 grey levels.
+   Earthshine brightness in grey levels (y) against :math:`x`, where :math:`x = 0` is the terminator and :math:`x = 1` the centre of the night disk.
 
 The tone LUT
 ------------
@@ -375,14 +379,14 @@ The raw physics value (paint times sunlight, 0–255) does not look like NASA's 
 Those frames are "optimized for aesthetics": their brightness is not the raw :math:`\text{albedo}\times L`, but has a gamma and a highlight compression applied.
 Rather than invent a curve, the project stores a 256-entry 8-bit tone LUT, fitted to the reference, that maps the raw :math:`\text{albedo}\cdot L` index to the reference's brightness.
 A pixel's final brightness is one table read plus the earthshine.
+The figure below plots the shipped table. Bin 0 is 0, and the tail is not monotonic past about 220.
 
 .. figure:: ../_static/figs/tone_lut.png
    :alt: A curve of display brightness against the raw albedo-times-L index from 0 to 255. It starts at 0 and dips slightly past about 220 instead of reaching 255.
    :figclass: align-center
    :width: 72%
 
-   The shipped 256-entry tone LUT (``tone_lut.bin``): raw :math:`\text{albedo}\times L` index (x) against display brightness (y).
-   Bin 0 is 0, and the tail is not monotonic past about 220.
+   The shipped 256-entry tone LUT (``tone_lut.bin``): the raw :math:`\text{albedo}\times L` index (x) against display brightness (y).
 
 .. for-developers:: The final pixel in ``moon_bake.c``
 
@@ -425,14 +429,14 @@ Here are the five steps from the top of the page as the ten lines the code runs 
    10. out       = TONE_LUT[idx] + earthshine(d)   (8-bit)
 
 Every step is a few floating-point operations and one or two memory reads, so a whole frame takes about 1.3 s on the S3 board (:doc:`the C core <../implementation/core-c>`).
+The figure below follows one frame through those steps, so you can see where the relief, the paint and the glow enter.
 
 .. figure:: ../_static/figs/bake_pipeline.png
    :alt: Eight greyscale maps of the same waning gibbous Moon, one per step of the bake, from the smooth cosine d to the final output.
    :figclass: align-center
    :width: 100%
 
-   One frame (a waning gibbous, 466×466) through the pipeline, one panel per intermediate of the ten-line model.
-   Panels: :math:`d`, :math:`lns`, :math:`L`, :math:`A`, :math:`idx`, :math:`\mathrm{LUT}`, :math:`\mathrm{es}` (exaggerated ×8), :math:`\mathrm{out}`.
+   One waning gibbous frame (466×466), one panel per intermediate of the ten-line model, read left to right: :math:`d`, :math:`lns`, :math:`L`, :math:`A`, :math:`idx`, :math:`\mathrm{LUT}`, :math:`\mathrm{es}` (exaggerated ×8), :math:`\mathrm{out}`.
 
 How to read the panels:
 

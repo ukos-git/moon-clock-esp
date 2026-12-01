@@ -26,6 +26,11 @@ On the P4, the ``TEST_ALARM_RING_SEC`` hook proves this screen end to
 end. It runs the codec's full cycle: open, stream, ramp, fade, close
 and re-open.
 
+The three captures below show the alarm sound screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/settings-alarm-sound_s3.png
    :alt: The alarm sound screen on the S3 panel (466 px), annotated with numbered badges.
    :align: center

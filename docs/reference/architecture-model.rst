@@ -16,10 +16,8 @@ They name the person and the systems outside the clock, the containers
 one source tree builds, and open two containers to component depth: the
 device firmware's layer stack and the build-and-verification chain from
 the NASA dataset to the flashed ``moon_assets`` partition.
-The D2 files are the source of truth (the Structurizr workspace
-``docs/model/workspace.dsl`` and its CLI/MCP toolchain were retired in
-2026-12: a one-to-one hand port carried every element and description
-into the labels below).
+The D2 files are the source of truth; there is no other model file
+(:doc:`/project/history` records the earlier toolchain).
 
 Why C4, and where it stops
 --------------------------
@@ -67,10 +65,9 @@ The four views
 
 Keeping the model honest is the same discipline as the rest of the
 docs: a change to a container's responsibility or a new dependency
-between two of them belongs in the same commit as the change, and the
-pages that embed the views carry the captions (the RST ``:caption:``
-is the figure's description; a view's own description text lives in its
-node labels, where the DSL's description lines used to be).
+between two of them belongs in the same commit as the change.
+The pages that embed the views carry the captions (how to read the
+figure); a view's own description text lives in its node labels.
 
 The toolchain
 -------------
@@ -81,8 +78,7 @@ D2 is a plain-text DSL (d2lang); each view is edited in place under
 file *is* the model.
 
 Rendering — the ``d2`` binary (v0.10.1).
-A single static Go binary with no dependencies (unlike the retired
-Structurizr CLI, which needed a JRE). The bench keeps it under
+A single static Go binary with no dependencies. The bench keeps it under
 ``~/.local/share/d2/d2-v0.10.1/bin/d2`` (outside the tree); the render
 leg is the media builder's ``_regen_d2`` step (``docs/extensions/
 moonmedia.py``), which renders every tracked ``.d2`` to the same-named
@@ -96,15 +92,14 @@ figure: the ``media`` builder runs the render, and the
 ``builder-inited`` staleness check warns when a tracked ``.d2`` is
 newer than its ``.svg``. ``make -C docs media`` covers it.
 Each SVG's baked white background rect is stripped in the same step so
-the figures stay transparent on the furo dark-mode site (as the
-Graphviz SVGs were before the D2 migration).
+the figures stay transparent on the furo dark-mode site.
 
 Regeneration — the media builder.
-As with the retired C4 export: ``docs/_graphs/`` carries the rendered
-``.svg`` files (the hand-authored ``docs/_graphs/*.d2`` sources sit in
-the same directory; the four C4 views render into
-``docs/_graphs/c4/``), and ``sphinx-build -b media`` re-renders every
-``.d2``. The pages embed the ``.svg`` with ``.. image::``.
+``docs/_graphs/`` carries the rendered ``.svg`` files (the
+hand-authored ``docs/_graphs/*.d2`` sources sit in the same directory;
+the four C4 views render into ``docs/_graphs/c4/``), and
+``sphinx-build -b media`` re-renders every ``.d2``. The pages embed the
+``.svg`` with ``.. figure::``.
 
 House conventions of the D2 views
 ---------------------------------
@@ -112,8 +107,7 @@ House conventions of the D2 views
 The four view files share local conventions the pages rely on:
 
 - an element is a D2 shape whose label is ``Name — [Type]`` plus its
-  description on wrapped ``\n`` lines (the DSL's description text,
-  carried verbatim); external systems carry a dashed border
+  description on wrapped ``\n`` lines; external systems carry a dashed border
   (``stroke-dash: 5``) instead of a tag.
 - containers (the system, the firmware container, the bake container)
   are D2 containers with ``fill: transparent`` so only their border and
@@ -125,5 +119,4 @@ The four view files share local conventions the pages rely on:
   absolute paths (``nasa -> moon_clock.bake``): nested inside a
   container block, D2 mis-resolves the qualified targets and
   auto-creates duplicate raw-id nodes.
-- ``direction: down`` keeps the views top-down, as the Graphviz
-  exports were.
+- ``direction: down`` keeps the views top-down.

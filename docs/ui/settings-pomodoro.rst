@@ -26,6 +26,10 @@ On the knob, the dial commit sends ``LV_EVENT_RELEASED`` to the focused roller, 
 Screenshots
 -----------
 
+The three captures below show the pomodoro screen on each family panel:
+the S3, the P4 and the knob. On the S3 and P4 captures the numbered
+badges match the Elements table; the knob capture is the raw panel.
+
 .. figure:: ../img/screens/annot/settings-pomodoro_s3.png
    :alt: The pomodoro screen on the S3 panel, with numbered callouts on the caption, both rollers and the exit.
    :align: center
@@ -110,19 +114,27 @@ The figures below cover the settings side and the grid arithmetic: the cycle as 
    :alt: The pomodoro cycle as a chain: alarm rules screen, stopwatch entry, release commit, rule setter, day grid, arming function, home row, and a note on the fire.
    :align: center
 
-   The settings side in one chain. A roller release rewrites the one rule file, the day-grid arithmetic caches the next ring, and the home row reads the cache. The fire note belongs to the alarm lifecycle; the interval rule is the other rule kind that lands there (same 1300 ms poll, same fire-then-reschedule).
+   Read along the chain from the alarm rules screen to the home row. The note at the end points at the fire, which the alarm lifecycle draws.
+
+In the chain, a roller release rewrites the one rule file, the day-grid arithmetic caches the next ring, and the home row reads the cache.
+The interval rule lands in the alarm lifecycle like the other rule kind: the same 1300 ms poll and the same fire-then-reschedule.
+The second figure opens the settings side.
+The glyph colours come from ``clock_alarm_rule_types()``, derived from the parsed rules, so the glyphs cannot disagree with the file.
+The entries are mutually exclusive, because each setter rewrites ``alarm.txt`` with its single rule.
 
 .. figure:: ../_graphs/pomodoro-cycle-edit.svg
    :alt: The settings side opened: three glyphs, the master tap, the mutual-exclusion note, the twin rollers with their seeding, and the dial that sends RELEASED.
    :align: center
 
-   The settings side opened. The glyph colours come from ``clock_alarm_rule_types()``, derived from the parsed rules, so the glyphs cannot disagree with the file. The entries are mutually exclusive (each setter rewrites ``alarm.txt`` with its single rule). The twin rollers are the display (96 px font at the home clock's x-centres 153/303, colon at 223). Only a release saves, and the knob dial's commit sends ``LV_EVENT_RELEASED``, so drag and detent share the path.
+   Read from the three glyphs to the twin rollers. The rollers (96 px font at the home clock's x-centres 153/303, colon at 223) are the display; the dial box shows the knob's detent entering the same RELEASED path.
+
+The third figure opens the rule arithmetic described above: the setter's gate, the full replace, the day grid and the arming function.
 
 .. figure:: ../_graphs/pomodoro-cycle-grid.svg
    :alt: The rule arithmetic opened: the setter gate, the full replace, the */N day grid anchored at midnight, the arming function and the home row view.
    :align: center
 
-   The rule arithmetic opened. The setter gates ``1..1440`` and writes ``*/N * * * *`` as a full replace and reload. The minute field's ``*/N`` spans the whole day (N > 59 anchors the grid at midnight, N ≤ 59 rings within the hour, both intervals together are rejected). The single arming function caches the nearest ring, then arms the PCF85063A ALM (S3) or the ``esp_timer`` one-shot (P4/knob); the home row stays a pure view of that cache.
+   Read top to bottom: the setter gates ``1..1440`` and writes ``*/N * * * *`` as a full replace, the day grid (N > 59 anchored at midnight, N ≤ 59 within the hour) yields the next ring, and the arming function caches it for the home row.
 
 Where to go next
 ----------------

@@ -51,6 +51,11 @@ The housing
 
 .. include:: _history/housing.inc
 
+The documentation site
+----------------------
+
+.. include:: _history/docs.inc
+
 Appendix: the removed mechanisms, in full
 -----------------------------------------
 

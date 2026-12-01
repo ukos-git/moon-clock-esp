@@ -43,6 +43,11 @@ entry would arm the one-shot. A re-enable therefore takes effect at
 that very entry, and a disable at the next one. Re-entering the screen
 re-applies the lock (the per-entry refresh).
 
+The three captures below show the sleep countdown screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/settings-deep-sleep_s3.png
    :alt: The deep-sleep countdown on the S3 panel (466 px), annotated with numbered badges.
    :align: center

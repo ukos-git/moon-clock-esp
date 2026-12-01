@@ -141,10 +141,10 @@ It has three wake sources, and all three reach the ESP32-S3's RTC domain:
 - the S3's internal RTC timer, set to the next alarm.
 
 .. figure:: ../_graphs/knob-wiring-wake.svg
-   :alt: Knob deep-sleep wake inputs
+   :alt: The knob's deep-sleep wake inputs: the dial's A contact, the touch interrupt and the internal RTC timer, all feeding the wake.
    :align: center
 
-   The knob's wake inputs: the dial on EXT0, the touch interrupt on EXT1, and the RTC timer for the alarm.
+   The knob's wake inputs, read left to right: the dial on EXT0, the touch interrupt on EXT1, and the RTC timer for the alarm.
 
 The dial pulses only one contact per click, A for one direction and B for the other.
 Only A is a wake pin, so a click that pulses B does not wake the board; the next click does.

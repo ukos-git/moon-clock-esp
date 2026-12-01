@@ -87,7 +87,7 @@ The dial has two more jobs, both from K7e:
   On home the dial is the brightness control, at 5 % per detent and floored at the ladder's dim rung; there a detent is deliberately not activity.
 - After deep sleep, the dial is the wake input (EXT0 on its A channel).
 
-A screen press is an ordinary home or hub touch; no boot sweep consumes it (:commit:`e8efbee3`).
+A screen press is an ordinary home or hub touch.
 The two clock boards and the knob are independent products with no cross-board traffic; they share only the code.
 
 Hardware map (vendor schematic and demo, extracted 2026-11-07)
@@ -105,35 +105,59 @@ The knob is the family's only board with a real deep sleep.
 It has no RTC IC, so the alarm is an internal-RTC TIMER, which can never ring early.
 The wake inputs are the dial's A channel (EXT0), the touch INT (EXT1) and that TIMER.
 
+In the overview the app MCU drives five things: the SH8601 over QSPI x4, the GPIO 47 backlight PWM, the I²C touch, the EC1 dial and the battery ADC.
+It ignores two: the untouched peripherals and the U4WDH peer.
+
 .. figure:: ../_graphs/knob-wiring.svg
-   :alt: Knob board component wiring overview
+   :alt: The knob board's parts: the app MCU with the five parts it drives, plus the untouched peripherals and the U4WDH peer in dashed grey.
    :align: center
 
-   The overview. The app MCU drives five things (SH8601 over QSPI x4, the GPIO 47 backlight PWM, the I²C touch, the EC1 dial, the battery ADC) and ignores two (the dashed peripherals, the dashed U4WDH peer). The green callout is the wake path the last sketch opens.
+   Read left to right: the app MCU on the left, one box per part it drives. Dashed grey boxes are wired but unused; the green callout is the wake path that the last sketch opens.
+
+The display chain runs QSPI x4 (CLK 13, CS 14, D0–D3 15–18, RST 21) to the SH8601 (RGB565; LEDA on 3V3, TE not wired).
+It is a backlit LCD, so the product name's "LCD" is literal.
+The backlight PWM on GPIO 47 drives an AO3400A PMOS, and LEDC is the only dimmer; there is no 0x51 register like the S3's CO5300.
 
 .. figure:: ../_graphs/knob-wiring-display.svg
-   :alt: Knob display chain
+   :alt: The knob's display chain: QSPI to the SH8601 panel and the GPIO 47 backlight PWM.
    :align: center
 
-   The display chain. QSPI x4 CLK 13, CS 14, D0–D3 15–18, RST 21 to the SH8601 (RGB565; LEDA on 3V3, TE not wired). It is a backlit LCD, so the product name's "LCD" is literal. The backlight PWM on GPIO 47 drives an AO3400A PMOS, and LEDC is the only dimmer; there is no 0x51 register like the S3's CO5300.
+   Read left to right from the MCU to the panel; edge labels carry the GPIO numbers.
+
+The inputs sketch shows three parts.
+The CST816S touch sits at 0x15 on I²C SDA GPIO11 / SCL GPIO12 with 5K1 pull-ups (INT 9, RST 10; polled, the INT otherwise unused).
+The EC1 dial uses A GPIO 8 / B GPIO 7 with 10K pull-ups, one channel per detent, decoded by a 3 ms software poll.
+The battery "voltage" is on GPIO 1 (ADC1_CH0) behind a 10K/10K divider whose top rail is drawn 5V; its calibration is a placeholder until the multimeter verdict.
+The DRV2605 haptics (LRA) also sits on the bus, but the firmware never drives it.
 
 .. figure:: ../_graphs/knob-wiring-io.svg
-   :alt: Knob inputs: touch, dial, battery
+   :alt: The knob's inputs: the CST816S touch on I²C, the EC1 dial and the battery divider, with the unused haptics driver dashed.
    :align: center
 
-   The inputs. The CST816S sits at 0x15 on I²C SDA GPIO11 / SCL GPIO12 with 5K1 pull-ups (INT 9, RST 10; polled, the INT otherwise unused). The EC1 dial uses A GPIO 8 / B GPIO 7 with 10K pull-ups, one channel per detent, decoded by a 3 ms software poll. The battery "voltage" is on GPIO 1 (ADC1_CH0) behind a 10K/10K divider whose top rail is drawn 5V; its calibration is a placeholder until the multimeter verdict. The DRV2605 haptics (LRA) on the bus is dashed: the firmware never drives it.
+   Read left to right from the MCU to each input; edge labels carry the GPIO numbers, and the dashed box is the unused DRV2605.
+
+Several parts are wired but untouched: the PDM mic (CLK 45, DATA 46), SDMMC (CMD 3, CLK 4, D0–D3 5/6/42/2; pins only, no socket), I²S to the CH445P mux and the PCM5100APWR DAC, and native USB D+/D− 19/20 (the 303a:1001 flash path).
+Across the inter-MCU UART (TX 38 / RX 48 ↔ 23 / 18) sits the ESP32-U4WDH, a classic-ESP32 peer at dual 240 MHz with 4 MB flash.
+It has its own EC2 (A 19 / B 22), its own I²S (25/26/27) and the CH340-family bridge U10 (1a86:7523) on its UART0, the working USB side in one plug orientation.
 
 .. figure:: ../_graphs/knob-wiring-unused.svg
-   :alt: Knob untouched peripherals and the U4WDH peer
+   :alt: The knob's untouched peripherals and, across the idle inter-MCU UART, the U4WDH peer with its own encoder and USB bridge.
    :align: center
 
-   Wired but untouched: PDM mic (CLK 45, DATA 46), SDMMC (CMD 3, CLK 4, D0–D3 5/6/42/2; pins only, no socket), I²S to the CH445P mux and the PCM5100APWR DAC, native USB D+/D− 19/20 (the 303a:1001 flash path). Across the dashed inter-MCU UART (TX 38 / RX 48 ↔ 23 / 18) sits the ESP32-U4WDH: a classic-ESP32 peer at dual 240 MHz with 4 MB flash, its own EC2 (A 19 / B 22), its own I²S (25/26/27) and the CH340-family bridge U10 (1a86:7523) on its UART0, the working USB side in one plug orientation. The two factory demos talk over that UART; this firmware never does.
+   Everything in dashed grey is wired but unused by this firmware. The dashed UART edge joins the app MCU (left) to the U4WDH peer (right).
+
+The wake sketch shows the inputs of the real ``esp_deep_sleep_start``.
+The internal RTC TIMER carries the alarm: with no RTC IC it is a timer and can never ring early.
+EXT0 on dial-A GPIO 8, active-LOW, is the primary input.
+EXT1 is the CST816S INT on GPIO 9, ANY_LOW (``KNOB_TOUCH_WAKE``).
+The TIMER is the next fixed alarm rule (``KNOB_ALARM_TIMER_WAKE``).
+A detent that pulses only B (GPIO 7) does not wake; the next detent does.
 
 .. figure:: ../_graphs/knob-wiring-wake.svg
-   :alt: Knob deep-sleep wake inputs
+   :alt: The knob's deep-sleep wake inputs: the dial's A channel on EXT0, the touch INT on EXT1 and the internal RTC timer.
    :align: center
 
-   The wake inputs of the real ``esp_deep_sleep_start``. The internal RTC TIMER carries the alarm: with no RTC IC it is a timer and can never ring early. EXT0 on dial-A GPIO 8, active-LOW, is the primary input; EXT1 is the CST816S INT on GPIO 9, ANY_LOW (``KNOB_TOUCH_WAKE``); the TIMER is the next fixed alarm rule (``KNOB_ALARM_TIMER_WAKE``). A detent that pulses only B (GPIO 7) does not wake; the next detent does.
+   Read left to right: each wake input on the left feeds the deep-sleep wake on the right. Green edges are live wake paths; the dashed orange edge leads to the caveat that a B-only detent does not wake.
 
 The U4WDH box is drawn as a peer, not a peripheral.
 It runs factory firmware and owns its encoder and the CH340-family USB bridge.
@@ -328,7 +352,7 @@ The fresh opening bake then lands over it as one atomic ``s_buf[2]`` swap, so th
 
 The knob's table is not fully allocated.
 The 64 K ``coredump`` ring is auto-placed after ``moon_assets`` at 0x710000, and the chip's remaining 9088 K stays unallocated.
-Consumers find partitions by label, so the ring's offset is free to move; the 9088 K once held the ``moon_movie`` row, removed 2026-11-28.
+Consumers find partitions by label, so the ring's offset is free to move.
 
 Frame threading (K7c)
 ~~~~~~~~~~~~~~~~~~~~~
@@ -351,7 +375,7 @@ A task whose stack lives in PSRAM must never be the running task while a flash w
 IDF asserts on that condition, and the 2026-11-16 coredump caught it on this board (:doc:`the knob display <../implementation/knob-display>`).
 
 Every frame bakes crisp at 360 with the event passed.
-There is one bake path; its frame is byte-identical to the final frame of the boot sweep that :commit:`e8efbee3` removed.
+There is one bake path.
 On the S3R8 (bench, 2026-11-08) the crisp bake takes about 0.8 s, with 0 TWDT.
 The current-phase frame carries the sky event through the shared tint LUT.
 A frozen 2025-03-14 total-lunar-eclipse epoch showed the blood tint on glass.

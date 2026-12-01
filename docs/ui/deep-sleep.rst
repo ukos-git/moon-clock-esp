@@ -25,6 +25,11 @@ The P4 has no RTC chip at all (:doc:`the S3 board <../devices/s3>`, :doc:`the P4
 Screenshots
 -----------
 
+The three captures below show the deep-sleep screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/deep-sleep_s3.png
    :alt: The deep-sleep screen on the S3 panel, with numbered callouts on each element.
    :align: center

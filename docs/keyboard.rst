@@ -79,23 +79,41 @@ Press and zone crossing never write to the entry, so a slow sweep cannot enter a
 :ref:`The input chain <input-chain-ui>` describes how the finger is read: the 33 ms LVGL input-device timer, and the CST9217 interrupt against the GT911's pure polling.
 What happens after the commit key writes the credentials is in :doc:`the Wi-Fi sync machine <ui/wifi>`.
 
+The first sketch seals the machine into one press band, one sweep machine, one release commit and the other touch targets.
+The press target is one transparent ``lv_arc`` (annulus r 140..233, ADV_HITTEST + PRESS_LOCK).
+Without ADV_HITTEST the arc falls back to a bounding-box test and the last-created arc wins, the trap that cost a day (see `LVGL traps`_).
+
 .. figure:: _graphs/wheel-commit.svg
    :alt: The keyboard as one box: a transparent press band feeding the sweep machine and the release commit, plus four other touch targets.
    :align: center
 
-   The machine sealed. The press target is one transparent ``lv_arc`` (annulus r 140..233, ADV_HITTEST + PRESS_LOCK). Without ADV_HITTEST the arc falls back to a bounding-box test and the last-created arc wins, the trap that cost a day. The sweep and the keys are opened below.
+   Read top to bottom: touch-down in the press band, the sweep machine, the commit when the finger lifts, and the dashed heal back to the ring. The grey box is the other touch targets. The sweep and the keys open in the next two sketches.
+
+The second sketch opens the sweep machine.
+PRESSED maps the input point through the inverse transform of the screen root (the 90° orientation roll, the alarm-time idiom).
+The band test and atan2 then name the exact box, with no nearest-centre tie-break.
+Only the pressed sector reveals, its at-rest twins hide, and the lit box inverts.
+PRESSING clamps to the sticky sector and never re-keys.
+RELEASED adds the character (bounds-checked one below the cap at which ``wifi.c`` rejects) and always restores the ring; CANCEL restores it without adding.
 
 .. figure:: _graphs/wheel-commit-sweep.svg
    :alt: The sweep machine opened: press finds the slot through the inverse transform, the pressed sector reveals, sliding clamps to that sector, release adds the character, cancel restores the ring.
    :align: center
 
-   The sweep machine. PRESSED maps the input point through the inverse transform of the screen root (the 90° orientation roll, the alarm-time idiom); the band test and atan2 then name the exact box, with no nearest-centre tie-break. Only the pressed sector reveals, its at-rest twins hide, and the lit box inverts. PRESSING clamps to the sticky sector and never re-keys. RELEASED adds the character (bounds-checked one below the cap at which ``wifi.c`` rejects) and always restores the ring; CANCEL restores it without adding.
+   Read top to bottom from PRESSED to RELEASED. Solid blue arrows are the press path; the dashed loop is the finger moving inside the sticky sector. The amber box is CANCEL.
+
+The third sketch shows the at-rest ring, the register track and the four one-press touch targets.
+The register track is one arc with the INDICATOR's own pad pinned to 0 (the track-pad fix for the radius dropping into pie wedges).
+The register arc picks the exact 60° key and clears the stray 25th slot.
+COMMIT writes the credentials and hands over to :doc:`the Wi-Fi sync machine <ui/wifi>`.
+DISCARD clears an entry, or leaves when the entry is empty.
+A centre tap deletes a character and its 400 ms long press leaves.
 
 .. figure:: _graphs/wheel-commit-keys.svg
    :alt: The at-rest ring and the four keys: 26 letters in 12 sectors, the register track, commit, discard and the centre, with notes on the knob, the orientation re-sync and demo mode.
    :align: center
 
-   The at-rest ring, the register track and the four one-press touch targets. The register track is one arc with the INDICATOR's own pad pinned to 0 (the track-pad fix for the radius dropping into pie wedges). The register arc picks the exact 60° key and clears the stray 25th slot. COMMIT writes the credentials and hands over to :doc:`the Wi-Fi sync machine <ui/wifi>`. DISCARD clears an entry, or leaves when the entry is empty. A centre tap deletes a character and its 400 ms long press leaves. The three amber nodes are machines drawn elsewhere: the knob's z-order lift (the inner-half "mode 3" bug, bench 2026-11-11), the 2 s orientation re-sync (stated, not suppressed), and demo mode's second pointer.
+   Read top to bottom: the ring and the register track, then the bottom band and the centre with what each press does. The three amber nodes are machines drawn elsewhere: the knob's z-order lift (the inner-half "mode 3" bug, bench 2026-11-11), the 2 s orientation re-sync, and demo mode's second pointer.
 
 The screen and its parts
 ------------------------
@@ -122,7 +140,7 @@ Your memory of where to press survives the ``abc → 123`` switch.
 The digit and symbol registers have fewer than 26 characters; their groups fill in order.
 
 The keyboard is also the most expensive screen to build.
-Its 150 objects (42 arcs, 49 containers and 59 labels, from the ``WHEEL_N_SECTORS`` loop and the 26 letters drawn twice) are 59 % of the whole 255-object population.
+Its 150 objects (42 arcs, 49 containers and 59 labels, from the ``WHEEL_N_SECTORS`` loop and the 26 letters drawn twice) are 57 % of the whole 265-object population.
 ``create_screens()`` builds them once at boot and never destroys them; the wheel is not an ``lv_roller``.
 :ref:`The assembly ladder <assembly-ladder-perf>` parses the bill and the build-once rules from the live source.
 
@@ -230,8 +248,7 @@ How the simulator verifies it
 The UI simulator (``host_sim/uisim``) verifies the wheel the same way as every other screen.
 It re-drives the input-device read with simulated timestamps, so the long-press state machine ages.
 
-The ``--wheel`` flow taps the hub's Wi-Fi icon at its equal-arc ring position for each board: S3 n=6 i=3, P4 n=7 i=4.
-These are the ring indices of the array in ``create_screen_settings_hub``.
+The ``--wheel`` flow taps the hub's Wi-Fi icon at the ring position that ``wheel_hub_wifi_icon`` (``host_sim/uisim/main.c``) computes, then the network list's centre row.
 The flow then drives touch-down, sweep and release commit.
 The ``wheel_hold`` variant drives the 400 ms centre long press back to the Wi-Fi list.
 The flow captures a 5-shot wheel set for all three panels, in ``docs/img/screens/``, ``docs/img/screens/p4/`` and ``docs/img/screens/knob/``.

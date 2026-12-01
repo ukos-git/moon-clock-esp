@@ -150,27 +150,31 @@ evaluated scene geometry — so the audit runs on the raw values.
 Renders
 -------
 
+The renders below come from ``render.py`` (Blender, headless) and show the printed parts as built from ``params.json``.
+The first two show the same chassis with two different seat cartridges; compare the cartridge sizes.
+The P4 4C cartridge is as big as the board.
+The last shows the bare chassis, with its feet, the backstop strut and the collar recess on the back of the faceplate.
+
 .. figure:: ../../hardware/housing/renders/render_hero_s3.png
    :width: 420
-   :alt: The housing with the S3 cartridge fitted
+   :alt: The housing chassis with the S3 seat cartridge fitted.
    :align: center
 
-   The chassis with the S3 seat cartridge. (Render; ``render.py``.)
+   The chassis with the S3 seat cartridge (render).
 
 .. figure:: ../../hardware/housing/renders/render_hero_p4.png
    :width: 420
-   :alt: The housing with the P4 4C cartridge fitted
+   :alt: The housing chassis with the larger P4 4C seat cartridge fitted.
    :align: center
 
-   The P4 4C seat — the cartridge is as big as the board.
+   The chassis with the P4 4C seat cartridge (render).
 
 .. figure:: ../../hardware/housing/renders/render_chassis.png
    :width: 420
-   :alt: The bare chassis
+   :alt: The bare chassis without a seat cartridge, seen from behind.
    :align: center
 
-   The bare chassis (feet, backstop strut, collar recess on the
-   faceplate back).
+   The bare chassis: feet, backstop strut and the collar recess on the faceplate back (render).
 
 The full set (chassis, the four hero shots with a fitted cartridge, and one
 cartridge-only shot per seat) regenerates from ``render.py``; like all

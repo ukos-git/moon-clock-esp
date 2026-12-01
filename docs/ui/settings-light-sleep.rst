@@ -38,6 +38,11 @@ Re-entering the screen re-applies the lock (the per-entry refresh).
 Screenshots
 -----------
 
+The three captures below show the idle-timeout screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 captures the
+numbered badges match the Elements table; the knob capture is the raw
+panel.
+
 .. figure:: ../img/screens/annot/settings-light-sleep_s3.png
    :alt: The idle-timeout screen on the S3 panel, with numbered callouts on the caption, the roller, the power-off toggle and the exit.
    :align: center

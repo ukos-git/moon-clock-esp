@@ -35,6 +35,10 @@ It uses the same stop path as the touch dismiss (the dedicated input-device call
 Screenshots
 -----------
 
+The three captures below show the alarm screen on each family panel: the
+S3, the P4 and the knob. On the S3 and P4 captures the numbered badges
+match the Elements table; the knob capture is the raw panel.
+
 .. figure:: ../img/screens/annot/alarm_s3.png
    :alt: The alarm screen on the S3 panel, with numbered callouts on each element.
    :align: center
@@ -96,29 +100,44 @@ The two AMOLED clocks have the codec and a speaker amplifier.
 The knob has neither: it answers the same header with silent no-ops (``components/knob_ui/knob_alarm_audio_stub.c``), so the shared :csrc:`actions.c` links on all three boards.
 Both init steps (opening the codec, allocating the loops) fail softly, like the IMU: on failure the alarm stays display-only and the sound selection still remembers its choice.
 
+The first figure seals the whole chain.
+Boot ``alarm_audio_init`` joins the ES8311 to the I2C bus that the touch, IMU and RTC already use, and bakes the four 1 s loops (176 400 B of PSRAM).
+An alarm starts one player task at a time; the fade-out is the task's own job, and the knob's silent stub closes the chain.
+
 .. figure:: ../_graphs/alarm-audio.svg
    :alt: The alarm ring chain: boot init, the four PSRAM loops, a ring starting the player task, the task's own fade, and the knob's silent stub.
    :align: center
 
-   The whole chain sealed. Boot ``alarm_audio_init`` joins the ES8311 to the I2C bus that the touch, IMU and RTC already use, and bakes the four 1 s loops (176 400 B of PSRAM). An alarm starts one player task at a time; the fade-out is the task's own job, and the knob's silent stub closes the chain.
+   Read top to bottom from boot init to the fade. Grey boxes open in the next two figures; the amber box is the soft-fail branch and the dashed box the knob's silent stub.
+
+The second figure opens the four loops:
+
+- 0 Two-Tone A5/E5 (880/659.26 Hz, 4×250 ms);
+- 1 Beep (2 kHz square, 3×200 ms bursts);
+- 2 Bell (880 Hz plus 1760/2640/3520 partials, exponential decay τ = 350 ms);
+- 3 Arpeggio (C5-E5-G5-C6, 4×250 ms).
+
+All are mono s16 at 22 050 Hz with 10 ms attack and release against clicks.
+The knob's stub reports all four names as "Silent".
 
 .. figure:: ../_graphs/alarm-audio-loops.svg
    :alt: The four baked loops: Two-Tone A5/E5, Beep at 2 kHz, Bell with partials, and Arpeggio C5-E5-G5-C6.
    :align: center
 
-   The four loops: 0 Two-Tone A5/E5 (880/659.26 Hz, 4×250 ms), 1 Beep (2 kHz square, 3×200 ms bursts), 2 Bell (880 Hz plus 1760/2640/3520 partials, exponential decay τ = 350 ms), 3 Arpeggio (C5-E5-G5-C6, 4×250 ms). All are mono s16 at 22 050 Hz with 10 ms attack and release against clicks. The knob's stub reports all four names as "Silent".
+   Read top to bottom: the boot bake, then one box per loop with its id, notes and timing; the amber box is the selection the roller commits.
 
 The player task is 6 KiB at priority 4, with volume 75 and a 2500 ms ramp.
 The preview uses the same player for one pass with a 300 ms ramp; ``s_busy`` makes ring and preview mutually exclusive.
 The blocking ``esp_codec_dev_write`` of 1024-sample chunks (about 47 ms each) is the task's clock, so the ramp, computed from wall time, can never run ahead of the sound.
 The touch dismiss never touches the codec.
 It only raises the stop flag; the task then fades itself by −5 every 10 ms (about 150 ms), closes the DAC and deletes itself.
+The third figure opens the player task.
 
 .. figure:: ../_graphs/alarm-audio-play.svg
    :alt: The player task: ring or preview into codec open, blocking 1024-sample chunks pacing the ramp, and the dismiss raising only the stop flag.
    :align: center
 
-   The player task opened. Read it from the ring or preview start at the top to the self-delete at the bottom; the dismiss enters only through the stop flag.
+   Read from the ring or preview start at the top to the self-delete at the bottom. The dashed loop is the next chunk; the amber dismiss enters only through the stop flag, seen at a chunk edge.
 
 Where to go next
 ----------------

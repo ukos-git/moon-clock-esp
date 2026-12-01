@@ -106,7 +106,7 @@ Measured on the device
 
 On-device captures ran clean (0 WDT, 0 panic):
 
-- The final bake takes about 959 ms at 650 px.
+- The full-resolution bake at 650 px measured about 959 ms with the earlier 618-wide albedo; with today's 2048-wide albedo the bake median is about 1543 ms (the PSRAM-load floor, :doc:`performance <../verification/performance>`).
 - The ``moon_panel_draw_wait`` retry absorbs the async-DMA rejects, with 0 dropped strips. The atomic flushes use the retry on the same path.
 
 :doc:`The binary-size chronology <../verification/binary>` tracks the current P4 and S3 binary sizes.
@@ -119,23 +119,35 @@ The overview below draws each bus as one closed box.
 The two sketches after it open the bus bars to every GPIO number and show how waking differs from the S3.
 The board carries no RTC IC and no IO expander, so ``board_io_expander_init()`` returns ``NULL`` and the only wake source is a software ``esp_timer`` one-shot.
 
+In the overview there are four buses: MIPI-DSI to the JD9365 IPS panel, I²C to the GT911 touch, SDIO to the ESP32-C6 Wi-Fi chip (through esp_hosted) and I²S to the ES8311 codec.
+Side boxes carry the 32 MB flash budget and the 200 MHz PSRAM that feeds the DPI FIFO.
+
 .. figure:: ../_graphs/p4-wiring.svg
    :alt: The P4 board's parts grouped by bus: MIPI-DSI to the panel, I²C to touch, SDIO to the C6 Wi-Fi chip, I²S to the codec.
    :align: center
 
-   One box per bus: MIPI-DSI (JD9365 IPS), I²C (GT911 touch), SDIO (ESP32-C6 Wi-Fi via esp_hosted), I²S (ES8311 codec), plus the 32 MB flash budget and the 200 MHz PSRAM that feeds the DPI FIFO. The green callout is the wake path that the last sketch opens.
+   Read left to right: the P4 on the left, one box per bus, each bus fanning out to its parts. The green callout is the wake path that the last sketch opens.
+
+The second sketch opens the buses pin by pin.
+MIPI-DSI runs 2 data lanes at 1500 Mb/s, RGB888, to the JD9365 (backlight GPIO 26, RST GPIO 27).
+I²C runs SCL GPIO8 and SDA GPIO7 to the GT911, whose RST and INT are not connected, so the driver polls.
+SDIO goes to the ESP32-C6 (esp_hosted 1.4.7, esp_wifi_remote 0.14.5).
+I²S runs SCLK 12, MCLK 13, LCLK 10 and DOUT 9 to the ES8311.
 
 .. figure:: ../_graphs/p4-wiring-bus.svg
    :alt: The P4 buses drawn pin by pin, with every GPIO number.
    :align: center
 
-   The buses pin by pin. MIPI-DSI: 2 data lanes at 1500 Mb/s, RGB888, to the JD9365 (backlight GPIO 26, RST GPIO 27). I²C: SCL GPIO8, SDA GPIO7 to the GT911, whose RST and INT are NC, so the driver polls. SDIO to the ESP32-C6 (esp_hosted 1.4.7, esp_wifi_remote 0.14.5). I²S: SCLK 12, MCLK 13, LCLK 10, DOUT 9 to the ES8311.
+   Each bus bar lists its GPIO numbers on the edges to its parts.
+
+The last sketch shows why a pending alarm changes the sleep depth.
+With no RTC and a NULL expander, only an ``esp_timer`` one-shot on a running CPU can wake the board.
 
 .. figure:: ../_graphs/p4-wiring-wake.svg
    :alt: The P4 wake path: with no RTC and no expander, only an esp_timer one-shot can wake the board.
    :align: center
 
-   The wake path. With no RTC and a NULL expander, only an esp_timer one-shot on a running CPU can wake the board, so a pending alarm keeps the device in light sleep instead of the deep state.
+   Read left to right: the board fact leads (green) to the only wake source and to the sleep depth a pending alarm allows, both on the P4.
 
 The green box is the wake-up caveat.
 With no RTC and no expander, only a running CPU's ``esp_timer`` one-shot can catch an alarm.
