@@ -753,6 +753,8 @@ It parses that same table (``docs/tools/gen_binary_figs.py``), so checker, page 
 Check 9 of that same script enforces the :doc:`style guide's <../project/style-guide>` no-line-ref rule across every RST page and ``_graphs`` figure: a ``:NNN`` or ``file.c:NNN`` that is not a time, a CSS value, a USB id, a format spec or part of a URL is a drift hit.
 Code is referenced by symbol, never by line number.
 
+Check 10 enforces the page brief: every page that shows a reading-level strip (the ``moonlevel`` extension's ``level_of`` decides which) must open with a ``.. brief:`` comment that has a *They already know* line, because the strip prints that line to the reader.
+
 The C API reference (Doxygen + Breathe)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

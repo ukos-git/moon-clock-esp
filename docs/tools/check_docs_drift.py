@@ -57,6 +57,11 @@ Checks
    ``min-height:560px``, ``margin:0 0 18px``), USB vendor:product ids
    (``303a:1001``, ``1a86:55d3``), Python format specs (``{h+1:04d}``)
    and URLs are exempt.
+10. every page that carries a reading-level strip (the ``moonlevel``
+    extension's ``level_of`` decides, so the mapping is single-sourced)
+    opens with a ``.. brief:`` comment that has a ``They already
+    know:`` line — the strip prints that line to the reader, and the
+    style guide's page brief is the page's contract with its level.
 
 Exit 0 = no drift; exit 1 = drift (each line printed as ``DRIFT:``).
 
@@ -676,10 +681,32 @@ def check_line_refs() -> None:
                       f"(no-line-ref rule)")
 
 
+def check_briefs() -> None:
+    """Every level-stripped page has a brief with its prerequisites (check 10)."""
+    sys.path.insert(0, str(DOCS / "extensions"))
+    from moonlevel import level_of  # the single page -> level mapping
+    for p in sorted(DOCS.rglob("*.rst")):
+        rel = p.relative_to(DOCS)
+        if any(part.startswith(("_", ".")) for part in rel.parts):
+            continue
+        docname = rel.with_suffix("").as_posix()
+        if level_of(docname) is None:
+            continue
+        head = p.read_text()[:2000]
+        m = re.search(r"^\.\. brief:\s*\n((?:[ \t]+.*\n?)+)", head, re.M)
+        if not m:
+            drift(f"{p.relative_to(REPO)}: no '.. brief:' under the title "
+                  f"(the page brief, docs/project/style-guide.rst)")
+        elif "They already know:" not in m.group(1):
+            drift(f"{p.relative_to(REPO)}: the brief has no 'They already "
+                  f"know:' line (the level strip prints it)")
+
+
 def main() -> int:
     for fn in (check_kconfig, check_moon_consts, check_partitions,
                check_ui_matrix, check_binary_sizes, check_figure_orphans,
-               check_raw_blocks, check_pinned_numbers, check_line_refs):
+               check_raw_blocks, check_pinned_numbers, check_line_refs,
+               check_briefs):
         fn()
     for d in drifts:
         print(f"DRIFT: {d}")

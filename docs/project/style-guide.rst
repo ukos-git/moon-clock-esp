@@ -98,7 +98,9 @@ reader and its job. It does not render:
 
 The *They already know* line is shown to readers, in the level strip
 above the title, so write it as a plain list a reader can check
-themselves against.
+themselves against. ``docs/tools/check_docs_drift.py`` (check 10)
+fails a page that has a level strip but no brief, or a brief without
+this line.
 
 If you cannot fill in the third line, the page does not have a job
 yet. Keep each page to one type. Tutorials teach by doing, with one

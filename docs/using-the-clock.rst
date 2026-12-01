@@ -217,3 +217,10 @@ There is a faint Moon shape on a dark screen
    The main board has an AMOLED screen. A picture shown for a long time
    can leave a faint trace. This is expected for this clock and does
    not affect reading the time.
+
+Where to go next
+----------------
+
+- :doc:`How the clock works <how-it-works>`: why the Moon on the screen looks the way it does.
+- :doc:`Print a case <housing>`: a 3D-printed stand for the board.
+- :doc:`The screens <ui/index>`: every screen in detail, with the settings behind it (level 3, for developers).

@@ -196,4 +196,6 @@ Where to go next
 - To learn the controls: :doc:`Using the clock <using-the-clock>`.
 - To see the full model with equations: :doc:`The science
   <science/index>`.
+- To see what is on the boards and how they are wired: :doc:`The
+  hardware <hardware/index>`.
 - For words you have not met before: :doc:`the glossary <glossary>`.

@@ -124,8 +124,10 @@ system, build steps) **update the site** — do not let it drift:
    (Kconfig/consts/partitions), the UI reachability matrix and its screenshots,
    the binary-size rows, and the no-line-ref rule (check 9: any `:NNN` /
    `file.c:NNN` that is not a time, CSS value, USB id, format spec or URL is a
-   `DRIFT:` line). Commit docs with the code change (the generated media stays
-   out — it is gitignored).
+   `DRIFT:` line) and the page-brief rule (check 10: every page with a
+   reading-level strip needs a `.. brief:` with a `They already know:` line).
+   Commit docs with the code change (the generated media stays out — it is
+   gitignored).
 
 ## Hard invariants (violations ship visible bugs)
 
@@ -309,8 +311,9 @@ docs/.venv/bin/python docs/tools/check_docs_drift.py           # drift gate: the
                                                                # partitions), the UI reachability
                                                                # matrix + its screenshots, the
                                                                # binary-size rows vs the live
-                                                               # sources, and the no-line-ref rule
-                                                               # (check 9) (exit 1 = DRIFT: lines)
+                                                               # sources, the no-line-ref rule
+                                                               # (check 9) and the page briefs
+                                                               # (check 10) (exit 1 = DRIFT: lines)
 docs/.venv/bin/sphinx-build -b media docs docs/_build/media     # THE media regen: scripted figs + the D2
                                                                # figure render (docs/_graphs/{,c4}/*.svg,
                                                                # _regen_d2) + all three boards'

@@ -117,6 +117,8 @@ Where to go next
 
 - :doc:`How the clock works <how-it-works>` explains what the program
   computes.
+- :doc:`The science <science/index>` gives the model the program
+  computes, with the equations.
 - :doc:`Getting started <getting-started>` puts the same code on a real
   board.
 - :doc:`The portable C core <implementation/core-c>` explains the code
