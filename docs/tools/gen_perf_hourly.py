@@ -13,9 +13,9 @@ up the whole cycle (no 0x51 traffic, no fade) and the arc sweeps the
 watermark (docs/implementation/compute-progress).
 
   warm TF hit, S3          218–276 ms
-  warm TF hit, P4          224–251 ms
+  warm TF hit, P4          224–257 ms
   cold cycle, S3           1910–2487 ms (whole cycle, compute 1743–2034)
-  cold cycle, P4           see P4_COLD below
+  cold cycle, P4           2067 ms (whole cycle, compute 1646)
   static bake, S3 / P4     1743–2217 / 1621–1623 ms (strip-loop compute)
   static bake, knob        1276 ms (knob_moon; the knob has no TF card)
 
@@ -52,10 +52,10 @@ VERM = "#c2410c"    # P4 identity
 RED = "#b91c1c"     # the budget line
 
 # (label, lo_ms, hi_ms, board) — the 2026-12-01 bench, current firmware
-P4_COLD = None  # (lo, hi) once the P4's cold cycle is captured
+P4_COLD = (2067, 2067)  # the 20:00 hour crossing, compute 1646 ms
 ROWS = [
     ("S3 warm TF hit  218–276 ms", 218, 276, "S3"),
-    ("P4 warm TF hit  224–251 ms", 224, 251, "P4"),
+    ("P4 warm TF hit  224–257 ms", 224, 257, "P4"),
     ("S3 cold cycle  1910–2487 ms", 1910, 2487, "S3"),
 ]
 if P4_COLD:

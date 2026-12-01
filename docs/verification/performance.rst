@@ -415,14 +415,14 @@ The same bench put numbers on the hourly path, with
 auto-wake hook for repeated warm cycles.
 
 - **Hourly warm TF hits** land the frame in **218–276 ms** on the S3
-  and **224–251 ms** on the P4, ~8× cheaper than the bake they
+  and **224–257 ms** on the P4, ~8× cheaper than the bake they
   replace. They depend on the ``new_moon_epoch_cached`` memoization.
   Without it, the cache-policy leg re-runs the ~8.2 s ephemeris scan
   every cycle and overruns the 5 s producer budget every time (a
   bench-#44 catch).
 - **The S3's cold cycle** (a miss, a bake and the write-through store)
   takes **1910–2487 ms** for the whole cycle on a 1743–2034 ms compute,
-  inside the 5 s budget. The P4's cold cycle is not captured yet.
+  inside the 5 s budget. The P4's takes **2067 ms** on a 1646 ms compute.
 - **The one-time relief build** takes **2.9 s** on the S3, **1.04 s**
   on the P4 and **722 ms** on the knob. The knob's 1024×512 DEM has a
   quarter of the cells: the **O(N_dem)** signature.
@@ -1371,7 +1371,7 @@ the generator's parsers fail when a source drifts.
   ``clock_alarm_scheduler.c``) has **zero call sites in the repo**.
   The file belongs to the spiffs image, not to the runtime.
 
-  ``settings.txt`` has 2 comment lines and 9 key lines, 329 B computed
+  ``settings.txt`` has 2 comment lines and 7 key lines, 287 B computed
   from the asserted ``fprintf`` template. Only five settings-screen
   writers write it: the sleep-roller commit
   (``event_handler_cb_settings_sleep_roller_released``), the sleep
@@ -1413,7 +1413,7 @@ epoch commit (96, RTC-less boards only). The totals are S3 48, P4 144
 and knob 96. The two zero legs are annotated where their bars are
 missing (the RTC ``#if``, the ``KNOB_BOARD`` source exclusion). The
 right chart sizes one write each: the 8-byte NVS value, the 87 B
-credentials write, the 329 B settings rewrite, the ~82 B meta rewrite
+credentials write, the 287 B settings rewrite, the ~82 B meta rewrite
 (from both boards' asserted templates), the 64 K coredump partition
 bound, and the encoder's file bound ``S²+S²/2+1024``: 241,024 B at
 400 px and 634,774 B at 650. alarm.txt gets a zero stub: its writer
@@ -1693,7 +1693,7 @@ build census counts. It has three panels:
   across the three builds (left);
 - who actually reads each entry (middle), which re-counts the census's
   silence for the menu;
-- the layer the user owns, the nine keys of ``settings.txt`` (right).
+- the layer the user owns, the seven keys of ``settings.txt`` (right).
 
 A configuration option is the product's cheapest component and its
 most numerous, and an option can be silent in four different ways.
@@ -1752,7 +1752,7 @@ fade-to-black. The three observer-view entries are read by the knob's
 own producer in ``knob_ui.c``.
 
 **Right: the user's whole layer.** The user owns not dozens of options
-but **nine keys** in ``settings.txt``. Seven are live:
+but **seven keys** in ``settings.txt``, every one written by a screen:
 
 - the two sleep timeouts, written by the shared sleep-roller commit
   (``screens.c``) and both clamped to 60..1800 s by the store's own
@@ -1767,13 +1767,6 @@ but **nine keys** in ``settings.txt``. Seven are live:
 - the display trim for the wall mount (``screens.c``), parsed and
   clamped to 0..359°, seeded from ``SETTINGS_DISPLAY_ROT_DEFAULT`` 0.
 
-Two keys are ghosts: ``boot_anim_enable`` and ``dusk_anim_enable``.
-They are parsed and re-saved *only so a stale card must not break
-parsing*, in the store's own words. No screen writes them and no getter
-reads them; the only writer in the repo is the ``TEST settings demo``
-in ``main.cpp``. Their seed dots are grey, because the ``#ifndef``
-beside them names a macro that no Kconfig defines.
-
 The figure below draws the three layers side by side. Every number is
 parsed at figure time, and the generator refuses to draw when:
 
@@ -1785,20 +1778,19 @@ parsed at figure time, and the generator refuses to draw when:
 - the twelve BSP options leave the fragments' documented-nowhere
   state;
 - a guard key stops being ``int``;
-- the nine keys of ``settings_store.c`` stop matching its save
+- the seven keys of ``settings_store.c`` stop matching its save
   block.
 
 .. figure:: ../_static/figs/perf_config.png
    :alt: Three panels: menuconfig entries per board as stacked bars, a
-       per-menu ledger of who reads each entry, and a matrix of the nine
+       per-menu ledger of who reads each entry, and a matrix of the seven
        settings.txt keys.
    :figclass: align-center
 
    **Left:** entries per board, one segment per menu; the hatched
    segment is the vendored BSP. **Middle:** entries per menu, coloured
    by who reads them (legend below). **Right:** one row per
-   ``settings.txt`` key; a filled dot means the column's claim holds,
-   the two grey rows are the ghosts.
+   ``settings.txt`` key; a filled dot means the column's claim holds.
 
 The ladder shows three facts that no other ladder can.
 
@@ -1816,12 +1808,9 @@ The ladder shows three facts that no other ladder can.
   ``if:`` clauses. A Kconfig entry can be documented, configured and
   stamped into ``sdkconfig`` at the same time, and still be inert in
   four different ways.
-- **The user's configurability is nine keys wide, and only the save
-  path keeps two of them alive.** Everything else about the device is
-  compiled in. The seven live keys all have a screen writer and a
-  validated range. The two legacy ghosts persist only because dropping
-  them would break parsing of a stale card; they are the runtime
-  layer's own *no such leg* rows.
+- **The user's configurability is seven keys wide.** Everything else
+  about the device is compiled in. Every key has a screen writer and a
+  validated range.
 
 The generator is ``docs/tools/gen_perf_config.py``. Its parsers read:
 
@@ -1831,7 +1820,7 @@ The generator is ``docs/tools/gen_perf_config.py``. Its parsers read:
 - the ``UI_BOARD_SRCS`` set from ``components/ui/CMakeLists.txt``;
 - the ``CONFIG_*`` tokens of every ``.c``/``.h``/``.cpp`` under
   ``components/`` and ``main/``;
-- the seeds, clamps and ghosts of ``settings_store.c``;
+- the seeds and clamps of ``settings_store.c``;
 - the five writer sites in ``screens.c``, whose line numbers are quoted
   live;
 - the three live ``sdkconfig`` files.

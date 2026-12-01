@@ -166,13 +166,14 @@ The reveal-era numbers they replace are in :doc:`/project/history`.
    * - P4 boot now-frame
      - compute **1621–1623 ms** (650/650 rows); the stored hour is up
        at 6.4 s, the now-frame at 23.5 s
+   * - P4 hourly cold cycle
+     - **2067 ms** whole cycle on a 1646 ms compute
    * - P4 hourly warm TF hit
-     - **224–251 ms** frame land, no fade
+     - **224–257 ms** frame land, no fade
    * - Knob boot bake
      - **1276–1379 ms** (360 px, ``knob_moon``); the first bake lands
        28.8 s after boot
 
-The P4's cold hourly cycle is not captured yet: the bench card already held every hour the runs asked for.
 
 Where to go next
 ----------------

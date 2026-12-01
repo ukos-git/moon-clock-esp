@@ -395,7 +395,7 @@
    {
     "board": "P4",
     "name": "hourly warm TF hit (whole cycle)",
-    "ms": 238.0,
+    "ms": 240.0,
     "cat": "fetch"
    },
    {

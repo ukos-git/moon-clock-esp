@@ -225,7 +225,7 @@ The third sketch opens the producers. The boot producer lists the
 stored hours and takes only the newest as the old frame, with a
 neutral tint and no playback in order. The hourly probe and spawn hold
 off meanwhile. A fetch hit tints through the LUT and publishes in
-218–276 ms on the S3 and 224–251 ms on the P4, landing atomically over the old frame. A miss bakes in
+218–276 ms on the S3 and 224–257 ms on the P4, landing atomically over the old frame. A miss bakes in
 strip chunks, with the rows watermark driving the seconds arc, then
 stores write-through so the next fetch hits. The boot producer ends
 with its final now-bake leg, which commits on show. The scratch stays
@@ -723,14 +723,15 @@ full benchmark context is in :doc:`performance
        ``new_moon_epoch_cached`` memoization, :commit:`dabbf475`;
        forced-hourly bench 2026-12-01). The panel does not dim, and the
        hit frame lands atomically over the old one in the bright panel.
-     - **224–251 ms** whole cycle (forced-hourly bench 2026-12-01)
+     - **224–257 ms** whole cycle (forced-hourly bench 2026-12-01)
    * - Hourly refresh, cold card (bake + write-through store)
      - **1910–2487 ms** whole cycle on a bake of 1743–2034 ms (bench
        2026-12-01). The whole cycle is the bake, one atomic show and
        the store, inside the 5 s budget. The old frame is up the whole
        cycle while the seconds arc sweeps the watermark (:doc:`the
        compute progress <compute-progress>`).
-     - not captured yet (the bench card already held the hour)
+     - **2067 ms** whole cycle on a 1646 ms compute (bench
+       2026-12-01, the 20:00 hour crossing)
    * - Boot now-frame (the producer's final leg; the newest stored
        hour, or boot black, stands in meanwhile)
      - compute **2040–2217 ms**; the frame lands **22.8 s** after the

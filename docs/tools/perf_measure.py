@@ -71,7 +71,7 @@ DEVICE_PIPELINES = [
     {"board": "P4", "name": "relief cache build (once, at boot)", "ms": 1039.0, "cat": "build"},
     {"board": "Knob", "name": "relief cache build (once, at boot)", "ms": 722.0, "cat": "build"},
     {"board": "S3", "name": "hourly warm TF hit (whole cycle)", "ms": 247.0, "cat": "fetch"},
-    {"board": "P4", "name": "hourly warm TF hit (whole cycle)", "ms": 238.0, "cat": "fetch"},
+    {"board": "P4", "name": "hourly warm TF hit (whole cycle)", "ms": 240.0, "cat": "fetch"},
     {"board": "both", "name": "screen-switch fade (no pixels written)", "ms": 240.0, "cat": "fade"},
 ]
 # On-device one-core CPU shares from the CONFIG_FREERTOS_HZ probe captures.
