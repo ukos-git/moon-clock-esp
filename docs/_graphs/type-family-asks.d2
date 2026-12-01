@@ -4,8 +4,8 @@
 # two weekday tables). The knob's and main's sources ask NOTHING
 # directly; they ride screens.c. Edge counts are parsed at figure
 # time by docs/tools/gen_perf_glyphs.py; face-group names match
-# type-family-faces.dot. The askers in black boxes are
-# docs/_graphs/type-family.dot (this page). FONTS: 12 pt = the page's
+# type-family-faces.d2. The askers in black boxes are
+# docs/_graphs/type-family.d2 (this page). FONTS: 12 pt = the page's
 # 16 px body text at 1:1 — kept inside the content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
 
@@ -55,6 +55,6 @@ styles  ->  g_solid: "installer" { style: {stroke: "#2b5fb0"; font-color: "#1e3f
 styles  ->  g_regular: "installer" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
 wheel  ->  g_ssid: "52 + pw" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
 ring  ->  g_solid: "5 entries" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
-ring  ->  g_regular: "alarm+moon" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
+ring  ->  g_regular: "alarm+moon+clock" { style: {stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1} }
 days  ->  g_range: "the alphabet" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
 knobx  ->  screens { style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5} }

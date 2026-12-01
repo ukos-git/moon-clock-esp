@@ -4,14 +4,14 @@
 # per-door, the tail is shared. Every edge verified in
 # components/clock/clock_idle.c, clock_cb.c, main/main.cpp and
 # components/ui/actions.c. The internals are in the details:
-#   wake-doors-doors.dot  the per-door guards (indev asymmetry,
+#   wake-doors-doors.d2  the per-door guards (indev asymmetry,
 #                         the WoM interrupt / departure bars,
 #                         the ring-screen bypass)
-#   wake-doors-tail.dot   what action_wake_screen runs — ring stop,
+#   wake-doors-tail.d2   what action_wake_screen runs — ring stop,
 #                         relight, stale-alarm branch, the replay
 #                         hold, the radio hand-off
-# The tilt signal chain is docs/_graphs/tilt-pipeline.dot; the entry
-# ladder is docs/_graphs/sleep-entry.dot.
+# The tilt signal chain is docs/_graphs/tilt-pipeline.d2; the entry
+# ladder is docs/_graphs/sleep-entry.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

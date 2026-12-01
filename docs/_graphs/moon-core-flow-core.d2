@@ -1,8 +1,8 @@
-# The portable core opened (companion to moon-core-flow.dot).
+# The portable core opened (companion to moon-core-flow.d2).
 # components/moon/core — board-blind, allocation-free, shared VERBATIM
 # (device = host_sim = knob). moon_geometry (moon_astro.c + vendored
 # ERFA): ephemeris — sun + moon vectors, phase; O(1), < 0.05 ms on the
-# host; called once per bake (the full chain is geometry-chain.dot).
+# host; called once per bake (the full chain is geometry-chain.d2).
 # assets: pre-baked blobs in flash — albedo 864x432 S3/knob,
 # 2048x1024 P4; DEM 2048x1024, knob 1024x512. moon_relief
 # (moon_bake.c): the gradient cache is built ONCE at boot — int8,
@@ -14,7 +14,7 @@
 # classifies once into a gray->RGB565 tint LUT (blood-moon occlusion
 # rides the LUT). moon_render.c / moon_fixp.c: moon_rotate (Q15.15
 # gather, quarter table) and moon_gray565 (+ warm flag). The finished
-# rows leave through the watermark in moon-core-flow-panel.dot.
+# rows leave through the watermark in moon-core-flow-panel.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
@@ -42,7 +42,7 @@ event: "moon_event —\nclassify once →\ntint LUT" {
 render: "moon_render —\nrotate Q15.15 +\ngray565 (warm)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-out: "→ the panel side\n(panel.dot)" {
+out: "→ the panel side\n(panel.d2)" {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
 }
 

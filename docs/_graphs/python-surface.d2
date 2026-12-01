@@ -5,16 +5,16 @@
 # firmware compiles and flashes; six third parties are imported and
 # one pin is never touched). Every relationship was read out of the
 # source before drawing (comment-stripped greps — same discipline as
-# api-surface.dot); the internals live in the detail sketches, one per
+# api-surface.d2); the internals live in the detail sketches, one per
 # sealed box:
-#   python-surface-imports.dot    the intra-package import arrows
-#   python-surface-deps.dot       which module pulls which third party
-#   python-surface-products.dot   writers -> artifacts -> firmware ends
-#   python-surface-consumers.dot  the five importers, module by module
-# The C half of the same interface is api-surface.dot; the gate's
-# dataflow is image-gate.dot; the pipeline flow through assets.py is
+#   python-surface-imports.d2    the intra-package import arrows
+#   python-surface-deps.d2       which module pulls which third party
+#   python-surface-products.d2   writers -> artifacts -> firmware ends
+#   python-surface-consumers.d2  the five importers, module by module
+# The C half of the same interface is api-surface.d2; the gate's
+# dataflow is image-gate.d2; the pipeline flow through assets.py is
 # the C4 build-verification view (reference/build-system); the
-# compile/flash story is build-seam.dot.
+# compile/flash story is build-seam.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

@@ -4,8 +4,8 @@
 # never a wrong moon on the P4/knob, and never ring an alarm.
 # The internals, with every verified line reference, are in the
 # detail sketches:
-# time-chain-bases.dot the three bases + the fallback chain
-# time-chain-trust.dot the fixers, the trust flag, the gated
+# time-chain-bases.d2 the three bases + the fallback chain
+# time-chain-trust.d2 the fixers, the trust flag, the gated
 # consumers, the asymmetry note
 # Every edge verified in components/clock/clock.c (init,
 # pcf85063a_init, expander, sntp init, boot NTP,
@@ -21,8 +21,8 @@
 # pre-sleep save) and main/main.cpp (settings before clock_init,
 # enable_ntp_sync, airplane before the panel, the
 # poll). The alarm internals around the S3's AF flag and the P4
-# one-shot are docs/_graphs/alarm-lifecycle.dot; the sync STARTERS and
-# their radio plumbing are docs/_graphs/wifi-sync.dot.
+# one-shot are docs/_graphs/alarm-lifecycle.d2; the sync STARTERS and
+# their radio plumbing are docs/_graphs/wifi-sync.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

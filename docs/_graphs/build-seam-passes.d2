@@ -10,7 +10,7 @@
 # all three board builds (an if() hiding a missing component is
 # INVISIBLE in this pass — the knob answers ui's esp_codec_dev
 # REQUIRE with the real managed dep knob_board's manifest declares
-# under a target == esp32s3 rule, build-seam-shims.dot). The knob
+# under a target == esp32s3 rule, build-seam-shims.d2). The knob
 # branch key KNOB_BOARD is promoted
 # into this pass by idf_build_set_property (root CMakeLists) — a
 # plain -D cache variable would not reach it.
@@ -24,7 +24,7 @@
 # fonts_knob (fonts/ 96-48-32, fonts_p4/ 148-74-50,
 # fonts_knob/ 74-37-25 — identical lv_font_t symbol names, 'so
 # fonts.h and every consumer are unchanged').
-# The sealed version is build-seam.dot.
+# The sealed version is build-seam.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

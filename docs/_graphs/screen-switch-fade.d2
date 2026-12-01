@@ -25,7 +25,7 @@
 # current minute in its one frame.
 # The 0x51 rule (exception 1): the brightness ramp writes NO pixels —
 # the CO5300 scales everything on screen at once. s_fade_busy is the
-# 0x51 writers' multiplex: the hourly legs (bake-reveal.dot) and the
+# 0x51 writers' multiplex: the hourly legs (bake-reveal.d2) and the
 # light-sleep dim queue behind it, and moon_ui_panel_brightness_set
 # (the wake / deep-sleep / boot callers) rides under the same rule —
 # a 0x51 queued behind a strip that never completes would park its
@@ -33,8 +33,8 @@
 # charged a full-screen lv_refr_now per step (~175 ms of QSPI strips
 # each) and read as a top-to-bottom CRAWL — that is why the ramp
 # replaced it.
-# The sealed version is screen-switch.dot; the branches are
-# screen-switch-branches.dot.
+# The sealed version is screen-switch.d2; the branches are
+# screen-switch-branches.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

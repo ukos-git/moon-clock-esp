@@ -21,10 +21,10 @@
 #   default) — fix: 103 -> 65-row strips.
 #   Seam lines: serial-log-INVISIBLE — the write path was correct,
 #   the per-strip QSPI re-latch was not; the EYE caught it (fix
-#   1582ddb, one continuous window write; the spin retired
+#   4d361afe, one continuous window write; the spin retired
 #   2026-11-13, the write path underneath stays).
-# The sealed box is device-verify.dot; the flow + grammar are
-# device-verify-capture.dot.
+# The sealed box is device-verify.d2; the flow + grammar are
+# device-verify-capture.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
@@ -52,7 +52,7 @@ i_dma: "lost DMA — SILENT; GPSPI\nREQ/PEND stuck NO HOLDER;\nthe coredump root
 i_dpi: "P4 DPI-FIFO underrun —\ntear per ~28 s, no log;\nfix: 103 → 65-row strips" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-i_seam: "seam lines — log-invisible;\nthe EYE caught it; fix\n1582ddb one window write" {
+i_seam: "seam lines — log-invisible;\nthe EYE caught it; fix\n4d361afe one window write" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 

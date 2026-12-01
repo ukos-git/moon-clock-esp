@@ -1,5 +1,5 @@
 # The at-rest widgets, the register arc, the four keys, and the three
-# machines drawn elsewhere (companion to wheel-commit.dot) — all
+# machines drawn elsewhere (companion to wheel-commit.d2) — all
 # components/ui/screens.c. At rest, every widget is pre-built ONCE at
 # boot; a press only toggles text/colour/angle. 26 at-rest letters r
 # 168 (32 px SSID font — the 48 px font is a digits subset), each
@@ -21,7 +21,7 @@
 # digit/symbol registers (the stray Z after a register switch). COMMIT
 # PRESSED: empty -> log + ignore; else wifi_credentials_write
 # (ssid, pw) -> action_start_wifi_sync() — past this node the picture
-# belongs to wifi-sync.dot. DISCARD PRESSED: entry non-empty ->
+# belongs to wifi-sync.d2. DISCARD PRESSED: entry non-empty ->
 # CLEAR it (the zero-input exit doubles as the X: an EMPTY entry EXITS
 # to the WiFi list). Centre box: SHORT_CLICKED -> BACKSPACE;
 # LONG_PRESSED -> back to the WiFi list, no write no sync — v2's only
@@ -40,7 +40,7 @@
 # aimed at the band middle (140+WHEEL_C)/2, keys at r 114) so the tour
 # taps never duplicate the layout. NOT drawn here: who READS the finger
 # (the 33 ms LVGL indev timer, CST9217 IRQ vs GT911 polling) is
-# input-chain.dot; everything AFTER credentials_write is wifi-sync.dot;
+# input-chain.d2; everything AFTER credentials_write is wifi-sync.d2;
 # the hub-ring path INTO this screen is the reachability matrix in
 # ui/index.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
@@ -67,13 +67,13 @@ commitpress: "COMMIT —\ncredentials_write\n→ wifi-sync; empty\nignored" {
 discardpress: "DISCARD —\nnon-empty CLEAR;\nempty EXITS to\nthe list" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-centerpress: "centre — tap\nBACKSPACE, long-press\n(400 ms) → list,\nthe only in-ring exit" {
+centerpress: "centre — tap\nBACKSPACE, long-press\n(400 ms) → list\n(empty DISCARD also exits)" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
 knobpath: "knob — catch\nZ-above mode arc;\ninner-half \"mode 3\"\nbug, WDT 2026-11-11" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-resync: "2 s press re-sync\n(actions.c, )\n— pose-gated, can-\nnot move the letter" {
+resync: "2 s press re-sync\n(action_register_\norientation_touch)\n— pose-gated, can-\nnot move the letter" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 demoptr: "demo — second\npointer, real touch\npath; wheel exposes\nband middle + r 114" {

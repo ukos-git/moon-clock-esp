@@ -41,7 +41,7 @@
 # when clock_sntp_time_trusted() AND (the flag OR now >=
 # next_epoch) — the default/unsynced 2026-01-24 12:00 can never
 # ring a phantom. The S3 needs no such gate: its AF flag is
-# hardware (alarm-lifecycle.dot).
+# hardware (alarm-lifecycle.d2).
 # the P4 unsynced dim (screens.c, compiled out on the
 # S3): the time label sits at LV_OPA_50 while !trusted and
 # brightens on the next tick after the flag flips — an
@@ -53,8 +53,8 @@
 # defaults — and the manual-entry screen (the hub's clock icon)
 # exists on every board as the offline fallback for all three
 # (settings-time.rst).
-# The sealed version is time-chain.dot; the bases are
-# time-chain-bases.dot.
+# The sealed version is time-chain.d2; the bases are
+# time-chain-bases.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

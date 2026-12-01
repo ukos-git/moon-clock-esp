@@ -144,7 +144,7 @@ def main() -> None:
     ax.set_xticks(list(xs), list(DEVICES), fontsize=8)
     ax.set_ylabel("bake wall (ms)")
     ax.set_ylim(0, 2900)
-    ax.set_title("plain bake vs the revealed bake\n(dotted = the accepted window; DATED 2026-11-14 —\nthe reveal was retired by the 2026-11-24 compute repurpose)")
+    ax.set_title("plain bake vs the revealed bake\n(dotted = the accepted window, measured 2026-11-14;\nthe reveal is in the design history)")
     ax.grid(axis="y", color=HAIR, linewidth=0.6)
     ax.set_axisbelow(True)
 

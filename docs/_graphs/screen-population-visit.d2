@@ -4,9 +4,9 @@
 # and only the current screen's ticker runs per frame. Every line
 # ref and quote sits in the page caption; the counts are re-derived
 # by docs/tools/gen_perf_assembly.py. The population in black boxes
-# is docs/_graphs/screen-population.dot (this page); the city is
-# screen-population-city.dot; the fade is docs/_graphs/screen-switch
-# .dot. FONTS: 12 pt = the page's 16 px body text at 1:1 — kept
+# is docs/_graphs/screen-population.d2 (this page); the city is
+# screen-population-city.d2; the fade is docs/_graphs/screen-switch
+# .d2. FONTS: 12 pt = the page's 16 px body text at 1:1 — kept
 # inside the content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
 
@@ -21,7 +21,7 @@ refresh: "exactly 11 cases —\nrollers re-seed,\nnothing rebuilds" {
 tick: "ui_tick dispatches\nthe 17 tickers —\nonly CURRENT ticks" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-fade: "0x51 fade-to-black —\nmoon→moon skips\n(screen-switch.dot)" {
+fade: "0x51 fade-to-black —\nmoon→moon skips\n(screen-switch.d2)" {
   style: {fill: "#f2f2ef"; stroke: "#9a9a9a"; font-color: "#6b6b6b"; stroke-width: 1; stroke-dash: 5}
 }
 

@@ -10,13 +10,13 @@
 # (promoted into that pass) and only SRCS/INCLUDES branch on it. The
 # sealed shape is this sketch; the internals are opened in the detail
 # sketches:
-# build-seam-projects.dot the P4 block, the knob KNOB_BOARD block,
+# build-seam-projects.d2 the P4 block, the knob KNOB_BOARD block,
 # and the three locks
-# build-seam-passes.dot the two CMake passes, the literal
+# build-seam-passes.d2 the two CMake passes, the literal
 # REQUIRES, the KNOB_BOARD SRCS branch
-# build-seam-shims.dot how the knob's board/imu rows + real
+# build-seam-shims.d2 how the knob's board/imu rows + real
 # managed deps answer the shared REQUIRES
-# build-seam-guards.dot the one configure-time FATAL_ERROR trio,
+# build-seam-guards.d2 the one configure-time FATAL_ERROR trio,
 # run by all three boards
 # Every edge verified in CMakeLists.txt (P4 block, S3-clock
 # knob_board exclusion, knob KNOB_BOARD block,

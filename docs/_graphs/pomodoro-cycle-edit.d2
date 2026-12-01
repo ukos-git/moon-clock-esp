@@ -1,5 +1,5 @@
 # The pomodoro settings machine opened (companion to
-# pomodoro-cycle.dot). The alarm-rules screen (screens.c): three
+# pomodoro-cycle.d2). The alarm-rules screen (screens.c): three
 # glyphs with colors straight from clock_alarm_rule_types() — bit 0
 # interval (stopwatch), bit 1 fixed (alarm clock); the central
 # alarm-clock is white while ANY rule is loaded, moon grey when
@@ -8,7 +8,7 @@
 # (CLICKED): types == 0 -> RETURN ("already off; re-arming goes
 # through the two entries"); else clock_alarm_deactivate_all -> "# no
 # alarms" whole-file write + reload — the ZERO branch (arm cleared,
-# cache dropped, home row --:--) is alarm-lifecycle.dot's disarm
+# cache dropped, home row --:--) is alarm-lifecycle.d2's disarm
 # invariant. The entries are MUTUALLY EXCLUSIVE (comment +
 # scheduler): each setter rewrites /spiffs/alarm.txt with ITS single
 # rule, so exactly one kind exists and rule_types is at most one bit.

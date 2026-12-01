@@ -33,8 +33,8 @@
 # Z" (moon_ui.c), "panel draw not accepted: …" (moon_ui.c),
 # ESP_ERR_NO_MEM from the flush (the BSP's return) — ANY one is a
 # verification failure; the count over the window must be 0.
-# The sealed box is device-verify.dot; the surfaces are
-# device-verify-surfaces.dot.
+# The sealed box is device-verify.d2; the surfaces are
+# device-verify-surfaces.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
@@ -53,7 +53,7 @@ lsl: "light sleep — switch,\nseconds pause, dim to 25 %,\nRTC countdown armed 
 deep: "deep sleep — backlight off,\nUI tick + seconds timers\npaused (actions.c)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-wake: "wake — the phase shows\nSTATIC; SIGNATURE: the\nseconds arc advances WHILE\nbackground wifi_sync runs" {
+wake: "wake — the phase shows\nSTATIC; SIGNATURE: the\nWiFi indicator grey → white,\nthen airplane + seconds arc" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 progress: "PROGRESS — the pairs prove\nthe endpoints were reached" {

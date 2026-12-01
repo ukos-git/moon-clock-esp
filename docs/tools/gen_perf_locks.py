@@ -59,10 +59,10 @@ SystemExits when its fact moved:
       (s_lvgl_holder/s_lvgl_depth, owner bump, non-owner give
       rejected); exactly one xSemaphoreTake in the whole file; the
       18 wrapper entries across five files (the ladder's 3 rung entries
-      ride the SAME wrapper since 2026-11-28); four SEQ_CST fences
-      together with knob_moon.c (three in knob_ui.c — the boot movie's
-      movie_publish producer fence retired 2026-11-28 with the movie —
-      plus the row watermark in knob_moon.c).
+      ride the SAME wrapper since 2026-11-28); four SEQ_CST fences,
+      all in knob_ui.c (the bake's and the observer re-gather's s_pub
+      publishes, the swap reader's pairing fence, and the watermark
+      owner-clear).
   components/clock/clock_sntp.c + components/wifi/wifi.c — the two
       event groups, both waits bounded (caller timeout 10 s via
       CONFIG_CLOCK_NTP_TIMEOUT_MS on the clocks, 20 s/2 s seeds on
@@ -257,9 +257,7 @@ def main() -> None:
         raise SystemExit(f"event groups: {evgroup_create} create / "
                          f"{evgroup_wait} wait — expected 2/2")
     if fence_sites != {os.path.join("components", "knob_ui",
-                                    "knob_ui.c"): 3,
-                       os.path.join("components", "knob_moon",
-                                    "knob_moon.c"): 1}:
+                                    "knob_ui.c"): 4}:
         raise SystemExit(f"SEQ_CST fence census moved: {fence_sites}")
     if notify_gives != 1 or notify_takes != 1:
         raise SystemExit(f"notify census moved: {notify_gives} give / "

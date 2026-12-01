@@ -1,15 +1,15 @@
 # The P4 port as seams, as a black box: one app tree, every board
 # fact behind one gate. The internals are opened in the detail
 # sketches:
-#   p4-port-seams-app.dot    the four board-blind components and the
+#   p4-port-seams-app.d2    the four board-blind components and the
 #                            shim they all funnel through
-#   p4-port-seams-chips.dot  the P4's two chips — the JD9365 panel
+#   p4-port-seams-chips.d2  the P4's two chips — the JD9365 panel
 #                            and the ESP32-C6 radio over SDIO
 # The one identity that survives every split: the shim
 # (components/board) is the ONLY place "S3" and "P4" coexist as an
 # #if. The esp_wifi call leaves wifi_manager.c unchanged and arrives
 # at the C6 through esp_wifi_remote + esp_hosted. The build side is
-# the 3-file defaults split (sdkconfig-merge.dot) with its own build
+# the 3-file defaults split (sdkconfig-merge.d2) with its own build
 # dir (-B build/p4) and own lock (dependencies.lock.p4) — a stray
 # board line in the wrong file is the CMakeLists' FATAL_ERROR.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the

@@ -1,4 +1,4 @@
-# The rule arithmetic opened (companion to pomodoro-cycle.dot), all in
+# The rule arithmetic opened (companion to pomodoro-cycle.d2), all in
 # clock_alarm_scheduler.c + actions.c. clock_alarm_set_pomodoro_interval
 # gate 1..1440 — a 0 or 25 h interval is ESP_ERR_INVALID_ARG
 # (the screen's 0-reject is the friendly half of this gate); renders
@@ -27,7 +27,7 @@
 # minute tick re-runs it (actions.c) because "the alarm's
 # weekday prefix flips exactly at the 24 h boundary and the time after
 # a fire/re-arm" — the row is a VIEW of the cache, never a second
-# schedule. The FIRE is alarm-lifecycle.dot.
+# schedule. The FIRE is alarm-lifecycle.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
@@ -46,7 +46,7 @@ arm: "arming funnel —\ncache the nearest,\nthen PCF ALM or\nesp_timer" {
 home: "home row \"%d:%02d\"\n— no leading zero;\nweekday > 24 h;\n--:-- when none" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-fire: "the ring — the\nlifecycle's (alarm-\nlifecycle.dot)" {
+fire: "the ring — the\nlifecycle's (alarm-\nlifecycle.d2)" {
   shape: document
   style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
 }

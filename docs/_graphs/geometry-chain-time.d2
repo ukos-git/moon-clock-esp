@@ -1,11 +1,11 @@
 # One instant in: time to TT, and the cheap ephemeris (companion to
-# geometry-chain.dot). All citations components/moon/core/moon_astro.c
+# geometry-chain.d2). All citations components/moon/core/moon_astro.c
 # unless noted. d_ut = epoch/86400 + 2440587.5 — JD(UT); d =
 # d_ut + 69.184 s − J2000, TT_OFF_S 69.184 at with the
 # comment "TT − UTC in the 2017..2035 range (no leap second in that
 # window)"; then the ERFA split d1 = J2000, d2 = d. The same day
 # counter also spins the body wheel (W at — see
-# geometry-chain-body.dot). eraEpv00(d1, d2) — Earth–Moon
+# geometry-chain-body.d2). eraEpv00(d1, d2) — Earth–Moon
 # barycenter around the Sun; a nonzero return ABORTS the whole geometry
 # (return). Sun (geocentric) = −Earth (helio) — the same
 # model the validated astropy "builtin" pipeline uses. eraMoon98(d1,
@@ -16,7 +16,7 @@
 # distances are thrown away HERE, which is why a cheap ephemeris is
 # precisely adequate (only directions reach the shader). The app only
 # ever reaches the epoch through clock_get_utc_epoch's validate gate
-# (time-chain.dot).
+# (time-chain.d2).
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
@@ -35,7 +35,7 @@ moon98: "eraMoon98 —\nMoon about the geo-\ncenter, mg in AU" {
 dirs: "S, E, L unit -\n102 — the LINE OF\nSIGHT; distances\nthrown away HERE" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-w0: "the same day\ncounter → W at \n(see -body.dot)" {
+w0: "the same day\ncounter → W at \n(see -body.d2)" {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
 }
 

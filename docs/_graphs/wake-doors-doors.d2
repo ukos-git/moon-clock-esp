@@ -18,15 +18,15 @@
 # bars (5 deg activity while awake, 20 deg UI_IMU_WAKE_DEG while
 # asleep) held for a 2-sample streak; the <= 1/s rate cap is the 1 Hz
 # call site — raw deltas are the "the clock woke itself" bug class.
-# The full signal chain is tilt-pipeline.dot.
+# The full signal chain is tilt-pipeline.d2.
 # The alarm door: action_alarm_triggered sets g_asleep = true (the
 # alarm screen counts as asleep) and g_alarm_active = true. While
 # AWAKE at the ringing screen the idle door cannot fire (tap-while-
 # awake only resets the timer) — alarm_indev_read_cb is the second
 # indev cb that dismisses anyway: g_alarm_active &&
 # !clock_is_idle() -> action_wake_screen on the SAME press.
-# The sealed version is wake-doors.dot; the tail is
-# wake-doors-tail.dot.
+# The sealed version is wake-doors.d2; the tail is
+# wake-doors-tail.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
@@ -51,7 +51,7 @@ byp: "second indev cb —\nactive, not idle: the\ndismiss bypasses" {
 fun2: "the one trigger\nfunnel" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
 }
-tail2: "the shared tail —\nwake-doors-tail.dot" {
+tail2: "the shared tail —\nwake-doors-tail.d2" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 

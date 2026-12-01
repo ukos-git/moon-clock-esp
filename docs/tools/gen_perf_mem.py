@@ -238,7 +238,7 @@ for bi, (nm, d) in enumerate(zip(names, data)):
         bottom += b
 ax_m.text(0.5, -0.24,
           "clock stacks: wifi_sync 6144 · hang_watch 6144 · panel_wdg 4096 ·\n"
-          "rebake/hourly/orbit/replay 4×12288 · moon_event 12288 (PSRAM)\n"
+          "rebake/hourly/orbit/boot 4×12288 · moon_event 12288 (PSRAM)\n"
           "knob stacks: knob_moon 12288 (internal RAM) · knob_swap 8192\n"
           "S3-only: drain row DRAM 932 B · LVGL pool = static .bss array",
           transform=ax_m.transAxes, ha="center", va="top", fontsize=5.6, color=MUTED)

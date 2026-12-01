@@ -439,7 +439,7 @@ def main() -> None:
               framealpha=0.95)
     ax.text(0.02, 0.02,
             "settings.txt / wifi_credentials.txt / coredump are EVENT\n"
-            "writes: 4 screen writers + 1 TEST demo / 1 provisioning\n"
+            "writes: 5 screen writers + 1 TEST demo / 1 provisioning\n"
             "commit / 0 bytes until a crash — never the day bar.",
             transform=ax.transAxes, ha="left", va="bottom", fontsize=6.0,
             color=MUTED)
@@ -450,7 +450,7 @@ def main() -> None:
         (f"TF hourly frame — P4 cap\nS²+S²/{div}+{tail}", cap_p4, VERM, True, ""),
         (f"TF hourly frame — S3 cap\nS²+S²/{div}+{tail}", cap_s3, BLUE, True, ""),
         ("coredump partition — knob\n(only on a crash)", cd_bytes, VIOLET, False, ""),
-        ("settings.txt rewrite\n(2 comments + 7 keys)", settings_bytes, AMBER, False, ""),
+        ("settings.txt rewrite\n(2 comments + 9 keys)", settings_bytes, AMBER, False, ""),
         (f"meta.txt rewrite (7 lines)\nS3 {m_s3} B / P4 {m_p4} B", m_p4, AMBER, False, ""),
         ("wifi_credentials.txt\n(3 comments + SSID + pw)", wifi_bytes, AMBER, False, ""),
         ("NVS epoch commit\n(nvs_set_i64 value)", 8, STEEL, False, ""),

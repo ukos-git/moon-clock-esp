@@ -10,15 +10,15 @@
 # es(d) = a·x + b·x² + c·x³, x = max(−d, 0) —
 # "Phase-independent earthshine", zero on every d ≥ 0, so the
 # lit-side addition is a no-op.
-# Shared machines: blood moon (sky-events.dot owns the classifier) —
+# Shared machines: blood moon (sky-events.d2 owns the classifier) —
 # if bev->blood, L *= 1 − 0.85·occ BEFORE the LUT, lit
 # side only: "the backlit night side (lns, unmodified) is untouched";
 # body-frame constancy — the backlit color is a function of the
 # surface direction + the epoch's fixed S only, the camera basis
 # selects WHICH pixels exist, never their color; one static shade
 # map, only the projection rotates.
-# The sealed version is dark-side.dot (this page); the blend is
-# dark-side-branch.dot; the night test is dark-side-night.dot.
+# The sealed version is dark-side.d2 (this page); the blend is
+# dark-side-branch.d2; the night test is dark-side-night.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

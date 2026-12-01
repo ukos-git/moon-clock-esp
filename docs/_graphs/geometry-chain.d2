@@ -15,13 +15,13 @@
 # shadow triple) and components/moon/include/moon_event.h (the
 # cone constants). The gate's tolerance numbers (0.6/0.6/2.0 deg) are
 # assets/images/moon/moon/constants.py GEO_*_TOL_DEG.
-# Four boxes in sequence: the time to TT (geometry-chain-time.dot
+# Four boxes in sequence: the time to TT (geometry-chain-time.d2
 # carries the JD/TT arithmetic + the vendored ERFA ephemeris + the
 # three unit directions), the calibrated body frame (the same file,
-# and geometry-chain-body.dot for the two-number rotation), the camera
-# basis + scalars + eclipse shadow (geometry-chain-view.dot), then the
+# and geometry-chain-body.d2 for the two-number rotation), the camera
+# basis + scalars + eclipse shadow (geometry-chain-view.d2), then the
 # struct out. The pipeline AROUND this chain — who calls moon_geometry
-# and where the finished frame goes — is docs/_graphs/moon-core-flow.dot
+# and where the finished frame goes — is docs/_graphs/moon-core-flow.d2
 # (implementation/core-c.rst); the shading that consumes the four
 # arrows is science/lighting.rst; the sampling resolution of the
 # textures these lookups hit is the resolution funnel in

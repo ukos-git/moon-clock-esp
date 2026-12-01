@@ -17,8 +17,8 @@
 # wins over every default line), so a changed default needs the
 # stale pin deleted. The root CMakeLists' board/target guard
 # FATAL_ERRORs when IDF_TARGET and the BOARD choice disagree.
-# The build sequence around this is build-flash.dot; the seam the P4
-# pins configure is p4-port-seams.dot.
+# The build sequence around this is build-flash.d2; the seam the P4
+# pins configure is p4-port-seams.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
@@ -40,6 +40,12 @@ s3live: "sdkconfig — the S3\nlive config" {
 p4live: "sdkconfig.p4 — the P4\nlive config" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
+knobfile: ".knob — BOARD_KNOB=y,\npartitions_knob.csv, no\nPCF85063A; passed with\n-D SDKCONFIG_DEFAULTS" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+knoblive: "sdkconfig.knob — the\nknob live config" {
+  style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
+}
 guard: "root CMakeLists:\nFATAL_ERROR on target /\nboard-choice mismatch" {
   style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
 }
@@ -50,3 +56,6 @@ shared  ->  p4file { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 p4file  ->  p4live { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 s3live  ->  guard { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 p4live  ->  guard { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+shared  ->  knobfile { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+knobfile  ->  knoblive { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+knoblive  ->  guard { style: {stroke: "#8a8a8a"; stroke-width: 1} }

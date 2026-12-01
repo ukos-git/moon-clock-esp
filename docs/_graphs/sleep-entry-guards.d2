@@ -9,7 +9,7 @@
 # clock_idle_check_cb (the ladder never even starts); the
 # deep_sleep_countdown_enable flag gates THIS ladder at the sole arm
 # site — countdown off, the one-shot is never armed and the device
-# stays dimmed in light sleep (the staylit branch in sleep-entry.dot).
+# stays dimmed in light sleep (the staylit branch in sleep-entry.d2).
 # Guard 1 — DEMO MODE: refuse the transition AND clock_timer_disable
 # (a dead-black panel mid-recording would ruin the take).
 # Guard 2 — the P4 with a PENDING alarm: the deep state is
@@ -36,7 +36,7 @@
 # timeout period: settings_idle_timeout_sec (CLOCK_IDLE_TIMEOUT_SEC,
 # default 60 s, 60..1800), any tap/tilt resets it (main.cpp
 # registers the callback).
-# The sealed version is sleep-entry.dot.
+# The sealed version is sleep-entry.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

@@ -2,8 +2,8 @@
 # boxes. The numbers (25-row strips, 23.3 KiB, 32 KiB DMA cap, 23,300
 # B, depth-1 queue, 2 s / 3 s caps, the witness timings, the heal/
 # restart split) live in the detail sketches and their headers:
-# flush-path-strip.dot the strip's journey with every byte count
-# flush-path-witness.dot the three witnesses and the heal/restart
+# flush-path-strip.d2 the strip's journey with every byte count
+# flush-path-witness.d2 the three witnesses and the heal/restart
 # split
 # Every edge verified in components/ui/moon_ui.c (wait cb,
 # watchdog -, drain verify -, wrapper -, strip
@@ -13,8 +13,8 @@
 # this page; the hourly refresh no longer rides a fade at all
 # (2026-11-24, the compute-progress change — the old frame stays up
 # the whole cycle) and the hour cache's producer flow is
-# tf-hour-cache.dot's territory; who fills which buffer before a
-# strip reaches the wrapper is buffers-relay.dot (architecture).
+# tf-hour-cache.d2's territory; who fills which buffer before a
+# strip reaches the wrapper is buffers-relay.d2 (architecture).
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).

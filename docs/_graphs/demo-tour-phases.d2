@@ -1,6 +1,6 @@
 # The scripted phases, opened (demo.c's phase machine, verified before
 # drawing): ten steps, every one driven through the real touch path
-# (a hit-tested second POINTER indev — see demo-tour.dot).
+# (a hit-tested second POINTER indev — see demo-tour.d2).
 #   moons: the five moon screens on a rotation — modem-sleep, WiFi,
 #   light-sleep, deep-sleep, alarm (s_moon_order).
 #   hub_walk: the scripted tap list home → hub → every icon → exits,
@@ -15,15 +15,15 @@
 #   alarm LAST: the real ring script; dismiss is the real
 #   action_wake_screen flow, then the wake-sync drain closes the
 #   cycle.
-# The sealed box is demo-tour.dot; the action-layer refusals are
-# demo-tour-suppress.dot.
+# The sealed box is demo-tour.d2; the action-layer refusals are
+# demo-tour-suppress.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
 
 direction: down
 
-arm: "arm — armed on schedule;\nthe boot-animation gate\nretired 2026-11-13" {
+arm: "arm — armed on schedule;\nno boot-animation gate" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
 moons: "moons — five screens on a\nrotation: modem-sleep,\nWiFi, light-sleep,\ndeep-sleep, alarm\n(s_moon_order)" {
