@@ -40,22 +40,22 @@ source cannot drift apart):
                                          the glass arms on the NVS
                                          snapshot as "last known")
 
-The rest are accepted captures / documented constants (provenance:
-:doc:`on-device verification <device-verify>`, the 2026-11-14 bench,
-and the Kconfig help quoted in docs/implementation/animations.rst):
+The rest are the 2026-12-01 bench on the current firmware, timed from
+the boot producer's start (moon_boot_bake_task's t0), or documented
+constants:
 
   card mount probe        ~1 s      (SD probe timeout — the card-less
                               boot pays it ONCE; the only boot path
                               that touches the SD bus)
-  stored-hour decode      ~200 ms   (a q90 decode instead of a bake —
-                              the TF hour cache's Kconfig quote)
-  S3 now-bake (live)      1300 ms   (S3 native 400 px plain bake floor;
-                              the watermark drives the arc during it)
-  knob opening bake       991 ms    (the knob's plain baseline)
-  S3 reveal window        2009-2615 ms (DATED 2026-11-14, the
-                              strip-reveal's before)
-  knob revealed boot bake 2028-2059 ms (DATED 2026-11-14, vs its
-                              991 ms baseline)
+  old frame up            282 ms S3 / 268 ms P4 (newest stored hour,
+                              a q90 decode, NO bake)
+  S3 now-bake compute     ~2050 ms  (400/400 rows; the watermark drives
+                              the arc during it)
+  P4 now-bake compute     ~1650 ms  (650/650 rows)
+  knob opening bake       1276 ms   (knob_moon)
+  now-frame lands         31.1 s S3 with a card, 22.8 s without;
+                              23.6 s P4 (the event classification and
+                              the new-moon scan run before the bake)
 
 Colors reuse the perf identities (gen_perf_figs.py): S3 blue, knob
 violet, muted gray for the probe, red for the budget.
@@ -81,7 +81,8 @@ OUT = os.path.join(HERE, "..", "_static", "figs", "perf_boot.png")
 INK = "#1c2128"
 MUTED = "#5c6675"
 HAIR = "#d9dde3"
-BLUE = "#2b5fb0"    # S3 identity
+BLUE = "#2b5fb0"   # S3 identity
+VERM = "#c2410c"   # P4 identity
 VIOLET = "#7c3aed"  # knob identity
 RED = "#b91c1c"     # the budget line
 
@@ -112,11 +113,13 @@ def kconfig_default(path: str, symbol: str, name: str) -> int:
 # Accepted captures / documented constants (quoted, never projected —
 # provenance in the module docstring and performance.rst).
 PROBE_MS = 1000.0        # card-less boot SD probe timeout (~1 s, Kconfig help)
-DECODE_MS = 200.0        # stored-hour decode instead of a bake (Kconfig quote)
-PLAIN_BAKE_MS = 1300.0   # S3 native 400 px plain bake floor
-KNOB_PLAIN_MS = 991.0    # knob plain baseline (live)
-FINAL_LO, FINAL_HI = 2009.0, 2615.0   # S3 reveal window (DATED 2026-11-14)
-KNOB_LO, KNOB_HI = 2028.0, 2059.0     # knob revealed boot bake (DATED)
+OLD_S3_MS = 282.0        # S3 old frame up (bench 2026-12-01)
+OLD_P4_MS = 268.0        # P4 old frame up (bench 2026-12-01)
+S3_BAKE_MS = 2050.0      # S3 now-bake compute, 400/400 rows
+P4_BAKE_MS = 1650.0      # P4 now-bake compute, 650/650 rows
+KNOB_BAKE_MS = 1276.0    # knob opening bake
+S3_LAND_LO, S3_LAND_HI = 22800.0, 31100.0  # S3 now-frame lands (no card / card)
+P4_LAND_MS = 23600.0     # P4 now-frame lands
 
 plt.rcParams.update({
     "font.size": 8, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
@@ -135,8 +138,10 @@ def main() -> None:
 
     # ---- (a) what the user sees before the now-frame lands -------------
     ax = axes[0]
-    rows = [(f"S3 old frame: newest stored hour\n(q90 decode, NO bake)\n~{DECODE_MS:.0f} ms",
-             DECODE_MS, BLUE, 0.9),
+    rows = [(f"S3 old frame: newest stored hour\n(q90 decode, NO bake)\n{OLD_S3_MS:.0f} ms",
+             OLD_S3_MS, BLUE, 0.9),
+            (f"P4 old frame: newest stored hour\n{OLD_P4_MS:.0f} ms",
+             OLD_P4_MS, VERM, 0.9),
             (f"S3 card-less boot: probe timeout\nthen boot black\n~{PROBE_MS:.0f} ms (once)",
              PROBE_MS, MUTED, 0.5),
             (f"knob saved frame (KNOB_UI_LAST_FRAME)\n~1 tick (MOON_TICK_MS = {tick} ms)",
@@ -165,16 +170,15 @@ def main() -> None:
     rows = [
         (f"card mount probe ~{PROBE_MS/1000:.0f} s\n(the ONLY boot path that\ntouches the SD bus)",
          PROBE_MS, PROBE_MS, MUTED, "hit"),
-        (f"S3 now-bake (the watermark\ndrives the seconds arc)\n{PLAIN_BAKE_MS:.0f} ms",
-         PLAIN_BAKE_MS, PLAIN_BAKE_MS, BLUE, "bake"),
-        (f"knob opening bake\n{KNOB_PLAIN_MS:.0f} ms (plain baseline)",
-         KNOB_PLAIN_MS, KNOB_PLAIN_MS, VIOLET, "bake"),
+        (f"S3 now-bake compute\n{S3_BAKE_MS:.0f} ms (the arc shows it)",
+         S3_BAKE_MS, S3_BAKE_MS, BLUE, "bake"),
+        (f"P4 now-bake compute\n{P4_BAKE_MS:.0f} ms", P4_BAKE_MS, P4_BAKE_MS, VERM, "bake"),
+        (f"knob opening bake\n{KNOB_BAKE_MS:.0f} ms", KNOB_BAKE_MS, KNOB_BAKE_MS, VIOLET, "bake"),
         (f"knob clock-fix window\nKNOB_TIME_BOOT_SYNC_MS\n{knob_fix} ms (Kconfig)",
          knob_fix, knob_fix, VIOLET, "kcfg"),
-        ("S3 reveal window\n2009–2615 ms (DATED 2026-11-14,\nrepurposed by the compute arc)",
-         FINAL_LO, FINAL_HI, BLUE, "dated"),
-        ("knob reveal window\n2028–2059 ms (DATED 2026-11-14)",
-         KNOB_LO, KNOB_HI, VIOLET, "dated"),
+        ("S3 now-frame lands\n22.8 s (no card) – 31.1 s (card)",
+         S3_LAND_LO, S3_LAND_HI, BLUE, "land"),
+        (f"P4 now-frame lands\n{P4_LAND_MS/1000:.1f} s", P4_LAND_MS, P4_LAND_MS, VERM, "land"),
     ]
     ys = range(len(rows))
     for i, (label, lo, hi, color, kind) in enumerate(rows):
@@ -183,9 +187,9 @@ def main() -> None:
         elif kind == "kcfg":
             ax.barh(i, hi, color="white", height=0.6, edgecolor=color,
                     hatch="..", linewidth=1.2)
-        else:  # dated: the pre-repurpose reveal window
-            ax.barh(i, hi, color="white", height=0.6, edgecolor=color,
-                    hatch="..", linewidth=1.2)
+        else:  # land: when the now-frame reaches the panel
+            ax.barh(i, (lo + hi) / 2, color=color, alpha=0.25, height=0.6,
+                    edgecolor=color)
             if hi > lo:
                 ax.errorbar((lo + hi) / 2, i, xerr=(hi - lo) / 2, fmt="none",
                             ecolor=color, capsize=3, linewidth=1.0)
@@ -197,7 +201,7 @@ def main() -> None:
             color=RED, fontsize=6.4, ha="right", va="top")
     ax.set_xscale("log")
     ax.set_xlim(300, 120000)
-    ax.set_xlabel("wall ms (log) — boot paths, S3 466 (knob rows tagged)")
+    ax.set_xlabel("wall ms (log) from the boot producer's start — bench 2026-12-01")
     ax.set_title("what boot costs the panel — the boot-bake section vs "
                  "the producer's own wait",
                  fontsize=8.5)

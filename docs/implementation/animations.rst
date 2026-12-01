@@ -106,8 +106,8 @@ so the LVGL task never blocks on a bake. It has three roles, all in
   after the deadline still shows on its own done leg.
 * **The producer** (``moon_hourly_task``, core 1, 12 KB stack,
   latest-wins) fills a PSRAM bounce buffer. It asks the **TF hour
-  cache** first. A hit costs a JPEG decode instead of a bake of ~1.3 s
-  (S3) or ~2.4 s (P4), and it runs no strip loop, so the arc keeps
+  cache** first. A hit costs a JPEG decode instead of a bake of ~2 s
+  (S3) or ~1.6 s (P4), and it runs no strip loop, so the arc keeps
   showing real seconds. On a miss it bakes in strip chunks with
   ``moon_bake_progress``, which gives the same output as ``moon_bake``
   (:doc:`the compute progress <compute-progress>`). After each strip it
@@ -225,7 +225,7 @@ The third sketch opens the producers. The boot producer lists the
 stored hours and takes only the newest as the old frame, with a
 neutral tint and no playback in order. The hourly probe and spawn hold
 off meanwhile. A fetch hit tints through the LUT and publishes in
-185–235 ms, landing atomically over the old frame. A miss bakes in
+218–276 ms on the S3 and 224–251 ms on the P4, landing atomically over the old frame. A miss bakes in
 strip chunks, with the rows watermark driving the seconds arc, then
 stores write-through so the next fetch hits. The boot producer ends
 with its final now-bake leg, which commits on show. The scratch stays
@@ -533,7 +533,7 @@ raises a show flag and the **next tick** shows the frame: invalidate,
 one atomic whole-panel ``lv_refr_now`` under ``s_rgb_mtx``, then the
 drain check. A bake aborted mid-frame marks the frame stale and is
 never published, so a half-built disk never reaches the panel. The
-~1.3 s bake is off the wake path: the wake handler returns at once.
+~2 s bake is off the wake path: the wake handler returns at once.
 
 The orbit (tilt viewport)
 -------------------------
@@ -552,7 +552,7 @@ strips, and the publish is all-or-nothing. The new viewport therefore
 appears as one ~150 ms frame, not as a top-to-bottom wipe.
 
 The orbit makes "tilt the clock and the moon shows a different face"
-true. Each sustained change costs a 1.3 s bake. The tilt confirmation
+true. Each sustained change costs a ~2 s bake. The tilt confirmation
 (1 s windowed mean, integer quadrant, sustained confirmation;
 :doc:`the clock and sleep machine <clock-sleep>`) exists so that a
 single sample never pays that cost.
@@ -714,28 +714,31 @@ full benchmark context is in :doc:`performance
      - P4 (720 px, 650 disk)
    * - Static / deferred bake, full ``MOON_PX``
        (boot, wake, day tick, hourly miss, orbit)
-     - ~1.3 s (864-albedo PSRAM load-latency floor;
-       deferred re-bake / hourly show the next tick)
-     - ~2.4 s (2048 albedo; bake median ~1543 ms @ 650 px)
+     - **1743–2217 ms** strip-loop compute, 400/400 rows (864-albedo
+       PSRAM load-latency floor; bench 2026-12-01)
+     - **1621–1623 ms** strip-loop compute, 650/650 rows (2048 albedo;
+       bench 2026-12-01)
    * - Hourly refresh, warm card (TF hour-cache fetch)
-     - **measured 185–235 ms** whole cycle (read + decode +
-       publish; ``new_moon_epoch_cached`` memoization, :commit:`dabbf475`
-       forced-hourly bench). The panel does not dim, and the hit frame
-       lands atomically over the old one in the bright panel.
-     - read ~55 ms + decode ~79 ms per hour (fetch path carried;
-       P4 bench pending)
+     - **218–276 ms** whole cycle (read + decode + publish;
+       ``new_moon_epoch_cached`` memoization, :commit:`dabbf475`;
+       forced-hourly bench 2026-12-01). The panel does not dim, and the
+       hit frame lands atomically over the old one in the bright panel.
+     - **224–251 ms** whole cycle (forced-hourly bench 2026-12-01)
    * - Hourly refresh, cold card (bake + write-through store)
-     - strip-loop bake internals **2687 ms**, whole cycle
-       **3083 ms** (2026-11-14 bench). The whole cycle is the bake,
-       one atomic show and the store, inside the 5 s budget. The old
-       frame is up the whole cycle while the seconds arc sweeps the
-       watermark (:doc:`the compute progress <compute-progress>`).
-     - bake ~2.4 s; strip loop shared (P4 bench pending)
-   * - Boot now-frame bake (the producer's final leg; the newest
-       stored hour, or boot black, stands in meanwhile)
-     - final strip-loop leg measured **2009–2615 ms** (400/400 rows,
-       2026-11-14/15 bench, carried; the strip loop is unchanged)
-     - measured **2662 ms** (650/650 rows)
+     - **1910–2487 ms** whole cycle on a bake of 1743–2034 ms (bench
+       2026-12-01). The whole cycle is the bake, one atomic show and
+       the store, inside the 5 s budget. The old frame is up the whole
+       cycle while the seconds arc sweeps the watermark (:doc:`the
+       compute progress <compute-progress>`).
+     - not captured yet (the bench card already held the hour)
+   * - Boot now-frame (the producer's final leg; the newest stored
+       hour, or boot black, stands in meanwhile)
+     - compute **2040–2217 ms**; the frame lands **22.8 s** after the
+       boot producer starts without a card and **31.3 s** with one
+       (the stored hour is up at **8.9 s**); the new-moon scan before
+       the bake holds core 1 for most of that wait
+     - compute **1621–1623 ms**; the frame lands **23.5 s** after the
+       boot producer starts (the stored hour is up at **6.4 s**)
    * - Screen-switch fade (0x51 ramp, no pixels)
      - 240 ms × 2 legs, 12 steps (~100 µs param each)
      - 240 ms × 2 legs, 12 steps

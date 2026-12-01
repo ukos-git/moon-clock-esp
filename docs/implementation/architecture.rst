@@ -51,7 +51,7 @@ Tasks and cores
    The ESP32 has two CPU cores.
    Core 0 runs the LVGL task (the painter): it draws the screens, reads touch, updates the clock and runs the 50 ms moon tick.
    Core 0 also runs the panel watchdog.
-   Core 1 runs every moon bake (about 1.3 s on the S3), each as its own task.
+   Core 1 runs every moon bake (about 2 s on the S3), each as its own task.
    A bake never shares a core with the painter, so it cannot stall the screen.
    The network sync task is unpinned.
    See `The tasks and their cores`_.
@@ -171,7 +171,7 @@ The tasks and their cores
 The device always runs about five tasks on FreeRTOS.
 The table lists who runs, on which core, and what each owns.
 The design rests on one constraint: the LVGL painter must answer every 50 ms, so every CPU-bound bake is pinned to core 1 and runs as its own task.
-A 1.3 s bake then cannot stall the tick that shows the previous frame.
+A 2 s bake then cannot stall the tick that shows the previous frame.
 
 On the S3 the BSP pins the painter to core 0 itself (it sets ``task_core_id = 0``).
 On the P4 the painter keeps the adapter default of no affinity, and the split rests on the producers' pinning alone.
@@ -232,7 +232,7 @@ The P4's ``main.cpp`` passes ``ESP_LV_ADAPTER_DEFAULT_CONFIG()`` through and ove
 Its painter therefore keeps the adapter default ``ESP_LV_ADAPTER_DEFAULT_TASK_CORE_ID`` (``-1``, no affinity), and the producers' pinning carries the split there.
 
 The pipelines also run as tasks, not on the LVGL task, for a second reason.
-A 1.3 s bake must not block the 50 ms tick; the tick's only pipeline job is to show what the producers publish.
+A 2 s bake must not block the 50 ms tick; the tick's only pipeline job is to show what the producers publish.
 
 This roster leaves the priorities out.
 The full priority ladder, with the knob rows, the band the ``esp_timer`` daemon shares with the producers and each producer's task-watchdog setting, is in :ref:`the scheduler ladder <scheduler-ladder-perf>`.
@@ -402,7 +402,7 @@ Two locks order all of it:
 
 ``s_rgb_mtx`` answers "who may read the image"; ``s_panel_mtx`` answers "who may touch the panel bus".
 They guard different resources on purpose, and the producers use the split.
-The expensive leg (the TF hour fetch or the ~1.3 s bake) runs into the bounce with no key held.
+The expensive leg (the TF hour fetch or the ~2 s bake) runs into the bounce with no key held.
 A producer takes ``s_rgb_mtx`` only for the short publish block (the ``memcpy`` and the RGB565 gather) that replaces ``s_frame`` and ``s_rgb``.
 The publish comment in the code states the contract: "s_rgb_mtx held; no flush here (the tick shows it)".
 The tick then holds the image key for its one atomic ``lv_refr_now`` and takes the panel key strip by strip.
@@ -416,7 +416,7 @@ How a frame is handed over
 
 The two sketches in this section draw the hand-over from bake to screen; every quote in them is read from ``components/ui/moon_ui.c`` and, for the relief builder, ``components/moon/esp/moon_esp_assets.c``.
 In the first sketch, the core-1 producers bake into the bounce without a lock ("12 KB stack (the bake's era chain …), core 1 (IDLE1 unwatched), same shape as moon_rebake_task").
-Their expensive leg is the TF hour fetch or the ~1.3 s bake, with the write-through to the card on store.
+Their expensive leg is the TF hour fetch or the ~2 s bake, with the write-through to the card on store.
 ``s_hourly_gray``, the code's "fetch/bake bounce", is the buffer no key guards.
 The boot producer (``moon_boot``) reuses it for both its legs: the newest stored hour it publishes as the old frame, and the now-bake that lands over it.
 ``s_frame`` is "NEVER the partial side".

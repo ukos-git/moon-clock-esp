@@ -128,7 +128,7 @@ def fig_engines():
         (ln,) = ax.plot(xs, ys, "", color=color, marker=mk, markersize=8,
                         markerfacecolor="white", markeredgecolor=color,
                         markeredgewidth=1.6)
-        dev_handles[board] = (ln, f"{board} device (accepted capture)")
+        dev_handles[board] = (ln, f"{board} device")
     # O(size^2) guide through the host C curve at 200 px
     k2 = [HOST_S3["200"]["bake"] * (s / 200) ** 2 for s in MS]
     (ref,) = ax.plot(MS, k2, "--", color=MUTED, lw=1.2, dashes=(5, 4))
@@ -136,7 +136,7 @@ def fig_engines():
              dev_handles["Knob"], handles[2], handles[3],
              (ref, "reference: time ∝ size² (O(N) in pixels)")]
     # the legend sits ABOVE the axes, not inside them: the knob's single
-    # accepted point (360 px / 991 ms) lands at the top of the field and an
+    # point (360 px / 1276 ms) lands at the top of the field and an
     # in-plot legend box swallowed it (framealpha 0.95 = effectively opaque)
     ax.legend([h for h, _ in order], [t for _, t in order],
               loc="lower left", bbox_to_anchor=(0, 1.02), ncol=3,
@@ -149,6 +149,7 @@ def fig_engines():
     ax.set_xticks([200, 240, 320, 400, 466, 650])
     ax.set_xticklabels([200, 240, 320, 400, 466, 650])
     ax.set_xlim(180, 1100)
+    ax.set_ylim(top=6000)
     ax.minorticks_off()
     ax.set_xlabel("bake disk size (px)")
     ax.set_ylabel("single-frame bake time (ms)")
@@ -286,8 +287,8 @@ def fig_ab():
 
 # --- fig 5: device pipelines (accepted captures, log horizontal bars) --------
 def fig_device():
-    fig, ax = plt.subplots(figsize=(6.8, 2.6))
-    cats = {"bake": BLUE, "build": AMBER, "fade": VERM}
+    fig, ax = plt.subplots(figsize=(6.8, 3.4))
+    cats = {"bake": BLUE, "fetch": CYAN, "build": AMBER, "fade": VERM}
     rows = DATA["device"]["pipelines"]
     ys = np.arange(len(rows))
     for y, r in zip(ys, rows):
@@ -299,16 +300,16 @@ def fig_device():
     ax.set_yticks(ys)
     ax.set_yticklabels([f"[{r['board']}] {r['name']}" for r in rows], fontsize=8)
     ax.invert_yaxis()                       # list order reads top-down
-    ax.set_xlim(0, 2300)
+    ax.set_xlim(0, 4300)
     ax.set_xlabel("wall time per frame / step (ms)")
-    ax.set_title("Device costs (accepted captures): about 1 s per bake",
+    ax.set_title("Device costs (bench 2026-12-01): 1.3–2 s per bake, ~0.25 s per cache hit",
                  fontsize=10, color=INK)
     # legend in the validated adjacent-hue order (blue, vermilion, cyan,
     # amber — the same set fig 1 passes the six-checks validator with)
     handles = [plt.Rectangle((0, 0), 1, 1, color=cats[k], ec="white")
-               for k in ("bake", "fade", "build")]
+               for k in ("bake", "fade", "fetch", "build")]
     ax.legend(handles, ["bake (per frame)", "fade (brightness ramp)",
-                        "one-time build"],
+                        "TF hour-cache hit (per frame)", "one-time build"],
               loc="lower right", frameon=True, framealpha=0.95,
               edgecolor=HAIR, fontsize=8)
     fig.tight_layout()
@@ -317,7 +318,7 @@ def fig_device():
 
 # --- fig 6: device CPU one-core shares ---------------------------------------
 def fig_cpu():
-    fig, ax = plt.subplots(figsize=(6.6, 1.3))
+    fig, ax = plt.subplots(figsize=(6.6, 2.6))
     rows = DATA["device"]["cpu"]
     ys = np.arange(len(rows))[::-1]
     for y, r in zip(ys, rows):
@@ -332,7 +333,7 @@ def fig_cpu():
     ax.set_yticks(ys)
     ax.set_yticklabels([r["name"] for r in rows], fontsize=8.5)
     ax.invert_yaxis()
-    ax.set_xlim(0, 20)
+    ax.set_xlim(0, 110)
     ax.set_xlabel("CPU share, one core (%)")
     ax.grid(axis="y", visible=False)
     fig.tight_layout()

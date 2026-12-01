@@ -25,7 +25,7 @@
 # runs (task at actions.c) — the old freeze's signature was
 # the wake screen frozen for the sync's whole duration.
 # TIMING: the bake's wall time vs the atomic shown delta — a shown
-# delta that tracks the bake (~1.3 s) instead of the display
+# delta that tracks the bake (~2 s) instead of the display
 # (~304 ms) is the backpressure failing (display-paced, not
 # bake-paced).
 # FAILURE lines: WDT reset / panic (the ROM's own lines),
@@ -59,7 +59,7 @@ wake: "wake — the phase shows\nSTATIC; SIGNATURE: the\nWiFi indicator grey →
 progress: "PROGRESS — the pairs prove\nthe endpoints were reached" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-timing: "TIMING — shown delta\n~304 ms display-paced,\nnot the ~1.3 s bake" {
+timing: "TIMING — shown delta\n~304 ms display-paced,\nnot the ~2 s bake" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 failure: "FAILURE — any WDT, PANEL IO\nSTUCK, draw-not-\naccepted, NO_MEM;\nthe window's count must be 0" {

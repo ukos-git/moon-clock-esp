@@ -145,7 +145,7 @@ The image descriptor declares plain ``LV_COLOR_FORMAT_RGB565``, and the draw uni
 A purple wash on glass would mean that swap is misconfigured.
 The F1 fallback (one continuous window write against QSPI seam lines) was specified in the plan and not built, because the partial drain never showed seam lines on this panel.
 
-Measured on the S3R8: relief build 727 ms, the boot bake 991 ms, about 6.8 MB PSRAM free after assets and buffers, 0 TWDT.
+Measured on the S3R8: relief build 722–727 ms, the boot bake 1276–1379 ms (bench 2026-12-01), about 6.8 MB PSRAM free after assets and buffers, 0 TWDT.
 When no saved frame is on glass, the disk stays hidden under the pre-frame caption until the finished bake unhides it (:doc:`the compute progress <compute-progress>`).
 The seconds arc sweeps the per-row watermark while the roughly 1 s bake runs behind it.
 The earlier presentations of this window and their bench figures are in :doc:`/project/history`.

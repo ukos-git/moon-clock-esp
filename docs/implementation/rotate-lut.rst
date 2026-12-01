@@ -28,7 +28,7 @@ table look-ups rather than math.
    finished picture about the axis that points out of the screen, the
    way a printed disk turns under your thumb. A real 3-D turn would need
    a new bake.
-2. **Bake once, turn cheaply.** A bake costs ~1.3 s on the S3. The
+2. **Bake once, turn cheaply.** A bake costs ~2 s on the S3. The
    rotation reuses the result: a nearest-neighbor gather that sweeps
    400×400 in ~8 ms.
 3. **One byte read per pixel, integers only.** The gather works
@@ -99,7 +99,7 @@ the :doc:`glossary <../glossary>`.
 Why a rotation at all
 ---------------------
 
-A bake takes ~1.3 s on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75),
+A bake takes ~2 s on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75),
 so the picture is not recomputed for every change of angle. It is
 turned instead. The core computes the phase once,
 then presents a rotated copy of that result. The copy models a printed

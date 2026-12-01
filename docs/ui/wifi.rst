@@ -11,6 +11,7 @@ The transient WiFi screen shows while the clock syncs its time over WiFi and NTP
 It carries the same moon image and clock widget as the airplane screen, plus a connection indicator below the clock.
 It has no seconds arc: the screen exists only while a sync runs, so a moon bake that lands meanwhile shows no progress bar (:doc:`the design history </project/history>`).
 It drops back to the airplane screen when the sync completes.
+On the 2026-12-01 bench a sync with a reachable network showed the screen for ~2.4 s on the S3, ~4.5 s on the P4 and ~1.1 s on the knob; a failed join gives up after ``WIFI_CONNECTION_TIMEOUT_MS`` (8 s).
 
 How it behaves
 --------------

@@ -130,8 +130,9 @@ resample. Below, ``N`` is the bake's pixel count (``size²``).
   (:doc:`the geometry <../science/geometry>`) costs nothing measurable.
 - **relief cache build (once, at boot)**: one pass over the DEM
   (2,097,152 px), so **O(N_dem)** and independent of disk size. It
-  takes ~16 ms on the host, ~1.3 s on the S3 (with the 4-wide unroll)
-  and ~12 ms in the JS port.
+  takes ~16 ms on the host, 2.9 s on the S3 (with the 4-wide unroll),
+  1.0 s on the P4 and ~12 ms in the JS port (device numbers: bench
+  2026-12-01).
 - **bake**: one lighting evaluation per output pixel, so **O(N)** in
   pixels and **O(size²)** in the disk's linear size. Sampling the base
   asset is **O(1) per pixel whatever the asset resolution**. A
@@ -164,11 +165,9 @@ The first figure below puts all six engines on one log-log chart of
 bake time against disk size. Look for the parallel lines: every engine
 rises at the same quadratic slope, and only the offset between them
 differs. The host data is the 2026-11-15 run (median of 5). The device
-points are accepted-capture wall times from :doc:`on-device
-verification <device-verify>`; the knob point is the 2026-11-14 bench
-capture. The S3 points are the 240 px intermediate bake (0.28 s), the
-earlier 400 px capture (0.72 s) and the 466 px full-resolution bake
-(1.3 s).
+points are the 2026-12-01 bench on the current firmware, one native-size
+bake per board: the S3 at 400 px (~2.05 s), the P4 at 650 px (1.62 s)
+and the knob at 360 px (1.28 s).
 
 .. figure:: ../_static/figs/perf_engines.png
    :alt: Log-log chart of single-frame bake time against disk size for
@@ -226,11 +225,10 @@ The two plots show five facts.
    FPU change will make it faster; only the load pattern (the cache,
    the unroll) can.
 3. **The P4's vector unit puts it in a different class.** The P4 bakes
-   618 px in 0.60 s, faster than the S3 bakes 466 px (1.3 s), at 1.8×
-   the pixel count. The RISC-V vector unit amortizes the per-pixel FPU
-   operations, and the X16 PSRAM has the bandwidth for the loads. The
-   P4 bake is still memory-bound (0.96 s at 650 px), but it has ~15×
-   the S3's headroom for the same frame.
+   650 px in 1.62 s, faster than the S3 bakes 400 px (~2.05 s), at 2.6×
+   the pixel count: 3.8 µs per pixel against the S3's 12.8. The RISC-V
+   vector unit amortizes the per-pixel FPU operations, and the X16
+   PSRAM has the bandwidth for the loads.
 4. **JS and Python are both slower than the C core.** The JS port (V8,
    scalar, float64) is 4.6× slower than host C at 400 px. It pays for
    float64 and the missing cache without an FPU head start. The Python
@@ -242,9 +240,9 @@ The two plots show five facts.
    prototype does not.
 5. **The knob confirms the memory-bound class from a third point.** The
    knob is S3-class silicon (ESP32-S3R8, 240 MHz, octal PSRAM) at a
-   third disk size. Its 360 px plain boot bake takes **991 ms**
-   (2026-11-14 bench), which is 7.6 µs per pixel. The
-   S3 pays ~8.1 µs/px at 400–466 px. On every Xtensa board the PSRAM
+   third disk size. Its 360 px boot bake takes **1276 ms**
+   (2026-12-01 bench), which is 9.8 µs per pixel. The
+   S3 pays ~12.8 µs/px at 400 px. On every Xtensa board the PSRAM
    load latency, not the FPU, sets the bake time, and the bake time
    scales with the pixel count. Only the P4 (fact 3) leaves the class,
    with its vector unit and its wider PSRAM.
@@ -267,19 +265,18 @@ projection.
      - image gate (MAE / SSIM)
    * - S3 AMOLED 466
      - 400
-     - ~1.2–1.35 s (2026-11-08, 864 albedo; an earlier capture read
-       ~0.72 s)
-     - ~1.3 s (2048×1024 DEM)
+     - 1743–2217 ms (2026-12-01, 864 albedo)
+     - 2.9 s (2048×1024 DEM)
      - 6.68 / 0.908
    * - P4 4C 720
      - 650
-     - 0.96 s (618 px: 0.60 s — M3/M4 captures)
-     - — (not captured)
+     - 1621–1623 ms (2026-12-01, 2048 albedo)
+     - 1.04 s (2048×1024 DEM)
      - 6.73 / 0.907
    * - Knob 360
      - 360
-     - 991 ms (2026-11-14, plain bake)
-     - 727 ms (1024×512 DEM)
+     - 1276–1379 ms (2026-12-01)
+     - 722 ms (1024×512 DEM)
      - 6.45 / 0.907
 
 The gate column comes from ``check_gate.py --target …`` runs on
@@ -287,36 +284,34 @@ The gate column comes from ``check_gate.py --target …`` runs on
 the per-board gate results.
 
 Read the table as throughput per pixel, not as wall time. The knob's
-991 ms at 360 px and the S3's ~1.3 s at 400 px are the same silicon
-paying the same PSRAM latency per pixel. The P4 bakes 2.5× the S3's
-pixel count in less wall time (fact 3). The relief-build column scales
-with the DEM grid, as the **O(N_dem)** class predicts: the knob's
-halved DEM takes about half the clocks' build time.
+1276 ms at 360 px and the S3's ~2.05 s at 400 px are the same silicon
+paying a similar PSRAM latency per pixel (9.8 and 12.8 µs). The P4
+bakes 2.6× the S3's pixel count in less wall time (fact 3). The
+relief-build column scales with the DEM grid, as the **O(N_dem)** class
+predicts: the knob's DEM has a quarter of the cells and takes a quarter
+of the S3's build.
 
-The figure below draws the table as three charts. On the left, the S3
-and knob bars land on top of each other, and the P4 bar sits 3.6× to
-the left of them. In the middle, the knob's halved DEM halves the
-build, the **O(N_dem)** signature; the P4 bar is a placeholder, because
-its build was never captured (the board was off the bench). On the
-right, the plain bake stands beside the dated strip-reveal bake of the
-2026-11-14 bench: 2009–2615 ms on the S3 and 2028–2059 ms on the knob
-(the P4 leg was deferred). The reveal no longer exists; the dotted bars
-record what making the computation visible cost (:doc:`the compute
-progress <../implementation/compute-progress>`, :commit:`ee4e3efd`).
-The generator is ``docs/tools/gen_perf_variants.py``: it quotes the
-device constants and re-reads ``perf_data.json`` for the host row, so
-figure and table cannot drift apart.
+The November captures read lower (the S3 at ~1.2–1.35 s, the knob at
+991 ms). Both boards are now 30–55 % slower for the same disk; the
+cause is open (`issue #7
+<https://github.com/ukos-git/moon-clock-esp/issues/7>`__).
+
+The figure below draws the table as two charts. On the left, the S3
+and knob bars sit close together, and the P4 bar sits 3.3× to the left
+of the S3's. On the right, the relief build tracks the DEM cell count,
+the **O(N_dem)** signature; the P4 builds the same grid as the S3 in a
+third of the time. The generator is ``docs/tools/gen_perf_variants.py``:
+it quotes the device constants and re-reads ``perf_data.json`` for the
+host row, so figure and table cannot drift apart.
 
 .. figure:: ../_static/figs/perf_variants.png
-   :alt: Three bar charts per board: time per baked pixel, the one-time
-       relief build, and the plain bake beside the dated revealed bake.
+   :alt: Two bar charts per board: time per baked pixel at native size,
+       and the one-time relief build per DEM grid.
    :figclass: align-center
 
    **Left:** µs per baked pixel at native size (log axis), host C grey,
-   S3 blue, P4 vermillion, knob violet. **Middle:** one-time relief
-   build (ms) per DEM grid; hatched means not captured. **Right:**
-   plain bake (solid) against the dated revealed bake (dotted, min–max
-   error bar).
+   S3 blue, P4 vermillion, knob violet. **Right:** one-time relief
+   build (ms) per board, labelled with its DEM grid.
 
 The per-step breakdown (host C)
 -------------------------------
@@ -383,16 +378,15 @@ relief cache's 31 % is the cheap side of the trade. Its one-time
 gradient-cache build (~1.3 s on the S3) saves ~2 s per frame of naive
 DEM sampling at six loads per pixel.
 
-The device pipelines (accepted captures)
-----------------------------------------
+The device pipelines (bench 2026-12-01)
+---------------------------------------
 
 The device runs three moon paths:
 
 - **The static bake** at native resolution, on boot, wake, the day tick
-  and the hourly producer's TF-miss path. It takes ~1.3 s on the S3,
-  ~2.4 s on the P4 and ~1 s on the knob, set by the PSRAM load-latency
-  floor of the 864/2048 albedo. The knob's 360 px native bake is the
-  991 ms point in the per-variant table above.
+  and the hourly producer's TF-miss path. It takes ~2 s on the S3,
+  1.6 s on the P4 and 1.3 s on the knob, set by the PSRAM load-latency
+  floor of the 864/2048 albedo (the per-variant table above).
 - **The orbit re-bake**, at ~1.7–2.4 s.
 - **The hourly refresh.** It keeps the old frame up the whole time
   (:doc:`the compute progress <../implementation/compute-progress>`).
@@ -401,59 +395,58 @@ The device runs three moon paths:
   finished frame lands as one atomic flush in the bright panel.
 
 The figure below collects the device costs of the current firmware
-from the accepted captures. An accepted capture meets the on-device
+from the 2026-12-01 bench. Each capture meets the on-device
 verification standard: progress, timing, and zero failure lines. Look
-at the bake bars: all three boards bake their native disk in about one
-second. The costs of the removed spin, sweep and dusk pipelines are in
-:doc:`/project/history`. Bench numbers for the hourly refresh follow
-the figure.
+at the bake bars against the cache-hit bars: a bake costs 1.3–2 s, a
+TF hour-cache hit about a quarter of a second. The costs of the
+removed spin, sweep and dusk pipelines are in :doc:`/project/history`.
 
 .. figure:: ../_static/figs/perf_device.png
-   :alt: Horizontal bars of device wall times: three static bakes near
-       one second, two relief builds and the 240 ms screen-switch fade.
+   :alt: Horizontal bars of device wall times: three static bakes of
+       1.3 to 2 s, three relief builds, two cache hits and the fade.
    :figclass: align-center
 
    Wall time per frame or step (ms), one bar per capture, the board in
-   brackets. Colours: blue per-frame bakes, amber one-time builds,
-   vermilion the brightness ramp. Each bar carries its value.
+   brackets. Colours: blue per-frame bakes, cyan TF hour-cache hits,
+   amber one-time builds, vermilion the brightness ramp.
 
-The compute bench of 2026-11-14 put numbers on the hourly path. It used
-``CONFIG_TEST_HOURLY_FORCE_S`` and cold and warm boot captures. It ran
-on the strip-reveal firmware that :commit:`ee4e3efd` replaced, so its
-revealed windows are dated; the plain baselines are the live numbers.
+The same bench put numbers on the hourly path, with
+``CONFIG_TEST_HOURLY_FORCE_S`` (a cycle on each minute tick) and the
+auto-wake hook for repeated warm cycles.
 
-- **Hourly warm TF hits** land the frame in **185–235 ms**, ~7× cheaper
-  than the 1300 ms plain bake they replace. They depend on the
-  ``new_moon_epoch_cached`` memoization. Without it, the cache-policy
-  leg re-runs the ~8.2 s ephemeris scan every cycle and overruns the
-  5 s producer budget every time (a bench-#44 catch).
-- **The dated revealed bakes** all landed inside the budget: a cold
-  cycle measured **2687 ms** of internals and **3083 ms** for the whole
-  cycle; the boot replay's final leg **2009–2615 ms** (20 band states);
-  the knob's boot bake **2028–2059 ms** against its **991 ms** plain
-  baseline. The band flushes consumed real bake throughput.
-- **The knob's one-time relief build** takes **727 ms**, half the
-  clocks' ~1.3 s. This is the **O(N_dem)** signature of its halved
-  1024×512 DEM.
-- **P4**: bench deferred (the board was off the bench this pass).
+- **Hourly warm TF hits** land the frame in **218–276 ms** on the S3
+  and **224–251 ms** on the P4, ~8× cheaper than the bake they
+  replace. They depend on the ``new_moon_epoch_cached`` memoization.
+  Without it, the cache-policy leg re-runs the ~8.2 s ephemeris scan
+  every cycle and overruns the 5 s producer budget every time (a
+  bench-#44 catch).
+- **The S3's cold cycle** (a miss, a bake and the write-through store)
+  takes **1910–2487 ms** for the whole cycle on a 1743–2034 ms compute,
+  inside the 5 s budget. The P4's cold cycle is not captured yet.
+- **The one-time relief build** takes **2.9 s** on the S3, **1.04 s**
+  on the P4 and **722 ms** on the knob. The knob's 1024×512 DEM has a
+  quarter of the cells: the **O(N_dem)** signature.
+
+The reveal-era numbers of the 2026-11-14 bench are in
+:doc:`/project/history`.
 
 The next figure draws this list as one picture, judged against the
 producer's single budget constant (``HOURLY_BUDGET_MS``,
 ``components/ui/moon_ui.c``). Look at the dashed line: every live
 outcome lands far to its left, and only the pre-memoization cycle
 (the red cross) lands to its right. The generator is
-``docs/tools/gen_perf_hourly.py``; it quotes the accepted captures and
+``docs/tools/gen_perf_hourly.py``; it quotes the 2026-12-01 bench and
 reads the budget line from the device's own constant.
 
 .. figure:: ../_static/figs/perf_hourly.png
-   :alt: Hourly refresh outcomes on one log axis against the dashed 5 s
-       producer budget; a red cross marks the pre-fix 8.2 s cycle.
+   :alt: Hourly refresh outcomes and static bakes on one log axis
+       against the dashed 5 s budget; a red cross marks the pre-fix cycle.
    :figclass: align-center
 
-   Wall time (ms, log) per outcome. Solid bars are live, dotted bars
-   dated (the removed reveal and its 240 ms fade legs); violet rows are
-   the knob. The dashed red line is ``HOURLY_BUDGET_MS`` (5 s); the red
-   ✗ is the pre-memoization cycle.
+   Wall time (ms, log) per outcome; the black error bar is the measured
+   range. Blue is the S3, vermilion the P4, violet the knob. The dashed
+   red line is ``HOURLY_BUDGET_MS`` (5 s); the red ✗ is the
+   pre-memoization cycle.
 
 The boot-path ladder
 --------------------
@@ -475,8 +468,9 @@ caption, until the fresh bake lands.
 The device's own sources set the bound on the wait. The generator,
 ``docs/tools/gen_perf_boot.py``, parses the wait constants from
 ``components/ui/moon_ui.c`` and ``components/knob_time/Kconfig`` at
-figure time and quotes the capture windows beside them, so figure and
-source cannot drift apart.
+figure time and quotes the 2026-12-01 bench beside them, so figure and
+source cannot drift apart. Bench times count from the boot producer's
+start.
 
 - ``BOOT_CLOCK_WAIT_MS`` (**30 s**, a ``#define`` in ``moon_ui.c``)
   bounds the producer's wait for a trustworthy clock. The producer
@@ -485,36 +479,37 @@ source cannot drift apart.
   fix therefore costs one extra bake, never a black panel for more than
   the minute.
 - The old-frame leg costs the ~**1 s** SD mount probe (on a card-less
-  boot, paid once) plus the stored-hour decode (**~200 ms**, a q90
-  decode instead of a bake, quoted from the TF hour cache's Kconfig).
+  boot, paid once) plus the stored-hour decode: the old frame is up
+  **282 ms** (S3) and **268 ms** (P4) after the producer starts. The
+  cache policy (a ~8 s cold new-moon scan) runs after it, so it never
+  delays the old frame.
   After a fresh flash it misses by design, because of :ref:`per-version
   keying <calcver-keying>`.
-- The now-bake is the plain bake: **1300 ms** on the S3 (the native
-  400 px floor, from the same accepted capture as the per-variant table
-  above) and **991 ms** on the knob (its plain baseline).
+- The now-bake is the plain bake: ~**2 s** of compute on the S3,
+  ~**1.65 s** on the P4 and **1276 ms** on the knob. The event
+  classification and the new-moon scan run before it, so the now-frame
+  lands **22.8 s** (S3 without a card), **31.1 s** (S3 with one) and
+  **23.6 s** (P4) after the producer starts.
 - Demo mode boots without the producer (``#if !CONFIG_UI_DEMO_MODE``)
   and never touches the SD bus.
 
 The figure below prices these legs. The left chart shows what the user
-sees while the now-frame bakes: the S3's old frame after a 200 ms
-decode, the card-less S3's boot black after the probe timeout, and the
-knob's saved frame or pre-frame caption after about one 50 ms tick. The
-right chart sets the boot paths against the 30 s wait line. The wait's
-bound and the knob's 20 s clock-fix window (``KNOB_TIME_BOOT_SYNC_MS``)
-both dwarf the bake, so waiting for a trustworthy clock is the rare
-critical path. The two reveal windows of 2026-11-14 (2009–2615 ms on
-the S3, 2028–2059 ms on the knob) are dated rows; :commit:`ee4e3efd`
-removed the reveal.
+sees while the now-frame bakes: the old frame after under 300 ms, the
+card-less S3's boot black after the probe timeout, and the knob's saved
+frame or pre-frame caption after about one 50 ms tick. The right chart
+sets the boot paths against the 30 s wait line. Look at the two
+"now-frame lands" bars: the bake itself is about 2 s, and the scans
+before it set the rest of the wait, which the old frame covers.
 
 .. figure:: ../_static/figs/perf_boot.png
    :alt: Two bar charts: the cost of what the user sees while the frame
        bakes, and the boot paths against the dashed 30 s clock-wait line.
    :figclass: align-center
 
-   **Left:** landing-path cost (ms, log), S3 rows blue and grey, knob
-   rows violet. **Right:** boot-path wall time (ms, log) against
-   ``BOOT_CLOCK_WAIT_MS`` (dashed red). Solid bars are live; dotted
-   bars are the Kconfig fix window and the dated reveal windows.
+   **Left:** landing-path cost (ms, log); blue the S3, vermilion the
+   P4, grey the probe, violet the knob. **Right:** boot-path wall time
+   (ms, log) against ``BOOT_CLOCK_WAIT_MS`` (dashed red); the dotted
+   bar is the knob's Kconfig fix window.
 
 .. _cache-footprint-perf:
 
@@ -849,23 +844,34 @@ dedicated core (core 1, the bake tasks), and the UI runs on core 0
 design bug, not a timing accident. The touch pipeline never sees a
 bake.
 
-The figure below shows the share the ``CONFIG_FREERTOS_HZ`` probe
-captures measured for the settings hub at idle (the task table in
-:doc:`the architecture <../implementation/architecture>`).
+The figure below shows the one-core shares the ``TEST_CPU_STATS_SEC``
+probe measured on the 2026-12-01 bench (the task table in :doc:`the
+architecture <../implementation/architecture>`). Look at the one long
+bar: LVGL runs at 92–95 % of core 0 for about 2.5 s while the finished
+boot frame is flushed as one whole panel. At rest both screens stay
+under 7 %.
 
 .. figure:: ../_static/figs/perf_cpu.png
-   :alt: One horizontal bar of measured one-core CPU share: the
-       settings hub idle at 7 to 9 %.
+   :alt: Horizontal bars of one-core CPU share: idle home and hub
+       screens at 2 to 7 % on both clocks, and the S3's LVGL at 92 to
+       95 % during the boot flush.
    :figclass: align-center
 
-   CPU share of one core (%) for the probe capture; the black error
-   bar is the hub idle's measured 7–9 % range.
+   CPU share of one core (%), one bar per measured state, IDLE tasks
+   excluded; the black error bar is the per-second range.
 
-The hub idle sits at 7–9 %, because the LVGL adapter's
+The idle screens sit at 2–7 %, because the LVGL adapter's
 ``task_min_delay_ms`` floor parks the loop at ~93 Hz. Without that
 floor, a ``vTaskDelay(0)`` yield makes the loop spin at 3500 Hz and
 73–91 %; :doc:`the architecture <../implementation/architecture>`
 records the fix.
+
+The bake core shows a different shape. The boot producer
+(``moon_boot``) holds core 1 for about 21 s on the S3 and 14 s on the
+P4, the event classification, the new-moon scan and the bake in one
+run. FreeRTOS books a task's run time when it blocks, so the probe
+reports the whole run in one window. Core 0 keeps its 93 Hz loop
+throughout.
 
 .. _scheduler-ladder-perf:
 
@@ -2679,17 +2685,17 @@ that belonged to removed pipelines.
 
 1. **The relief gradient cache** (:doc:`the C core
    <../implementation/core-c>`) is the largest single win. It takes the
-   bake from ~3.3 s to ~1.3 s (S3, 466 px) by turning six dependent
-   PSRAM loads per pixel into one packed 2-byte load. That is worth
-   ~2 s per frame on the S3. On the host, where loads are free, the
+   bake from ~3.3 s to ~1.3 s (S3, 466 px, the 2026-11 measurement) by
+   turning six dependent PSRAM loads per pixel into one packed 2-byte
+   load. That is worth ~2 s per frame on the S3. On the host, where loads are free, the
    same cache is worth the 31 % the A/B plot measures.
 2. **The TF hour cache** (:doc:`the animation pipelines
    <../implementation/animations>`, :commit:`ce3c2e1b`). A warm hit
-   lands the hourly frame in 185–235 ms instead of the 1300 ms plain
-   bake, ~7× cheaper. The ``new_moon_epoch_cached`` memoization keeps
+   lands the hourly frame in 218–276 ms instead of the ~2 s bake, ~8×
+   cheaper. The ``new_moon_epoch_cached`` memoization keeps
    its cache-policy leg inside the 5 s producer budget.
 3. **The dedicated bake core.** The producers run on core 1 at
-   priority 22, the UI on core 0, so a 1.3–2.4 s bake never starves a
+   priority 22, the UI on core 0, so a 1.3–2.2 s bake never starves a
    touch. The old frame stays up while the producer works, and the
    finished frame lands as one atomic flush.
 4. **The native bake** (``MOON_PX`` 400/650/360). The frame lands on
@@ -2702,7 +2708,7 @@ that belonged to removed pipelines.
    moon stream stages in strips that fit the internal heap and stay
    under the 32 KiB SPI-DMA cap.
 
-The limit is the S3's bake, at ~0.7–1.3 s, and the product accepts it.
+The limit is the S3's bake, at ~2 s, and the product accepts it.
 The alternatives (faster silicon, a smaller disk, a coarser relief)
 would buy speed and lose physical correctness at this resolution. The
 gate's numbers (:doc:`the image gate <image-gate>`) are the price of

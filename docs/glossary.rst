@@ -93,7 +93,7 @@ How the picture is computed
   Per pixel, ``L = clip(lns, 0, 1)``, where ``lns`` is the dot product of the relief normal and the Sun direction.
   It draws the mountain shadows at the terminator (:doc:`the geometry <science/geometry>` and :doc:`the lighting model <science/lighting>`).
 - **Bake**: the step that computes one complete picture of the Moon from the maps and the Sun and Earth directions.
-  It runs pixel by pixel and takes about 1.3 s for a full frame on the S3 (:doc:`the C core <implementation/core-c>`).
+  It runs pixel by pixel and takes about 2 s for a full frame on the S3 (:doc:`the C core <implementation/core-c>`).
 - **Backlit night side**: the clock's computed dark side (``dark_zero = 1``).
   The albedo and relief are lit from the direction opposite the Sun (``−S``) at a faint level (peak gray about 51), so craters stay visible on the night side.
   This follows the decision that the unlit side is fully calculated (:doc:`the dark side <science/darkside>`).

@@ -9,7 +9,7 @@ On-device verification
 
 The host gate proves the math renders correctly; this page proves the device runs correctly.
 A frame that is pixel-perfect on x86 can still tear in half on the panel if the panel write interleaves with a re-bake.
-A 1.3 s bake that fits a 5 s watchdog (WDT) window in the simulator can still starve a FreeRTOS task on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75).
+A 2 s bake that fits a 5 s watchdog (WDT) window in the simulator can still starve a FreeRTOS task on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75).
 A build passes on the device when a capture of a defined flow shows three things: every pipeline reached its endpoint, ran at its budgeted rate, and logged zero failure lines.
 The page also records the incidents that only the device (not the simulator) caught.
 
@@ -49,7 +49,7 @@ You read it for three classes of line:
      - the bake's wall time and the atomic ``shown`` delta
      - the bake-vs-display split holds (*display-paced, not bake-paced*,
        :doc:`the animation pipelines <../implementation/animations>`):
-       a ``shown`` delta that tracks the bake (~1.3 s) instead of the
+       a ``shown`` delta that tracks the bake (~2 s) instead of the
        display (304 ms measured) is the backpressure failing
    * - **Failure**
      - ``WDT reset``, ``panicked``, ``PANEL IO STUCK``,
@@ -140,7 +140,7 @@ Each stage logs from a named site:
   The transient screen carries no arc, so these repaints are the proof the UI task did not freeze.
 
 On the grammar side, progress is witnessed by the boot pair, the dim-and-arm pair and the wake signature.
-Timing reads the boot bake against the ``shown`` delta: about 304 ms when display-paced, against the ~1.3 s bake if the backpressure fails.
+Timing reads the boot bake against the ``shown`` delta: about 304 ms when display-paced, against the ~2 s bake if the backpressure fails.
 Failure is any WDT or panic line, ``PANEL IO STUCK`` (``moon_ui.c``), ``panel draw not accepted`` (in ``moon_panel_draw_wait``) or ``ESP_ERR_NO_MEM``.
 The count of failure lines over the window must be 0.
 

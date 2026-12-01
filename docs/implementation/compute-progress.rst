@@ -7,7 +7,7 @@ Compute progress: the watermark and the arc
    After this page they can: say what the panel shows while a bake runs, and change the progress seam without breaking the frame rule.
    Page type: explanation.
 
-While the clock computes a new moon frame (a *bake*, about 1.3 s of compute on the S3; the strip loop's measured times are in `Measured bake cost`_), the panel never shows a half-finished image.
+While the clock computes a new moon frame (a *bake*, about 2 s of compute on the S3; the strip loop's measured times are in `Measured bake cost`_), the panel never shows a half-finished image.
 It keeps the last complete frame on the panel, and the home screen's seconds arc turns into a progress bar.
 The transient Wi-Fi screen carries no arc, so a bake that lands while it is up shows no progress bar.
 At boot that frame is the newest stored hour, or the knob's saved frame.
@@ -127,7 +127,7 @@ The bake is still one atomic whole-panel show at the end, so the clock pays the 
 The hourly cycle has no fade legs and sends no 0x51 traffic.
 The dark window on the hourly refresh is zero, because the old frame is up the whole cycle.
 
-The knob's boot bake runs at its ~991 ms plain baseline.
+The knob's boot bake takes about 1.3 s (1276 ms, bench 2026-12-01).
 With a per-band display, the knob measured 2028–2059 ms, because the swap task's per-band ``lv_refr_now`` (priority 7) preempted the producer (priority 5).
 
 No memory is added.
@@ -145,42 +145,34 @@ Outside demo mode, ``moon_ui_start`` always hands the first frame to the boot pr
 Measured bake cost
 ------------------
 
-The bench numbers below come from the 2026-11-14/15 runs of an earlier strip-band display (:doc:`/project/history`).
-They are the accepted bake-cost measurements, because the producer (the strip loop with the watermark) is the same.
-On the clocks, its internals do not depend on the display.
-The "Measured" column carries that bench; the "Today" column says what the current firmware does instead.
-The knob's numbers include the band-flush tax of that display; :doc:`on-device verification <../verification/device-verify>` re-measures them on the current firmware.
+The numbers below come from the 2026-12-01 bench on the current firmware, with the forced-hourly test hook (``TEST_HOURLY_FORCE_S``) and the auto-wake hook for the warm cycles.
+"Compute" is the strip loop from the first row to the last watermark; "whole cycle" adds the fetch or the store and the one atomic show.
+The reveal-era numbers they replace are in :doc:`/project/history`.
 
 .. list-table::
    :header-rows: 1
-   :widths: 40 28 32
+   :widths: 40 60
 
-   * - Flow (2026-11-14/15 bench)
+   * - Flow (2026-12-01 bench)
      - Measured
-     - Today
-   * - S3 boot final bake, strip loop
-     - **2009–2615 ms** (400/400 rows), 40 one-strip watermark states
-       at ~80 ms cadence (re-measured)
-     - same producer; the watermark drives the arc, not a band display;
-       the newest stored hour (or boot black) is up the whole bake instead
-   * - S3 hourly cold bake
-     - **2687 ms** internals, whole cycle **3083 ms** (inside the 5 s
-       budget)
-     - same internals; the cycle owes no fade legs (no 0x51
-       traffic), so the whole cycle is the bake + one atomic show
+   * - S3 boot now-frame
+     - compute **2040–2217 ms** (400/400 rows); the stored hour is up
+       8.9 s after the producer starts, the now-frame 22.8–31.3 s
+   * - S3 hourly cold cycle
+     - **1910–2487 ms** whole cycle on a 1743–2034 ms compute, inside
+       the 5 s budget
    * - S3 hourly warm TF hit
-     - **185–235 ms** frame land (+ two 240 ms fade legs)
-     - the hit lands atomically over the old frame in the bright panel;
-       no fade
-   * - P4 boot final bake
-     - **2662 ms** (650/650 rows, 50 one-strip states)
-     - same producer, 50 watermark steps
+     - **218–276 ms** frame land, no fade
+   * - P4 boot now-frame
+     - compute **1621–1623 ms** (650/650 rows); the stored hour is up
+       at 6.4 s, the now-frame at 23.5 s
+   * - P4 hourly warm TF hit
+     - **224–251 ms** frame land, no fade
    * - Knob boot bake
-     - 991 ms hidden baseline / **2028–2059 ms** revealed (the band tax)
-     - the ~991 ms baseline (no disc leg); the arc
-       sweeps the per-row watermark over 360 rows
+     - **1276–1379 ms** (360 px, ``knob_moon``); the first bake lands
+       28.8 s after boot
 
-The P4 (4C) bench of this design (hourly refresh with no fade, plus the arc) is still open, with the rest of the bench list.
+The P4's cold hourly cycle is not captured yet: the bench card already held every hour the runs asked for.
 
 Where to go next
 ----------------

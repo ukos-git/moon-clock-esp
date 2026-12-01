@@ -160,7 +160,7 @@ Speed
 -----
 
 Working through every pixel takes time. On the main board a full
-400 × 400 pixel Moon takes about 1.3 seconds. The Moon changes slowly,
+400 × 400 pixel Moon takes about 2 seconds. The Moon changes slowly,
 so the clock draws a fresh one once an hour and shows it whole, in one
 step, so you never see half an old Moon next to half a new one. While
 it works, the ring of the seconds display fills up as a progress bar.

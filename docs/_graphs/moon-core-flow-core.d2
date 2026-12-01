@@ -6,7 +6,7 @@
 # assets: pre-baked blobs in flash — albedo 864x432 S3/knob,
 # 2048x1024 P4; DEM 2048x1024, knob 1024x512. moon_relief
 # (moon_bake.c): the gradient cache is built ONCE at boot — int8,
-# 0.003 rad steps, ~1.3 s on the S3 / 727 ms on the knob — fed by one
+# 0.003 rad steps, ~2.9 s on the S3 / 0.72 s on the knob — fed by one
 # DEM pass, O(N_dem), size-independent. moon_bake_rows (moon_bake.c):
 # per-pixel Lambert + relief + art branch, O(N); backlit night, soft
 # terminator; publishes ROWS as they finish, each pixel one
@@ -30,7 +30,7 @@ geom: "moon_geometry —\nO(1), < 0.05 ms,\nonce per bake" {
 asset: "assets — albedo\n864×432 · P4\n2048×1024 · DEM" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-relief: "relief cache —\nbuilt ONCE at boot,\n~1.3 s S3" {
+relief: "relief cache —\nbuilt ONCE at boot,\n~2.9 s S3" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 bake: "moon_bake_rows —\nLambert + relief +\nart; publishes\nROWS as they finish" {

@@ -428,7 +428,7 @@ Here are the five steps from the top of the page as the ten lines the code runs 
    9. idx        = round(A * L)
    10. out       = TONE_LUT[idx] + earthshine(d)   (8-bit)
 
-Every step is a few floating-point operations and one or two memory reads, so a whole frame takes about 1.3 s on the S3 board (:doc:`the C core <../implementation/core-c>`).
+Every step is a few floating-point operations and one or two memory reads, so a whole frame takes about 2 s on the S3 board (:doc:`the C core <../implementation/core-c>`).
 The figure below follows one frame through those steps, so you can see where the relief, the paint and the glow enter.
 
 .. figure:: ../_static/figs/bake_pipeline.png

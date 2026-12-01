@@ -67,7 +67,7 @@ real 2026 phase instants that fall exactly on the table grid.
    removes. Set it back to 0.03.
 6. **Warm it and time it.** Switch **Warm tint** on and off, then read
    the **bake time**. A 466×466 frame takes a few tens of milliseconds
-   in JavaScript on a laptop, and about 1.3 s in C on the S3
+   in JavaScript on a laptop, and about 2 s in C on the S3
    (:doc:`performance <../verification/performance>`).
 
 The controls

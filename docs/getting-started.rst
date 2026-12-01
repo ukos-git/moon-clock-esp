@@ -134,8 +134,8 @@ chip, a separate build folder, and a separate configuration file:
 
 After flashing, the board restarts on its own. It tries to set its
 clock over Wi-Fi, but it does not know your network yet, so this
-fails. You see a Wi-Fi screen for a few seconds, then the home
-screen with the Moon. The time is wrong until the next step.
+fails. You see a Wi-Fi screen for a few seconds (at most about
+9 seconds), then the home screen with the Moon. The time is wrong until the next step.
 
 7. Connect to Wi-Fi
 -------------------

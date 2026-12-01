@@ -30,7 +30,7 @@ points cover the rest of the page.
 2. **A frame is three steps.** The ephemeris computes where the Sun,
    Earth and Moon are at the instant. That takes a few milliseconds,
    once per frame. The bake then applies the lighting recipe to every
-   pixel of the square (~1.3 s, the hot path). Finally a look-up table
+   pixel of the square (~2 s on the S3, the hot path). Finally a look-up table
    outside the core turns the gray bytes into display color, so the
    core never learns that a panel exists.
 3. **Speed comes from tables.** The chip's math hardware has no arc
@@ -62,7 +62,7 @@ host tools (bench, ``check_gate``, uisim) start from the same epoch.
 The second figure opens the core's internals: geometry, assets, relief,
 bake, event tint and render. The assets and the geometry meet in the row
 bake. The relief gradient cache (int8, 0.003 rad) is built once at boot
-from one DEM pass, in ~1.3 s on the S3 and 727 ms on the knob.
+from one DEM pass, in ~2.9 s on the S3, ~1.0 s on the P4 and ~0.72 s on the knob.
 ``moon_bake_rows`` publishes rows as they finish; each pixel costs one
 nearest-neighbour albedo tap and one packed gradient load. The event
 classifier tints the gray→RGB565 LUT once (the blood-moon occlusion
@@ -390,7 +390,8 @@ input. The error per slope is < 0.3% of :math:`L`.
 The 4-wide unroll in ``moon_relief_row`` matters for speed. A
 sequential per-cell loop would leave ~12 M PSRAM byte accesses each
 waiting on its own latency, and the whole build would take ~4 s on the
-S3. With the unroll the loads overlap and the build takes ~1.3 s.
+S3. With the unroll the loads overlap; the build measured 2.9 s on the
+S3 (bench 2026-12-01).
 
 ``moon_relief_row`` processes one DEM row, reading three PSRAM rows
 (north, mid, south). ``moon_relief_build`` is 1024 calls of it. The

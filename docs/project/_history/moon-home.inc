@@ -8,7 +8,8 @@ Compute progress replaces the bake reveal
    That was the "atomicity-per-state" second exception to the atomic-frame rule.
    :commit:`ee4e3efd` deleted its display side (band state machine, pacing, heal path, the hourly fade choreography); the strip loop and its rows watermark survived as the progress source for the seconds arc.
    The same change added the phase disc and stopped the hourly refresh from riding the fade-to-black, so the old frame stays up the whole cycle.
-   The 2026-11-14/15 bench numbers of the reveal remain the accepted bake-cost measurements.
+   The 2026-11-14/15 reveal bench measured the S3 boot final leg at 2009–2615 ms (400/400 rows, 40 watermark states at ~80 ms), the S3 hourly cold cycle at 2687 ms internals / 3083 ms whole, the warm TF hit at 185–235 ms, the P4 boot final bake at 2662 ms (650/650 rows) and the knob boot bake at 2028–2059 ms revealed against a 991 ms hidden baseline.
+   The 2026-12-01 bench on the current firmware replaced them (:doc:`/implementation/compute-progress`).
    The 2026-11-14 reveal bench counted the drain witness across the reveal legs: ~5 in-place heals per boot leg, 0 site restarts, 0 ``PANEL IO STUCK``. With the reveal's display side, the hourly cycle's fade-back happened at the first strip (``bake reveal: first strip up, panel brightness 0 -> 100``).
    See :doc:`/implementation/compute-progress`.
 
@@ -56,3 +57,8 @@ Boot sweep removed
 P4 moon disk upscaled
    The P4's moon disk grew from 618 to 650 px (``MOON_PX`` 650, ``MOON_R`` 325) in the seam work of :commit:`f23f9c77`.
    See :doc:`/devices/p4`.
+
+The boot old frame waited on the cache policy
+   The boot producer ran the TF cache policy (a cold ``new_moon_epoch_cached``, a ~8 s ephemeris scan) before it fetched the newest stored hour, so the old frame reached the panel 8.9 s (S3) and 6.4 s (P4) after the producer started instead of after one decode (bench 2026-12-01).
+   :commit:`99e344e7` publishes the stored hour first and prunes after it: 282 ms on the S3, 268 ms on the P4.
+   See :doc:`/verification/performance`.
