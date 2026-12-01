@@ -218,9 +218,9 @@ def fig_steps():
     fig, ax = plt.subplots(figsize=(6.6, 4.1))
     steps = [
         ("bake", "bake", BLUE, "o"),
-        ("rotate (spin gather)", "rotate", VERM, "s"),
+        ("rotate (observer-view gather)", "rotate", VERM, "s"),
         ("shade-map build (once)", "mapbuild", CYAN, "^"),
-        ("re-project (dusk frame)", "reproj", AMBER, "v"),
+        ("re-project", "reproj", AMBER, "v"),
     ]
     for name, key, color, mk in steps:
         ys = [HOST_S3[str(s)][key] for s in MS]
@@ -286,8 +286,8 @@ def fig_ab():
 
 # --- fig 5: device pipelines (accepted captures, log horizontal bars) --------
 def fig_device():
-    fig, ax = plt.subplots(figsize=(6.8, 4.3))
-    cats = {"bake": BLUE, "display": CYAN, "build": AMBER, "fade": VERM}
+    fig, ax = plt.subplots(figsize=(6.8, 2.6))
+    cats = {"bake": BLUE, "build": AMBER, "fade": VERM}
     rows = DATA["device"]["pipelines"]
     ys = np.arange(len(rows))
     for y, r in zip(ys, rows):
@@ -299,17 +299,16 @@ def fig_device():
     ax.set_yticks(ys)
     ax.set_yticklabels([f"[{r['board']}] {r['name']}" for r in rows], fontsize=8)
     ax.invert_yaxis()                       # list order reads top-down
-    ax.set_xscale("log")
-    ax.set_xlim(30, 130000)
-    ax.set_xlabel("wall time per frame / step (ms, log)")
-    ax.set_title("Device pipelines (accepted captures): the spin/dusk frame "
-                 "costs tens of ms, a bake costs hundreds", fontsize=10, color=INK)
+    ax.set_xlim(0, 2300)
+    ax.set_xlabel("wall time per frame / step (ms)")
+    ax.set_title("Device costs (accepted captures): about 1 s per bake",
+                 fontsize=10, color=INK)
     # legend in the validated adjacent-hue order (blue, vermilion, cyan,
     # amber — the same set fig 1 passes the six-checks validator with)
     handles = [plt.Rectangle((0, 0), 1, 1, color=cats[k], ec="white")
-               for k in ("bake", "fade", "display", "build")]
+               for k in ("bake", "fade", "build")]
     ax.legend(handles, ["bake (per frame)", "fade (brightness ramp)",
-                        "display-paced (per frame)", "one-time build"],
+                        "one-time build"],
               loc="lower right", frameon=True, framealpha=0.95,
               edgecolor=HAIR, fontsize=8)
     fig.tight_layout()
@@ -318,7 +317,7 @@ def fig_device():
 
 # --- fig 6: device CPU one-core shares ---------------------------------------
 def fig_cpu():
-    fig, ax = plt.subplots(figsize=(6.6, 2.1))
+    fig, ax = plt.subplots(figsize=(6.6, 1.3))
     rows = DATA["device"]["cpu"]
     ys = np.arange(len(rows))[::-1]
     for y, r in zip(ys, rows):
@@ -333,7 +332,7 @@ def fig_cpu():
     ax.set_yticks(ys)
     ax.set_yticklabels([r["name"] for r in rows], fontsize=8.5)
     ax.invert_yaxis()
-    ax.set_xlim(0, 60)
+    ax.set_xlim(0, 20)
     ax.set_xlabel("CPU share, one core (%)")
     ax.grid(axis="y", visible=False)
     fig.tight_layout()

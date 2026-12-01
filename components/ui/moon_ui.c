@@ -21,15 +21,11 @@
  * re-bake takes the first frame whenever the clock syncs. While the
  * now-frame bakes the COMPUTE section (user decision 2026-11-24,
  * docs/implementation/compute-progress) shows the computation INSTEAD
- * of the result: the home/wifi seconds arc doubles as a progress bar
- * driven by the producer's rows-completed watermark. (The flash-
- * resident boot movie -- UI_MOON_BOOT_REPLAY, the moon_movie
- * partition's precomputed synodic loop -- and the black-and-white flat
- * phase disc (moon_bake_phase_dummy) both retired 2026-11-28; the
- * synodic boot sweep of the pre-2026-11-13 era -- the last 29.5 days
- * computed on the fly -- stayed removed with them. Demo mode and a
- * failed task spawn bake the current phase synchronously in
- * moon_ui_start; the tick displays it whole.)
+ * of the result: the home seconds arc doubles as a progress bar driven
+ * by the producer's rows-completed watermark (the wifi screen has no
+ * arc). Demo mode and a failed task spawn bake the current phase
+ * synchronously in moon_ui_start; the tick displays it whole. The
+ * retired boot movie and boot sweep are in docs/project/history.rst.
  *
  * Display invariant (the "no top-to-bottom" rule): every frame the
  * pipeline produces -- orbit sweep frame, re-bake, the hourly refresh,

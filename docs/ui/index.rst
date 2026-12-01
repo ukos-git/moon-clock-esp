@@ -954,9 +954,8 @@ The rows, top to bottom:
   from get_center's outer edge, 212..223 / 334..345 / 162..173 (the
   :doc:`disk-geometry <modem-sleep>` family).
 - :doc:`wifi <wifi>`: the moon disk, the shared clock widget and the
-  wifi connection glyph (solid FA face). The firmware creates no
-  seconds arc on this screen; the generator's wifi row still draws
-  one.
+  wifi connection glyph (solid FA face). The screen has no seconds
+  arc.
 - :doc:`light-sleep <light-sleep>`: moon and clock at the
   container's ``UI_CLOCK_ALPHA_PCT`` 20 % over the 0x51-dimmed
   panel, with no arc and no glyph. On the knob the frame is the

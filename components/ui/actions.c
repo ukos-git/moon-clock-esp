@@ -1035,9 +1035,7 @@ void action_update_clock_display(lv_event_t *e) {
      * NTP interval), activate WiFi + NTP and drop back to airplane.
      * Gated to AT REST on airplane: no waking a sleeping device (a
      * 30 s radio wake for an NTP fetch is a net power loss -- the next
-     * wake re-syncs), no interference with a boot animation (none
-     * exists family-wide since 2026-11-14), no yanking
-     * a settings session away. */
+     * wake re-syncs), no yanking a settings session away. */
     if (ret == ESP_OK && current_time.minute == 0 && !clock_is_idle() && !action_demo_active() &&
         !s_wifi_sync_running && !wifi_manager_is_connected() && clock_sntp_needs_sync() &&
         ui_current_screen() == SCREEN_ID_MODEM_SLEEP) {

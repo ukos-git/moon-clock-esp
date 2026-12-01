@@ -85,10 +85,10 @@ The figure below is the chain every board goes through.
 It starts with ``source ~/esp/esp-idf/export.sh`` and the asset bake.
 ``python3 assets/images/moon/get_assets.py`` re-verifies the committed NASA kit (LFS, sha256-pinned) and bakes; the bake alone is ``cd assets/images/moon && .venv/bin/python -m moon.assets``, and its outputs are local and gitignored.
 The size check compares the binary with the ``factory`` partition (2048 K S3, the binding constraint; 9216 K P4; 4096 K knob).
-The chain ends with the flash and the serial monitor; flash the ``chip_id``-verified port, never a remembered one.
+Before the flash, the chain identifies the port; then it flashes the ``chip_id``-verified port, never a remembered one, and opens the serial monitor.
 
 .. figure:: ../_graphs/build-flash.svg
-   :alt: The build and flash sequence: export the toolchain, bake the assets, merge the configuration, build, check the size, flash and monitor.
+   :alt: The build and flash sequence: export the toolchain, bake the assets, merge the configuration, build, check the size, identify the port, flash and monitor.
    :align: center
 
    Read top to bottom: each box is one command or check, in the order you run them.

@@ -400,25 +400,22 @@ The device runs three moon paths:
   many rows are done, and the seconds arc shows that count. The
   finished frame lands as one atomic flush in the bright panel.
 
-The figure below collects every device cost from the accepted
-captures on one log axis. An accepted capture meets the on-device
-verification standard: progress, timing, and zero failure lines. Only
-some rows describe current code: the bakes at 466, 650 and 360 px, the
-one-time relief build and the 240 ms screen-switch fade. The sweep,
-spin and dusk rows (the 240 px bake, the cyan per-frame rows and the
-shade-map builds) are from removed pipelines; :doc:`/project/history`
-describes them. Bench numbers for the hourly refresh are in the next
-figure.
+The figure below collects the device costs of the current firmware
+from the accepted captures. An accepted capture meets the on-device
+verification standard: progress, timing, and zero failure lines. Look
+at the bake bars: all three boards bake their native disk in about one
+second. The costs of the removed spin, sweep and dusk pipelines are in
+:doc:`/project/history`. Bench numbers for the hourly refresh follow
+the figure.
 
 .. figure:: ../_static/figs/perf_device.png
-   :alt: Horizontal bars of device wall times on a log axis, from tens
-       of milliseconds per gathered frame to seconds per bake.
+   :alt: Horizontal bars of device wall times: three static bakes near
+       one second, two relief builds and the 240 ms screen-switch fade.
    :figclass: align-center
 
-   Wall time per frame or step (ms, log), one bar per capture, the
-   board in brackets. Colours: blue per-frame bakes, cyan display-paced
-   per-frame costs, amber one-time builds, vermilion the brightness
-   ramp.
+   Wall time per frame or step (ms), one bar per capture, the board in
+   brackets. Colours: blue per-frame bakes, amber one-time builds,
+   vermilion the brightness ramp. Each bar carries its value.
 
 The compute bench of 2026-11-14 put numbers on the hourly path. It used
 ``CONFIG_TEST_HOURLY_FORCE_S`` and cold and warm boot captures. It ran
@@ -852,19 +849,17 @@ dedicated core (core 1, the bake tasks), and the UI runs on core 0
 design bug, not a timing accident. The touch pipeline never sees a
 bake.
 
-The figure below shows the two shares the ``CONFIG_FREERTOS_HZ`` probe
-captures measured (the task table in :doc:`the architecture
-<../implementation/architecture>`). Only the settings-hub idle bar
-describes current firmware. The 48 % bar is the removed spin's render
-task on core 1; :doc:`/project/history` describes the spin.
+The figure below shows the share the ``CONFIG_FREERTOS_HZ`` probe
+captures measured for the settings hub at idle (the task table in
+:doc:`the architecture <../implementation/architecture>`).
 
 .. figure:: ../_static/figs/perf_cpu.png
-   :alt: Two horizontal bars of measured one-core CPU share: the removed
-       spin render at 48 % and the settings hub idle at 7 to 9 %.
+   :alt: One horizontal bar of measured one-core CPU share: the
+       settings hub idle at 7 to 9 %.
    :figclass: align-center
 
-   CPU share of one core (%), one bar per probe capture; the black
-   error bar is the hub idle's measured 7–9 % range.
+   CPU share of one core (%) for the probe capture; the black error
+   bar is the hub idle's measured 7–9 % range.
 
 The hub idle sits at 7–9 %, because the LVGL adapter's
 ``task_min_delay_ms`` floor parks the loop at ~93 Hz. Without that
@@ -1724,8 +1719,8 @@ ten Kconfig files.
   registry's if-clause parser;
 - pale-grey dots: read by nobody anywhere.
 
-**26 of the 44 UI entries and 1 of the 9 CLOCK entries compile to
-silence on the knob**, so 27 of the 60 entries the knob inherits are
+**23 of the 44 UI entries and 1 of the 9 CLOCK entries compile to
+silence on the knob**, so 24 of the 60 entries the knob inherits are
 clock-private. Five entries are dead letters across the whole repo:
 
 - the two ``CLOCK_TIME_FORMAT_*`` entries. The 12/24 h choice is made
@@ -1744,9 +1739,11 @@ configures, so neither entry is stamped into a live ``sdkconfig``. The
 generator accepts that absence only when it can prove the gate is off
 everywhere. Being absent does not make the knob's entry a dead letter:
 ``knob_moon`` honours ``KNOB_DEMO_PHASE_SEC``, so it stays blue
-in the ledger. Only **sixteen** UI entries are read by shared code.
-The most surprising of them is ``UI_SCREEN_SWITCH_FADE``, which the knob's
-own ``knob_moon_render.c`` uses to gate its fade-to-black.
+in the ledger. Only **nineteen** UI entries are read by code every
+build compiles. The most surprising of them is ``UI_SCREEN_SWITCH_FADE``,
+which the knob's own ``knob_moon_render.c`` uses to gate its
+fade-to-black. The three observer-view entries are read by the knob's
+own producer in ``knob_ui.c``.
 
 **Right: the user's whole layer.** The user owns not dozens of options
 but **nine keys** in ``settings.txt``. Seven are live:
@@ -1802,10 +1799,10 @@ The ladder shows three facts that no other ladder can.
 - **The menu is inverted against the product.** The smallest screen
   (the knob, 360 px) carries the biggest menu: 88 entries against the
   S3's 72 and the P4's 60. It adds 28 knob-native entries across its
-  five ``knob_*`` component menus, while **27 of the 60 shared entries
-  it inherits are clock-private** (amber). Almost a third of the
+  five ``knob_*`` component menus, while **24 of the 60 shared entries
+  it inherits are clock-private** (amber). More than a quarter of the
   knob's menu compiles to nothing in the knob build.
-- **Silence comes in four kinds.** 27 entries are read only by the
+- **Silence comes in four kinds.** 24 entries are read only by the
   other build's files (amber). 5 are dead letters that no file reads. 2
   are configure-time only: a CMake guard is their sole reader (the
   ``MOON_ALBEDO_W`` fit check, the ``BOARD_S3`` mismatch check). 3 are

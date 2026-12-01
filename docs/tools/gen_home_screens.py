@@ -10,7 +10,8 @@ gen_menu_geom.py do for the menu surfaces. What each screen shows
 screenshots):
 
 * modem-sleep: moon disk + the shared clock widget + the seconds arc.
-* wifi: the same, plus the wifi connection glyph (solid FA face).
+* wifi: moon + clock + the wifi connection glyph (solid FA face) — NO
+  seconds arc (the home screen's arc is the only arc object).
 * light-sleep: moon + clock only — NO arc, NO glyph. The runtime dims
   the clock container to UI_CLOCK_ALPHA_PCT (20 %) and the 0x51 ramp
   dims the panel to UI_LIGHT_SLEEP_DIM_PCT (25 %) (actions.c); the
@@ -93,7 +94,8 @@ GLYPH_X, GLYPH_Y = 185, 320  # the indicator anchor (UI_PX, top-left)
 # screen row -> what it holds: moon? arc? clock (opa/hidden)? glyph weight?
 SCREENS = (
     ("modem-sleep", "moon + clock + seconds arc", True, True, "full", None),
-    ("wifi", "moon + clock + arc + wifi glyph", True, True, "full", "solid"),
+    ("wifi", "moon + clock + wifi glyph — no arc", True, False, "full",
+     "solid"),
     ("light-sleep", "moon + clock @ 20 % (panel 25 %)", True, False, "dim20",
      None),
     ("deep-sleep", "moon + sleep glyph — clock hidden", True, False, "hidden",

@@ -459,10 +459,8 @@ static void boot_arm_task(void *arg) {
         }
     }
 #endif
-    /* The clock's wake policy, family-wide since 2026-11-14: EVERY arm
-     * -- cold boot or any wake -- shows the STATIC current phase (the
-     * knob's own cold-boot synodic sweep retired with the clock sweep
-     * family). */
+    /* The clock's wake policy, family-wide: EVERY arm -- cold boot or
+     * any wake -- shows the STATIC current phase. */
     (void)knob_ui_show_moon(now);
     vTaskDelete(NULL);
 }

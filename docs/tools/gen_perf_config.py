@@ -324,7 +324,7 @@ CAT = {"alive": "alive", "clock-only": "silent", "dead": "dead",
 EXPECTED_CAT = {
     # 44 UI (the compute-progress repurpose retired UI_MOON_HOURLY_FADE_MS,
     # UI_MOON_BAKE_REVEAL and TEST_BAKE_REVEAL_TRACE; the WoM wake added
-    # four): sixteen are read by files every build compiles (actions.c,
+    # four): nineteen are read by files every build compiles (actions.c,
     # screens.c, settings_store.c, and — fade — even the knob's own
     # knob_moon_render.c); the moon/orbit/reveal block and the main-only
     # TEST hooks are silent on the knob; two are read nowhere.
@@ -349,6 +349,10 @@ EXPECTED_CAT = {
     # the knob reads the fade flag too: knob_moon_render.c gates its own
     # fade-to-black on it (shared-home parity)
     "UI_SCREEN_SWITCH_FADE": "alive",
+    # the observer view's three knobs: the knob's own producer (knob_ui.c)
+    # gathers at the zone's city angle under it since 3c24316f
+    "UI_MOON_OBSERVER_ENABLE": "alive", "UI_MOON_OBSERVER_SIGN": "alive",
+    "UI_MOON_OBSERVER_DEADBAND_DEG": "alive",
     "UI_DEMO_FULL_TOUR": "dead", "UI_IMU_ROLL_OFFSET_DEG": "dead",
     "MOON_ALBEDO_W": "configure", "BOARD_S3": "configure",
     "ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST": "registry",
@@ -569,7 +573,8 @@ shared_n = len(parsed["UI"]) + len(parsed["CLOCK"]) + len(parsed["MOON"])
 proj_n = shared_n + len(parsed["BOARD"])
 knob_native_n = sum(len(parsed[k]) for k in KNOB_SOURCES)
 ax_l.set_title("left: how many choices each menu hands over\n"
-               f"(the shared {shared_n} sit under every bar)",
+               f"(the shared {proj_n}, UI + CLOCK + MOON + BOARD, sit under "
+               f"every bar)",
                loc="left", fontsize=8.6)
 ax_l.grid(axis="x", color=HAIR, linewidth=0.6, zorder=0)
 ax_l.set_axisbelow(True)
@@ -578,7 +583,7 @@ for s in ("top", "right"):
 ax_l.set_ylim(3.05, -0.6)
 notes = [f"+{len(parsed[BSP_SOURCE])} vendored BSP options ride ONLY here;\nthe P4 excludes the BSP by name",
          f"same {proj_n} project entries as the S3;\nno vendored menu at all",
-         f"{shared_n} shared + {knob_native_n} knob-native (five knob_*\ncomponents) — the SMALLEST screen carries the\nBIGGEST menu"]
+         f"{proj_n} shared + {knob_native_n} knob-native (five knob_*\ncomponents) — the SMALLEST screen carries the\nBIGGEST menu"]
 for y, (_, _, _) in enumerate(rows):
     ax_l.text(0.5, y + 0.32, notes[y], fontsize=5.8, color=MUTED, va="top")
 

@@ -2,7 +2,7 @@
 # identified node — never hard-coded: plug one board, watch which
 # /dev/ttyACM* node appears, confirm the chip with
 # esptool.py --port <port> chip_id before flashing; the mapping does
-# not survive a re-plug). The seven steps, in order (verified against
+# not survive a re-plug). The eight steps, in order (verified against
 # the root build flow):
 #   source ~/esp/esp-idf/export.sh — ESP-IDF 5.5.1 in every build
 #   shell;
@@ -22,8 +22,10 @@
 #   (the P4 build: -D IDF_TARGET=esp32p4 -B build/p4, lock
 #   dependencies.lock.p4);
 #   CHECK the binary size against the factory partition: 2048 K S3 /
-#   9216 K P4 (the P4's 16 MB header warning from esptool is
-#   expected);
+#   9216 K P4 / 4096 K knob (the P4's 16 MB header warning from
+#   esptool is expected);
+#   identify the port: one board plugged, esptool chip_id (the knob and
+#   the AMOLED are both ESP32-S3 — read the partition table);
 #   idf.py flash -p <port> lands app + storage SPIFFS + the
 #   moon_assets blob;
 #   idf.py monitor -p <port> — serial console, 115200.
@@ -45,7 +47,10 @@ cfg: "set-target + the three\nsdkconfig.defaults merge\n(later file wins)" {
 build: "idf.py build — the\ncomponent manager reads\nthe target's lock" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-size: "check binary size vs the\nfactory partition\n(2048 K S3 / 9216 K P4)" {
+size: "check binary size vs the\nfactory partition\n(2048 K S3 / 9216 K P4 /\n4096 K knob)" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+port: "identify the port —\nplug one board, chip_id\n(the knob: partition table)" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 flash: "idf.py flash -p <port> —\napp + storage SPIFFS +\nmoon_assets blob" {
@@ -59,5 +64,6 @@ env  ->  assets { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 assets  ->  cfg { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 cfg  ->  build { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 build  ->  size { style: {stroke: "#8a8a8a"; stroke-width: 1} }
-size  ->  flash { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+size  ->  port { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+port  ->  flash { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 flash  ->  mon { style: {stroke: "#8a8a8a"; stroke-width: 1} }

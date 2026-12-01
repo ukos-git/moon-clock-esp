@@ -40,13 +40,12 @@
  *     known new moon.
  *
  * Threading: fetch()/store()/list_hours()/evict() run on the core-1
- * producer tasks -- the hourly refresh's producer and, when
- * UI_MOON_BOOT_REPLAY is on, the boot replay producer. A single caller at
- * a time by construction (the hourly probe/spawn legs hold off while the
- * replay presents); there is no prefetch task any more. Mount + scratch
- * buffers are set up once in tfcache_init, called lazily by the FIRST
- * producer to run (the boot replay when enabled -- boot otherwise never
- * touches the SD bus). All errors are silent-by-design -- they flip
+ * producer tasks -- the hourly refresh's producer (moon_hourly_task) and
+ * the boot bake (moon_boot_bake_task, which fetches the newest stored
+ * hour as the old frame). A single caller at a time by construction (the
+ * hourly probe/spawn legs hold off while the boot bake runs); there is no
+ * prefetch task. Mount + scratch buffers are set up once in tfcache_init,
+ * called lazily by the FIRST producer to run. All errors are silent-by-design -- they flip
  * s_ready and the refresh never blocks on the card.
  */
 #pragma once
@@ -77,10 +76,8 @@ typedef struct {
  * version folder (wiping siblings and any meta-mismatched folder), probe
  * the gray encoder (falling back to 565/888 duplicate), and allocate the
  * codec scratch sized for bake_px (clamped to moon_px by the caller).
- * Call ONCE from the first core-1 producer to run (the boot replay task
- * when UI_MOON_BOOT_REPLAY is on, else the hourly producer on its first
- * refresh; with the replay off and no refresh yet, boot never mounts the
- * card). Restores the new-moon floor persisted in meta.txt.
+ * Call ONCE from the first core-1 producer to run (the boot bake task
+ * or the hourly producer, whichever runs first). Restores the new-moon floor persisted in meta.txt.
  * Never formats; never fails the caller -- !tfcache_ready() is normal. */
 esp_err_t tfcache_init(int bake_px, int moon_px, int albedo_w, bool relief);
 

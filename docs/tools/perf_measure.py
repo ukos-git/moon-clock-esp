@@ -69,30 +69,20 @@ DEVICE_ONESHOT = {
     "p4": {"shademap_build": 282.0},
     "knob": {"relief_build": 727.0},
 }
-# The per-pipeline device costs (accepted captures, ms) — the rows of the
-# old device-pipelines table, as plotted data. cat: bake / display / build /
-# fade.
+# The per-pipeline device costs of the CURRENT firmware (accepted
+# captures, ms). cat: bake / build / fade. The removed spin, sweep, dusk
+# and reveal rows live in docs/project/history.rst, not here.
 DEVICE_PIPELINES = [
-    {"board": "S3", "name": "sweep bake @240 px (intermediate)", "ms": 280.0, "cat": "bake"},
-    {"board": "S3", "name": "sweep final bake @400 px", "ms": 720.0, "cat": "bake"},
-    {"board": "S3", "name": "full-res bake @466 px", "ms": 1300.0, "cat": "bake"},
-    {"board": "P4", "name": "sweep final bake @618 px", "ms": 600.0, "cat": "bake"},
-    {"board": "P4", "name": "sweep final bake @650 px", "ms": 960.0, "cat": "bake"},
-    {"board": "Knob", "name": "boot bake @360 px (non-revealed)", "ms": 991.0, "cat": "bake"},
-    {"board": "Knob", "name": "boot bake @360 px (revealed, band flushes)", "ms": 2043.0, "cat": "bake"},
-    {"board": "S3", "name": "spin frame (gather+composite+write)", "ms": 45.0, "cat": "display"},
-    {"board": "S3", "name": "dusk frame (re-project)", "ms": 50.0, "cat": "display"},
-    {"board": "S3", "name": "sweep display step (per frame)", "ms": 230.0, "cat": "display"},
-    {"board": "P4", "name": "dusk total (14–95 s over |phi*|)", "ms": 43000.0, "cat": "display"},
-    {"board": "S3", "name": "shade-map build (once, at dusk entry)", "ms": 1600.0, "cat": "build"},
-    {"board": "P4", "name": "shade-map build (once, at dusk entry)", "ms": 282.0, "cat": "build"},
+    {"board": "S3", "name": "static bake @466 px", "ms": 1300.0, "cat": "bake"},
+    {"board": "P4", "name": "static bake @650 px", "ms": 960.0, "cat": "bake"},
+    {"board": "Knob", "name": "static bake @360 px", "ms": 991.0, "cat": "bake"},
     {"board": "S3", "name": "relief cache build (once, at boot)", "ms": 1300.0, "cat": "build"},
+    {"board": "Knob", "name": "relief cache build (once, at boot)", "ms": 727.0, "cat": "build"},
     {"board": "both", "name": "screen-switch fade (no pixels written)", "ms": 240.0, "cat": "fade"},
 ]
 # On-device one-core CPU shares from the CONFIG_FREERTOS_HZ probe captures.
 DEVICE_CPU = [
     {"name": "settings hub, idle (post loop-rate fix)", "pct": 8.0, "lo": 7.0, "hi": 9.0},
-    {"name": "spin render, core 1 (gather + composite)", "pct": 48.0, "lo": 48.0, "hi": 48.0},
 ]
 
 
