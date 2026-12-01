@@ -270,31 +270,25 @@ static int wheel_snapshot_rot(lv_display_t *disp, const char *name) {
  * SELECTED entry) = SSID prefill + the wheel. The roller's CLICKED cb
  * prefills the (stub) first AP's SSID.
  *
- * The hub's ring (create_screen_settings_hub): n icons 360/n apart,
- * the deep-sleep icon anchored at 180 deg -- found BY TARGET on the
- * device (index 2 of the S3's 6-icon ring, 3 of the P4's 7-icon ring;
- * the P4 ring opens with the clock icon at 12 o'clock), th =
- * 180 + step*(i - deep) degrees clockwise from 12 o'clock, position
- * (R sin th, -R cos th) about the centre (R = UI_PX(140)). The WiFi
- * entry's index differs per board, so mirror both indices here. */
+ * The hub's WiFi icon is found BY TARGET through the screens_hub_icons
+ * registry (the same one the tour walks) and tapped at its AABB centre,
+ * so the ring's size, order and radius are never mirrored here. */
 static void wheel_hub_wifi_icon(int32_t *x, int32_t *y) {
-    int n;
-    int wifi_i;
-    int deep_i;
-#if defined(CONFIG_BOARD_P4)
-    n = 7;
-    wifi_i = 4;
-    deep_i = 3;
-#else
-    n = 6;
-    wifi_i = 3;
-    deep_i = 2;
-#endif
-    const float step = 360.0f / (float)n;
-    const float th = ((180.0f + step * ((float)wifi_i - (float)deep_i)) * 3.14159265f) / 180.0f;
-    const int32_t R = UI_PX(140);
-    *x = UI_PANEL_PX / 2 + (int32_t)(R * sinf(th));
-    *y = UI_PANEL_PX / 2 - (int32_t)(R * cosf(th));
+    const lv_obj_t *icons[8];
+    enum ScreensEnum targets[8];
+    const int n = screens_hub_icons(icons, targets, 8);
+    *x = UI_PANEL_PX / 2;
+    *y = UI_PANEL_PX / 2;
+    for (int i = 0; i < n; i++) {
+        if (targets[i] == SCREEN_ID_SETTINGS_WIFI && icons[i]) {
+            lv_area_t a;
+            lv_obj_get_coords(icons[i], &a);
+            *x = (a.x1 + a.x2) / 2;
+            *y = (a.y1 + a.y2) / 2;
+            return;
+        }
+    }
+    fprintf(stderr, "uisim: no WiFi icon on the hub ring\n");
 }
 
 static void wheel_enter(lv_display_t *disp, lv_indev_t *indev) {
