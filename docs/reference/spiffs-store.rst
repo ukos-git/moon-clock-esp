@@ -166,6 +166,9 @@ These nine keys are the whole user layer:
 - the timezone, the alarm sound and the display rotation;
 - the two legacy keys.
 
+A host test guards the save format: ``host_sim/settings_test.c`` (CMake target ``settings_test``, run by ``ctest``) saves all nine keys with non-default values, loads them back and compares.
+A save line whose key disagrees with its argument fails it.
+
 :ref:`The configuration ladder <config-ladder-perf>` draws the table as a dot matrix (writer, seed origin, validated range, still read), with the two legacy keys as the only open rows.
 The file is storage at human pace.
 :ref:`The write ladder <write-ladder-perf>` counts its writers: six settings-screen actions (four counters and the two kill switches) and the TEST settings demo.

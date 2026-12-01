@@ -12,7 +12,9 @@
 #include "settings_store.h"
 
 static const char *TAG = "settings_store";
+#ifndef SETTINGS_PATH /* the host round-trip test (host_sim/settings_test.c) points it at a temp file */
 #define SETTINGS_PATH "/spiffs/settings.txt"
+#endif
 
 /* The two transition timeouts are user-facing in MINUTES (the settings
  * screens show a 1..30 minute picker). Stored internally in seconds:

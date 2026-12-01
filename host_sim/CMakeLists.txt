@@ -83,3 +83,12 @@ target_link_libraries(moon_sim PRIVATE m)
 add_executable(moon_bench bench.c ${MOON_CORE_SRCS})
 target_include_directories(moon_bench PRIVATE ${MOON_CORE_INCS})
 target_link_libraries(moon_bench PRIVATE m)
+
+# The settings.txt round-trip test: saves every key with a non-default
+# value, loads it back and compares (components/clock/settings_store.c).
+enable_testing()
+add_executable(settings_test settings_test.c)
+target_include_directories(settings_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/uisim
+    ${CMAKE_CURRENT_SOURCE_DIR}/../components/clock/include)
+add_test(NAME settings_round_trip COMMAND settings_test)
