@@ -2009,15 +2009,6 @@ static void moon_boot_bake_task(void *arg) {
                 newest = hours[i];
         free(hours);
         if (newest > 0) {
-            /* Cache policy at the crossing (the hourly producer's leg,
-             * memoized): prune for the next boot + persist into meta.
-             * Only when the clock already landed (list_hours clamps to
-             * the same floor without one). */
-            int64_t now0 = 0;
-            if (clock_get_utc_epoch(&now0) == ESP_OK) {
-                tfcache_set_new_moon_floor(new_moon_epoch_cached(now0) / 3600);
-                tfcache_evict(now0 / 3600);
-            }
             moon_gray565_set_event(NULL); /* neutral LUT: stored grays are
                                            * event-independent; the final
                                            * publish re-sets the bake's LUT */
@@ -2027,6 +2018,20 @@ static void moon_boot_bake_task(void *arg) {
                          (long long)((esp_timer_get_time() - t0) / 1000));
             } else {
                 ESP_LOGW(TAG, "boot: stored hour %lld unfetchable; boot black", (long long)newest);
+            }
+            /* Cache policy at the crossing (the hourly producer's leg,
+             * memoized): prune for the next boot + persist into meta.
+             * Only when the clock already landed (list_hours clamps to
+             * the same floor without one). It runs AFTER the old frame is
+             * up: a cold new_moon_epoch_cached is a ~8 s ephemeris scan,
+             * and running it first held the stored hour off the panel
+             * that long (bench 2026-12-01: 8.9 s S3, 6.4 s P4). The
+             * newest hour is already in s_hourly_gray, so an evict of it
+             * cannot pull the frame. */
+            int64_t now0 = 0;
+            if (clock_get_utc_epoch(&now0) == ESP_OK) {
+                tfcache_set_new_moon_floor(new_moon_epoch_cached(now0) / 3600);
+                tfcache_evict(now0 / 3600);
             }
         }
     }
