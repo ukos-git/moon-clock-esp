@@ -340,22 +340,15 @@ menu "UI Component Configuration"
             and the device rests), log every task's share of total CPU
             time (FreeRTOS run-time stats) once per second — 10 s on
             the home screen, then 30 s on the settings hub (loading it
-            once); each line holds the idle timer awake. Enables the
-            FreeRTOS run-time stats tick (the hook's only runtime cost:
-            a two-word read on every context switch). One capture
+            once); each line holds the idle timer awake. Needs
+            FREERTOS_USE_TRACE_FACILITY and FREERTOS_GENERATE_RUN_TIME_STATS
+            (the P4 defaults set both; on the S3 and the knob add them
+            with the hook) -- without them the hook logs one warning
+            and measures nothing. Their runtime cost is a two-word read
+            on every context switch. One capture
             therefore shows the home-screen CPU and
             the settings-idle CPU on the hub. Headless CPU profiling
             aid; 0 (default) = off.
-
-    config TEST_CPU_STATS_RUNTIME
-        bool
-        default y if TEST_CPU_STATS_SEC != 0
-        select FREERTOS_USE_TRACE_FACILITY
-        select FREERTOS_GENERATE_RUN_TIME_STATS
-        help
-            Hidden: turns on the FreeRTOS run-time stats whenever
-            TEST_CPU_STATS_SEC is set, so the hook never compiles to its
-            silent no-op.
 
     config TEST_ROLL_TILT_SEC
         int "Test: headless screen-orientation tilt script N seconds after boot (0 = off)"

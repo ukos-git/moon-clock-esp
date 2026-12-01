@@ -271,9 +271,8 @@ static void settings_demo_cb(lv_timer_t *timer) {
         settings_set_idle_timeout_sec(60);
         clock_idle_set_timeout_ms(60ULL * 1000ULL);
         settings_set_deep_sleep_countdown_sec(60);
-        settings_set_boot_anim_enable(false);
         r = settings_store_save();
-        ESP_LOGW(TAG, "TEST settings demo: sleep settings (idle=60, countdown=60, boot=off) -> %s", esp_err_to_name(r));
+        ESP_LOGW(TAG, "TEST settings demo: sleep settings (idle=60, countdown=60) -> %s", esp_err_to_name(r));
         break;
     case 4: {
         loadScreen(SCREEN_ID_MODEM_SLEEP);
@@ -440,8 +439,16 @@ static void cpu_stats_log(const char *phase) {
     memcpy(s_cpu_prev, cur, (size_t)n * sizeof(cur[0]));
     s_cpu_prev_n = n;
 }
-#else /* run-time stats off: the hook's log is a no-op */
-static void cpu_stats_log(const char *phase) { (void)phase; }
+#else /* run-time stats off: the hook says so once instead of measuring */
+static void cpu_stats_log(const char *phase) {
+    static bool s_warned;
+    (void)phase;
+    if (!s_warned) {
+        s_warned = true;
+        ESP_LOGW(TAG, "TEST cpu stats: FreeRTOS run-time stats are off -- set "
+                      "CONFIG_FREERTOS_USE_TRACE_FACILITY and CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS");
+    }
+}
 #define CPU_STATS_HOME_SEC 10
 #define CPU_STATS_HUB_SEC 30
 #endif
