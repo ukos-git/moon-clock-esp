@@ -51,6 +51,12 @@ static bool g_backlight_off = false;
 // family is gone (the boot sweep retired 2026-11-13).
 static bool g_asleep = false;
 
+// Set once by main when the boot NTP sync succeeded (see
+// action_boot_clock_fresh); the first wake consumes it.
+static bool g_boot_clock_fresh = false;
+
+void action_boot_clock_fresh(void) { g_boot_clock_fresh = true; }
+
 /* The hard ring cap (UI_ALARM_RING_MAX_MIN, user decision 2026-11-16:
  * "the alarm should not fire longer than 30min"). The alarm_audio
  * play_task enforces the AUDIO half of it unconditionally (its own
@@ -1534,8 +1540,14 @@ void action_wake_screen(lv_event_t *e) {
     moon_ui_day_tick();
 
     // Already connected and the RTC is fresh: straight to the airplane
-    // screen (the home screen).
-    if (wifi_manager_is_connected() && !clock_sntp_needs_sync()) {
+    // screen (the home screen). The boot is the other fresh case: main
+    // tears the radio down right after the boot NTP, so the station is
+    // never connected here, and without the flag every boot ran a second,
+    // redundant radio session (~2.4 s S3) whose internal-heap squeeze
+    // raced the boot producer's stack and the first flushes.
+    const bool boot_fresh = g_boot_clock_fresh;
+    g_boot_clock_fresh = false;
+    if ((boot_fresh || wifi_manager_is_connected()) && !clock_sntp_needs_sync()) {
         g_wifi_deinited = false;
         action_switch_to_airplane_screen(e);
         return;

@@ -22,6 +22,12 @@ extern void action_switch_to_alarm_screen(lv_event_t *e);
  * task, and (from the UI tick) drops to the airplane screen when the
  * sync completes -- on both success and failure. LVGL task context. */
 extern void action_start_wifi_sync(void);
+/* Boot: the synchronous boot NTP (clock_init) left a fresh clock, so the
+ * first wake (main's action_wake_screen) goes straight to the home screen
+ * instead of running a second on-demand sync. main calls this right
+ * before that wake, only when the boot sync succeeded; the wake consumes
+ * it. */
+extern void action_boot_clock_fresh(void);
 #ifdef CONFIG_BOARD_KNOB
 /* Knob boot: create/resume the 10 ms UI-tick + 1 s seconds-increment
  * lv_timers that the clocks receive via the wake flow the knob does not

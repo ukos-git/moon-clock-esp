@@ -24,6 +24,7 @@
 #include "clock.h"
 #include "clock_alarm_scheduler.h"
 #include "clock_idle.h"
+#include "clock_sntp.h"
 #include "settings_store.h"
 #include "wifi.h"
 
@@ -659,6 +660,8 @@ extern "C" void app_main(void) {
     // device is fresh -> the airplane screen; otherwise the wake flow
     // runs the on-demand WiFi sync itself (the transient WiFi screen
     // during the handshake, airplane when it completes).
+    if (!clock_sntp_needs_sync())
+        action_boot_clock_fresh(); /* the boot NTP succeeded: no second sync */
     action_wake_screen(NULL);
 
     // Boot NTP outcome: by the time the UI is shown the blocking boot
