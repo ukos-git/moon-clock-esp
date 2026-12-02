@@ -92,3 +92,14 @@ target_include_directories(settings_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/uisim
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/clock/include)
 add_test(NAME settings_round_trip COMMAND settings_test)
+
+# The lunation searches (moon_event.c's full_moments + moon_new_moon_before)
+# against verbatim copies of the exhaustive grid scans they replaced: the
+# test compiles moon_event.c into itself (its statics are the subject), so
+# it links the core without that one TU.
+set(MOON_CORE_SRCS_NO_EVENT ${MOON_CORE_SRCS})
+list(REMOVE_ITEM MOON_CORE_SRCS_NO_EVENT ${MOON_CORE}/core/moon_event.c)
+add_executable(scan_test scan_test.c ${MOON_CORE_SRCS_NO_EVENT})
+target_include_directories(scan_test PRIVATE ${MOON_CORE_INCS})
+target_link_libraries(scan_test PRIVATE m)
+add_test(NAME lunation_searches COMMAND scan_test)

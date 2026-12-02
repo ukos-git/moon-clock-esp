@@ -202,48 +202,12 @@ bool knob_moon_bake_display_progress(uint16_t *out, int size, float radius, int 
     return bake_frame(out, size, radius, cx, cy, utc_epoch, pub_rows, cos15, sin15, bake_ms_out);
 }
 
-/* The last NEW MOON at or before utc_epoch -- the clock's new_moon_epoch
- * (components/ui/moon_ui.c) verbatim: coarse 6 h grid backwards over at
- * most one synodic month brackets the illumination minimum, the fine
- * 20 min pass refines only the coarse minimum and its two neighbors
- * (a full 20-min grid over 29.53 d would be ~2200 ephemeris calls). The
- * 1e-6 slack keeps a flat/tied coarse step from drifting the fine pass
- * to a neighboring cycle's minimum. Returns < utc_epoch by construction;
- * the caller clamps the span. Yields every 32 calls (the clock joins its
- * scan the same way). */
+/* The last NEW MOON before utc_epoch: the core's bracketed search
+ * (moon_new_moon_before, moon_event.c -- the clock's cache floor calls
+ * the same function; ~18 ephemeris evaluations, yielding on the knob's
+ * 20 ms scan budget). A failed search (never seen) returns one synodic
+ * month back; the caller clamps the span. */
 int64_t knob_moon_new_moon_epoch(int64_t utc_epoch) {
-    moon_geom_t g;
-    int64_t best = utc_epoch - (int64_t)(29.53 * 86400);
-    float best_illum = 1.0f;
-    int n = 0;
-    for (int64_t e = utc_epoch - (int64_t)(6 * 3600); e >= utc_epoch - (int64_t)(29.53 * 86400); e -= 6 * 3600) {
-        if (++n >= 32) {
-            n = 0;
-            vTaskDelay(1);
-        }
-        /* moon_geometry() is void and no-ops on the (never-seen) ephemeris
-         * failure: preset illum so a failed call can never win. */
-        g.illum = 1.0f;
-        moon_geometry(e, &g);
-        if (g.illum < best_illum - 1e-6f) {
-            best_illum = g.illum;
-            best = e;
-        }
-    }
-    int64_t fine_best = best;
-    float fine_illum = best_illum;
-    n = 0;
-    for (int64_t e = best + 6 * 3600; e >= best - 6 * 3600; e -= 20 * 60) {
-        if (++n >= 32) {
-            n = 0;
-            vTaskDelay(1);
-        }
-        g.illum = 1.0f;
-        moon_geometry(e, &g);
-        if (g.illum < fine_illum - 1e-6f) {
-            fine_illum = g.illum;
-            fine_best = e;
-        }
-    }
-    return fine_best;
+    const int64_t nm = moon_new_moon_before(utc_epoch);
+    return (nm >= 0) ? nm : utc_epoch - (int64_t)(29.53 * 86400);
 }

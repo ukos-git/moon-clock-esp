@@ -141,11 +141,11 @@ bool knob_moon_bake_display_progress(uint16_t *out, int size, float radius, int 
 bool knob_moon_regather(uint16_t *out, int size, int32_t cos15, int32_t sin15);
 
 /**
- * @brief The last NEW MOON at or before utc_epoch: coarse 6 h then fine
- *        20 min illumination-minimum scan over one synodic month (the
- *        clock's new_moon_epoch, verbatim logic). ~hundreds of
- *        moon_geometry calls; yields periodically. The demo tour's only
- *        helper (the boot sweep, its other user, retired 2026-11-14).
+ * @brief The last NEW MOON before utc_epoch: the core's bracketed
+ *        search (moon_new_moon_before, the clock's cache floor calls it
+ *        too). ~18 moon_geometry calls; yields on the scan budget. The
+ *        demo tour's only helper (the boot sweep, its other user,
+ *        retired 2026-11-14).
  */
 int64_t knob_moon_new_moon_epoch(int64_t utc_epoch);
 

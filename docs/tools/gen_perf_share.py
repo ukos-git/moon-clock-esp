@@ -27,8 +27,10 @@ stops being shared verbatim between the device component and the host tools:
       host side carries host/moon_host_assets.c + the generated
       per-target asset table
   the images                           exactly two core-linking add_executable
-      targets in host_sim/CMakeLists.txt (moon_sim, moon_bench; the third,
-      settings_test, is asserted to link no core TU — dark_test.c,
+      targets in host_sim/CMakeLists.txt (moon_sim, moon_bench; the two
+      tests stay off the ladder: settings_test is asserted to link no core
+      TU, scan_test to link the core minus moon_event.c, which it compiles
+      into its own TU to reach the searches' statics — dark_test.c,
       newmoon_test.c and viewport_test.c are asserted present and ABSENT
       from the build file: throwaway probes, drawn at zero, each rides its
       own wave's commit — viewport_test the tz wave's — and the zero row
@@ -144,10 +146,17 @@ if sorted(core_host) != sorted(CORE_MATH) or sorted(erfa_host) != sorted(ERFA):
                      "'shared verbatim' (CLAUDE.md) has broken: "
                      f"{sorted(set(core_dev) ^ set(core_host))}")
 exes = re.findall(r'add_executable\((\w+)', host_cm)
-if sorted(exes) != ["moon_bench", "moon_sim", "settings_test"]:
+if sorted(exes) != ["moon_bench", "moon_sim", "scan_test", "settings_test"]:
     raise SystemExit(f"host_sim links {exes} — the figure models exactly two "
                      f"core-linking executables (moon_sim, moon_bench) plus "
-                     f"the core-free settings_test")
+                     f"the two tests (settings_test, scan_test)")
+# scan_test pins moon_event.c's lunation searches against the old grid
+# scans: it compiles moon_event.c INTO its own TU (#include, for the
+# statics) and links the rest of the core. A test, not a product or tool
+# image, so it stays off the ladder -- asserted by its exact link line.
+sc_line = re.search(r'add_executable\(scan_test[^)]*\)', host_cm).group(0)
+if sc_line != "add_executable(scan_test scan_test.c ${MOON_CORE_SRCS_NO_EVENT})":
+    raise SystemExit(f"scan_test's link line changed ({sc_line}) — re-model it")
 # settings_test round-trips settings.txt (components/clock/settings_store.c)
 # and links NO core TU, so it is not one of the twelve images; the day it
 # pulls in the core it must join the ladder.

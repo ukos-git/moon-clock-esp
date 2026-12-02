@@ -118,6 +118,14 @@ typedef moon_event_t moon_bake_ev_t;
  * per call). */
 void moon_event_classify(int64_t utc_epoch, moon_event_t *ev);
 
+/** The last new moon strictly before utc_epoch: the illumination
+ * minimum, on a 20-minute lattice anchored at utc_epoch (UTC epoch
+ * seconds). A bracketed search around the mean lunation, ~15-30
+ * ephemeris evaluations (the old 29.5-day 6 h grid + 20 min pass took
+ * ~155). The clock's TF hour cache floor and the knob's cache policy
+ * call it. Returns -1 only if no evaluation succeeded. */
+int64_t moon_new_moon_before(int64_t utc_epoch);
+
 /** True when ANY of the instant's events is set (the device's
  * "pass the event to the bake" test -- an all-false event is baked as
  * NULL, byte-identically). */

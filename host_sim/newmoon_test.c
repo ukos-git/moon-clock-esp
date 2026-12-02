@@ -1,7 +1,9 @@
-/* Throwaway dev probe: verify the new_moon_epoch() coarse+fine scan
- * (duplicated 1:1 from components/ui/moon_ui.c) against the cheap
- * ephemeris: it must return the darkest epoch of the last ~29.53 d,
- * with illumination near 0 and a sane span.
+/* Throwaway dev probe: verify the new-moon search the clock and the
+ * knob use (moon_new_moon_before, components/moon/core/moon_event.c)
+ * against the cheap ephemeris at one instant: it must return the
+ * darkest epoch of the last ~29.53 d, with illumination near 0 and a
+ * sane span. host_sim/scan_test is the systematic check (60 years of
+ * instants against the old grid scan).
  *
  * Build:
  *   cc -O2 -Imoon/include -I. newmoon_test.c <core objs> -lm -o newmoon_test
@@ -30,31 +32,9 @@ static int64_t parse_iso(const char *s) {
     return days_from_civil(y, mo, d) * 86400LL + h * 3600LL + mi * 60LL;
 }
 
-/* 1:1 copy of components/ui/moon_ui.c::new_moon_epoch. */
-static int64_t new_moon_epoch(int64_t utc_epoch) {
-    moon_geom_t g;
-    int64_t best = utc_epoch - (int64_t)(29.53 * 86400);
-    float best_illum = 1.0f;
-    for (int64_t e = utc_epoch - (int64_t)(6 * 3600); e >= utc_epoch - (int64_t)(29.53 * 86400); e -= 6 * 3600) {
-        g.illum = 1.0f;
-        moon_geometry(e, &g);
-        if (g.illum < best_illum - 1e-6f) {
-            best_illum = g.illum;
-            best = e;
-        }
-    }
-    int64_t fine_best = best;
-    float fine_illum = best_illum;
-    for (int64_t e = best + 6 * 3600; e >= best - 6 * 3600; e -= 20 * 60) {
-        g.illum = 1.0f;
-        moon_geometry(e, &g);
-        if (g.illum < fine_illum - 1e-6f) {
-            fine_illum = g.illum;
-            fine_best = e;
-        }
-    }
-    return fine_best;
-}
+/* The device path: the clock's and the knob's new_moon_epoch call the
+ * core's moon_new_moon_before (moon_event.c). */
+static int64_t new_moon_epoch(int64_t utc_epoch) { return moon_new_moon_before(utc_epoch); }
 
 static void fmt(int64_t e, char *out, size_t n) {
     time_t t = (time_t)e;

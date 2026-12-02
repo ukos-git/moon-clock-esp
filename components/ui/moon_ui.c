@@ -1685,7 +1685,7 @@ static void moon_hourly_task(void *arg) {
          * one-synodic-month cap. The ephemeris scan runs HERE (core 1)
          * so a board that never reboots still prunes at the new-moon
          * crossing -- memoized across the synodic month (see
-         * new_moon_epoch_cached: the raw ~8.2 s scan on EVERY cycle blew
+         * new_moon_epoch_cached: the old ~8.2 s scan on EVERY cycle blew
          * the 5 s budget every hour, bench 2026-11-14); the meta rewrite
          * behind the setter fires only on the crossing itself. */
         tfcache_set_new_moon_floor(new_moon_epoch_cached(epoch) / 3600);
@@ -1855,51 +1855,18 @@ static void moon_hourly_service(void) {
  */
 
 #if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
-/* The last NEW MOON at or before utc_epoch -- restored 2026-11-14 for the
- * cache policy (the original died with the boot sweep in c0034b4; the
- * knob carries the verbatim logic as knob_moon_new_moon_epoch, the probe
- * is host_sim/newmoon_test.c). Coarse 6 h grid backwards over at most one
- * synodic month brackets the illumination minimum, the fine 20 min pass
- * refines only the coarse minimum and its two neighbours (a full 20-min
- * grid over 29.53 d would be ~2200 ephemeris calls). The 1e-6 slack keeps
- * a flat/tied coarse step from drifting the fine pass to a neighbouring
- * cycle's minimum. Returns < utc_epoch by construction. Yields every 32
- * calls -- call on a core-1 pipeline task, never the LVGL task. */
+/* The last NEW MOON before utc_epoch -- the cache policy's floor
+ * (restored 2026-11-14; the original died with the boot sweep in
+ * c0034b4). The search lives in the core (moon_new_moon_before,
+ * moon_event.c: a bracketed golden-section search around the mean
+ * lunation, ~18 ephemeris evaluations; host_sim/scan_test pins it to
+ * the old 29.5-day grid scan, which took ~155 -- ~8 s on the S3). The
+ * knob's cache policy calls the same function. Never on the LVGL task:
+ * ~1 s of ephemeris on the S3. A failed search (never seen) falls back
+ * to the one-synodic-month cap, which tfcache_evict enforces anyway. */
 static int64_t new_moon_epoch(int64_t utc_epoch) {
-    moon_geom_t g;
-    int64_t best = utc_epoch - (int64_t)(29.53 * 86400);
-    float best_illum = 1.0f;
-    int n = 0;
-    for (int64_t e = utc_epoch - (int64_t)(6 * 3600); e >= utc_epoch - (int64_t)(29.53 * 86400); e -= 6 * 3600) {
-        if (++n >= 32) {
-            n = 0;
-            vTaskDelay(1);
-        }
-        /* moon_geometry() is void and no-ops on the (never-seen) ephemeris
-         * failure: preset illum so a failed call can never win. */
-        g.illum = 1.0f;
-        moon_geometry(e, &g);
-        if (g.illum < best_illum - 1e-6f) {
-            best_illum = g.illum;
-            best = e;
-        }
-    }
-    int64_t fine_best = best;
-    float fine_illum = best_illum;
-    n = 0;
-    for (int64_t e = best + 6 * 3600; e >= best - 6 * 3600; e -= 20 * 60) {
-        if (++n >= 32) {
-            n = 0;
-            vTaskDelay(1);
-        }
-        g.illum = 1.0f;
-        moon_geometry(e, &g);
-        if (g.illum < fine_illum - 1e-6f) {
-            fine_illum = g.illum;
-            fine_best = e;
-        }
-    }
-    return fine_best;
+    const int64_t nm = moon_new_moon_before(utc_epoch);
+    return (nm >= 0) ? nm : utc_epoch - (int64_t)(29.53 * 86400);
 }
 /* The cache-policy floor, memoized (bench 2026-11-14): the raw scan costs
  * ~8.2 s on the S3 (~155 ephemeris evals) -- re-running it on EVERY hourly
@@ -2032,9 +1999,9 @@ static void moon_boot_bake_task(void *arg) {
              * memoized): prune for the next boot + persist into meta.
              * Only when the clock already landed (list_hours clamps to
              * the same floor without one). It runs AFTER the old frame is
-             * up: a cold new_moon_epoch_cached is a ~8 s ephemeris scan,
-             * and running it first held the stored hour off the panel
-             * that long (bench 2026-12-01: 8.9 s S3, 6.4 s P4). The
+             * up: a cold new_moon_epoch_cached was a ~8 s ephemeris scan
+             * (now ~1 s), and running it first held the stored hour off
+             * the panel that long (bench 2026-12-01: 8.9 s S3, 6.4 s P4). The
              * newest hour is already in s_hourly_gray, so an evict of it
              * cannot pull the frame. */
             int64_t now0 = 0;

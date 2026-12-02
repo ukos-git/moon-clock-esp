@@ -12,26 +12,27 @@
 #include "moon.h"
 #include "moon_consts.h"
 
+#include <math.h>
 #include <string.h>
 
-#ifdef CONFIG_BOARD_KNOB
-/* The knob classifies on its producer tasks directly (sweep start + the
- * swap task's day probe); the clocks offload the scan to a worker
- * (215176b). The scan needs those tasks to yield or IDLE starves past
- * the task WDT (bench: TG1WDT reset 5 s into the boot sweep). */
+#ifdef ESP_PLATFORM
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-/* Bench 2026-11-11: the first fix assumed ~8 ms per ephemeris
- * evaluation and yielded every 32 -- the coarse loop STILL starved
- * IDLE1 past the 5 s WDT and se_argmax's 73 back-to-back fine samples
- * never yielded at all. Both loops yield on a 20 ms wall-clock budget
- * instead, so the cadence is right whatever the true evaluation cost,
- * and full_moments logs its measured cost once per scan. */
-#define SCAN_YIELD_BUDGET_US 20000
-static int s_scan_evals; /* se_dot calls of the running scan */
 #endif
+#ifdef CONFIG_BOARD_KNOB
+/* The knob classifies on its producer tasks directly (sweep start + the
+ * swap task's day probe); the clocks offload the scan to a worker
+ * (215176b). The scan needs those tasks to yield or IDLE starves past
+ * the task WDT (bench: TG1WDT reset 5 s into the boot sweep). The
+ * evaluations yield on a 20 ms wall-clock budget, so the cadence is
+ * right whatever the true evaluation cost (bench 2026-11-11: a fixed
+ * every-32 count still starved IDLE1). */
+#define SCAN_YIELD_BUDGET_US 20000
+static int64_t s_scan_next_yield;
+#endif
+static int s_scan_evals; /* ephemeris evaluations of the running search */
 
 /* TT - UTC in the 2017..2035 range (no leap second in that window) --
  * the same pair moon_astro.c uses. */
@@ -61,12 +62,24 @@ static int s_scan_evals; /* se_dot calls of the running scan */
 #define MICRO_KM 405500.0
 /* Harvest window: the civil dates Sep 22 .. Oct 23 (the full moon
  * closest to the autumn equinox, the deterministic civil rule). */
-/* Peak search resolution: 6 h coarse grid (S . E has one smooth maximum
- * per lunation, peak >= 0.9959 = cos(5.15 deg); the coarse sample is
- * within 3 h of the true peak), refined to 10 min over +-6 h. */
-#define COARSE_S (6 * 3600)
-#define FINE_S 600
-#define FINE_WIN_S (6 * 3600)
+/* The searches seed on the MEAN lunation (Meeus, Astronomical Algorithms
+ * ch. 49): the mean new moon of 2000-01-06 18:14 UTC and the mean
+ * synodic month. A true new or full moon leads or lags its mean instant
+ * by at most ~0.6 d (the Moon's and the Sun's equations of centre), so a
+ * +-1.5 d bracket around the mean always holds the true extremum, and
+ * inside it S . E (full) and the illuminated fraction (new) are
+ * unimodal. scan_test (host_sim) checks the bracket and the picks
+ * against the old exhaustive grid scans. */
+#define MEAN_NEW_MOON_EPOCH 947182440LL /* 2000-01-06T18:14:00Z */
+#define SYNODIC_S (29.530588853 * 86400.0)
+#define BRACKET_S (36 * 3600)
+/* Pick resolution: the full-moon instant F on a 10 min lattice, the new
+ * moon on 20 min (the resolutions of the old fine passes; both lattices
+ * are anchored on the query instant, like those passes were). */
+#define FULL_STEP_S 600
+#define NEW_STEP_S 1200
+/* The new moon's tie rule (the old pass's `illum < best - 1e-6f`). */
+#define NEW_TIE_SLACK 1e-6
 
 /* UTC epoch seconds -> civil (year, month, day), UTC. Howard Hinnant's
  * days_from_civil, integer-only (no TZ, no timegm). */
@@ -87,114 +100,189 @@ static void civil_from_epoch(int64_t epoch, int *y, int *m, int *d) {
     *d = (int)dd;
 }
 
-/* S . E at the epoch (the peak search's objective). */
-static double se_dot(int64_t utc_epoch) {
-#ifdef CONFIG_BOARD_KNOB
+/* One ephemeris evaluation of a search (the knob yields on its budget). */
+static void scan_geometry(int64_t utc_epoch, moon_geom_t *g) {
     s_scan_evals++;
+#ifdef CONFIG_BOARD_KNOB
+    if (esp_timer_get_time() >= s_scan_next_yield) {
+        vTaskDelay(1);
+        s_scan_next_yield = esp_timer_get_time() + SCAN_YIELD_BUDGET_US;
+    }
 #endif
+    moon_geometry(utc_epoch, g);
+}
+
+/* S . E at the epoch (the full-moon search's objective: 1 at opposition). */
+static double se_dot(int64_t utc_epoch) {
     moon_geom_t g;
-    moon_geometry(utc_epoch, &g);
+    scan_geometry(utc_epoch, &g);
     return (double)g.S[0] * g.E[0] + (double)g.S[1] * g.E[1] + (double)g.S[2] * g.E[2];
 }
 
-/* The argmax of S . E around t0 (the fine grid over +-6 h). The coarse
- * caller is within 3 h of the true peak, so the window cannot miss it. */
-static int64_t se_argmax(int64_t t0) {
-    int64_t best_t = t0;
-    double best = -2.0;
-#ifdef CONFIG_BOARD_KNOB
-    /* The 73 back-to-back fine samples are a WDT gap on their own
-     * (bench 2026-11-11: the panic sampled the coarse loop right after
-     * the argmax returned starved past the deadline). */
-    int64_t next_yield = esp_timer_get_time() + SCAN_YIELD_BUDGET_US;
-#endif
-    for (int64_t dt = -FINE_WIN_S; dt <= FINE_WIN_S; dt += FINE_S) {
-        const double v = se_dot(t0 + dt);
-#ifdef CONFIG_BOARD_KNOB
-        if (esp_timer_get_time() >= next_yield) {
-            vTaskDelay(1);
-            next_yield = esp_timer_get_time() + SCAN_YIELD_BUDGET_US;
-        }
-#endif
-        if (v > best) {
-            best = v;
-            best_t = t0 + dt;
-        }
-    }
-    return best_t;
+/* The darkness at the epoch (the new-moon search's objective: the
+ * negated illuminated fraction, so both searches maximise). illum is
+ * preset so a failed evaluation (never seen) can never win. */
+static double darkness(int64_t utc_epoch) {
+    moon_geom_t g;
+    g.illum = 1.0f;
+    scan_geometry(utc_epoch, &g);
+    return -(double)g.illum;
 }
 
+/* The argmax of fn over the lattice anchor + step * i, i in [lo, hi],
+ * where fn is unimodal. A golden-section search narrows the bracket to
+ * a few steps (~10 evaluations for the 3-day bracket instead of the
+ * 433 / 217 of a full grid); the closing pass then evaluates every
+ * lattice point of the bracket plus one on each side and applies the
+ * old fine pass's own tie rule, so the pick is the grid scan's:
+ *   slack == 0: ascending, the FIRST strict maximum (the full moon);
+ *   slack  > 0: descending, a later point is replaced only by one more
+ *               than `slack` better (the new moon's 1e-6 rule).
+ * The extra point on each side covers the ~1e-7 float noise of the
+ * objective, which can swap the two samples at the very top. */
+static int64_t lattice_argmax(double (*fn)(int64_t), int64_t anchor, int64_t step, int64_t lo, int64_t hi,
+                              double slack) {
+    const double inv_phi = 0.6180339887498949;
+    double a = (double)lo, b = (double)hi;
+    double c = b - inv_phi * (b - a), d = a + inv_phi * (b - a);
+    double fc = fn(anchor + step * (int64_t)llround(c));
+    double fd = fn(anchor + step * (int64_t)llround(d));
+    while (b - a > 4.0) {
+        if (fc >= fd) { /* the maximum lies in [a, d] */
+            b = d;
+            d = c;
+            fd = fc;
+            c = b - inv_phi * (b - a);
+            fc = fn(anchor + step * (int64_t)llround(c));
+        } else { /* in [c, b] */
+            a = c;
+            c = d;
+            fc = fd;
+            d = a + inv_phi * (b - a);
+            fd = fn(anchor + step * (int64_t)llround(d));
+        }
+    }
+    int64_t i0 = (int64_t)floor(a) - 1, i1 = (int64_t)ceil(b) + 1;
+    if (i0 < lo)
+        i0 = lo;
+    if (i1 > hi)
+        i1 = hi;
+    int64_t best_i = (slack > 0.0) ? i1 : i0;
+    double best = -2.0;
+    if (slack > 0.0) {
+        for (int64_t i = i1; i >= i0; i--) {
+            const double v = fn(anchor + step * i);
+            if (v > best + slack) {
+                best = v;
+                best_i = i;
+            }
+        }
+    } else {
+        for (int64_t i = i0; i <= i1; i++) {
+            const double v = fn(anchor + step * i);
+            if (v > best) {
+                best = v;
+                best_i = i;
+            }
+        }
+    }
+    return anchor + step * best_i;
+}
+
+/* Floor division for the lattice bounds (the offsets go negative). */
+static int64_t floor_div(int64_t a, int64_t b) { return (a >= 0) ? a / b : -((-a + b - 1) / b); }
+
+/* The true extremum near the mean instant `mean` (UTC epoch s): fn's
+ * argmax over the +-BRACKET_S bracket on the step lattice anchored at t. */
+static int64_t refine_near(double (*fn)(int64_t), int64_t t, int64_t step, double mean, double slack) {
+    const int64_t m = (int64_t)llround(mean);
+    const int64_t lo = floor_div(m - BRACKET_S - t, step) + 1;
+    const int64_t hi = floor_div(m + BRACKET_S - t, step);
+    return lattice_argmax(fn, t, step, lo, hi, slack);
+}
+
+/* The mean full moon of lunation k (k = 0: the one after the reference
+ * new moon). */
+static double mean_full(int64_t k) { return (double)MEAN_NEW_MOON_EPOCH + ((double)k + 0.5) * SYNODIC_S; }
+
 /* The exact opposition (F) closest to t and the full moon before it
- * (F_prev; -1 if unknown) -- the blue-moon test's "previous full moon".
+ * (F_prev) -- the blue-moon test's "previous full moon". (F_prev, not
+ * "the full moon before the instant t": t is within 18 h of F, and a
+ * month holds at most two full moons, so the 2nd-of-the-month test is
+ * exact on F_prev.)
  *
- * S . E has one smooth maximum per lunation (29.53 d, peak >= 0.9959),
- * so the 6 h coarse grid over the 60-day window [t - 45 d, t + 15 d]
- * (which always holds >= 2 full moons: 60 d > 2 * 30 d) never aliases a
- * peak, and each coarse local maximum refines to a 10 min resolution.
- * F = the refined peak nearest t; F_prev = the refined peak before it.
- * (F_prev, not "the full moon before the instant t": t is within 18 h
- * of F, and a month holds at most two full moons, so the 2nd-of-the-month
- * test is exact on F_prev.) */
+ * The nearest MEAN full moon k picks the candidate; the true one is
+ * within ~0.6 d of it, so when t sits near the midpoint between two
+ * full moons the neighbour on t's side can be the nearer TRUE one and
+ * is refined too. F_prev is the previous lunation's peak. Each peak is
+ * one bracketed search (~15 evaluations), so the whole call costs
+ * ~30-45 evaluations instead of the ~460 of the old 60-day 6 h grid +
+ * 73-sample fine passes. */
 static void full_moments(int64_t t, int64_t *f, int64_t *f_prev) {
-    int64_t peaks[4];
-    int n = 0;
-    const int64_t lo = t - 45LL * 86400;
-    const int64_t hi = t + 15LL * 86400;
-    double v0 = -2.0;
-    int64_t t0 = lo - COARSE_S;
-    double v1 = -2.0;
-    int64_t t1 = lo - COARSE_S;
-#ifdef CONFIG_BOARD_KNOB
-    s_scan_evals = 0;
+#ifdef ESP_PLATFORM
     const int64_t t_scan = esp_timer_get_time();
-    int64_t next_yield = t_scan + SCAN_YIELD_BUDGET_US;
 #endif
-    for (int64_t tt = lo; tt <= hi && n < 4; tt += COARSE_S) {
-        const double v = se_dot(tt);
 #ifdef CONFIG_BOARD_KNOB
-        /* ~600 coarse evaluations run back-to-back on the CALLER's
-         * task -- yield on the 20 ms wall-clock budget, never a fixed
-         * count (the clocks never compile this; their scan runs on an
-         * unregistered worker, 215176b). */
-        if (esp_timer_get_time() >= next_yield) {
-            vTaskDelay(1);
-            next_yield = esp_timer_get_time() + SCAN_YIELD_BUDGET_US;
-        }
+    s_scan_next_yield = t_scan + SCAN_YIELD_BUDGET_US;
 #endif
-        if (v1 > v0 && v1 >= v) { /* a strict grid peak at t1 */
-            const int64_t F = se_argmax(t1);
-            /* The window's first sample, a few hours before a NEW moon
-             * (S . E near -1), can register as a strict grid peak; a
-             * full moon always has S . E >= 0.996, so require > 0.9. */
-            if (se_dot(F) > 0.9)
-                peaks[n++] = F;
-        }
-        v0 = v1;
-        t0 = t1;
-        v1 = v;
-        t1 = tt;
-    }
-    (void)t0;
-    int bi = 0;
-    double bd = 1e18;
-    for (int i = 0; i < n; i++) {
-        const double d = peaks[i] > t ? (double)(peaks[i] - t) : (double)(t - peaks[i]);
-        if (d < bd) {
-            bd = d;
-            bi = i;
+    s_scan_evals = 0;
+    int64_t k = (int64_t)floor(((double)t - mean_full(0)) / SYNODIC_S + 0.5);
+    int64_t F = refine_near(se_dot, t, FULL_STEP_S, mean_full(k), 0.0);
+    /* The neighbour on t's side: its true peak is at least
+     * |mean - t| - BRACKET_S away, so it can only be nearer when that
+     * bound beats the refined distance. */
+    const int64_t side = (t >= F) ? 1 : -1;
+    const double dist = (double)((t >= F) ? t - F : F - t);
+    const double nb_mean = mean_full(k + side);
+    const double nb_bound = ((nb_mean > (double)t) ? nb_mean - (double)t : (double)t - nb_mean) - BRACKET_S;
+    if (nb_bound < dist) {
+        const int64_t Fn = refine_near(se_dot, t, FULL_STEP_S, nb_mean, 0.0);
+        const int64_t dn = (t >= Fn) ? t - Fn : Fn - t;
+        if ((double)dn < dist || ((double)dn == dist && Fn < F)) {
+            F = Fn;
+            k += side;
         }
     }
-    *f = peaks[bi];
-    *f_prev = (bi > 0) ? peaks[bi - 1] : -1;
-#ifdef CONFIG_BOARD_KNOB
+    *f = F;
+    *f_prev = refine_near(se_dot, t, FULL_STEP_S, mean_full(k - 1), 0.0);
+#ifdef ESP_PLATFORM
     /* One INFO line per calendar day (the cached wrapper re-runs the
-     * scan once a day) -- the bench's proof of the scan's true cost. */
-    ESP_LOGI("moon_event", "full_moments scan: %d evals in %u ms", s_scan_evals,
+     * search once a day) -- the bench's proof of the search's cost. */
+    ESP_LOGI("moon_event", "full_moments: %d evals in %u ms", s_scan_evals,
              (unsigned)((esp_timer_get_time() - t_scan) / 1000));
 #endif
 }
 
-/* The full_moments scan (up to ~600 ephemeris evaluations) is the only
+int64_t moon_new_moon_before(int64_t utc_epoch) {
+#ifdef ESP_PLATFORM
+    const int64_t t_scan = esp_timer_get_time();
+#endif
+#ifdef CONFIG_BOARD_KNOB
+    s_scan_next_yield = esp_timer_get_time() + SCAN_YIELD_BUDGET_US;
+#endif
+    s_scan_evals = 0;
+    const int64_t t = utc_epoch;
+    /* The latest mean new moon at or before t; the true one of the NEXT
+     * lunation can still precede t (it leads its mean by up to ~0.6 d),
+     * and the true one of lunation k can follow t. */
+    const int64_t k = (int64_t)floor(((double)t - (double)MEAN_NEW_MOON_EPOCH) / SYNODIC_S);
+    int64_t best = -1;
+    for (int64_t j = k + 1; j >= k - 1 && best < 0; j--) {
+        const double mean = (double)MEAN_NEW_MOON_EPOCH + (double)j * SYNODIC_S;
+        if (mean - BRACKET_S >= (double)t)
+            continue; /* the whole bracket lies after t */
+        const int64_t n = refine_near(darkness, t, NEW_STEP_S, mean, NEW_TIE_SLACK);
+        if (n < t)
+            best = n;
+    }
+#ifdef ESP_PLATFORM
+    ESP_LOGI("moon_event", "new moon before: %d evals in %u ms", s_scan_evals,
+             (unsigned)((esp_timer_get_time() - t_scan) / 1000));
+#endif
+    return best;
+}
+
+/* The full_moments search (~30-45 ephemeris evaluations) is the only
  * expensive step of the classify; its RESULT is stable within a
  * calendar day (the 18 h boundary crossing -- the only signature change
  * a day can see -- uses the same cached F). The device probes the
