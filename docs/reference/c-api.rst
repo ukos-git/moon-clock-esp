@@ -90,12 +90,12 @@ The knob file has the same shape, compressed: its event trio runs ``any`` and ``
 
 Both device files call the observer gather at the q from ``moon_viewport_rot_deg``.
 The clock calls ``moon_rotate`` in its ``s_rgb`` fill leg.
-The knob runs ``moon_rotate_rows`` per 8-row band as the bake's own gather leg, and ``moon_rotate`` in its tz re-gather (``knob_moon_regather``).
+The knob runs ``moon_rotate_rows`` per 8-row band as the bake's own gather leg, and ``moon_rotate`` in its tz re-gather (``moon_regather`` in ``knob_ui.c``).
 The knob's angle comes from ``knob_observer_theta`` in ``knob_ui.c``; the identity angle is the fixed north-up view.
 
 .. figure:: ../_graphs/api-surface-device.svg
    :align: center
-   :alt: moon_ui.c and knob_moon.c on the left, with the classify_here guard beside the clock, fanning out to geometry, the whole bake, bake_rows, the tone trio, the viewport, the rotation, classify and the device backend.
+   :alt: moon_ui.c and knob_ui.c on the left, with the classify_here guard beside the clock, fanning out to geometry, the whole bake, bake_rows, the tone trio, the viewport, the rotation, classify and the device backend.
 
    The two device files are on the left. A blue edge is a call from shipped firmware, and each entry box carries its site count; the amber path is the clock's classify guard.
 
@@ -125,7 +125,7 @@ The picture makes three claims, each naming the code it is about.
 - ``moon_boot_bake_task`` (the boot producer's now-bake);
 - and ``moon_orbit_task`` (the orbit).
 
-The new-moon search is the core's ``moon_new_moon_before``; ``moon_ui.c``'s ``new_moon_epoch`` and the knob's ``knob_moon_new_moon_epoch`` both call it.
+The new-moon search is the core's ``moon_new_moon_before``; ``moon_ui.c``'s ``new_moon_epoch`` and the knob's ``moon_new_moon_epoch`` (``knob_ui.c``) both call it.
 
 It runs the whole bake at one site, in ``moon_bake_epoch``; the boot producer's final leg uses the row bounce instead.
 It runs ``moon_bake_rows`` at two sites, the hourly bounce and the orbit rows.
@@ -143,10 +143,10 @@ Inside, it uses either the exact LUT or the observer gather (``moon_rotate`` at 
 
 The knob file has the same shape, compressed: geometry, ``bake_rows`` row by row, then ``moon_rotate_rows`` per 8-row band, with the LUT inside the gather.
 No device calls ``moon_gray565_set_warm``.
-Warm is the shipped default, and the knob's identity gather holds "by construction, not hope" (``knob_moon.c``).
+Warm is the shipped default, and the knob's identity gather holds "by construction, not hope" (``knob_ui.c``).
 
 **Classify never runs on the LVGL task.**
-``moon_event_classify`` has two device callers: ``knob_moon.c`` and, on the clock, the static wrapper ``moon_event_classify_here``.
+``moon_event_classify`` has two device callers: ``knob_ui.c`` and, on the clock, the static wrapper ``moon_event_classify_here``.
 On a core-1 pipeline task the wrapper runs the scan in place.
 Elsewhere, a cold day's full-moon search goes to the core-1 worker: the notify rings from ``moon_event_classify_here``, the worker blocks in ``moon_event_task``, and the day tick probes in ``moon_ui_day_tick``.
 When the day is warm, the wrapper takes the cached path inline.

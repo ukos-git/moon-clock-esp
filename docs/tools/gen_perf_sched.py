@@ -336,8 +336,8 @@ def main() -> None:
     knob.append(("dial consumer\nknob_dial 20 ms", resolve(dial["prio_expr"]),
                  dial["stack"], None, AMBER, "step + dim",
                  "knob_dial.c"))
-    km = task_at(KNOB_UI, "knob_moon", "knob producer")
-    knob.append(("knob producer\nknob_moon (back buffer)",
+    km = task_at(KNOB_UI, "knob_bake", "knob producer")
+    knob.append(("knob producer\nknob_bake (back buffer)",
                  resolve(km["prio_expr"]), km["stack"], km["core"], VIOLET,
                  "TWDT-unregistered · "
                   + ("SPIRAM stack" if km["spiram"] else "internal-RAM stack"),

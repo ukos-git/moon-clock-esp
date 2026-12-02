@@ -5,7 +5,8 @@
  *        + EC1 dial, the clock's shared Wi-Fi manager (spiffs credentials,
  *        K7d's SNTP rides it), the clock component's software time base
  *        (SNTP + NVS epoch snapshot + alarm scheduler + settings store),
- *        and the moon view (knob_ui over components/moon via knob_moon).
+ *        and the moon view (knob_ui over components/moon -- the bake
+ *        core folded into knob_ui since 2026-12-02).
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -36,7 +37,6 @@
 #include "freertos/task.h"
 #include "knob_board.h"
 #include "knob_dial.h"
-#include "knob_moon.h"
 #include "knob_power.h"
 #include "knob_time.h"
 #include "knob_ui.h"
@@ -574,7 +574,7 @@ void app_main(void) {
     /* K7: eager asset load (albedo -> PSRAM, relief gradient cache) runs
      * on the boot core BEFORE the LVGL task exists — the proven
      * moon_esp_assets.c posture: one build, no concurrent-build race. */
-    const bool assets_ready = knob_moon_init();
+    const bool assets_ready = knob_ui_init_moon_assets();
 
     knob_ui_set_lvgl_lock(s_lvgl_mux);
 #if CONFIG_KNOB_UI_ENABLE
@@ -700,8 +700,8 @@ void app_main(void) {
      * 12 KiB, not 4: the arm tail runs the NTP window (lwip socket work
      * under the SNTP wait) plus the screen loads (loadScreen -> seam ->
      * whole-panel lv_refr_now, the same LVGL work knob_lvgl does every
-     * tick on its 8 K) -- knob_moon's 12 K for the same work class is
-     * the precedent. The OLD 16 K sizing rode on last_frame_warm()
+     * tick on its 8 K) -- the knob bake task's 12 K for the same work
+     * class is the precedent. The OLD 16 K sizing rode on last_frame_warm()
      * (259 K fread + crc32 + lv_refr_now) running on THIS stack before
      * start_tasks; that moved to app_main in 2026-11-22 (never-black
      * wake, ESP_MAIN_TASK_STACK_SIZE=16384 carries it), so 16 K was

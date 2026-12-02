@@ -412,11 +412,11 @@ the rotation's guarantees are tested.
 
 - ``moon_rotate``: called by ``moon_fill_rgb_from_frame``
   (``moon_ui.c``) when the observer tilt is active, and by the knob's
-  tz re-gather (``knob_moon_regather``, re-rotating the resting gray
-  frame at the new city's angle). The host tools
+  tz re-gather (``moon_regather`` in ``knob_ui.c``, re-rotating the resting
+  gray frame at the new city's angle). The host tools
   (``host_sim/main.c``, ``host_sim/bench.c``) drive the whole-frame
   variant verbatim.
-- ``moon_rotate_rows``: the knob's bake gather leg (``knob_moon.c``)
+- ``moon_rotate_rows``: the knob's bake gather leg (``bake_frame`` in ``knob_ui.c``)
   sweeps the north-up gray frame 8 rows at a time at the caller's
   Q15.15 angle -- the identity angle (``32768/0``) is the fixed
   north-up viewport, the plain LUT pass the gather reduces to.
@@ -426,8 +426,8 @@ the rotation's guarantees are tested.
   built from ``s_frame``: the static convert (``moon_convert_to_rgb``),
   the hourly and boot publishes and the orbit all run it. The TF
   hour cache passes the fetched frame through the same LUT as a
-  computed one (``moon_tfcache``), and the knob's companion
-  (``knob_moon``) reads it inside its gather.
+  computed one (``moon_tfcache``), and the knob's bake core
+  (``knob_ui``) reads it inside its gather.
 - The producers set the event tint before publishing: in the static bake
   (``moon_bake_epoch``), in the hourly producer (``moon_hourly_task``)
   at the hour-centre epoch, and in the boot producer's final publish
@@ -446,7 +446,7 @@ path. The producers set the event tint at publish time, and the TF card
 stores gray, so it never decides a frame's color. The gather serves the
 host tools and, on the device, the observer view: on the clocks the
 re-gather leg in ``moon_ui.c``, on the knob the bake's own gather leg
-and its tz re-gather (``knob_moon.c``). The panel boundary belongs to
+and its tz re-gather (``knob_ui.c``). The panel boundary belongs to
 :doc:`the display pipeline <display>`.
 
 .. figure:: ../_graphs/rotate-lut.svg
@@ -499,7 +499,7 @@ convert, the hourly and boot publishes, the orbit publish and the
 timezone re-gather. The boot producer's ``set_event(NULL)`` and the TF card's
 show-time tint are the tint-on-show pair. The knob's bake is the gather
 path with the armed LUT fused into the stream, its tz re-gather
-(``knob_moon_regather``) re-rotates the resting frame through the same
+(``moon_regather``) re-rotates the resting frame through the same
 table, and it sets the event tint at ``display_begin``.
 
 .. figure:: ../_graphs/rotate-lut-dict.svg
@@ -531,7 +531,7 @@ The picture makes three claims.
    through the LUT directly, which is what an identity gather
    (``cos(0) = 32768`` in Q15.15) reduces to. That makes its frames
    pixel-identical to the host rotation path "by construction, not
-   hope" (``knob_moon.c`` header).
+   hope" (``knob_ui.c``'s bake-section header).
 
 This sketch covers the customers of the two look-ups. The census for
 the whole core surface (all 23 exported entries, the four device

@@ -91,7 +91,7 @@ MENU_COL = {
     "UI": STEEL, "CLOCK": TEAL, "MOON": SLATE, "BOARD": INDIGO,
     "BSP (vendored)": GREY,
     "battery": LILAC, "power": LILAC,
-    "ui shim": LILAC, "knob moon": LILAC, "knob time": LILAC,
+    "ui shim": LILAC, "knob time": LILAC,
 }
 
 
@@ -122,7 +122,6 @@ KNOB_SOURCES = {  # menu label -> knob component Kconfig
     "power": "components/knob_power/Kconfig",
     "knob time": "components/knob_time/Kconfig",
     "ui shim": "components/knob_ui/Kconfig",
-    "knob moon": "components/knob_moon/Kconfig",
 }
 BSP_SOURCE = "BSP (vendored)"
 
@@ -167,8 +166,8 @@ EXPECTED = {
     "knob time": ["KNOB_TIME_BOOT_SYNC_MS", "KNOB_TZ", "KNOB_TIME_USE_TEST_EPOCH"],
     "ui shim": ["KNOB_UI_ENABLE", "KNOB_UI_LAST_FRAME",
                 "KNOB_DIAG_FRAME_TRACE", "KNOB_DIAG_PANIC_AT_FRAME",
-                "KNOB_TEST_CLASSIFY_STRESS"],
-    "knob moon": ["KNOB_MOON_TEST_EPOCH", "KNOB_DEMO_MODE", "KNOB_DEMO_PHASE_SEC"],
+                "KNOB_TEST_CLASSIFY_STRESS",
+                "KNOB_MOON_TEST_EPOCH", "KNOB_DEMO_MODE", "KNOB_DEMO_PHASE_SEC"],
 }
 
 parsed: dict[str, list] = {}
@@ -364,7 +363,7 @@ EXPECTED_CAT = {
 for n in parsed["UI"]:
     if n not in EXPECTED_CAT:
         EXPECTED_CAT[n] = "clock-only"
-for label in ("CLOCK", "battery", "power", "knob time", "ui shim", "knob moon"):
+for label in ("CLOCK", "battery", "power", "knob time", "ui shim"):
     for n in parsed[label]:
         EXPECTED_CAT.setdefault(n, "alive")
 # the shared choice BOARD's two selected legs: BOARD_S3 is configure-only
@@ -516,7 +515,7 @@ rows = [("S3 AMOLED\n(466, default target)", BLUE,
          [("UI", "UI"), ("CLOCK", "CLOCK"), ("MOON", "MOON"),
           ("BOARD", "BOARD"), ("battery", "battery"),
           ("power", "power"), ("knob time", "knob time"),
-          ("ui shim", "ui shim"), ("knob moon", "knob moon")])]
+          ("ui shim", "ui shim")])]
 for y, (label, idc, segs) in enumerate(rows):
     left = 0
     for name, key in segs:

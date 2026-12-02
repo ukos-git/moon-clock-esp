@@ -2,11 +2,12 @@
  * @file knob_ui.h
  * @brief The knob's single view (K7b static + K7c day tick + K7d real
  *        time): the physical moon disk + a caption row. Glue only — the
- *        bake path lives in knob_moon (the verbatim ported core), the
- *        wall clock in knob_time; the dial stays idle until K7e
- *        (settings/power) gives it a job. The cold-boot synodic sweep
- *        retired 2026-11-14 — every boot and wake arms the static
- *        current phase.
+ *        bake core lives in knob_ui.c's moon-bake section (the verbatim
+ *        ported core, folded in from the standalone knob_moon component
+ *        2026-12-02), the wall clock in knob_time; the dial stays idle
+ *        until K7e (settings/power) gives it a job. The cold-boot
+ *        synodic sweep retired 2026-11-14 — every boot and wake arms
+ *        the static current phase.
  *
  * Threading (K7c): a producer task bakes into the back PSRAM buffer and
  * publishes a frame counter; a swap task (holding the LVGL mutex handed
@@ -26,6 +27,21 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/**
+ * @brief Eagerly load the moon assets (albedo to PSRAM, relief gradient
+ *        cache built from the moon_assets partition) and report
+ *        readiness.
+ *
+ * Call from app_main BEFORE the LVGL task is created (the proven
+ * moon_esp_assets.c posture: one eager build on the main task, no
+ * concurrent-build race). Idempotent -- the backend caches internally.
+ *
+ * @return false if the partition is missing/too small or PSRAM failed
+ *         (the view then shows its "moon unavailable" caption instead
+ *         of a wrong moon).
+ */
+bool knob_ui_init_moon_assets(void);
 
 /** @brief Hand the view the mutex that guards LVGL (the one lvgl_task
  *         holds around lv_timer_handler in main.c), BEFORE knob_ui_create.

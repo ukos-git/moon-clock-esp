@@ -243,7 +243,7 @@ The two plots show five facts.
    third disk size. Its 360 px boot bake takes **617–624 ms**
    (2026-12-02 bench), which is 4.8 µs per pixel. The
    S3 pays ~8.8 µs/px at 400 px. The two Xtensa boards bake with
-   different loops: the knob runs its own row loop (``knob_moon``), the
+   different loops: the knob runs its own row loop (``knob_bake`` in ``knob_ui.c``), the
    S3 the clock's strip loop. This bench does not split the S3's extra
    per-pixel cost between them. On both boards the bake time scales
    with the pixel count. Only the P4 (fact 3) leaves the class, with
@@ -923,7 +923,7 @@ The ladder makes visible how the two families invert the render path.
   is not WDT-watched on the clocks, so the worker's day search (about
   2 s on the S3) can never trip the watchdog.
 - **The knob puts the renderer above its producer.** ``knob_lvgl``
-  (10) outranks ``knob_swap`` (7), which outranks ``knob_moon`` (5).
+  (10) outranks ``knob_swap`` (7), which outranks ``knob_bake`` (5).
   The producer fills a back buffer that nobody waits on. The swap task
   edge-detects the producer's progress count and publishes, and the
   renderer is the foreground (:doc:`the knob display
@@ -1486,7 +1486,7 @@ The figure has three panels.
 - **Left:** one stacked bar per board of the components under project
   control. The same steel **shared-4** (``clock``, ``wifi``, ``moon``,
   ``ui``) sits under all three bars. On top come the app, the
-  board-side pair, the vendored BSP, the six knob-native components and
+  board-side pair, the vendored BSP, the five knob-native components and
   the registry set each lock resolves: 29 / 31 / 20 parts. The IDF core
   set is target-specific and deliberately not counted.
 - **Middle:** the seam's prices in lines of code. The knob build never
@@ -1637,8 +1637,8 @@ In the figure below, the left chart's colours say who owns each
 source: blue the portable core, the founding invariant and the only
 bar that reaches the line; light blue the shared UI; slate the
 clock-side device translation units; amber the four the knob drops;
-violet the knob's own 13 (the board-selected ``main_knob.c`` plus the
-twelve knob_* translation units); teal the host tools' own files; grey
+violet the knob's own 12 (the board-selected ``main_knob.c`` plus the
+eleven knob_* translation units); teal the host tools' own files; grey
 the cited 412-unit LVGL walk (``drivers/`` excluded, counted from the
 uisim's own find); and a dashed ghost at zero for the throwaway probes.
 The right chart sums the same rows per link image, never by hand:
@@ -1758,7 +1758,7 @@ behind ``depends on KNOB_DEMO_MODE``. Both parents are off in all three
 configures, so neither entry is stamped into a live ``sdkconfig``. The
 generator accepts that absence only when it can prove the gate is off
 everywhere. Being absent does not make the knob's entry a dead letter:
-``knob_moon`` honours ``KNOB_DEMO_PHASE_SEC``, so it stays blue
+``knob_ui`` honours ``KNOB_DEMO_PHASE_SEC``, so it stays blue
 in the ledger. Only **nineteen** UI entries are read by code every
 build compiles. The most surprising of them is ``UI_SCREEN_SWITCH_FADE``,
 which the knob's own ``knob_moon_render.c`` uses to gate its
@@ -2615,10 +2615,12 @@ from the live sources**. Its parsers are the gate: they fail with
   bounded by ``pdMS_TO_TICKS(timeout_ms)``; callers pass 10000 from
   ``clock.c`` and ``actions.c``, and 20000/2000 on the knob. The join
   waits 8000 ms.
-* The four fences sit in two files. Three are in ``knob_ui.c``: the
-  s_pub publish fence and the owner-clear of the producer's progress
-  count (both in ``bake_publish``), and the swap reader's (in
-  ``swap_task``). The fourth is the row-count fence in ``knob_moon.c``.
+* All four fences sit in ``knob_ui.c``: the s_pub publish fence and
+  the owner-clear of the producer's progress count (both in
+  ``bake_publish``), the observer re-gather's publish (the
+  ``moon_regather`` path), and the swap reader's (in ``swap_task``).
+  The row-count fence its predecessor owed is gone: the seam reads
+  only the completed-row count, never a partial prefix.
 * The notify pair is at ``moon_event_classify_here`` and ``moon_event_task``.
 * The compiled-out facts come from the build, not from prose: four
   ``UI_BOARD_SRCS`` entries emptied by ``if(KNOB_BOARD)``, the S3

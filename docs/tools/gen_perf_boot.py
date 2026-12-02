@@ -52,7 +52,7 @@ constants:
   S3 now-bake compute     1431-1524 ms (400/400 rows; the watermark
                               drives the arc during it)
   P4 now-bake compute     1609-1611 ms (650/650 rows)
-  knob opening bake       617-624 ms (knob_moon)
+  knob opening bake       617-624 ms (knob_bake)
   now-frame lands         5.0-5.1 s S3 with a card (the card-less path
                               was not re-measured); 4.3 s P4 (the
                               new-moon and full-moon searches, ~1 s +

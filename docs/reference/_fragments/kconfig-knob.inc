@@ -185,11 +185,11 @@ shares one row):
    * - ``KNOB_TEST_CLASSIFY_STRESS``
      - ``0`` (bench)
      - The deterministic repro of the tick-ISR crash family: the
-       ``moon_task`` hammers ``knob_moon_classify_signature()`` N
+       ``moon_task`` hammers a fresh event-classify signature N
        times (a swept epoch per pass), each pass preceded by a
        ``settings_store_save()`` — the spiffs write that drops the
        cache and is what turned the field crash on. Red on a
-       PSRAM-backed ``knob_moon`` stack (the IDF
+       PSRAM-backed bake task stack (the IDF
        ``esp_task_stack_is_sane_cache_disabled()`` assert), green on
        the internal-RAM stack the producer boots with today;
        logs progress every 50 passes and ``classify-stress: PASS N``

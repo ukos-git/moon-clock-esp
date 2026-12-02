@@ -6,7 +6,7 @@
 # moon_bake_epoch, hourly producer, boot producer's
 # now-bake, orbit); the new-moon search is the core's
 # moon_new_moon_before (new_moon_epoch and the knob's
-# knob_moon_new_moon_epoch both call it, 2026-12-02);
+# moon_new_moon_epoch both call it, 2026-12-02);
 # whole bake ONE site (moon_bake_epoch); bake_rows two
 # (hourly bounce, orbit rows, both dark_zero 1); the
 # s_rgb build is ONE leg — moon_fill_rgb_from_frame,
@@ -22,13 +22,13 @@
 # cold day scans to core 1 (boot producer, day tick);
 # seam reads: screens.c arc_seconds_tick; eager warmup
 # guard ("moon assets unavailable").
-# components/knob_moon/knob_moon.c (the knob's whole moon
+# components/knob_ui/knob_ui.c (the knob's whole moon
 # caller): geometry, bake_rows row-by-row
 # (dark_zero 1), the observer gather leg (moon_rotate_rows per
 # 8-row band at the caller's Q15.15 angle — the identity
 # 32768/0 IS the fixed north-up viewport, the plain LUT pass the
 # gather reduces to, "by construction, not hope"), the tz
-# re-gather (knob_moon_regather -> whole-frame moon_rotate at the
+# re-gather (moon_regather -> whole-frame moon_rotate at the
 # new city's angle, armed by knob_ui_tz_regather), set_event,
 # classify, any, signature; the angle itself comes from
 # knob_ui.c's knob_observer_theta (moon_viewport_rot_deg behind
@@ -49,7 +49,7 @@ direction: right
 ui: "moon_ui.c" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-knob: "knob_moon.c" {
+knob: "knob_ui.c" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
 guard: "the classify_here\nguard — never the\nLVGL task" {

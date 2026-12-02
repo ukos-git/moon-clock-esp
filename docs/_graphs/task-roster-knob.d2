@@ -3,7 +3,7 @@
 # read out of the live source before drawing (main/main_knob.c and the
 # knob's components): app_main starts knob_lvgl (p10, 8 KiB, unpinned —
 # painter, indev and the 1300 ms software clock tick in one task);
-# start_tasks spawns knob_moon (p5, core 1, 12 KiB INTERNAL RAM —
+# start_tasks spawns knob_bake (p5, core 1, 12 KiB INTERNAL RAM —
 # never PSRAM: a task that can perform a spiffs flash write must not
 # have its stack under the cache, knob_ui.c; the tick-ISR crash
 # family, docs/implementation/knob-display) and knob_swap (p7, 8 KiB,
@@ -36,7 +36,7 @@ kmain: "app_main (knob) —\n2 ms lvgl_tick esp_timer" {
 klvgl: "knob_lvgl · p10 · 8 KiB\nunpinned — painter, indev,\n1300 ms clock tick" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-kmoon: "knob_moon · p5 · core 1 ·\n12 KiB INTERNAL RAM —\n\"unregistered from TWDT\"" {
+kmoon: "knob_bake · p5 · core 1 ·\n12 KiB INTERNAL RAM —\n\"unregistered from TWDT\"" {
   style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
 }
 kswap: "knob_swap · p7 · 8 KiB\n\"a watchdog on it is a feature\"" {

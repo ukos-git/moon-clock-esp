@@ -43,7 +43,7 @@ Left panel — the work ONE published frame touches:
                                        13 P4 — 40/50 steps per bake;
                                        the knob advances its watermark
                                        per ROW — the bake-row fence,
-                                       knob_moon.c)
+                                       knob_ui.c)
 
 Right panel — the pixel universe behind one moon (per board, log): the
 albedo texels (MOON_ALB_W×H, generated moon_consts.h), the DEM cells =
@@ -297,7 +297,7 @@ def main() -> None:
          f"{k_w}×{k_tx_rows} = max_transfer_sz/2 exactly · "
          f"{-(-k_w // k_tx_rows)} strips per panel"),
         ("knob · one compute step", k_w * 1, ORANGE, False,
-         "ONE row per watermark move (knob_moon.c)"),
+         "ONE row per watermark move (knob_ui.c)"),
     ]
 
     # ---- right panel: the pixel universe behind one moon ------------------

@@ -99,8 +99,6 @@ KNOB_MAIN = os.path.join(ROOT, "main", "main_knob.c")
 KNOB_DIAL = os.path.join(ROOT, "components", "knob_ui", "knob_dial.c")
 KNOB_RENDER = os.path.join(ROOT, "components", "knob_ui",
                            "knob_moon_render.c")
-KNOB_MOON = os.path.join(ROOT, "components", "knob_moon",
-                         "knob_moon.c")
 KNOB_POWER = os.path.join(ROOT, "components", "knob_power",
                           "knob_power.c")
 SNTP = os.path.join(ROOT, "components", "clock", "clock_sntp.c")
@@ -197,7 +195,6 @@ def main() -> None:
     km = _read(KNOB_MAIN)
     kd = _read(KNOB_DIAL)
     kr = _read(KNOB_RENDER)
-    kmoon = _read(KNOB_MOON)
     sntp = _read(SNTP)
     clockc = _read(CLOCK_C)
     wifi = _read(WIFI)

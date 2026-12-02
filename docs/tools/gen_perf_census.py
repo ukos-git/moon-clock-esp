@@ -141,12 +141,12 @@ def _strip_comments(text: str) -> str:
 comps = _dirs("components")
 CLOCK_COMPS = {"board", "clock", "esp32_s3_touch_amoled_1_75", "imu", "moon",
                "ui", "wifi"}
-KNOB_COMPS = {"knob_battery", "knob_board", "knob_moon", "knob_power",
+KNOB_COMPS = {"knob_battery", "knob_board", "knob_power",
               "knob_time", "knob_ui"}
 if comps != CLOCK_COMPS | KNOB_COMPS:
     raise SystemExit(f"components/ inventory drifted: {sorted(comps)} — the "
                      f"census expects the one shared tree: the clock's seven "
-                     f"first-party components plus the knob's six knob_* "
+                     f"first-party components plus the knob's five knob_* "
                      f"components")
 if not os.path.exists(os.path.join(ROOT, "main", "main.cpp")):
     raise SystemExit("main/main.cpp: the clock build's app TU is missing")

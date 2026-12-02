@@ -6,7 +6,7 @@
 # is a COMMENT at components/ui/moon_tfcache.c, not a call):
 # api-surface-headers.d2 the contract census — headers to entries,
 # with the dashed islands nobody outside the core ever calls
-# api-surface-device.d2 moon_ui.c and knob_moon.c, blue call edges
+# api-surface-device.d2 moon_ui.c and knob_ui.c, blue call edges
 # api-surface-host.d2 the host tools, teal call edges
 # The bake's per-pixel model is moon-core-flow.d2; the dark-side
 # branch is dark-side.d2; the gray->RGB565 dictionary and the
@@ -19,7 +19,7 @@
 
 direction: down
 
-device: "THE DEVICE CALLERS —\nmoon_ui.c + knob_moon.c;\n19 of the 24 have a live caller" {
+device: "THE DEVICE CALLERS —\nmoon_ui.c + knob_ui.c;\n19 of the 24 have a live caller" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
 host: "THE HOST TOOLS — main.c (the\ngate), bench.c, uisim/stubs.c —\nplus three probes linked by nobody" {

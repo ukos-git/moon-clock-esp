@@ -122,7 +122,7 @@ Otherwise it leaves the frame rebuilt but not flushed, and the next screen switc
 When it does flush, the drain witness runs as everywhere else.
 
 On the **knob** (:doc:`the knob display <knob-display>`) the same posture rides the producer core instead of ``moon_ui.c``.
-The bake gathers the north-up gray frame at the active zone's angle: ``knob_moon_bake_display_progress`` takes the Q15.15 angle, and the identity is the fixed north-up viewport.
+The bake gathers the north-up gray frame at the active zone's angle: ``knob_ui.c``'s ``bake_frame`` takes the Q15.15 gather pair, and the identity is the fixed north-up viewport.
 ``moon_ui_tz_changed`` arms the re-gather.
 The gray scratch is **producer-owned** (the knob has no frame mutex over a resting frame), so the settings commit only sets a flag (``knob_ui_tz_regather``).
 The day tick then re-rotates the resting frame through the new city's angle at the frame's own epoch and publishes it through the normal atomic swap.
@@ -155,7 +155,7 @@ What each board does
      - Identical (one ``moon_ui.c``, scaled by ``UI_PX``).
    * - knob 360
      - Full: tilt at publish (the producer's gather leg,
-       ``knob_moon_bake_display_progress``); ``moon_ui_tz_changed``
+       ``bake_frame``); ``moon_ui_tz_changed``
        arms the re-gather the day tick picks up
        (:doc:`the knob display <knob-display>`).
 

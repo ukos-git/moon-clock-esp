@@ -17,7 +17,7 @@ watermark (docs/implementation/compute-progress).
   cold cycle, S3           1680 ms (whole cycle, compute 1265)
   cold cycle, P4           1971 ms (whole cycle, compute 1558)
   static bake, S3 / P4     1265–1524 / 1558–1611 ms (strip-loop compute)
-  static bake, knob        617–624 ms (knob_moon; the knob has no TF card)
+  static bake, knob        617–624 ms (knob_ui producer; the knob has no TF card)
 
   producer budget          5000 ms      (HOURLY_BUDGET_MS,
                            components/ui/moon_ui.c)

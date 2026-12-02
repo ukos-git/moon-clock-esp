@@ -9,9 +9,10 @@
  * SWAPPED canvas -- the same route the K4 screens took after the
  * purple-wash fix (the bench acceptance explicitly looks for a purple
  * wash; the F1 single-window direct draw is NOT built unless seam lines
- * show on glass). The bake itself lives in knob_moon (the verbatim
- * ported clock core); everything here is glue. No burn-in machinery: the
- * SH8601 is a backlit LCD, not an AMOLED.
+ * show on glass). The bake itself lives in the moon-bake section below
+ * (the verbatim ported clock core, folded in from the standalone
+ * knob_moon component 2026-12-02); everything else here is glue. No
+ * burn-in machinery: the SH8601 is a backlit LCD, not an AMOLED.
  *
  * K7c threading (the clock's moon_ui model, stripped of every AMOLED
  * mechanism): PRODUCER (prio 5, 12 KB -- the classify scan needs it, the
@@ -64,10 +65,13 @@
 #include "freertos/idf_additions.h"
 #include "freertos/task.h"
 #include "knob_board.h"
-#include "knob_moon.h"
 #include "knob_power.h"
 #include "lvgl.h"
 #include "moon.h"
+#include "moon_assets.h"
+#include "moon_consts.h"
+#include "moon_event.h"
+#include "moon_yield.h"
 #include "screens.h"
 #include "settings_store.h"
 
@@ -130,8 +134,8 @@ static SemaphoreHandle_t s_lvgl_mux;
 /* Compute progress (user decision 2026-11-24,
  * docs/implementation/compute-progress -- the clock's repurpose on the
  * knob's seam): EVERY bake (the boot first frame, the day-tick re-bake)
- * publishes a rows-completed watermark as it runs (knob_moon_bake_-
- * display_progress, the per-row fence discipline below); the shared
+ * publishes a rows-completed watermark as it runs (bake_frame's
+ * watermark rows, the per-row fence discipline below); the shared
  * home's seconds arc doubles as the progress bar (the seam:
  * knob_ui_compute_active / knob_ui_compute_progress, read by the
  * screens' tick). The retired strip reveal was the watermark's band
@@ -506,7 +510,7 @@ static volatile bool s_force_rebake; /* K7d: show_moon(epoch) after time-sync */
 
 /* The observer-view re-gather (the knob's moon_ui_tz_changed, the
  * settings_tz commit -> knob_ui_tz_regather): the LVGL task arms the
- * flag, the day tick (the producer -- sole owner of the knob_moon gray
+ * flag, the day tick (the producer -- sole owner of the bake gray
  * scratch) re-rotates the resting frame through the ACTIVE zone's
  * angle at the frame's own epoch and publishes it through the normal
  * atomic swap. s_baked_epoch / s_baked_tz are producer-owned: the
@@ -633,7 +637,7 @@ static void wait_ack(void) {
  *        armed event passes), stage the caption, publish. Every bake
  *        carries the compute-progress watermark (user 2026-11-24): the
  *        rows-complete counter advances row by row as the bake runs
- *        (knob_moon_bake_display_progress), the shared home's seconds
+ *        (bake_frame's pub_rows watermark), the shared home's seconds
  *        arc reads it as the progress bar, and the finished buffer is
  *        applied by the swap as ONE atomic whole-panel flush -- the
  *        family's old-frame-then-atomic posture everywhere. caption
@@ -665,6 +669,237 @@ static bool knob_observer_theta(int64_t epoch, int32_t *cos15, int32_t *sin15) {
     return true;
 }
 
+/* ---- the moon bake core (the former components/knob_moon) -------------
+ * The bake call sequence mirrors host_sim/main.c render_one() (the gate's
+ * own path) 1:1 -- moon_geometry, then row-by-row moon_bake_rows (the
+ * yield variant, same per-pixel math) with the relief gradient cache,
+ * then the OBSERVER GATHER: the north-up gray frame is rotated in-plane
+ * through moon_rotate_rows at the caller's Q15.15 angle and converted
+ * through the armed LUT (the gather consults the EXACT LUT table the
+ * plain moon_gray565 pass is; the identity angle, cos(0) = 32768 /
+ * sin(0) = 0, gathers exactly (x, y), so the fixed north-up viewport is
+ * the identity gather and every frame path is the one rotate path --
+ * K7c's acceptance by construction, not hope). The caller owns the
+ * angle: knob_observer_theta above computes the Moon's parallactic
+ * angle for the active timezone's reference city (the clocks'
+ * UI_MOON_OBSERVER_* posture) or passes the identity when the tilt is
+ * off or dead-banded. The dark side is the COMPUTED backlit surface
+ * (dark_zero = 1, the clock's wake/home posture; dk_sup stays 0.0f --
+ * that bound is dusk-only).
+ *
+ * Event policy (the clock's LUT authority, verbatim -- the sweep-era
+ * name): the producer classifies the display instant ONCE via
+ * moon_display_begin(), which arms the global 256-entry tint LUT before
+ * the first frame; bake_frame() passes the eclipse OCCLUSION on the
+ * armed event. (The sweep's past-phase intermediates -- baked without
+ * the occlusion so they matched the pre-event bake -- retired with the
+ * boot sweep 2026-11-14.)
+ *
+ * Folded from the standalone knob_moon component 2026-12-02 (the glue
+ * lived one file away from its only caller; the producer task is the
+ * single owner of all of this state).
+ */
+
+/* Bake scratch (the 8-bit gray frame), PSRAM, kept for the LARGEST edge
+ * ever asked for (the panel's 360; the realloc only ever happens
+ * upward). */
+static uint8_t *s_gray;
+static int s_gray_size;
+
+/* The armed sky event: display_begin writes it, bake_frame reads it on
+ * pass_event. Single-writer discipline: only the boot core before the
+ * producer task starts, then only the producer task. */
+static moon_event_t s_ev;
+static bool s_ev_armed;
+
+/* The LAST bake's geometry: the re-gather (the observer-view
+ * zone-change path) re-rotates the gray scratch about the SAME disk
+ * center the frame was baked at. Written by bake_frame, read by
+ * moon_regather (producer task) -- one int each, no tearing. */
+static int s_last_size;
+static int s_last_cx;
+static int s_last_cy;
+
+/**
+ * @brief Eagerly load the moon assets (albedo to PSRAM, relief gradient
+ *        cache built from the moon_assets partition) and report
+ *        readiness.
+ *
+ * Call from app_main BEFORE the LVGL task is created (the proven
+ * moon_esp_assets.c posture: one eager build on the main task, no
+ * concurrent-build race). Idempotent -- the backend caches internally.
+ *
+ * @return false if the partition is missing/too small or PSRAM failed
+ *         (the view then shows its "moon unavailable" caption instead
+ *         of a wrong moon).
+ */
+bool knob_ui_init_moon_assets(void) {
+    const uint8_t *alb = moon_albedo();      /* loads + logs (partition -> PSRAM) */
+    const moon_grel_t *grel = moon_relief(); /* builds + logs the cache */
+    if (!alb || !grel || !grel->pack) {
+        ESP_LOGE(TAG, "moon assets unavailable (albedo %s, relief %s) -- moon view will not render",
+                 alb ? "ok" : "MISSING", grel && grel->pack ? "ok" : "MISSING");
+        return false;
+    }
+    ESP_LOGI(TAG, "moon assets ready: albedo %dx%d, relief %dx%d, PSRAM free %d KB", MOON_ALB_W, MOON_ALB_H, MOON_DEM_W,
+             MOON_DEM_H, (int)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+    return true;
+}
+
+static bool ensure_gray(int edge) {
+    if (s_gray && s_gray_size >= edge) {
+        return true;
+    }
+    free(s_gray);
+    s_gray = heap_caps_malloc((size_t)edge * edge, MALLOC_CAP_SPIRAM);
+    s_gray_size = s_gray ? edge : 0;
+    if (!s_gray) {
+        ESP_LOGE(TAG, "PSRAM bake scratch (%d KB) failed", (int)((size_t)edge * edge / 1024));
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief Arm the display epoch's sky event (the LUT authority, K7c):
+ *        classify the instant, set the gray->RGB565 tint LUT
+ *        (moon_gray565_set_event), remember the event so bake_frame
+ *        passes the eclipse occlusion on it. @return the event's
+ *        5-bit signature (0 = an ordinary instant).
+ */
+static int moon_display_begin(int64_t utc_epoch) {
+    moon_event_classify(utc_epoch, &s_ev);
+    moon_gray565_set_event(&s_ev);
+    s_ev_armed = true;
+    const int sig = moon_event_signature(&s_ev);
+    ESP_LOGI(TAG, "display epoch %lld armed: sig 0x%02x%s%s%s%s%s", (long long)utc_epoch, sig,
+             s_ev.blood ? " blood" : "", s_ev.harvest ? " harvest" : "", s_ev.blue ? " blue" : "",
+             s_ev.super_moon ? " super" : "", s_ev.micro_moon ? " micro" : "");
+    return sig;
+}
+
+/**
+ * @brief The instant's event signature WITHOUT touching the LUT
+ *        (moon_event_signature of a fresh classification). The day
+ *        tick polls this at 1 Hz and re-arms via moon_display_begin on
+ *        change (an eclipse starts at the hour it happens, not at UTC
+ *        midnight).
+ */
+static int moon_classify_signature(int64_t utc_epoch) {
+    moon_event_t ev;
+    moon_event_classify(utc_epoch, &ev);
+    return moon_event_signature(&ev);
+}
+
+/* The shared bake frame builder: guards, geometry, the armed event,
+ * the gray row loop, the observer gather, the bench acceptance log.
+ * With pub_rows the rows-completed watermark advances
+ * after every gray row (rows fully baked), so the compute-progress seam
+ * (the rows watermark above, user 2026-11-24) can read any completed
+ * prefix while the bake runs; nothing DISPLAYS the partial prefix (the
+ * strip reveal that was its consumer retired 2026-11-24), and `out` is
+ * written only by the gather -- so no per-row fence is owed anymore
+ * (the s_pub fence in bake_publish orders the finished buffer
+ * ahead of the publish counter, as before). Row-by-row bake_rows with a
+ * vTaskDelay every 16 rows keeps the idle task + TWDT fed either way. */
+static bool bake_frame(uint16_t *out, int size, float radius, int cx, int cy, int64_t utc_epoch,
+                       volatile uint32_t *pub_rows, int32_t cos15, int32_t sin15, int64_t *bake_ms_out) {
+    const uint8_t *alb = moon_albedo();
+    const moon_grel_t *grel = moon_relief();
+    if (!out || size <= 0 || !alb || !grel || !grel->pack) {
+        return false;
+    }
+    if (!ensure_gray(size)) {
+        return false;
+    }
+
+    /* The re-gather's geometry source: record where THIS frame's disk
+     * sits (the rotation is about the disk center, never the frame
+     * center -- the legacy own-screen view bakes 12 px below centre). */
+    s_last_size = size;
+    s_last_cx = cx;
+    s_last_cy = cy;
+
+    moon_geom_t g;
+    moon_geometry(utc_epoch, &g);
+    const moon_bake_ev_t *bev = (s_ev_armed && moon_event_any(&s_ev)) ? &s_ev : NULL;
+    const int64_t t0 = esp_timer_get_time();
+    int64_t last_yield = t0;
+    /* Phase 1: the north-up gray bake, row by row. */
+    if (pub_rows) {
+        *pub_rows = 0;
+    }
+    for (int y = 0; y < size; y++) {
+        moon_bake_rows(&g, alb, grel, s_gray, size, radius, (float)cx, (float)cy, MOON_ALB_W, MOON_ALB_H, y, y + 1,
+                       /*dark_zero=*/1, /*dk_sup=*/0.0f, bev);
+        if (pub_rows) {
+            *pub_rows = (uint32_t)(y + 1);
+        }
+        moon_yield_budget(&last_yield); /* feed IDLE1 + TWDT on a 200 ms budget
+                                         * (moon_yield.h; the clock bake's cadence) */
+    }
+    /* Phase 2: the observer gather: north-up gray -> RGB565 through the
+     * in-plane rotation at the caller's Q15.15 angle (the identity angle
+     * IS the fixed north-up viewport -- the plain LUT pass reduced to it)
+     * and the armed LUT inside the gather (the event tint rides). 8-row
+     * bands; the whole tail is short against the 5 s TWDT window, so a
+     * single mid-point yield feeds IDLE1 (a larger panel would not be). */
+    for (int y = 0; y < size; y += 8) {
+        const int y1 = (y + 8 > size) ? size : y + 8;
+        moon_rotate_rows(s_gray, size, out, size, cx, cy, cx, cy, cos15, sin15, y, y1);
+        if (y + 8 == size / 2) {
+            vTaskDelay(1);
+        }
+    }
+    /* Bench acceptance line (illum must match the day's published
+     * phase): every frame -- boot/wake static, day tick, demo phase --
+     * logs its bake. */
+    ESP_LOGI(TAG, "bake %dx%d r=%.0f in %lld ms (illum %.1f%%, ss=(%.2f,%.2f), dist %.0f km)", size, size, radius,
+             (long long)((esp_timer_get_time() - t0) / 1000), g.illum * 100.0, (double)g.subsolar_lon,
+             (double)g.subsolar_lat, (double)g.distance_km);
+    if (bake_ms_out) {
+        *bake_ms_out = (esp_timer_get_time() - t0) / 1000;
+    }
+    return true;
+}
+
+/**
+ * @brief Re-gather the LAST baked gray frame through the in-plane
+ *        rotation at (cos15, sin15) into `out` -- the observer-view
+ *        RE-GATHER on a zone change (knob_ui_tz_regather): the phase did
+ *        not move, only the city the frame is shown FROM, so the
+ *        north-up gray scratch is re-rotated (and re-converted through
+ *        the armed LUT) instead of re-baked. The rotation is about the
+ *        last bake's disk center, exactly the bake's own gather leg.
+ *        PRODUCER-ONLY (the gray scratch is producer-owned: no mutex,
+ *        no fence -- the producer task is the sole caller), so the
+ *        re-gather rides the normal publish/swap handshake instead of
+ *        an in-place write.
+ *
+ * @return false if no frame was ever baked or the size mismatches the
+ *         last bake (the caller then falls back to a re-bake).
+ */
+static bool moon_regather(uint16_t *out, int size, int32_t cos15, int32_t sin15) {
+    if (!out || size <= 0 || !s_gray || s_last_size != size) {
+        return false;
+    }
+    /* Rotate about the LAST bake's disk center (never the frame center
+     * -- the legacy own-screen view bakes 12 px below centre), the same
+     * anchor its own gather leg used. */
+    moon_rotate(s_gray, s_last_size, out, size, s_last_cx, s_last_cy, s_last_cx, s_last_cy, cos15, sin15);
+    return true;
+}
+
+/* The last NEW MOON before utc_epoch: the core's bracketed search
+ * (moon_new_moon_before, moon_event.c -- the clock's cache floor calls
+ * the same function; ~18 ephemeris evaluations, yielding on the knob's
+ * 20 ms scan budget). A failed search (never seen) returns one synodic
+ * month back; the caller clamps the span. */
+static int64_t moon_new_moon_epoch(int64_t utc_epoch) {
+    const int64_t nm = moon_new_moon_before(utc_epoch);
+    return (nm >= 0) ? nm : utc_epoch - (int64_t)(29.53 * 86400);
+}
+
 static bool bake_publish(int64_t epoch, const char *caption, int sig) {
     if (s_nomem) {
         return false;
@@ -684,8 +919,8 @@ static bool bake_publish(int64_t epoch, const char *caption, int sig) {
      * city even on this frame); the identity = fixed north-up. */
     int32_t c15 = 32768, s15 = 0;
     knob_observer_theta(epoch, &c15, &s15);
-    const bool ok = knob_moon_bake_display_progress(s_buf[back], MOON_SIZE, s_moon_r, MOON_CX, s_moon_cy, epoch,
-                                                    &s_compute_pub, c15, s15, &s_last_bake_ms);
+    const bool ok = bake_frame(s_buf[back], MOON_SIZE, s_moon_r, MOON_CX, s_moon_cy, epoch, &s_compute_pub, c15, s15,
+                               &s_last_bake_ms);
     /* The owner flag clears AFTER the last watermark read can land (the
      * seam reads active + pub as one pair; a reader sees either
      * (active, rising) or (inactive, ignored) -- never a torn pair). */
@@ -776,8 +1011,8 @@ static void caption_apply_locked(void) {
 static void static_once_body(void) {
 
     const int64_t now = ui_now_epoch();
-    const int ev = knob_moon_display_begin(now); /* the reveal is the
-                                                  * tinted frame */
+    const int ev = moon_display_begin(now); /* the reveal is the
+                                             * tinted frame */
     char cap[40];
     time_caption(cap, sizeof(cap), now);
     /* The boot frame's compute window (the knob's ~790 ms black window --
@@ -838,11 +1073,11 @@ static void demo_tour(void) {
     ESP_LOGI("DEMO", "knob tour armed: 8 canonical phases + live now, %d s each", CONFIG_KNOB_DEMO_PHASE_SEC);
     for (;;) {
         const int64_t now = ui_now_epoch();
-        const int64_t nm = knob_moon_new_moon_epoch(now);
+        const int64_t nm = moon_new_moon_epoch(now);
         for (int k = 0; k < 8; k++) {
             const int64_t epoch = nm + (int64_t)((double)k / 8.0 * (double)SYNODIC_S);
             wait_ack();
-            const int ev = knob_moon_display_begin(epoch);
+            const int ev = moon_display_begin(epoch);
             char cap[48];
             snprintf(cap, sizeof(cap), "demo %d/8 %s", k + 1, names[k]);
             if (!bake_publish(epoch, cap, ev)) {
@@ -858,7 +1093,7 @@ static void demo_tour(void) {
          * was minutes stale -- the step called "live now" must be live. */
         const int64_t live = ui_now_epoch();
         wait_ack();
-        const int ev = knob_moon_display_begin(live);
+        const int ev = moon_display_begin(live);
         char cap[48];
         time_caption(cap, sizeof(cap), live);
         if (!bake_publish(live, cap, ev)) {
@@ -903,7 +1138,7 @@ static void moon_task(void *arg) {
              * with the erfa so a PSRAM-backed stack faults in the
              * cache-disable window if that is the trigger. */
             settings_store_save();
-            knob_moon_classify_signature(epoch);
+            moon_classify_signature(epoch);
             vTaskDelay(1); /* feed core-1 idle (TWDT watches IDLE1); the
                             * classify keeps core 1 hot within each call */
             if ((k % 50) == 49) {
@@ -924,13 +1159,13 @@ static void moon_task(void *arg) {
         }
         const int64_t now = ui_now_epoch();
         const uint32_t day = day_key(now);
-        const int sig = knob_moon_classify_signature(now);
+        const int sig = moon_classify_signature(now);
         if (s_force_rebake || day != s_baked_day || sig != s_baked_sig) {
             s_force_rebake = false;
             ESP_LOGI(TAG, "day tick: re-bake (day %lu, sig 0x%02x -> 0x%02x)", (unsigned long)day,
                      (unsigned int)s_baked_sig, (unsigned int)sig);
             wait_ack();
-            knob_moon_display_begin(now); /* re-arm the tint LUT + occlusion */
+            moon_display_begin(now); /* re-arm the tint LUT + occlusion */
             char cap[40];
             time_caption(cap, sizeof(cap), now);
             if (!bake_publish(now, cap, sig)) { /* the old frame stays
@@ -976,7 +1211,7 @@ static void moon_task(void *arg) {
                  * zone's q sits in the dead band (or the zone is a
                  * custom POSIX string with no city). The caption keeps
                  * the frame's own instant -- no re-bake. */
-                if (knob_moon_regather(s_buf[1 - s_front], MOON_SIZE, c15, s15)) {
+                if (moon_regather(s_buf[1 - s_front], MOON_SIZE, c15, s15)) {
                     __atomic_thread_fence(__ATOMIC_SEQ_CST);
                     s_pub++;
                     knob_ui_gasp_frames(s_pub, s_applied);
@@ -1093,7 +1328,8 @@ static void start_tasks(void) {
      * STACK IN INTERNAL RAM (was MALLOC_CAP_SPIRAM): the b924abf
      * systimer-tick family came back on the bench as a coredump -- the
      * core-0 tick ISR died jumping to a garbage return inside
-     * prvTaskExitCriticalSafeSMPOnly (&xKernelLock) while knob_moon sat
+     * prvTaskExitCriticalSafeSMPOnly (&xKernelLock) while the bake task
+     * sat
      * hot in erfa (eraEpv00) on CPU1, and six other tasks were parked at
      * the identical cross-core critical-exit (vPortClearInterruptMask-
      * FromISR). On the original (non-SMP) FreeRTOS kernel every critical
@@ -1108,7 +1344,7 @@ static void start_tasks(void) {
      * (stack-protection fault, 2026-11-04). The swap task stays a plain
      * registered xTaskCreate (it polls and delays -- a watchdog on it is
      * a feature). */
-    xTaskCreatePinnedToCoreWithCaps(moon_task, "knob_moon", 12288, NULL, 5, NULL, 1, MALLOC_CAP_INTERNAL);
+    xTaskCreatePinnedToCoreWithCaps(moon_task, "knob_bake", 12288, NULL, 5, NULL, 1, MALLOC_CAP_INTERNAL);
     xTaskCreate(swap_task, "knob_swap", 8192, NULL, 7, NULL);
 }
 
@@ -1329,10 +1565,10 @@ bool knob_ui_show_moon(int64_t utc_epoch) {
 
 void knob_ui_tz_regather(void) {
     /* The settings_tz commit (LVGL task): arm the re-gather; the day
-     * tick (the producer -- sole owner of the knob_moon gray scratch)
+     * tick (the producer -- sole owner of the bake gray scratch)
      * re-rotates the resting frame through the ACTIVE zone at the
      * frame's own epoch and publishes it through the normal atomic
-     * swap (knob_moon_regather + the day-tick branch above). One
+     * swap (moon_regather + the day-tick branch above). One
      * volatile flag store only -- the producer decides everything, so
      * no frame buffer is touched here, and a commit racing an
      * in-flight bake lands with the new city either way (that bake

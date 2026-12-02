@@ -27,7 +27,7 @@ every runtime watermarks story stays on the device's own heap log lines):
     moon_ui.c / actions.c / main.cpp / knob_ui.c; a stack whose OWN create
     call passes MALLOC_CAP_SPIRAM is drawn as a PSRAM call-out, not RAM
     debt (parsed from the caps argument, pinned to moon_event alone —
-    knob_moon's stack moved to internal RAM on 2026-11-16, the tick-ISR
+    knob_bake's stack moved to internal RAM on 2026-11-16, the tick-ISR
     flash-write family) + the S3 drain
     row (DRAM uint16[466])
   Right — flash moon assets vs their partition: alb_bytes + dem_bytes +
@@ -131,7 +131,7 @@ stacks_knob = stacks(knob_src)
 
 def spiram_stack_tasks(*texts):
     """Task names whose OWN create call passes MALLOC_CAP_SPIRAM — parsed from
-    the caps argument, so a stack that moves to internal RAM (knob_moon,
+    the caps argument, so a stack that moves to internal RAM (knob_bake,
     2026-11-16, the tick-ISR flash-write family) re-anchors itself here
     instead of ageing into a wrong bar. Only ``WithCaps`` calls carry caps, so
     every plain ``xTaskCreate`` stack is internal-RAM debt by definition."""
@@ -149,7 +149,7 @@ def spiram_stack_tasks(*texts):
 SPIRAM_STACK_TASKS = spiram_stack_tasks(moon_ui, read(ACTIONS), read(MAIN_CPP), knob_src)
 if SPIRAM_STACK_TASKS != {"moon_event"}:
     raise SystemExit(f"gen_perf_mem: SPIRAM-stack roster {sorted(SPIRAM_STACK_TASKS)} — expected "
-                     "['moon_event'] (the S3's sky-event worker only; knob_moon's stack is internal "
+                     "['moon_event'] (the S3's sky-event worker only; knob_bake's stack is internal "
                      "RAM since the 2026-11-16 tick-ISR fix)")
 
 man = {t: json.load(open(os.path.join(MANIFEST, t, "moon_assets_manifest.json")))
@@ -239,7 +239,7 @@ for bi, (nm, d) in enumerate(zip(names, data)):
 ax_m.text(0.5, -0.24,
           "clock stacks: wifi_sync 6144 · hang_watch 6144 · panel_wdg 4096 ·\n"
           "rebake/hourly/orbit/boot 4×12288 · moon_event 12288 (PSRAM)\n"
-          "knob stacks: knob_moon 12288 (internal RAM) · knob_swap 8192\n"
+          "knob stacks: knob_bake 12288 (internal RAM) · knob_swap 8192\n"
           "S3-only: drain row DRAM 932 B · LVGL pool = static .bss array",
           transform=ax_m.transAxes, ha="center", va="top", fontsize=5.6, color=MUTED)
 ax_m.set_xticks(range(len(names)))

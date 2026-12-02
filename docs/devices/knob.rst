@@ -319,7 +319,7 @@ The knob's rows in the shared shims answer the board-specific symbol surface, th
   ``BOARD_S3`` and ``BOARD_P4`` stay selectable but unused, so that the shared Kconfig's ``if BOARD_P4`` clauses parse.
   ESP-IDF 5.5 errors on undefined symbols in ``if`` clauses.
 
-``knob_moon`` is glue only.
+The moon glue lives in ``knob_ui`` only (its ``bake_frame`` core, the observer gather and the producer/swap tasks).
 The shared ``components/moon`` compiles the core TUs once and picks ``generated/knob`` through a ``CONFIG_BOARD_KNOB`` branch.
 So ``check_gate.py --target knob`` still describes exactly the physics the panel shows.
 :doc:`The build system <../reference/build-system>` draws the whole seam: one project, three boards, two CMake passes and literal requirements.

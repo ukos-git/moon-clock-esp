@@ -52,7 +52,7 @@ DOCS_VENV_PY = DOCS / ".venv" / "bin" / "python"
 DEVICE_POINTS = {
     "s3": [{"size": 400, "ms": 1400.0, "note": "strip-loop compute 1265-1524 ms, bench 2026-12-02"}],
     "p4": [{"size": 650, "ms": 1590.0, "note": "strip-loop compute 1558-1611 ms, bench 2026-12-02"}],
-    "knob": [{"size": 360, "ms": 620.0, "note": "knob_moon bake 617-624 ms, bench 2026-12-02"}],
+    "knob": [{"size": 360, "ms": 620.0, "note": "knob_bake bake 617-624 ms, bench 2026-12-02"}],
 }
 # One-time device steps from the same bench (ms).
 DEVICE_ONESHOT = {

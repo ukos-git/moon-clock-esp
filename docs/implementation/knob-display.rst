@@ -94,7 +94,7 @@ The physics is the clock's, compiled once.
 The shared ``components/moon`` is the single provider of the six core and eleven vendored ERFA TUs, plus the ESP device backend (``moon_esp_assets.c``).
 Its CMakeLists selects ``generated/knob`` under a ``CONFIG_BOARD_KNOB`` branch.
 That branch comes first-match ahead of the P4/s3 branches, and the clock projects never define the symbol, so their TUs compile exactly as before.
-``knob_moon`` is glue only.
+The knob-side code adds no physics: the ``bake_frame`` core in ``knob_ui.c`` and the ``knob_moon_render.c`` seam are glue only, calling the shared core's ``moon_bake_rows`` / ``moon_rotate_rows``.
 
 Because of that, ``host_sim/.venv/bin/python host_sim/check_gate.py --target knob`` describes exactly the physics the panel shows.
 The knob gate reads mean MAE 6.45 / SSIM 0.907 (s3 6.68/0.908, p4 6.73/0.907).
@@ -169,7 +169,7 @@ The knob answers their public headers from its own components.
 ``knob_moon_render.c`` implements the ``moon_ui.h`` seam: the eighteen functions the shared screens and actions call.
 
 - ``moon_ui_tz_changed`` arms the observer-view re-gather (:commit:`3c24316f`).
-  The knob's producer core carries the clocks' posture: the bake gathers the north-up gray frame at the active timezone's city angle (``knob_moon_bake_display_progress`` takes the Q15.15 gather, the identity being the fixed north-up viewport), and a zone change re-rotates the resting frame without a re-bake.
+  The knob's producer core carries the clocks' posture: the bake gathers the north-up gray frame at the active timezone's city angle (``bake_frame`` takes the Q15.15 gather pair, the identity being the fixed north-up viewport), and a zone change re-rotates the resting frame without a re-bake.
   The gray scratch is producer-owned, so the settings commit only sets a flag (``knob_ui_tz_regather``) and the day tick re-gathers + publishes through the normal atomic swap.
   The TIMEZONE screen still applies and persists its zone through the clock component first (:doc:`the observer view <observer-view>`).
 - Fades and dim ramps become LEDC duty ramps (10 ms steps on GPIO 47).
@@ -643,7 +643,7 @@ The bench proof ran at frame 320:
 
 - the crash printed ``abort() was called at PC 0x4201923c on core 1``;
 - the boot after printed ``gasp: crash-reboot reason=4 pub=320 applied=319 stage=0 duty=255 fading=0``, exactly the crash-time state (320 published, 319 applied, producer just past publish);
-- the flash dump decoded cleanly: ``Found core dump 24324 bytes``, checksum correct, crashed task ``knob_moon``, PC in ``panic_abort``, the abort PC resolving to the hook.
+- the flash dump decoded cleanly: ``Found core dump 24324 bytes``, checksum correct, crashed task ``knob_bake``, PC in ``panic_abort``, the abort PC resolving to the hook.
 
 The one remaining bench-only hook (``KNOB_DIAG_FRAME_TRACE`` boundary logs) stays in the Kconfig with production default off.
 
@@ -653,13 +653,13 @@ The crash the witness caught
 A field report said the knob crashed while the user adjusted the Settings **display** roller, and this time it left a coredump.
 Decoded with the recipe above, it was an IllegalInstruction inside the SYSTICK tick ISR on IDLE0.
 ``xTaskIncrementTick`` → ``prvTaskExitCriticalSafeSMPOnly`` returned to a garbage PC (``0x75805c38``, with ``a7 = 0xcdcd``, the stack-poison signature), and the dump said "Crash happened in the interrupt context".
-At that moment ``knob_moon`` sat deep in erfa: ``moon_task`` → ``static_once_body`` → ``knob_moon_display_begin`` → ``moon_event_classify`` → ``full_moments`` → ``se_argmax`` → ``se_dot`` → ``moon_geometry`` → ``eraEpv00``.
+At that moment the producer task sat deep in erfa: ``moon_task`` → ``static_once_body`` → ``moon_display_begin`` → ``moon_event_classify`` → ``full_moments`` → ``se_argmax`` → ``se_dot`` → ``moon_geometry`` → ``eraEpv00``.
 
-``knob_moon`` was the only task with a PSRAM-backed stack.
+The producer task was the only task with a PSRAM-backed stack.
 With ``CONFIG_FREERTOS_SMP`` unset (the original kernel), every critical section snoops the other core over IPC.
 So the core-0 tick walks that PSRAM stack while the cache underneath it is the thing in question.
 The adjustment triggers it: the roller's commit is a ``settings_store_save()``, a spiffs write, and a spiffs write drops both caches, the exact condition IDF's assert names.
-The task table in the dump ruled out a stack overflow (``knob_moon`` had touched 2624 B of its 12288).
+The task table in the dump ruled out a stack overflow (the producer task had touched 2624 B of its 12288).
 The re-push hypothesis was falsified in code (``ori_apply_v10`` NULL-guards all 17 roots).
 This is the ``b924abf`` systimer-tick family, with its cause finally known: a PSRAM-stack task must not be the running task on the side of a flash write.
 The fix is the internal-RAM stack described in `the frame path`_: 12 KiB taken from the 194,817 B of DIRAM the build reports free (its DIRAM row: 146,943 B used of 341,760, 43 %).
@@ -668,7 +668,7 @@ The repro that proved it
 ........................
 
 ``KNOB_TEST_CLASSIFY_STRESS`` (bench Kconfig, production ``0`` = dead) replays the chain at boot.
-It runs N passes of ``knob_moon_classify_signature()`` over a swept epoch range, each preceded by a ``settings_store_save()``.
+It runs N passes of ``moon_classify_signature()`` over a swept epoch range, each preceded by a ``settings_store_save()``.
 Building it showed two things:
 
 - erfa alone never fails (400 passes clean), so the crash needs the flash write, not only a hot core 1;

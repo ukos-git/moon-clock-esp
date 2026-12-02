@@ -40,13 +40,13 @@
 # "The fetched frame goes through the SAME moon_gray565() tint LUT
 # as a baked frame ... so cache and compute paths are
 # pixel-identical by construction" — the card stores GRAY, the
-# tint is applied on show; the knob (knob_moon.c): its bake IS the
+# tint is applied on show; the knob (knob_ui.c): its bake IS the
 # gather path — the observer gather leg (moon_rotate_rows per
 # 8-row band at the caller's Q15.15 angle, knob_ui.c's
 # knob_observer_theta behind moon_viewport_rot_deg, the identity
 # 32768/0 being the fixed north-up viewport — the plain LUT pass the
 # gather reduces to, "by construction, not hope") consults the same
-# g565 table, and the tz re-gather (knob_moon_regather) re-rotates
+# g565 table, and the tz re-gather (moon_regather) re-rotates
 # the resting frame through it; set_event at display_begin.
 # The sealed version is rotate-lut.d2; the gather is
 # rotate-lut-gather.d2. Layout: two stacked columns — the users left,

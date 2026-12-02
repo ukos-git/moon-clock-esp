@@ -10,7 +10,7 @@ Knob component Kconfig
 These options control the knob's own moon view, its time handling (the boot-arm bridge), its power ladder and deep sleep, its UI umbrella (``KNOB_UI_ENABLE``) and its battery fuel gauge.
 The fuel gauge has eight of the thirty-three keys.
 
-The options live in the ``knob_*`` components' ``Kconfig`` files under ``components/``: ``knob_moon``, ``knob_time``, ``knob_power``, ``knob_ui`` and ``knob_battery`` — the knob build (``-D KNOB_BOARD=ON``, an esp32s3 target of this project) is the one that compiles them (:doc:`the build system <build-system>`).
+The options live in the ``knob_*`` components' ``Kconfig`` files under ``components/``: ``knob_ui``, ``knob_time``, ``knob_power`` and ``knob_battery`` — the knob build (``-D KNOB_BOARD=ON``, an esp32s3 target of this project) is the one that compiles them (:doc:`the build system <build-system>`).
 The physics has one source, the generated ``components/moon/generated/knob/moon_consts.h`` (:doc:`the moon constants <moon-consts>`).
 The board facts are on :doc:`the Knob board <../devices/knob>`.
 

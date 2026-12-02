@@ -1,5 +1,6 @@
-# The moon view (K7b) + the P1 render seam. Glue over knob_moon (the
-# verbatim ported core) and, with KNOB_UI_ENABLE (the P1 umbrella), over
+# The moon view (K7b) + the P1 render seam. The bake core (folded in from
+# the standalone knob_moon component 2026-12-02) drives the verbatim
+# ported core, and with KNOB_UI_ENABLE (the P1 umbrella) the seam drives
 # the SHARED components/ui: knob_moon_render.c implements moon_ui.h for
 # the shared screens on top of this component's producer/swap core, and
 # knob_alarm_audio_stub.c answers alarm_audio.h for the codec-less board.
@@ -17,9 +18,11 @@ set(KNOB_UI_SRCS "knob_ui.c" "knob_moon_render.c" "knob_alarm_audio_stub.c" "kno
                  "knob_battery_ui.c")
 # knob_battery is LITERAL (early requirements pass): the KNOB_BATTERY_GAUGE
 # gate is runtime inside the component, so the overlay always links.
-# moon is LITERAL too: knob_ui.c includes moon.h (the core's gray->LUT
-# seam it drives through knob_moon's bake API).
-set(KNOB_UI_DEPS lvgl knob_board knob_moon moon clock knob_power ui knob_battery)
+# moon is LITERAL too: knob_ui.c includes moon.h + moon_assets/moon_event
+# (the bake core's gray->LUT seam, folded in from knob_moon 2026-12-02).
+# esp_timer + log are LITERAL too: the bake core's esp_timer_get_time
+# bench line + ESP_LOG use is direct, not transitive.
+set(KNOB_UI_DEPS lvgl knob_board moon esp_timer log clock knob_power ui knob_battery)
 # Gated on KNOB_BOARD (promoted into the early pass by the root CMakeLists):
 # the seam + dial + battery overlay are knob-specific, so off the knob the
 # component registers with no SRCS (the shared `ui` TUs the seam depends on

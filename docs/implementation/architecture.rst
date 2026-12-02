@@ -252,7 +252,7 @@ First, the painter's affinity is per board: the S3 BSP pins it to core 0 (its co
 Second, every task stack is internal RAM by definition.
 ``pvPortMalloc`` is ``heap_caps_malloc(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)`` (``components/freertos/heap_idf.c`` in ESP-IDF).
 The one exception is ``moon_event``, created with ``xTaskCreatePinnedToCoreWithCaps`` on ``MALLOC_CAP_SPIRAM``.
-``knob_moon`` asks for ``MALLOC_CAP_INTERNAL`` on the same call, because a task that can write flash must not keep its stack in PSRAM, which the flash write disables (:commit:`d7edb36f`, :doc:`/implementation/knob-display`).
+``knob_bake`` asks for ``MALLOC_CAP_INTERNAL`` on the same call, because a task that can write flash must not keep its stack in PSRAM, which the flash write disables (:commit:`d7edb36f`, :doc:`/implementation/knob-display`).
 Third, the static tasks never exit and every dynamic task deletes itself.
 Their priorities are :ref:`the scheduler ladder <scheduler-ladder-perf>`, their resident bytes the :ref:`static footprint <static-footprint-perf>`, and the cadences on the amber arrows :ref:`the silicon ladder <silicon-ladder-perf>`.
 
@@ -306,7 +306,7 @@ All of them delete themselves with ``vTaskDelete(NULL)``.
 
 On the knob, the sketch below shows that the renderer has the highest priority (10 > 7 > 5).
 ``knob_lvgl`` (priority 10, 8 KiB, unpinned) runs the painter, the input device and the 1300 ms software clock tick in one task.
-``start_tasks`` spawns ``knob_moon`` (priority 5, core 1, 12 KiB internal RAM, "unregistered from TWDT", ``knob_ui.c``) and ``knob_swap`` (priority 7, 8 KiB, registered: "a watchdog on it is a feature").
+``start_tasks`` spawns ``knob_bake`` (priority 5, core 1, 12 KiB internal RAM, "unregistered from TWDT", ``knob_ui.c``) and ``knob_swap`` (priority 7, 8 KiB, registered: "a watchdog on it is a feature").
 ``encoder_init`` spawns ``knob_enc`` (priority 5, 3 KiB).
 It polls the dial every ``ENC_POLL_MS`` (3 ms, ``knob_board_encoder.c``).
 With ``CONFIG_FREERTOS_HZ=100``, ``pdMS_TO_TICKS(3)`` is 0, so the clamp ``poll < 1 ? 1 : poll`` makes it one tick, 10 ms in effect.
@@ -547,11 +547,11 @@ The clocks' boot fix and wake fix both pass ``CONFIG_CLOCK_NTP_TIMEOUT_MS`` 1000
 The four SEQ_CST fences are the knob's lock-free publish, all in ``knob_ui.c``:
 
 - the producer's ``s_pub`` fence ("publish/acquire ordering across cores … the buffer/caption writes must be visible before the counter move");
-- the same fence before ``s_pub++`` on the observer re-gather publish (``knob_moon_regather``);
+- the same fence before ``s_pub++`` on the observer re-gather publish (the ``moon_regather`` path);
 - the swap reader's fence ("pair with the producer's publish fence");
 - the watermark owner-clear fence (the seam's torn-pair rule: the owner flag clears after the last watermark read can land).
 
-``knob_moon.c`` carries no fence: its rows are written only by the gather, and the ``s_pub`` fence orders the finished buffer.
+The per-row watermark owes no fence of its own: the seam reads only the completed-row count (never a partial prefix), and the ``s_pub`` fence orders the finished buffer ahead of the publish counter.
 
 The app's one task-notify pair is the day-scan doorbell: ``moon_event_classify_here`` rings ``xTaskNotifyGive(s_event_task)``, and ``moon_event_task`` blocks on ``ulTaskNotifyTake(pdTRUE, portMAX_DELAY)``.
 App code calls ``xQueueCreate`` zero times.

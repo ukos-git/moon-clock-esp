@@ -172,7 +172,7 @@ The reveal-era numbers and the slower 2026-12-01 numbers they replace are in :do
    * - P4 hourly warm TF hit
      - **226–229 ms** frame land, no fade
    * - Knob boot bake
-     - **617–624 ms** (360 px, ``knob_moon``); the first bake lands
+     - **617–624 ms** (360 px, ``knob_ui``); the first bake lands
        7.0 s after boot
 
 
@@ -184,4 +184,4 @@ Where to go next
 * :doc:`knob-display`: the knob's boot posture (the saved-frame path, the hidden-disk pre-frame caption) and its seam.
 
 Other pages this one depends on: :doc:`display` (the drain witness, and why the design avoids a band display) and :doc:`../verification/performance` (the ladders; the pacing figure's tick row is the watermark's tick, and the hourly ladder owes no fade legs).
-The authoritative sources are :csrc:`components/ui/moon_ui.c` (the compute section, the boot-bake section and the seam), :csrc:`components/ui/screens.c` (``arc_seconds_tick``), and the knob's ``knob_ui.c`` / ``knob_moon.c``.
+The authoritative sources are :csrc:`components/ui/moon_ui.c` (the compute section, the boot-bake section and the seam), :csrc:`components/ui/screens.c` (``arc_seconds_tick``), and the knob's ``knob_ui.c`` (its ``bake_frame`` core, the observer gather and the producer/swap tasks).
