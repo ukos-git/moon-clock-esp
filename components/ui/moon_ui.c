@@ -153,6 +153,7 @@
 #include "moon_assets.h"
 #include "moon_consts.h"
 #include "moon_ui.h"
+#include "moon_yield.h"
 #include "settings_store.h"
 #if CONFIG_UI_MOON_TFCACHE
 #include "freertos/queue.h"
@@ -1409,6 +1410,7 @@ static void moon_bake_progress(int owner, const moon_geom_t *g, const uint8_t *a
     s_compute_stop = false;
     xSemaphoreGive(s_rgb_mtx);
     const int64_t t0 = esp_timer_get_time();
+    int64_t last_yield = t0;
     int y = 0;
     while (y < MOON_PX) {
         if (s_compute_stop || (abort_flag && *abort_flag))
@@ -1423,7 +1425,9 @@ static void moon_bake_progress(int owner, const moon_geom_t *g, const uint8_t *a
                                        * the screens' reads (the orbit rule) */
         xSemaphoreGive(s_rgb_mtx);
         y = y1;
-        vTaskDelay(1); /* every strip: IDLE1 + TWDT oxygen (the orbit/knob bake cadence) */
+        moon_yield_budget(&last_yield); /* IDLE1 + TWDT oxygen on a 200 ms budget: a
+                                         * per-strip vTaskDelay(1) cost up to 10 ms x 40
+                                         * strips at the S3's 100 Hz tick */
     }
     /* The owner clears LAST and under the same mutex the watermark is
      * published with: a reader sees either (owner set, progress rising)
@@ -2146,6 +2150,7 @@ static void moon_orbit_task(void *arg) {
     moon_event_classify_here(epoch, &ev); /* orbit task (core 1): scans in place */
     const moon_bake_ev_t *bev = moon_event_any(&ev) ? &ev : NULL;
     int64_t t0 = esp_timer_get_time();
+    int64_t last_yield = t0;
     for (int y = 0; y < MOON_PX && !s_orbit_cancel; y++) {
         /* One lock per row: this replaces the WHOLE frame (s_frame first,
          * then s_rgb in the single convert block below), so every reader
@@ -2159,12 +2164,10 @@ static void moon_orbit_task(void *arg) {
                                                               blood-moon occlusion (same phase as the last
                                                               static bake) */
         xSemaphoreGive(s_rgb_mtx);
-        if ((y & 15) == 15)
-            vTaskDelay(1); /* a FULL tick (10 ms at HZ=100): pdMS_TO_TICKS(1)
-                            * rounds to 0 ticks -- a no-op that starved IDLE1
-                            * (bench: boot-sweep bake spun core 1, TWDT
-                            * IDLE1 hits every 5 s once the CPU1 check was
-                            * enabled) */
+        moon_yield_budget(&last_yield); /* a FULL tick on a 200 ms budget
+                                         * (moon_yield.h): pdMS_TO_TICKS(1)
+                                         * rounds to 0 ticks at HZ=100 -- a
+                                         * no-op that starved IDLE1 */
     }
     int64_t t1 = esp_timer_get_time();
     if (!s_orbit_cancel) {

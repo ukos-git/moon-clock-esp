@@ -41,6 +41,7 @@
 #include "moon_assets.h"
 #include "moon_consts.h"
 #include "moon_event.h"
+#include "moon_yield.h"
 
 static const char *TAG = "knob_moon";
 
@@ -141,6 +142,7 @@ static bool bake_frame(uint16_t *out, int size, float radius, int cx, int cy, in
     moon_geometry(utc_epoch, &g);
     const moon_bake_ev_t *bev = (s_ev_armed && moon_event_any(&s_ev)) ? &s_ev : NULL;
     const int64_t t0 = esp_timer_get_time();
+    int64_t last_yield = t0;
     /* Phase 1: the north-up gray bake, row by row. */
     if (pub_rows) {
         *pub_rows = 0;
@@ -151,9 +153,8 @@ static bool bake_frame(uint16_t *out, int size, float radius, int cx, int cy, in
         if (pub_rows) {
             *pub_rows = (uint32_t)(y + 1);
         }
-        if ((y & 15) == 15) {
-            vTaskDelay(1); /* feed the idle task + TWDT (the clock bake's cadence) */
-        }
+        moon_yield_budget(&last_yield); /* feed IDLE1 + TWDT on a 200 ms budget
+                                         * (moon_yield.h; the clock bake's cadence) */
     }
     /* Phase 2: the observer gather: north-up gray -> RGB565 through the
      * in-plane rotation at the caller's Q15.15 angle (the identity angle

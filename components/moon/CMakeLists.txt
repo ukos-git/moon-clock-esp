@@ -49,3 +49,12 @@ idf_component_register(
     # partition data into PSRAM via heap_caps_malloc.
     REQUIRES esp_partition esp_timer log heap
 )
+
+# The bake, the ephemeris and the rotate gather are the clock's hot loops:
+# build them at -O2 on every board. The S3 and the knob keep the IDF debug
+# default (-Og) for the rest of the app: a global -O2 grows the IRAM-resident
+# code by ~30 KB and starves the S3's internal DMA heap (bench 2026-12-02:
+# the boot producer's stack allocation failed and the flush strips no-mem'd).
+# This component places nothing in IRAM, so -O2 here costs flash only. The
+# P4 already builds everything at -O2 (CONFIG_COMPILER_OPTIMIZATION_PERF).
+target_compile_options(${COMPONENT_LIB} PRIVATE -O2)
