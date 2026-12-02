@@ -14,8 +14,9 @@
 # moon_ui_init spawns panel_wdg ("panel_wdg" 4096, prio 3, core 0 —
 # "Low priority on core 0: it sleeps 3 s at a time") and the
 # classify worker ("moon_event" 12288, MAX_PRIORITIES-4, core 1,
-# MALLOC_CAP_SPIRAM — "IDLE1 is not WDT-watched, so its 15-20 s
-# scan can never trip the watchdog"); moon_ui_start spawns the boot
+# MALLOC_CAP_SPIRAM — "IDLE1 is not WDT-watched, so its ... scan
+# can never trip the watchdog"; the comment's 15-20 s predates the
+# ~2 s bracketed search of 2026-12-02); moon_ui_start spawns the boot
 # producer under #if !UI_DEMO_MODE — ONE core-1 task owns the whole
 # first frame (moon_boot / moon_boot_bake_task, 12288, MAX-3, core 1,
 # moon_ui.c): it publishes the newest stored TF hour as the old

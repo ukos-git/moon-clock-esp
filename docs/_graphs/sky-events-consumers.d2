@@ -31,7 +31,7 @@
 # the signature change); warm day -> the cheap path (geometry evals
 # only, no scan).
 # The worker (moon_event_task, spawn) is core 1 (IDLE1
-# unwatched — the 15-20 s scan can never trip a watchdog), 12 KiB
+# unwatched — the day scan can never trip a watchdog), 12 KiB
 # era-chain stack in SPIRAM, prio MAX-4 (BELOW the bake tasks: a
 # hungry bake outranks a warm-up), plain notify-take loop: re-reads
 # s_ev_want_day and sets s_ev_warm_day ONLY if the day is still the

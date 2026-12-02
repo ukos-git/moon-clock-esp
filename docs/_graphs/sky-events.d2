@@ -1,11 +1,11 @@
 # The sky-events chain as a black box: who pays for the day scan, and
 # who consumes its answer. The internals are in the detail sketches:
-# sky-events-scan.d2 full_moments, se_argmax, classify, the
+# sky-events-scan.d2 full_moments, lattice_argmax, classify, the
 # knob's yield budget
 # sky-events-consumers.d2 the tint LUT, the eclipse bite, the
 # minute probe's decision
 # Every edge verified in components/moon/core/moon_event.c
-# (full_moments, se_argmax, classify, the
+# (full_moments, lattice_argmax, classify, the
 # CONFIG_BOARD_KNOB yield budget) and components/ui/moon_ui.c
 # (moon_event_task, spawn, moon_event_classify_here
 # moon_ev_scan_allowed, the minute day-tick probe
@@ -24,7 +24,7 @@ here: "classify_here — the\nONLY gate every call\nwalks through" {
 worker: "THE WORKER — core 1,\n12 KiB SPIRAM stack,\nunder the bake prio" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-scan: "THE DAY SCAN — ~600\nevals, cached per day,\nNEVER on LVGL" {
+scan: "THE DAY SCAN — ~40\nevals, cached per day,\nNEVER on LVGL" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
 cons: "THE THREE USES —\ntint LUT · eclipse\nbite · minute probe" {

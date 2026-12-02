@@ -26,6 +26,11 @@ The alarm sound table:
 
 .. doxygenfile:: alarm_audio.h
 
+The bake loops' yield budget (``components/moon``, device only; the host
+simulator never includes it):
+
+.. doxygenfile:: moon_yield.h
+
 The clock (components/clock)
 ----------------------------
 

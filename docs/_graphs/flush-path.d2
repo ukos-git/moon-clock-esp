@@ -1,6 +1,6 @@
 # The flush path as a black box — the whole journey in five sealed
-# boxes. The numbers (25-row strips, 23.3 KiB, 32 KiB DMA cap, 23,300
-# B, depth-1 queue, 2 s / 3 s caps, the witness timings, the heal/
+# boxes. The numbers (25-row strips, 23.3 KiB, 32 KiB DMA cap, the
+# 7,456 B 8-row chunk, depth-1 queue, 2 s / 3 s caps, the witness timings, the heal/
 # restart split) live in the detail sketches and their headers:
 # flush-path-strip.d2 the strip's journey with every byte count
 # flush-path-witness.d2 the three witnesses and the heal/restart
@@ -30,7 +30,7 @@ exc: "THE ONE EXCEPTION —\nthe 0x51 fade (the\nscreen switch +\nlight-sleep di
 lvgl: "THE LVGL DRAW PATH —\nflush_cb, byte swap,\nthe vtable wrapper" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-bsp: "THE BSP + SPI DRIVER —\n25-row strips staged\nin internal RAM" {
+bsp: "THE BSP + SPI DRIVER —\n25-row strips, 8-row\nchunks staged in\ninternal RAM" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
 wit: "THE THREE WITNESSES —\n2 s gate · 3 s watchdog\n· drain verify" {

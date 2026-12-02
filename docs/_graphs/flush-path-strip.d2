@@ -16,10 +16,13 @@
 # internal block (~31 KiB) and EVERY full-panel flush fails
 # ESP_ERR_NO_MEM ("the 50-row failure" — hardware invariant, not
 # tuning; strip math moon_ui.c, BSP).
-# esp_driver_spi stages each strip into an internal-RAM DMA copy
-# (S3 SPI DMA cap 32 KiB = SPI_LL_DMA_MAX_BIT_LEN); the vendored
-# BSP's max_transfer_sz 23,300 B keeps even the direct writes
-# inside the proven chunk size.
+# esp_driver_spi stages each CHUNK into its own internal-RAM DMA
+# copy (S3 SPI DMA cap 32 KiB = SPI_LL_DMA_MAX_BIT_LEN); the
+# vendored BSP's max_transfer_sz 466x8x2 = 7,456 B splits a strip
+# into four CS-held chunks (3 x 7,456 + 932 B, one CASET/RASET), so
+# a write needs a 7,456 B contiguous block, not 23,300 B — the
+# post-Wi-Fi NO_MEM fix (issue #8, 2026-12-02). Only the last chunk
+# raises on_color_trans_done: one completion per write.
 # Queue DEPTH 1 — the depth-1 pool descriptor (trans_pool[0])
 # carries the per-transaction completion flag; this is the slot
 # the lost-completion family recycles under the ISR.
@@ -43,7 +46,7 @@ wrap: "the vtable wrapper —\nevery writer under\ns_panel_mtx" {
 strip: "25-row strips —\n466×25×2 =\n23.3 KiB" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-stage: "staged in internal\nRAM — 32 KiB DMA\ncap, max 23,300 B" {
+stage: "8-row chunks, each\nstaged in internal\nRAM — 7,456 B,\nunder the 32 KiB cap" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 queue: "queue DEPTH 1 —\ntrans_pool[0] holds\nthe done flag" {

@@ -1215,8 +1215,9 @@ static TaskHandle_t s_lvgl_task;
 static bool moon_on_lvgl(void) { return s_lvgl_task && s_lvgl_task == xTaskGetCurrentTaskHandle(); }
 
 /* Sky-event classification, day-scan-guarded (2026-11-09). The once-a-
- * calendar-day full_moments scan inside moon_event_classify (~350-600
- * ephemeris evaluations, measured 15-20 s on the S3) must never run on
+ * calendar-day full_moments search inside moon_event_classify (~40
+ * ephemeris evaluations, ~2 s on the S3; the grid scan before 0dbe416e
+ * took ~460 and 15-20 s) must never run on
  * the LVGL task: it hijacks the task mid-frame, freezing the minute
  * roll animation between the two pairs (observed on the panel: stuck
  * half-way 18:34 -> 18:35) and starving IDLE0 into a 5 s task-WDT
@@ -2793,7 +2794,7 @@ void moon_ui_init(void) {
     moon_panel_witness_arm();
 #endif
     /* The sky-event day-scan worker (see moon_event_classify_here):
-     * core 1 (IDLE1 is not WDT-watched, so its 15-20 s scan can never
+     * core 1 (IDLE1 is not WDT-watched, so its ~2 s search can never
      * trip the watchdog), below the bake tasks in priority, and 12 KB
      * of stack -- the era chain needs the headroom
      * (2026-11-04 lesson). */

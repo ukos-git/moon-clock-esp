@@ -339,7 +339,7 @@ The first boot's sync runs synchronously, before the panel exists (``main.cpp``)
 On a new board the credential file is missing, so ``wifi.c`` logs "WiFi credentials not configured. Please set valid credentials."
 The NTP leg then runs into its 10 s bound (``actions.c``).
 ``wifi_manager_deinit()`` follows straight away, so the radio is off before the panel wakes; this stops the DTIM beacon wake-ups.
-On success the WiFi screen never appears.
+On success the WiFi screen never appears: ``main.cpp`` calls ``action_boot_clock_fresh`` before the boot wake, so ``action_wake_screen`` goes straight to the home screen instead of starting a second sync.
 On failure it stays up through the ~8 s connect plus the 10 s NTP handshake.
 One UI tick drops it on either outcome, so a failure cannot strand the device there.
 The sync task itself is ``wifi-sync.d2`` on :doc:`the WiFi screen <../ui/wifi>` page.
@@ -504,7 +504,7 @@ The project's Kconfig rules are among CLAUDE.md's hard invariants, and a specifi
    The component manager owns ``managed_components/``, and the app depends only on its public API, never on modified vendor files.
    A fix that needs a vendor change goes to the vendor or into a local wrapper, not into a vendored edit.
    ``dependencies.lock`` is the only tracked record of the vendor versions.
-   For this reason, the two vendored-BSP fixes in the project's history (``buffer_height`` 50→25 and ``max_transfer_sz`` 23,300 B) live in tracked local BSP wrappers and shims, not in ``managed_components/``.
+   For this reason, the vendored-BSP fixes in the project's history (``buffer_height`` 50→25 and the 8-row ``max_transfer_sz`` chunk of 7,456 B) live in tracked local BSP wrappers and shims, not in ``managed_components/``.
 
 The component layout
 --------------------

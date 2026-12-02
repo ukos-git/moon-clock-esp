@@ -47,31 +47,31 @@ DOCS_VENV_PY = DOCS / ".venv" / "bin" / "python"
 
 # The device points of the CURRENT firmware (quoted, never re-measured
 # here -- the performance page's own standard). Values in MILLISECONDS:
-# the strip-loop compute of one native-size bake, from the 2026-12-01
+# the strip-loop compute of one native-size bake, from the 2026-12-02
 # bench (test hooks TEST_CPU_STATS_SEC / TEST_HOURLY_FORCE_S).
 DEVICE_POINTS = {
-    "s3": [{"size": 400, "ms": 2050.0, "note": "strip-loop compute 1743-2217 ms, bench 2026-12-01"}],
-    "p4": [{"size": 650, "ms": 1622.0, "note": "strip-loop compute 1621-1623 ms, bench 2026-12-01"}],
-    "knob": [{"size": 360, "ms": 1276.0, "note": "knob_moon bake, bench 2026-12-01"}],
+    "s3": [{"size": 400, "ms": 1400.0, "note": "strip-loop compute 1265-1524 ms, bench 2026-12-02"}],
+    "p4": [{"size": 650, "ms": 1590.0, "note": "strip-loop compute 1558-1611 ms, bench 2026-12-02"}],
+    "knob": [{"size": 360, "ms": 620.0, "note": "knob_moon bake 617-624 ms, bench 2026-12-02"}],
 }
 # One-time device steps from the same bench (ms).
 DEVICE_ONESHOT = {
     "s3": {"relief_build": 2911.0},
     "p4": {"relief_build": 1039.0},
-    "knob": {"relief_build": 722.0},
+    "knob": {"relief_build": 642.0},
 }
 # The per-pipeline device costs of the CURRENT firmware (accepted
 # captures, ms). cat: bake / build / fade. The removed spin, sweep, dusk
 # and reveal rows live in docs/project/history.rst, not here.
 DEVICE_PIPELINES = [
-    {"board": "S3", "name": "static bake @400 px", "ms": 2050.0, "cat": "bake"},
-    {"board": "P4", "name": "static bake @650 px", "ms": 1622.0, "cat": "bake"},
-    {"board": "Knob", "name": "static bake @360 px", "ms": 1276.0, "cat": "bake"},
+    {"board": "S3", "name": "static bake @400 px", "ms": 1400.0, "cat": "bake"},
+    {"board": "P4", "name": "static bake @650 px", "ms": 1590.0, "cat": "bake"},
+    {"board": "Knob", "name": "static bake @360 px", "ms": 620.0, "cat": "bake"},
     {"board": "S3", "name": "relief cache build (once, at boot)", "ms": 2911.0, "cat": "build"},
     {"board": "P4", "name": "relief cache build (once, at boot)", "ms": 1039.0, "cat": "build"},
-    {"board": "Knob", "name": "relief cache build (once, at boot)", "ms": 722.0, "cat": "build"},
-    {"board": "S3", "name": "hourly warm TF hit (whole cycle)", "ms": 247.0, "cat": "fetch"},
-    {"board": "P4", "name": "hourly warm TF hit (whole cycle)", "ms": 240.0, "cat": "fetch"},
+    {"board": "Knob", "name": "relief cache build (once, at boot)", "ms": 642.0, "cat": "build"},
+    {"board": "S3", "name": "hourly warm TF hit (whole cycle)", "ms": 236.0, "cat": "fetch"},
+    {"board": "P4", "name": "hourly warm TF hit (whole cycle)", "ms": 228.0, "cat": "fetch"},
     {"board": "both", "name": "screen-switch fade (no pixels written)", "ms": 240.0, "cat": "fade"},
 ]
 # On-device one-core CPU shares from the CONFIG_FREERTOS_HZ probe captures.

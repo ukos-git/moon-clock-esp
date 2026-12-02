@@ -27,3 +27,12 @@ The legacy animation keys left settings.txt
    ``boot_anim_enable`` and ``dusk_anim_enable`` outlived the boot sweep and the dusk (removed 2026-11-13): the store parsed and re-saved them so an old card round-tripped, no screen wrote them and nothing read them.
    The user dropped them (issue #5, 2026-12-01). The parser already skips unknown lines, so an old card still loads; its next save writes the seven live keys only.
    See :doc:`/reference/spiffs-store`.
+
+Every boot ran a second Wi-Fi sync
+   ``main.cpp`` tears the radio down right after the boot NTP, so the wake handler's "connected and fresh" shortcut never fired at boot.
+   Every boot therefore ran a redundant on-demand sync (~2.4 s on the S3) and showed the Wi-Fi screen.
+   That broke the decision that the Wi-Fi screen never shows on the boot success path.
+   Its internal-heap squeeze also raced the boot producer's 12 KB stack ("boot producer task failed; baking the current phase inline") and the first flush strips.
+   :commit:`ebe9d039` adds ``action_boot_clock_fresh``.
+   ``main.cpp`` calls it when the boot NTP succeeded, and the boot wake goes straight to the home screen.
+   See :doc:`/reference/build-system`.

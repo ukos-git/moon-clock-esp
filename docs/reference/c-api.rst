@@ -118,13 +118,14 @@ The gate and the bench link exactly the core source list, and the sharing ladder
 The picture makes three claims, each naming the code it is about.
 
 **The device owns the bake and the rotation.**
-``moon_ui.c`` drives the geometry at six sites:
+``moon_ui.c`` drives the geometry at four sites:
 
 - ``moon_bake_epoch`` (the boot, inline and re-bake leg);
 - ``moon_hourly_task`` (the hourly producer);
 - ``moon_boot_bake_task`` (the boot producer's now-bake);
-- ``moon_orbit_task`` (the orbit);
-- and ``new_moon_epoch`` (the new-moon scan).
+- and ``moon_orbit_task`` (the orbit).
+
+The new-moon search is the core's ``moon_new_moon_before``; ``moon_ui.c``'s ``new_moon_epoch`` and the knob's ``knob_moon_new_moon_epoch`` both call it.
 
 It runs the whole bake at one site, in ``moon_bake_epoch``; the boot producer's final leg uses the row bounce instead.
 It runs ``moon_bake_rows`` at two sites, the hourly bounce and the orbit rows.
@@ -147,7 +148,7 @@ Warm is the shipped default, and the knob's identity gather holds "by constructi
 **Classify never runs on the LVGL task.**
 ``moon_event_classify`` has two device callers: ``knob_moon.c`` and, on the clock, the static wrapper ``moon_event_classify_here``.
 On a core-1 pipeline task the wrapper runs the scan in place.
-Elsewhere, a cold day's 60-day peak scan goes to the core-1 worker: the notify rings from ``moon_event_classify_here``, the worker blocks in ``moon_event_task``, and the day tick probes in ``moon_ui_day_tick``.
+Elsewhere, a cold day's full-moon search goes to the core-1 worker: the notify rings from ``moon_event_classify_here``, the worker blocks in ``moon_event_task``, and the day tick probes in ``moon_ui_day_tick``.
 When the day is warm, the wrapper takes the cached path inline.
 :doc:`The animation pipelines <../implementation/animations>` tell the story of the freeze this guard prevents ("Who pays for the day scan").
 
@@ -165,7 +166,10 @@ All five stay exported because the host tools' build census links the exact core
 :doc:`The sharing ladder <../verification/performance>` prices every file here by how many of the twelve link images compile it.
 
 The throwaway probes hang dashed off the sketch too: ``dark_test.c``, ``newmoon_test.c`` and the tz wave's ``viewport_test.c`` ("Throwaway ... Not part of the gate").
-They are tracked in git, with hand-typed ``cc`` lines in their headers, and nothing links them; ``host_sim/CMakeLists.txt`` builds exactly ``moon_sim`` and ``moon_bench``.
+They are tracked in git, with hand-typed ``cc`` lines in their headers, and nothing links them.
+``host_sim/CMakeLists.txt`` builds two tools, ``moon_sim`` and ``moon_bench``, and two ``ctest`` tests.
+``settings_test`` links no core file.
+``scan_test`` (ctest ``lunation_searches``) compiles ``moon_event.c`` into its own file to reach the searches' statics and links the rest of the core.
 
 For the bake's per-pixel model, see :doc:`the core flow sketch <../implementation/core-c>`.
 For the gray→RGB565 dictionary and the rotation's last step, see :doc:`rotate-lut <../implementation/rotate-lut>`.
@@ -253,7 +257,7 @@ The super and micro bounds sit ~1,000 km inside the extremes and fire 60 and 61 
 
 "Full moon" is a moment test: \|epoch − F\| ≤ 18 h around the exact opposition F, the argmax of S·E.
 A literal dot test S·E > 0.999 misses every full moon whose ecliptic latitude exceeds 2.56°, roughly half of them.
-The classification is cheap: a handful of ephemeris evaluations, plus the 60-day S·E peak search cached per calendar day.
+The classification is cheap: a handful of ephemeris evaluations, plus the S·E peak search around the two nearest mean full moons, cached per calendar day.
 
 The device's day tick compares :c:func:`moon_event_signature` with the last baked signature, so an event can start or end in the middle of a day — a lunar eclipse happens at its hour, not at the UTC midnight that the date-change tick sees.
 :c:func:`moon_event_occ` is header-inline, so the bake hot path and the host tools share it without a link dependency (the partial-eclipse "bite", 0..1 between the cone edges).

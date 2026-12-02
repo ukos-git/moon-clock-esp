@@ -8,9 +8,10 @@ BSPs):
 * S3: the 400 px disk tiles into 400/25 = 16 INVALIDATION strips
   (MOON_STRIP_ROWS 25); each strip rides the BSP draw buffer of
   buffer_height = 25 rows (components/esp32_s3_touch_amoled_1_75) —
-  466*25*2 = 23.3 KiB, under the 32 KiB internal-RAM SPI-DMA cap,
-  queue depth 1 (the NO_MEM fix): one strip = one draw buffer = one
-  QSPI transfer.
+  466*25*2 = 23.3 KiB, queue depth 1 (the NO_MEM fix); the strip
+  streams as 8-row CS-held chunks (max_transfer_sz 466*8*2 = 7,456 B,
+  issue #8), each staged into its own internal-RAM DMA copy far under
+  the 32 KiB SPI-DMA cap: one strip = one draw buffer = four chunks.
 * P4: 650/130 = 5 pacing strips (MOON_STRIP_ROWS 130 — a pacing
   choice, the MIPI-DSI panel has no SPI-DMA cap); the flush itself
   runs the XC BSP's 50-row DPI-DMA buffer (buffer_height 50).
@@ -102,7 +103,7 @@ def panel(ax, title, panel_px, moon_px, strip_rows, buf_rows, cap_note):
 def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 5.2))
     panel(axes[0], "S3 AMOLED (QSPI)", 466, 400, 25, 25,
-          "466·25·2 = 23.3 KiB ≤ 32 KiB SPI-DMA cap ·\nqueue depth 1 — 1 strip = 1 buffer = 1 QSPI xfer")
+          "466·25·2 = 23.3 KiB strip · queue depth 1 ·\n1 strip = 1 buffer = 4 CS-held chunks of ≤ 8 rows (7,456 B)")
     panel(axes[1], "P4 4C (MIPI-DSI)", 720, 650, 130, 50,
           "pacing choice, not a hard cap (no SPI-DMA limit);\nflush runs the XC BSP's 50-row DPI-DMA buffer")
     fig.tight_layout()

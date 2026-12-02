@@ -52,3 +52,14 @@ Manual time entry on every hub ring
    The P4 ring had already moved 140 → 162 in :commit:`7dc1233a` after the 2026-11-16 "speaker + rotate overlap on the P4" report.
    The S3 regular icon font tier gained the clock U+F017 (237 → 238 glyphs); before that only the 720 and 360 tiers added 61463 for the guarded clock entry.
    See :doc:`/ui/settings-hub` and :doc:`/ui/settings-time`.
+
+Flush strips stream as 8-row chunks
+   ``max_transfer_sz`` made each 25-row strip one 23,300 B transaction.
+   The SPI driver bounces every transaction through its own contiguous internal-RAM DMA copy.
+   After every Wi-Fi session the largest free DMA block was 19,456 B (issue #8).
+   A clock-label flush during a cold hourly bake then rode out ``ESP_ERR_NO_MEM`` for ~1.8 s.
+   :commit:`d9cd0e90` sets the chunk to 8 rows (7,456 B), held under one CS.
+   The bench of 2026-12-02 logged no NO_MEM in 260 s of hourly cycles and syncs.
+   The longer bus hold widened an old boot race: the backlight write ran beside the adapter's first flush and aborted in ``spi_device_release_bus``.
+   ``main.cpp`` now takes the LVGL lock first.
+   See :doc:`/implementation/display`.

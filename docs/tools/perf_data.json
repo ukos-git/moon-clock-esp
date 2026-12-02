@@ -319,22 +319,22 @@
    "s3": [
     {
      "size": 400,
-     "ms": 2050.0,
-     "note": "strip-loop compute 1743-2217 ms, bench 2026-12-01"
+     "ms": 1400.0,
+     "note": "strip-loop compute 1265-1524 ms, bench 2026-12-02"
     }
    ],
    "p4": [
     {
      "size": 650,
-     "ms": 1622.0,
-     "note": "strip-loop compute 1621-1623 ms, bench 2026-12-01"
+     "ms": 1590.0,
+     "note": "strip-loop compute 1558-1611 ms, bench 2026-12-02"
     }
    ],
    "knob": [
     {
      "size": 360,
-     "ms": 1276.0,
-     "note": "knob_moon bake, bench 2026-12-01"
+     "ms": 620.0,
+     "note": "knob_moon bake 617-624 ms, bench 2026-12-02"
     }
    ]
   },
@@ -346,26 +346,26 @@
     "relief_build": 1039.0
    },
    "knob": {
-    "relief_build": 722.0
+    "relief_build": 642.0
    }
   },
   "pipelines": [
    {
     "board": "S3",
     "name": "static bake @400 px",
-    "ms": 2050.0,
+    "ms": 1400.0,
     "cat": "bake"
    },
    {
     "board": "P4",
     "name": "static bake @650 px",
-    "ms": 1622.0,
+    "ms": 1590.0,
     "cat": "bake"
    },
    {
     "board": "Knob",
     "name": "static bake @360 px",
-    "ms": 1276.0,
+    "ms": 620.0,
     "cat": "bake"
    },
    {
@@ -383,19 +383,19 @@
    {
     "board": "Knob",
     "name": "relief cache build (once, at boot)",
-    "ms": 722.0,
+    "ms": 642.0,
     "cat": "build"
    },
    {
     "board": "S3",
     "name": "hourly warm TF hit (whole cycle)",
-    "ms": 247.0,
+    "ms": 236.0,
     "cat": "fetch"
    },
    {
     "board": "P4",
     "name": "hourly warm TF hit (whole cycle)",
-    "ms": 240.0,
+    "ms": 228.0,
     "cat": "fetch"
    },
    {

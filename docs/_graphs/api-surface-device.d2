@@ -2,10 +2,11 @@
 # run moon from, and every site they call (blue edges are paths a
 # shipped frame took; amber prices the day-scan guard). Verified in
 # code before drawing (comment-stripped greps):
-# components/ui/moon_ui.c: geometry six sites (inline/rebake
+# components/ui/moon_ui.c: geometry four sites (inline/rebake
 # moon_bake_epoch, hourly producer, boot producer's
-# now-bake, orbit, plus the new-moon scan's two
-# );
+# now-bake, orbit); the new-moon search is the core's
+# moon_new_moon_before (new_moon_epoch and the knob's
+# knob_moon_new_moon_epoch both call it, 2026-12-02);
 # whole bake ONE site (moon_bake_epoch); bake_rows two
 # (hourly bounce, orbit rows, both dark_zero 1); the
 # s_rgb build is ONE leg — moon_fill_rgb_from_frame,
@@ -54,7 +55,10 @@ knob: "knob_moon.c" {
 guard: "the classify_here\nguard — never the\nLVGL task" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-geom: "geometry — ×6\non the clock (incl.\nthe new-moon scan)" {
+geom: "geometry — ×4\non the clock" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
+newmoon: "moon_new_moon_before\n— the new-moon\nsearch" {
   style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
 }
 bake: "whole bake — ×1\n(moon_bake_epoch)" {
@@ -80,6 +84,7 @@ esp_be: "the device\nbackend" {
 }
 
 ui  ->  geom { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+ui  ->  newmoon { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 ui  ->  bake { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 ui  ->  bakerows { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 ui  ->  lut { style: {stroke: "#2b5fb0"; stroke-width: 1} }
@@ -89,6 +94,7 @@ ui  ->  guard { style: {stroke: "#b07d10"; stroke-width: 2} }
 ui  ->  esp_be { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 guard  ->  evclass { style: {stroke: "#b07d10"; stroke-width: 1} }
 knob  ->  geom { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+knob  ->  newmoon { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 knob  ->  bakerows { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 knob  ->  lut { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 knob  ->  vp { style: {stroke: "#2b5fb0"; stroke-width: 1} }

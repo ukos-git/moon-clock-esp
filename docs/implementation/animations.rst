@@ -254,8 +254,9 @@ each new moon, everything older than that new moon is cleared. The
 floor needs the ephemeris, which this module does not link, so the
 core-1 producers compute it:
 
-- ``new_moon_epoch`` runs a two-pass illumination scan and hands the
-  hour key to ``tfcache_set_new_moon_floor()``.
+- ``new_moon_epoch`` calls the core's ``moon_new_moon_before`` (the
+  bracketed search of *Who pays for the day scan*, below) and hands
+  the hour key to ``tfcache_set_new_moon_floor()``.
 - ``tfcache_evict()`` and ``tfcache_list_hours()`` apply
   ``max(synodic-back, new-moon)``.
 - The floor is written to ``meta.txt`` as a non-authoritative line
@@ -311,15 +312,16 @@ task with the same shape. The task has three legs.
 mounts the card here; a card-less boot pays ~1 s of mount probe with
 the panel on boot black. The producer lists the stored hours with
 ``tfcache_list_hours`` (capped at ``BOOT_MAX_HOURS`` ≈ 709) and takes
-only the newest. If the clock is already set, it runs the new-moon
-cache policy (``new_moon_epoch_cached``,
-``tfcache_set_new_moon_floor``, ``tfcache_evict``). It sets the tint
-LUT to neutral (``set_event(NULL)``), because stored grays do not
-depend on the sky event; the final publish sets the bake's LUT again.
-It fetches the one gray JPEG and publishes it in one ``s_rgb_mtx``
-block. That publish is the old frame. It uses the same bounce buffer
-as the hourly producer (``s_hourly_gray``) and lands over boot black
-as one atomic whole-panel flush.
+only the newest. It sets the tint LUT to neutral (``set_event(NULL)``),
+because stored grays do not depend on the sky event; the final publish
+sets the bake's LUT again. It fetches the one gray JPEG and publishes
+it in one ``s_rgb_mtx`` block. That publish is the old frame. It uses
+the same bounce buffer as the hourly producer (``s_hourly_gray``) and
+lands over boot black as one atomic whole-panel flush. Only then, if
+the clock is already set, it runs the new-moon cache policy
+(``new_moon_epoch_cached``, ``tfcache_set_new_moon_floor``,
+``tfcache_evict``), so the search never holds the stored hour off the
+panel (:commit:`99e344e7`).
 
 **2. The now-frame (the live bake).** If the clock holds no
 trustworthy instant yet, the producer polls every 500 ms, up to
@@ -429,12 +431,29 @@ the exact opposition, the census-pinned super/micro bounds, the
 umbra/penumbra cone and the 742-moon census itself. This section
 covers the cost.
 
-The scan is one sweep of a 60-day window on a 6 h grid. The code caps
-it at *up to ~600* ``se_dot`` evaluations, and the knob-only
-``s_scan_evals`` INFO line prints the true number once a day. On the
-LVGL task the scan freezes the clock between minute ticks and floods
-the log from the unwatched IDLE0 until the watchdog fires
-(:commit:`36f1a635` moved it off).
+Each ephemeris evaluation costs ~45–50 ms on the S3.
+ERFA runs in double precision, and the S3's FPU is single-precision only.
+So the number of evaluations, not the bake, sets the cost of the day.
+
+Both lunation searches seed on the **mean** lunation (Meeus, ch. 49).
+The mean new moon of 2000-01-06 18:14 UTC and the synodic month of 29.530588853 d give every mean instant.
+A true new or full moon lies within ~0.6 d of its mean instant.
+So a golden-section search (``lattice_argmax``) over a ±36 h bracket always holds it.
+A closing pass then evaluates every lattice point of the final bracket, with the old fine pass's tie rule.
+
+- ``full_moments`` finds F, the full moon nearest the instant, and F_prev, the one before it.
+  It searches S·E on a 10 min lattice in about 40 evaluations.
+- ``moon_new_moon_before`` finds the last new moon before the instant.
+  It searches the illuminated fraction on a 20 min lattice in about 18 evaluations.
+
+Both searches log their cost once per call (``full_moments: N evals in M ms`` and ``new moon before: N evals in M ms``) on every device build.
+The old 6 h grid scans took ~460 and ~155 evaluations (:doc:`/project/history`).
+The host test ``scan_test`` (ctest ``lunation_searches``) runs both searches against verbatim copies of the old scans.
+Over 3,966 instants from 2000 to 2060, F and F_prev match exactly.
+The new moon matches or moves by one 20-minute tie step, except at 16 instants where the old scan returned the previous lunation.
+
+On the LVGL task even a short search freezes the clock between minute ticks.
+The old grid scan also flooded the log from the unwatched IDLE0 until the watchdog fired (:commit:`36f1a635` moved it off).
 
 Four facts fix where the scan runs:
 
@@ -449,9 +468,8 @@ Four facts fix where the scan runs:
 3. The worker is pinned to the unwatched core, at a priority below
    the bake tasks, so a waiting bake outranks a warm-up.
 4. The knob has no worker. It compiles a 20 ms wall-clock yield budget
-   into the scan loops themselves. On the bench of 2026-11-11, a fixed
-   yield every 32 evaluations still starved IDLE1, because the argmax's
-   73 samples never yielded at all.
+   into every evaluation (``scan_geometry``). On the bench of
+   2026-11-11, a fixed yield every 32 evaluations still starved IDLE1.
 
 The surface sketch in :doc:`the C API <../reference/c-api>` shows who
 in the shipped tree calls each of the core's 23 entries. Its amber
@@ -463,7 +481,7 @@ guard before the classify on purpose. A running pipeline task
 classifies its own epoch and warms the day for free; on a cold day
 ``classify_here`` returns false and the tick returns. The worker
 (``moon_event_task``) runs on core 1 with IDLE1 unwatched, so the
-15–20 s scan can never trip a watchdog. It has a 12 KiB SPIRAM stack
+search can never trip a watchdog. It has a 12 KiB SPIRAM stack
 (the era chain) at priority MAX−4. Its notify-take loop re-checks
 ``s_ev_want_day`` before warming. A torn 64-bit read of the day cache
 is allowed for: the worst case is one extra re-bake.
@@ -474,20 +492,20 @@ is allowed for: the worst case is one extra re-bake.
 
    The sealed view. Blue boxes are the gate and the scan, the gray box the worker, the green box the three uses. The bold blue edges run the scan; the dashed amber edge is the cold-day hand-off to the worker.
 
-The second sketch opens the scan. ``full_moments`` sweeps the 6 h grid
-over [−45 d, +15 d], cached per calendar day. ``se_argmax`` refines
-each strict peak at ±6 h in 10 min steps (73 samples). A peak needs
-S·E > 0.9; F is the nearest one and F_prev the one before it (the blue
-test). ``classify`` sets the five flags: the ±18 h moment test, the
+The second sketch opens the scan. ``full_moments`` searches around
+the nearest mean full moon, cached per calendar day. When the instant
+sits near the midpoint between two full moons, it refines the
+neighbour on that side too. F is the nearer peak, and F_prev the
+previous lunation's peak (the blue test). ``classify`` sets the five flags: the ±18 h moment test, the
 shared-month blue test, super/micro measured at F (357 500 / 405 500
 km), and blood. Blood is tested always, because an eclipse can start
 hours before the window opens.
 
 .. figure:: ../_graphs/sky-events-scan.svg
-   :alt: The day scan opened: the 6 h grid over minus 45 to plus 15 days, the peak refinement, the five-flag classify, and the knob's 20 ms yield budget inside both scan loops.
+   :alt: The day scan opened: the search around the nearest mean full moon, the golden-section refinement, the five-flag classify, and the knob's 20 ms yield budget inside every evaluation.
    :align: center
 
-   The scan, top to bottom: the grid sweep, the peak refinement and the classify (blue for the two main stages, gray for the refinement). The amber box is the knob's yield budget; its dashed edge marks where it applies.
+   The scan, top to bottom: the mean-lunation seed, the bracketed refinement and the classify (blue for the two main stages, gray for the refinement). The amber box is the knob's yield budget; its dashed edge marks where it applies.
 
 The third sketch shows the three uses of the flags. Every core-1
 producer calls ``moon_gray565_set_event(&ev)`` before its bake
@@ -533,7 +551,7 @@ raises a show flag and the **next tick** shows the frame: invalidate,
 one atomic whole-panel ``lv_refr_now`` under ``s_rgb_mtx``, then the
 drain check. A bake aborted mid-frame marks the frame stale and is
 never published, so a half-built disk never reaches the panel. The
-~2 s bake is off the wake path: the wake handler returns at once.
+~1.5 s bake is off the wake path: the wake handler returns at once.
 
 The orbit (tilt viewport)
 -------------------------
@@ -552,7 +570,7 @@ strips, and the publish is all-or-nothing. The new viewport therefore
 appears as one ~150 ms frame, not as a top-to-bottom wipe.
 
 The orbit makes "tilt the clock and the moon shows a different face"
-true. Each sustained change costs a ~2 s bake. The tilt confirmation
+true. Each sustained change costs a ~1.5 s bake. The tilt confirmation
 (1 s windowed mean, integer quadrant, sustained confirmation;
 :doc:`the clock and sleep machine <clock-sleep>`) exists so that a
 single sample never pays that cost.
@@ -714,32 +732,32 @@ full benchmark context is in :doc:`performance
      - P4 (720 px, 650 disk)
    * - Static / deferred bake, full ``MOON_PX``
        (boot, wake, day tick, hourly miss, orbit)
-     - **1743–2217 ms** strip-loop compute, 400/400 rows (864-albedo
-       PSRAM load-latency floor; bench 2026-12-01)
-     - **1621–1623 ms** strip-loop compute, 650/650 rows (2048 albedo;
-       bench 2026-12-01)
+     - **1265–1524 ms** strip-loop compute, 400/400 rows (864-albedo
+       PSRAM load-latency floor; bench 2026-12-02)
+     - **1558–1611 ms** strip-loop compute, 650/650 rows (2048 albedo;
+       bench 2026-12-02)
    * - Hourly refresh, warm card (TF hour-cache fetch)
-     - **218–276 ms** whole cycle (read + decode + publish;
+     - **209–263 ms** whole cycle (read + decode + publish;
        ``new_moon_epoch_cached`` memoization, :commit:`dabbf475`;
-       forced-hourly bench 2026-12-01). The panel does not dim, and the
+       forced-hourly bench 2026-12-02). The panel does not dim, and the
        hit frame lands atomically over the old one in the bright panel.
-     - **224–257 ms** whole cycle (forced-hourly bench 2026-12-01)
+     - **226–229 ms** whole cycle (forced-hourly bench 2026-12-02)
    * - Hourly refresh, cold card (bake + write-through store)
-     - **1910–2487 ms** whole cycle on a bake of 1743–2034 ms (bench
-       2026-12-01). The whole cycle is the bake, one atomic show and
+     - **1680 ms** whole cycle on a bake of 1265 ms (bench
+       2026-12-02). The whole cycle is the bake, one atomic show and
        the store, inside the 5 s budget. The old frame is up the whole
        cycle while the seconds arc sweeps the watermark (:doc:`the
        compute progress <compute-progress>`).
-     - **2067 ms** whole cycle on a 1646 ms compute (bench
-       2026-12-01, the 20:00 hour crossing)
+     - **1971 ms** whole cycle on a 1558 ms compute (bench
+       2026-12-02)
    * - Boot now-frame (the producer's final leg; the newest stored
        hour, or boot black, stands in meanwhile)
-     - compute **2040–2217 ms**; the frame lands **22.8 s** after the
-       boot producer starts without a card and **31.3 s** with one
-       (the stored hour is up at **8.9 s**); the new-moon scan before
-       the bake holds core 1 for most of that wait
-     - compute **1621–1623 ms**; the frame lands **23.5 s** after the
-       boot producer starts (the stored hour is up at **6.4 s**)
+     - compute **1431–1524 ms**; the frame lands **5.0–5.1 s** after
+       the boot producer starts with a card (the stored hour is up at
+       **318–323 ms**); the new-moon search (1.0 s) and the full-moon
+       search (2.0 s) before the bake hold core 1 for most of that wait
+     - compute **1609–1611 ms**; the frame lands **4.3 s** after the
+       boot producer starts (the stored hour is up at **258 ms**)
    * - Screen-switch fade (0x51 ramp, no pixels)
      - 240 ms × 2 legs, 12 steps (~100 µs param each)
      - 240 ms × 2 legs, 12 steps

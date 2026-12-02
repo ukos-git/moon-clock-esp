@@ -529,8 +529,8 @@ static lv_display_t *bsp_display_lcd_init(const bsp_display_cfg_t *cfg) {
                  * 46.6 KiB -> 32 KiB first chunk -> a 32 KiB internal malloc
                  * that does not fit the largest DMA-capable free block
                  * (~31 KiB) -> ESP_ERR_NO_MEM on every full-panel flush.
-                 * 25 rows -> 23.3 KiB strip -> single 23.3 KiB staging copy,
-                 * which fits with margin. Bandwidth cost is negligible: the
+                 * 25 rows -> 23.3 KiB strip, staged per max_transfer_sz chunk
+                 * (8 rows, 7,456 B -- see above). Bandwidth cost is negligible: the
                  * QSPI pclk and panel write rate are unchanged, only the
                  * per-transaction command overhead goes up slightly. */
                 .buffer_height = 25,

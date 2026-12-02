@@ -19,7 +19,7 @@ How it behaves
 Three things start a sync and show this screen:
 
 - the hourly gate, at rest on the home screen (``CLOCK_NTP_SYNC_INTERVAL_HOURS``, checked at the top of a minute by ``action_update_clock_display``);
-- the wake path, on the two clocks;
+- the wake path, on the two clocks, when the RTC is due (a boot whose NTP succeeded skips it);
 - the wheel keyboard's commit.
 
 Leaving the settings hub starts no sync: it loads the home screen only.

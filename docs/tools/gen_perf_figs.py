@@ -136,7 +136,7 @@ def fig_engines():
              dev_handles["Knob"], handles[2], handles[3],
              (ref, "reference: time ∝ size² (O(N) in pixels)")]
     # the legend sits ABOVE the axes, not inside them: the knob's single
-    # point (360 px / 1276 ms) lands at the top of the field and an
+    # point (360 px / 620 ms) lands at the top of the field and an
     # in-plot legend box swallowed it (framealpha 0.95 = effectively opaque)
     ax.legend([h for h, _ in order], [t for _, t in order],
               loc="lower left", bbox_to_anchor=(0, 1.02), ncol=3,
@@ -302,7 +302,7 @@ def fig_device():
     ax.invert_yaxis()                       # list order reads top-down
     ax.set_xlim(0, 4300)
     ax.set_xlabel("wall time per frame / step (ms)")
-    ax.set_title("Device costs (bench 2026-12-01): 1.3–2 s per bake, ~0.25 s per cache hit",
+    ax.set_title("Device costs (bench 2026-12-02): 0.6–1.6 s per bake, ~0.23 s per cache hit",
                  fontsize=10, color=INK)
     # legend in the validated adjacent-hue order (blue, vermilion, cyan,
     # amber — the same set fig 1 passes the six-checks validator with)

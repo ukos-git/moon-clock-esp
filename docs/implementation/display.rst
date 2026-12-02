@@ -12,7 +12,7 @@ RGB565 QSPI panel is driven by a CPU whose display DMA moves **32 KiB at
 a time**. Its PSRAM is **not DMA-capable**. And its panel io can, rarely,
 **lose a DMA completion and hang the bus for good**. Every mechanism on
 this page follows from those three facts: the 25-row strips, the
-23,300-byte transfer cap, the panel mutex and the watchdog.
+8-row transfer chunks, the panel mutex and the watchdog.
 
 The panel and the numbers that constrain it
 -------------------------------------------
@@ -34,31 +34,37 @@ by the ESP32-S3's **SPI2_HOST** peripheral, which the IDF calls the
      - one 466-px row = 932 B
    * - One strip (BSP ``buffer_height 25``)
      - 466×25×2 = **23,300 B**
-     - the LVGL flush strip size, *and* the io driver's
-       ``max_transfer_sz``
+     - the LVGL flush strip size, double-buffered in PSRAM
+   * - One chunk (BSP ``max_transfer_sz``)
+     - 466×8×2 = **7,456 B**
+     - the io driver's transaction size; a strip streams as four
+       chunks (3 × 7,456 B + 932 B)
    * - S3 SPI DMA cap
      - **32 KiB per descriptor**
      - a single transfer may not exceed 32,768 B
    * - Largest DMA-capable internal-RAM block
-     - ~31 KiB
-     - the DMA staging copy must fit in *internal* RAM
+     - ~31 KiB at boot, ~19–23 KiB after a Wi-Fi session
+     - each chunk's DMA staging copy must fit in *internal* RAM
    * - PSRAM
      - 8 MB octal, **not SPI-DMA-capable**
      - every PSRAM strip is **staged through
        internal RAM** before the DMA runs
 
 The last three rows explain the design. ``esp_lcd_panel_io_spi`` cannot
-DMA from PSRAM on this silicon. For every strip it copies the data into
+DMA from PSRAM on this silicon. For every chunk it copies the data into
 an internal-RAM descriptor buffer and then starts the DMA. Two limits
 follow:
 
-1. **A strip must be ≤ 32 KiB**, the DMA descriptor's transfer size.
-   466×25×2 = 23,300 B fits. The BSP's original ``buffer_height 50``
-   (46,600 B) does not.
-2. **Each in-flight transfer needs a ~23.3 KB contiguous internal block
-   for its staging copy.** With PSRAM enabled, the S3's internal heap is
+1. **A chunk must be ≤ 32 KiB**, the DMA descriptor's transfer size.
+   The BSP's original ``buffer_height 50`` strip (46,600 B) did not fit.
+2. **Each in-flight chunk needs a contiguous internal block for its
+   staging copy.** With PSRAM enabled, the S3's internal heap is
    a few hundred KB of a 512 KB SRAM. Stacks, the heap allocator's
-   metadata and the LVGL task share it.
+   metadata, the LVGL task and the Wi-Fi driver share it.
+
+The chunk, not the strip, sets that block size.
+The io driver splits each write into chunks of at most ``max_transfer_sz``.
+It sends one CASET/RASET and holds CS across the chunks, so the panel sees one continuous pixel stream.
 
 Why strips are 25 rows
 ----------------------
@@ -67,28 +73,32 @@ The strip height is 25 rows because 50 rows ran out of memory. The
 vendored BSP (``components/esp32_s3_touch_amoled_1_75``) shipped with
 ``buffer_height = 50``. With it, a whole-panel flush of 19 strips of
 46,600 B returned ``ESP_ERR_NO_MEM`` partway through. The io driver
-could not find a 46.6 KB contiguous internal block for the staging
-copy. With one strip in flight and the queue full, the next strip's
-allocation failed. The fix is two lines in the vendored BSP:
+could not find a contiguous internal block for the staging copy. With
+one strip in flight and the queue full, the next strip's allocation
+failed. The fix is two settings in the vendored BSP:
 
 .. code-block:: c
    :caption: components/esp32_s3_touch_amoled_1_75: display init (the two constraints)
 
-   /* PSRAM is NOT SPI-DMA-capable on the S3: the panel io stages every
-    * strip into an internal-RAM copy before the DMA runs. The S3 SPI
-    * DMA descriptor caps one transfer at 32 KiB, so a strip must be
-    * <= 16384 px (466x25x2 = 23,300 B fits; 466x50x2 = 46,600 B does
-    * not -- the original buffer_height 50 NO_MEM'd mid-flush). The
-    * staging copy needs a ~23.3 KB contiguous INTERNAL block per
-    * in-flight strip, so the queue depth stays 1 (CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH):
-    * a 2-deep queue needs two ~23.3 KB blocks at once. */
-   cfg.buffer_height = 25;
-   io_cfg.max_transfer_sz = 466 * 25 * 2;  /* 23,300 B */
+   /* bsp_display_lcd_init: the per-transaction CHUNK, not the strip. */
+   .max_transfer_sz = BSP_LCD_H_RES * 8 * BSP_LCD_BITS_PER_PIXEL / 8,  /* 7,456 B */
+   /* bsp_display_start: the LVGL flush strip. */
+   .buffer_height = 25,                                                 /* 23,300 B */
+
+The chunk was the whole 25-row strip until issue #8.
+That 23,300 B staging copy failed whenever the largest free DMA block fell below it.
+It did so during ``esp_wifi_init`` (20,480 B) and after every Wi-Fi session (19,456 B).
+A clock-label flush during a cold hourly bake then rode out ``ESP_ERR_NO_MEM`` for ~1.8 s (:doc:`/project/history`).
+An 8-row chunk stays far under both floors, and the extra queue round trips cost microseconds per strip.
+
+Only the last chunk of a write raises ``on_color_trans_done``.
+So the flush-ready hand and the trans-done witness still see one completion per write.
+The bench run of 2026-12-02 logged no NO_MEM in 260 s of forced hourly cycles and Wi-Fi syncs.
 
 The defaults also set ``CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH = 1``. With 25
-rows and queue depth 1, a whole-panel flush is 19 sequential 23,300-B
-transfers, each with one internal-RAM staging copy. The flush completes
-in ~175 ms.
+rows and queue depth 1, a whole-panel flush is 19 sequential strips of
+four chunks each, one internal-RAM staging copy per chunk. The flush
+completes in ~175 ms.
 
 The rule: **keep** ``buffer_height`` **at 25 and the flush queue depth
 at 1.** Raising either to go faster brings the NO_MEM back, and it fails
@@ -138,8 +148,9 @@ so no strip can show a mixed frame.
 The figure below compares the strip pacing and the staging buffers on
 both boards. The S3 uses 25-row strips because its 16 MB board's PSRAM
 is not SPI-DMA-capable. Every strip is staged through internal RAM, and
-a 466-wide 25-row buffer is 23,300 B, under the 32 KiB SPI-DMA cap. With
-queue depth 1, one strip is one buffer and one QSPI transfer. On the P4
+a 466-wide 25-row buffer is 23,300 B. With queue depth 1, one strip is
+one buffer and one CS-held write of four 8-row chunks, each far under the
+32 KiB SPI-DMA cap. On the P4
 the 130-row pacing is a choice. MIPI-DSI has no SPI-DMA ceiling, and the
 flush uses the XC BSP's 50-row DPI-DMA buffer. In both panels, only the
 moon disk's rows are staged; the black surround never enters a strip.
@@ -202,13 +213,15 @@ strip's 32 KiB first chunk exceeds the largest DMA-capable internal
 block (~31 KiB), so every full-panel flush fails ``ESP_ERR_NO_MEM``.
 That is a hardware invariant, not tuning. Staging obeys the 32 KiB
 ``SPI_LL_DMA_MAX_BIT_LEN`` cap, and the vendored BSP pins
-``max_transfer_sz`` to exactly the 23,300 B strip. The queue depth is
+``max_transfer_sz`` to an 8-row chunk of 7,456 B. Each chunk stages its
+own internal copy, so a strip needs four small blocks in turn, never one
+23.3 KiB block. The queue depth is
 1, because the depth-1 ``trans_pool[0]`` descriptor carries the
 per-transaction completion flag. That is the slot the lost-completion
 family recycles under the ISR.
 
 .. figure:: ../_graphs/flush-path-strip.svg
-   :alt: One strip's path: the PSRAM draw buffer, the byte swap, the vtable wrapper, the 25-row strip, the internal-RAM staging copy, the depth-1 queue and the QSPI DMA to the panel.
+   :alt: One strip's path: the PSRAM draw buffer, the byte swap, the vtable wrapper, the 25-row strip, the 8-row chunks' internal-RAM staging copies, the depth-1 queue and the QSPI DMA to the panel.
    :align: center
 
    Read top to bottom; each box is one stage a strip passes. Blue boxes
@@ -599,10 +612,12 @@ The no-mem squeeze
 
 The sixth member is neither a stolen hand nor a wedge. The storm
 **refuses an allocation**: the strip's own DMA staging. Every PSRAM
-strip's transaction bounces through a contiguous 23,300 B internal-RAM
-block (``setup_priv_desc``), because the S3's PSRAM is not
-SPI-DMA-capable. ``esp_wifi_init`` can hold the internal heap below that
-size.
+chunk's transaction bounces through a contiguous internal-RAM block
+(``setup_priv_desc``), because the S3's PSRAM is not SPI-DMA-capable.
+Until issue #8 the chunk was the whole 23,300 B strip, and
+``esp_wifi_init`` could hold the internal heap below that size. The
+8-row chunk (7,456 B) closed the squeeze at its source. The ride-out
+below stays as the guard for a heap that ever falls under the chunk.
 
 The bench case on 2026-11-17 was "pressing x on the settings crashed
 it": exit settings into the sync screen, then touch during the sync. The
@@ -682,8 +697,8 @@ The drain applies the family's logic one step earlier.
 ``moon_panel_drain_verify(site)`` waits 20 ms (a strip DMAs in ~10 ms,
 so the healthy path is an attempt-0 accept). It then writes one black
 **full-width row** at the panel's bottom edge through the real
-``s_panel`` handle: ``y 465``, DRAM, 466 px, 932 B, one DMA chunk, the
-exact shape of a strip. The bottom edge lies outside every widget, and
+``s_panel`` handle: ``y 465``, DRAM, 466 px, 932 B, one DMA chunk,
+full-width like a strip. The bottom edge lies outside every widget, and
 black is invisible on AMOLED black. Passing ``NULL`` instead
 dereferences the CO5300 panel struct inside ``s_orig_draw``, a core-0
 ``LoadProhibited`` that the first probe build hit.

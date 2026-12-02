@@ -184,7 +184,7 @@ These words appear on the level-3 pages. You do not need them to use or understa
 - **s_rgb_mtx / s_panel_mtx**: the two locks.
   ``s_rgb_mtx`` is the image lock (bake and display of the Moon buffer); ``s_panel_mtx`` is the panel-io lock (LVGL flushes, the 0x51 brightness) (:doc:`the architecture <implementation/architecture>`).
 - **Strip**: the block of rows the firmware writes to the panel at a time.
-  The S3 uses a 25-row (23,300 B) buffer and the P4 a 103/65-row buffer, set by the DMA (direct memory access) cap and the FIFO budget (:doc:`the display pipeline <implementation/display>` and :doc:`the P4 port <implementation/p4-port>`).
+  The S3 uses a 25-row (23,300 B) buffer, sent as 8-row DMA (direct memory access) chunks, and the P4 a 103/65-row buffer, set by the DMA cap and the FIFO budget (:doc:`the display pipeline <implementation/display>` and :doc:`the P4 port <implementation/p4-port>`).
 - **DPI FIFO underrun**: the P4's picture breaks up because the display controller cannot read the strip from XIP PSRAM fast enough.
   The fix is the 103/65-row strip (:doc:`the P4 port <implementation/p4-port>`).
 - **Panel-io watchdog**: the ``panel_wdg`` task, which restarts the board when the panel stops responding.

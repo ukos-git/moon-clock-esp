@@ -31,7 +31,8 @@ The producer is the strip loop ``moon_bake_progress`` in :csrc:`components/ui/mo
 It calls :c:func:`moon_bake_rows` once per ``MOON_COMPUTE_ROWS``-row chunk into the PSRAM bounce buffer.
 The chunk is 10 rows on the S3 (**40 watermark steps**) and 13 rows on the P4 (**50**); a ``#error`` on ``MOON_PX`` pins the divisibility against ``MOON_COMPUTE_ROWS``.
 After every chunk the producer raises the watermark (``s_compute_pub``, the number of rows done) under ``s_rgb_mtx``.
-It calls ``vTaskDelay(1)`` per strip so the IDLE1 task can feed the task watchdog (TWDT).
+It yields through ``moon_yield_budget`` (``moon_yield.h``) so the IDLE1 task can feed the task watchdog (TWDT).
+The yield is one tick, and it comes only after 200 ms of compute (``MOON_YIELD_BUDGET_US``), not after every strip.
 The owner flag (``s_compute_owner``: ``COMPUTE_HOURLY`` or ``COMPUTE_REPLAY_FINAL``) is cleared last, under the same mutex.
 Nothing on the display side converts the watermark; the screens read it through the seam:
 
@@ -127,7 +128,7 @@ The bake is still one atomic whole-panel show at the end, so the clock pays the 
 The hourly cycle has no fade legs and sends no 0x51 traffic.
 The dark window on the hourly refresh is zero, because the old frame is up the whole cycle.
 
-The knob's boot bake takes about 1.3 s (1276 ms, bench 2026-12-01).
+The knob's boot bake takes about 0.6 s (617–624 ms, bench 2026-12-02).
 With a per-band display, the knob measured 2028–2059 ms, because the swap task's per-band ``lv_refr_now`` (priority 7) preempted the producer (priority 5).
 
 No memory is added.
@@ -145,34 +146,34 @@ Outside demo mode, ``moon_ui_start`` always hands the first frame to the boot pr
 Measured bake cost
 ------------------
 
-The numbers below come from the 2026-12-01 bench on the current firmware, with the forced-hourly test hook (``TEST_HOURLY_FORCE_S``) and the auto-wake hook for the warm cycles.
+The numbers below come from the 2026-12-02 bench on the current firmware, with the forced-hourly test hook (``TEST_HOURLY_FORCE_S``) and the auto-wake hook for the warm cycles.
 "Compute" is the strip loop from the first row to the last watermark; "whole cycle" adds the fetch or the store and the one atomic show.
-The reveal-era numbers they replace are in :doc:`/project/history`.
+The reveal-era numbers and the slower 2026-12-01 numbers they replace are in :doc:`/project/history`.
 
 .. list-table::
    :header-rows: 1
    :widths: 40 60
 
-   * - Flow (2026-12-01 bench)
+   * - Flow (2026-12-02 bench)
      - Measured
    * - S3 boot now-frame
-     - compute **2040–2217 ms** (400/400 rows); the stored hour is up
-       8.9 s after the producer starts, the now-frame 22.8–31.3 s
+     - compute **1431–1524 ms** (400/400 rows); the stored hour is up
+       318–323 ms after the producer starts, the now-frame 5.0–5.1 s
    * - S3 hourly cold cycle
-     - **1910–2487 ms** whole cycle on a 1743–2034 ms compute, inside
-       the 5 s budget
+     - **1680 ms** whole cycle on a 1265 ms compute, inside the 5 s
+       budget
    * - S3 hourly warm TF hit
-     - **218–276 ms** frame land, no fade
+     - **209–263 ms** frame land, no fade
    * - P4 boot now-frame
-     - compute **1621–1623 ms** (650/650 rows); the stored hour is up
-       at 6.4 s, the now-frame at 23.5 s
+     - compute **1609–1611 ms** (650/650 rows); the stored hour is up
+       at 258 ms, the now-frame at 4.3 s
    * - P4 hourly cold cycle
-     - **2067 ms** whole cycle on a 1646 ms compute
+     - **1971 ms** whole cycle on a 1558 ms compute
    * - P4 hourly warm TF hit
-     - **224–257 ms** frame land, no fade
+     - **226–229 ms** frame land, no fade
    * - Knob boot bake
-     - **1276–1379 ms** (360 px, ``knob_moon``); the first bake lands
-       28.8 s after boot
+     - **617–624 ms** (360 px, ``knob_moon``); the first bake lands
+       7.0 s after boot
 
 
 Where to go next

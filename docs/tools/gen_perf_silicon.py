@@ -77,7 +77,7 @@ Every bar parsed at figure time (the house pattern):
       (knob_battery.c header comment).
   classify: xTaskCreatePinnedToCoreWithCaps "moon_event" at
       configMAX_PRIORITIES - 4 with MALLOC_CAP_SPIRAM (moon_ui.c,
-      "IDLE1 is not WDT-watched") — the 15-20 s day scan, 1/day; the
+      "IDLE1 is not WDT-watched") — the ~2 s day search, 1/day; the
       knob has no worker (no moon_event_task token under knob/ —
       moon_ui.c is the excluded side of the CMake branch above).
 
@@ -378,8 +378,8 @@ def main() -> None:
             "P4": (card_day, "SDMMC 4-bit, bsp_sdcard_mount verbatim", None),
             "knob": None}),
         ("classify day scan", "1/day + boot", GRAY, {
-            "S3": (1, "moon_event MAX-4, 15-20 s scan", None),
-            "P4": (1, "moon_event MAX-4, 15-20 s scan", None),
+            "S3": (1, "moon_event MAX-4, ~2 s search", None),
+            "P4": (1, "moon_event MAX-4, ~2 s search", None),
             "knob": (0, "no worker in the knob build", "no worker")}),
     ]
 

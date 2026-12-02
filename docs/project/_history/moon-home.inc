@@ -62,3 +62,22 @@ The boot old frame waited on the cache policy
    The boot producer ran the TF cache policy (a cold ``new_moon_epoch_cached``, a ~8 s ephemeris scan) before it fetched the newest stored hour, so the old frame reached the panel 8.9 s (S3) and 6.4 s (P4) after the producer started instead of after one decode (bench 2026-12-01).
    :commit:`99e344e7` publishes the stored hour first and prunes after it: 282 ms on the S3, 268 ms on the P4.
    See :doc:`/verification/performance`.
+
+Bakes ran 30–60 % slower than the November captures
+   The 2026-12-01 bench measured the S3's static bake at 1743–2217 ms and the knob's at 1276–1379 ms (issue #7).
+   In November they had read ~1.2–1.35 s and 991 ms.
+   The S3 and the knob built the whole app at the IDF debug default ``-Og``.
+   The strip loop also called ``vTaskDelay(1)`` after every strip, a full 10 ms tick at 100 Hz.
+   :commit:`8a7ca46f` builds the moon component at ``-O2`` on every board and yields one tick per 200 ms of compute (``moon_yield_budget``).
+   A global ``-O2`` was rejected: it added ~30 KB of IRAM code and starved the S3's internal heap.
+   See :doc:`/verification/performance`.
+
+The lunation searches replaced the grid scans
+   The boot's now-frame waited on two ephemeris scans, not on the bake (bench 2026-12-01).
+   It landed 22.8–31.1 s after the producer started on the S3 and 23.6 s on the P4; the knob's first bake came 28.8 s after boot.
+   ``full_moments`` swept S·E on a 6 h grid over [t−45 d, t+15 d] and refined each peak with ``se_argmax``'s 73 samples.
+   That was ~460 evaluations, ~20 s on the S3.
+   ``new_moon_epoch`` swept the illumination on a 6 h grid over one synodic month, then ran a 20 min pass: ~155 evaluations, ~8 s.
+   :commit:`0dbe416e` seeds both on the mean lunation and runs a bracketed golden-section search of ~40 and ~18 evaluations.
+   The now-frame now lands after 5.0 s (S3) and 4.3 s (P4).
+   See :doc:`/implementation/animations`.

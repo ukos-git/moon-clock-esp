@@ -6,11 +6,11 @@ Two comparisons, one per panel, all at each board's NATIVE bake size:
 
 (a) throughput — microseconds per baked pixel. The host C row is read
     from the committed perf_data.json (median of 5, same epoch as every
-    other figure); the device rows are the 2026-12-01 bench quoted on
-    the page (S3 strip-loop compute ~2050 ms @400 px, P4 1622 ms
-    @650 px, knob 1276 ms @360 px).
+    other figure); the device rows are the 2026-12-02 bench quoted on
+    the page (S3 strip-loop compute ~1400 ms @400 px, P4 ~1590 ms
+    @650 px, knob 620 ms @360 px).
 (b) the one-time relief build vs the DEM grid (the O(N_dem) class):
-    S3 2911 ms and P4 1039 ms on the 2048x1024 DEM, knob 722 ms on its
+    S3 2911 ms and P4 1039 ms on the 2048x1024 DEM, knob 642 ms on its
     1024x512 DEM (a quarter of the cells), host ~16 ms.
 
 Colors reuse the perf figure identities (gen_perf_figs.py): S3 blue,
@@ -45,14 +45,14 @@ plt.rcParams.update({
     "axes.titlecolor": INK, "figure.facecolor": "white",
 })
 
-# The 2026-12-01 bench on the current firmware (the on-device-verification
+# The 2026-12-02 bench on the current firmware (the on-device-verification
 # standard). Quoted, not re-measured — see performance.rst for provenance.
 DEVICES = {
-    "S3":   dict(px=400, wall=2050.0, relief=2911.0, color=BLUE,
+    "S3":   dict(px=400, wall=1400.0, relief=2911.0, color=BLUE,
                  dem="2048×1024 DEM"),
-    "P4":   dict(px=650, wall=1622.0, relief=1039.0, color=VERM,
+    "P4":   dict(px=650, wall=1590.0, relief=1039.0, color=VERM,
                  dem="2048×1024 DEM"),
-    "knob": dict(px=360, wall=1276.0, relief=722.0, color=VIOLET,
+    "knob": dict(px=360, wall=620.0, relief=642.0, color=VIOLET,
                  dem="1024×512 DEM"),
 }
 

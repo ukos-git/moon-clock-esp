@@ -40,22 +40,23 @@ source cannot drift apart):
                                          the glass arms on the NVS
                                          snapshot as "last known")
 
-The rest are the 2026-12-01 bench on the current firmware, timed from
+The rest are the 2026-12-02 bench on the current firmware, timed from
 the boot producer's start (moon_boot_bake_task's t0), or documented
 constants:
 
   card mount probe        ~1 s      (SD probe timeout — the card-less
                               boot pays it ONCE; the only boot path
                               that touches the SD bus)
-  old frame up            282 ms S3 / 268 ms P4 (newest stored hour,
-                              a q90 decode, NO bake)
-  S3 now-bake compute     ~2050 ms  (400/400 rows; the watermark drives
-                              the arc during it)
-  P4 now-bake compute     ~1650 ms  (650/650 rows)
-  knob opening bake       1276 ms   (knob_moon)
-  now-frame lands         31.1 s S3 with a card, 22.8 s without;
-                              23.6 s P4 (the event classification and
-                              the new-moon scan run before the bake)
+  old frame up            318-323 ms S3 / 258 ms P4 (newest stored
+                              hour, a q90 decode, NO bake)
+  S3 now-bake compute     1431-1524 ms (400/400 rows; the watermark
+                              drives the arc during it)
+  P4 now-bake compute     1609-1611 ms (650/650 rows)
+  knob opening bake       617-624 ms (knob_moon)
+  now-frame lands         5.0-5.1 s S3 with a card (the card-less path
+                              was not re-measured); 4.3 s P4 (the
+                              new-moon and full-moon searches, ~1 s +
+                              ~2 s on the S3, run before the bake)
 
 Colors reuse the perf identities (gen_perf_figs.py): S3 blue, knob
 violet, muted gray for the probe, red for the budget.
@@ -113,13 +114,13 @@ def kconfig_default(path: str, symbol: str, name: str) -> int:
 # Accepted captures / documented constants (quoted, never projected —
 # provenance in the module docstring and performance.rst).
 PROBE_MS = 1000.0        # card-less boot SD probe timeout (~1 s, Kconfig help)
-OLD_S3_MS = 282.0        # S3 old frame up (bench 2026-12-01)
-OLD_P4_MS = 268.0        # P4 old frame up (bench 2026-12-01)
-S3_BAKE_MS = 2050.0      # S3 now-bake compute, 400/400 rows
-P4_BAKE_MS = 1650.0      # P4 now-bake compute, 650/650 rows
-KNOB_BAKE_MS = 1276.0    # knob opening bake
-S3_LAND_LO, S3_LAND_HI = 22800.0, 31100.0  # S3 now-frame lands (no card / card)
-P4_LAND_MS = 23600.0     # P4 now-frame lands
+OLD_S3_MS = 320.0        # S3 old frame up, 318-323 ms (bench 2026-12-02)
+OLD_P4_MS = 258.0        # P4 old frame up (bench 2026-12-02)
+S3_BAKE_MS = 1480.0      # S3 now-bake compute, 1431-1524 ms, 400/400 rows
+P4_BAKE_MS = 1610.0      # P4 now-bake compute, 1609-1611 ms, 650/650 rows
+KNOB_BAKE_MS = 620.0     # knob opening bake, 617-624 ms
+S3_LAND_LO, S3_LAND_HI = 5000.0, 5100.0  # S3 now-frame lands (card runs)
+P4_LAND_MS = 4300.0      # P4 now-frame lands
 
 plt.rcParams.update({
     "font.size": 8, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
@@ -176,7 +177,7 @@ def main() -> None:
         (f"knob opening bake\n{KNOB_BAKE_MS:.0f} ms", KNOB_BAKE_MS, KNOB_BAKE_MS, VIOLET, "bake"),
         (f"knob clock-fix window\nKNOB_TIME_BOOT_SYNC_MS\n{knob_fix} ms (Kconfig)",
          knob_fix, knob_fix, VIOLET, "kcfg"),
-        ("S3 now-frame lands\n22.8 s (no card) – 31.1 s (card)",
+        ("S3 now-frame lands\n5.0–5.1 s (with a card)",
          S3_LAND_LO, S3_LAND_HI, BLUE, "land"),
         (f"P4 now-frame lands\n{P4_LAND_MS/1000:.1f} s", P4_LAND_MS, P4_LAND_MS, VERM, "land"),
     ]
@@ -201,7 +202,7 @@ def main() -> None:
             color=RED, fontsize=6.4, ha="right", va="top")
     ax.set_xscale("log")
     ax.set_xlim(300, 120000)
-    ax.set_xlabel("wall ms (log) from the boot producer's start — bench 2026-12-01")
+    ax.set_xlabel("wall ms (log) from the boot producer's start — bench 2026-12-02")
     ax.set_title("what boot costs the panel — the boot-bake section vs "
                  "the producer's own wait",
                  fontsize=8.5)

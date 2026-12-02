@@ -265,7 +265,7 @@ Their priorities are :ref:`the scheduler ladder <scheduler-ladder-perf>`, their 
 The clocks' sketch below opens the S3 and P4 tasks, which share one source.
 At boot, ``bsp_display_start`` runs the adapter's LVGL task (the P4 branch of ``main.cpp``; the S3 falls through ``bsp_display_start``).
 ``moon_ui_init`` spawns ``panel_wdg`` (stack 4096, priority 3, core 0: "Low priority on core 0: it sleeps 3 s at a time").
-It also spawns the classify worker ``moon_event`` (12288, ``MAX_PRIORITIES-4``, core 1, ``MALLOC_CAP_SPIRAM``: "IDLE1 is not WDT-watched, so its 15-20 s scan can never trip the watchdog").
+It also spawns the classify worker ``moon_event`` (12288, ``MAX_PRIORITIES-4``, core 1, ``MALLOC_CAP_SPIRAM``: "IDLE1 is not WDT-watched, so its ... scan can never trip the watchdog").
 ``moon_ui_start`` spawns the boot producer ``moon_boot`` (``moon_boot_bake_task``, 12288, MAX-3, core 1) under ``#if !CONFIG_UI_DEMO_MODE``.
 This one task owns the whole first frame (:doc:`the compute progress <compute-progress>`).
 It publishes the newest stored TF hour as the old frame (a q90 decode into the shared ``s_hourly_gray`` bounce; boot black when the card has none).
@@ -402,7 +402,7 @@ Two locks order all of it:
 
 ``s_rgb_mtx`` answers "who may read the image"; ``s_panel_mtx`` answers "who may touch the panel bus".
 They guard different resources on purpose, and the producers use the split.
-The expensive leg (the TF hour fetch or the ~2 s bake) runs into the bounce with no key held.
+The expensive leg (the TF hour fetch or the ~1.5 s bake) runs into the bounce with no key held.
 A producer takes ``s_rgb_mtx`` only for the short publish block (the ``memcpy`` and the RGB565 gather) that replaces ``s_frame`` and ``s_rgb``.
 The publish comment in the code states the contract: "s_rgb_mtx held; no flush here (the tick shows it)".
 The tick then holds the image key for its one atomic ``lv_refr_now`` and takes the panel key strip by strip.
@@ -416,7 +416,7 @@ How a frame is handed over
 
 The two sketches in this section draw the hand-over from bake to screen; every quote in them is read from ``components/ui/moon_ui.c`` and, for the relief builder, ``components/moon/esp/moon_esp_assets.c``.
 In the first sketch, the core-1 producers bake into the bounce without a lock ("12 KB stack (the bake's era chain …), core 1 (IDLE1 unwatched), same shape as moon_rebake_task").
-Their expensive leg is the TF hour fetch or the ~2 s bake, with the write-through to the card on store.
+Their expensive leg is the TF hour fetch or the ~1.5 s bake, with the write-through to the card on store.
 ``s_hourly_gray``, the code's "fetch/bake bounce", is the buffer no key guards.
 The boot producer (``moon_boot``) reuses it for both its legs: the newest stored hour it publishes as the old frame, and the now-bake that lands over it.
 ``s_frame`` is "NEVER the partial side".
@@ -557,6 +557,8 @@ The app's one task-notify pair is the day-scan doorbell: ``moon_event_classify_h
 App code calls ``xQueueCreate`` zero times.
 The vendored BSP's transaction queue is not ours: ``CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH`` = 1 (S3 header, used in the BSP's flush; the 32 KiB SPI DMA rule).
 The adapter's LVGL mutex is vendored too, and the app takes it exactly once, ``bsp_display_lock(-1)`` in ``main.cpp``.
+``main.cpp`` takes it before the boot backlight write, because ``moon_ui_init`` has not armed ``s_panel_mtx`` yet.
+A backlight write racing the adapter's first flush on the one QSPI device aborted in ``spi_device_release_bus`` ("polling can't get buslock").
 
 .. figure:: ../_graphs/guards-flags.svg
    :alt: The lock-free hand-offs opened: the SNTP and Wi-Fi event groups with their bounded waits, the four SEQ_CST fences, the one task-notify doorbell, the zero-queue check and the two vendored locks.

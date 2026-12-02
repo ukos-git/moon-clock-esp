@@ -21,8 +21,8 @@ the relief cache, the rotation, the tone LUT and the fixed-point trig:
 
 .. doxygenfile:: moon.h
 
-``moon_event.h`` — the sky-event classifier (harvest, blue, super, micro, blood) and the
-per-pixel eclipse occlusion:
+``moon_event.h`` — the sky-event classifier (harvest, blue, super, micro, blood), the
+per-pixel eclipse occlusion and the new-moon search:
 
 .. doxygenfile:: moon_event.h
 
