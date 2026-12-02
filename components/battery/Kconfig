@@ -4,7 +4,7 @@ config BATTERY_GAUGE
     bool "Show the battery gauge on the home screen (ADC GPIO1)"
     default y
     help
-        The P4 parity item built ahead of the multimeter ritual: an
+        An
         adc_oneshot read on GPIO 1 (ADC1_CH0, behind the board's 10K/10K
         divider) rendered as an iPhone-style battery icon at the bottom
         centre of the shared home screen. The calibration below is the
