@@ -22,10 +22,12 @@ carries it only while a P4 build is the most recent component solve:
 
   #define BSP_LCD_BITS_PER_PIXEL (16)   components/esp32_s3_touch_amoled_1_75/
       include/bsp/display.h  (+ BSP_LCD_H_RES/:V_RES)
-  .max_transfer_sz = BSP_LCD_H_RES * 25 * BSP_LCD_BITS_PER_PIXEL / 8
+  .max_transfer_sz = BSP_LCD_H_RES * 8 * BSP_LCD_BITS_PER_PIXEL / 8
       components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c
-      and .buffer_height = 25  same file (asserted equal — the
-      "one strip = one buffer = one QSPI transfer" fact of the NO_MEM fix)
+      and .buffer_height = 25  same file (the chunk is asserted no taller
+      than the strip: a 25-row strip streams as four CS-held chunks, each
+      with its own small internal-RAM DMA bounce -- the 2026-12-02 fix of
+      the post-Wi-Fi NO_MEM, issue #8)
   CO5300_PANEL_BUS_QSPI_CONFIG(BSP_LCD_PCLK, BSP_LCD_DATA0..DATA3, ...)
       same file — four data lanes, the x4 in "QSPI"
   .pclk_hz = 40 * 1000 * 1000           managed_components/espressif__esp_lcd_co5300/
@@ -59,8 +61,8 @@ wire floor = bytes / (lanes * pclk / 8) — the QSPI x4 panels get
 4 * 40 MHz / 8 = 20 MB/s; the P4 row is NOT plotted (the MIPI-DSI
 lane rate lives in the absent XC BSP; inventing it would be the one
 way to make this figure lie). The raw floor excludes per-transaction
-command overhead — the vendored BSP's own comment: the 25-row split
-"only the per-transaction command overhead goes up slightly".
+command overhead (one queue round trip per chunk, microseconds against
+the ~2 ms pixel time of a strip).
 
 Run:  docs/.venv/bin/python docs/tools/gen_perf_bus.py
 """
@@ -146,10 +148,11 @@ def main() -> None:
                              r"(\d+) \* BSP_LCD_BITS_PER_PIXEL / 8",
                              "S3 max_transfer_sz formula")
     s3_buf_rows = regex_int(BSP_C, r"\.buffer_height = (\d+),", "S3 buffer_height")
-    if s3_xfer_rows != s3_buf_rows:
-        raise SystemExit(f"S3 strip rows {s3_xfer_rows} != buffer_height "
-                         f"{s3_buf_rows} — the 'one strip = one transaction' "
-                         f"fact broke")
+    if s3_xfer_rows > s3_buf_rows:
+        raise SystemExit(f"S3 chunk rows {s3_xfer_rows} > buffer_height "
+                         f"{s3_buf_rows} — a transaction can no longer be "
+                         f"larger than the strip it streams")
+    s3_chunks = -(-s3_buf_rows // s3_xfer_rows)  # CS-held chunks per strip
     s3_lanes = len(re.findall(r"BSP_LCD_DATA\d",
                               _read(BSP_C).split("CO5300_PANEL_BUS_QSPI_CONFIG")[1][:400]))
     s3_pclk = regex_int(CO5300_H, r"#define CO5300_PANEL_IO_QSPI_CONFIG.*?"
@@ -208,9 +211,9 @@ def main() -> None:
          f"{s3_h}·{s3_v}·{s3_bpp//8} = one atomic lv_refr_now"),
         ("S3 hourly disk\nMOON_PX² x 2 B", moon_s3 * moon_s3 * 2, VIOLET, False,
          f"{moon_s3}² · 2 = the hourly finish's disk-only flush"),
-        ("S3 one DMA transaction\n466 x 25 x 2", s3_h * s3_buf_rows * s3_bpp // 8,
-         TEAL, False, f"= max_transfer_sz exactly (BSP) · queue "
-         f"depth {s3_qdepth}"),
+        (f"S3 one DMA transaction\n{s3_h} x {s3_xfer_rows} x 2", s3_h * s3_xfer_rows * s3_bpp // 8,
+         TEAL, False, f"= max_transfer_sz exactly (BSP) · a {s3_buf_rows}-row strip "
+         f"streams as {s3_chunks} CS-held chunks · queue depth {s3_qdepth}"),
         ("P4 full frame\n720x720x2 RGB565", p4_h * p4_v * 2, BLUE, False,
          f"{p4_h}·{p4_v}·2 (TYPE_{p4_h}_{p4_v}_, build/p4 header)"),
         ("P4 hourly disk\nMOON_PX² x 2 B", moon_p4 * moon_p4 * 2, VIOLET, False,
@@ -266,7 +269,7 @@ def main() -> None:
     ax.text(32768 / 1024 + 2, -1.05,
             "32 KiB — the S3 family's SPI-DMA transaction cap "
             "(SPI_LL_DMA_MAX_BIT_LEN\n= 1<<18, vendored BSP). Both QSPI "
-            "boards keep ONE strip under it;\nthe P4's DPI transaction sits "
+            "boards keep every transaction under it;\nthe P4's DPI transaction sits "
             "above the line — a cap its bus never has.",
             fontsize=6.2, color=RED, va="top")
     ax.set_yticks(range(len(left)), [r[0] for r in left], fontsize=7)
@@ -311,7 +314,7 @@ def main() -> None:
     fig.savefig(OUT, dpi=160, facecolor="white", bbox_inches="tight",
                 pad_inches=0.08)
     print(f"wrote {os.path.relpath(OUT, HERE)}  "
-          f"(S3 {s3_h}x{s3_v}@{s3_bpp}bpp strip {s3_buf_rows} lanes {s3_lanes} "
+          f"(S3 {s3_h}x{s3_v}@{s3_bpp}bpp strip {s3_buf_rows} chunk {s3_xfer_rows} lanes {s3_lanes} "
           f"pclk {s3_pclk//10**6} MHz q{ s3_qdepth}; "
           f"P4 {p4_h}x{p4_v} buf {p4_buf_rows} dpi{p4_dpi_bufs}; "
           f"knob {k_h}x{k_v} strip {k_buf_rows} lanes {k_lanes} "

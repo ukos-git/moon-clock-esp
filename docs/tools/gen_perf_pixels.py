@@ -32,7 +32,9 @@ Left panel — the work ONE published frame touches:
                                        knob_ui_set_disk_geom's r inside)
   one DMA transaction  W × rows        the transaction the bus really
                                        sees, in pixels = bytes/2 (S3/knob
-                                       = max_transfer_sz exactly; P4's
+                                       = max_transfer_sz exactly -- the S3
+                                       streams each 25-row strip as 8-row
+                                       CS-held chunks; P4's
                                        50-row DPI buffer CITED — the xc
                                        BSP is absent, hatched)
   one compute step     MOON_PX × rows  the watermark strip the producer
@@ -57,7 +59,7 @@ Parsed at figure time (SystemExit-failing parsers, the house pattern):
   #define MOON_COMPUTE_ROWS 13 / 10                 moon_ui.c (+ divisibility)
   "always writes the BSP's 50-row buffer strips"    moon_ui.c (P4 cited DPI rows)
   #define BSP_LCD_H_RES (466) / _V_RES / _BITS      vendored S3 BSP include/bsp/display.h
-  .max_transfer_sz = BSP_LCD_H_RES * 25 * ... / .buffer_height = 25  vendored S3 BSP .c (asserted EQUAL — the bus lesson)
+  .max_transfer_sz = BSP_LCD_H_RES * 8 * ... / .buffer_height = 25  vendored S3 BSP .c (chunk asserted <= strip)
   CONFIG_BSP_LCD_TYPE_720_720_4_INCH                build/p4/config/sdkconfig.h
   #define KNOB_LCD_H_RES / _V_RES / _ROWS_PER_BUF   components/knob_board/include/knob_board.h
   .max_transfer_sz = KNOB_LCD_H_RES * KNOB_LCD_ROWS_PER_BUF * sizeof(uint16_t)   knob_board_display.c (shape-asserted)
@@ -182,11 +184,12 @@ def main() -> None:
                         "S3 max_transfer_sz formula").group(1)
     s3_buf_rows = must(r"\.buffer_height = (\d+),", BSP_C,
                        "S3 buffer_height").group(1)
-    if s3_xfer_rows != s3_buf_rows:
-        raise SystemExit(f"S3 strip rows {s3_xfer_rows} != buffer_height "
-                         f"{s3_buf_rows} — the 'one strip = one transaction' "
-                         f"fact broke")
-    s3_tx_rows = int(s3_buf_rows)
+    if int(s3_xfer_rows) > int(s3_buf_rows):
+        raise SystemExit(f"S3 chunk rows {s3_xfer_rows} > buffer_height "
+                         f"{s3_buf_rows} — a transaction can no longer be "
+                         f"larger than the strip it streams")
+    s3_tx_rows = int(s3_xfer_rows)
+    s3_strip_rows = int(s3_buf_rows)
     m = must(r"#define CONFIG_BSP_LCD_TYPE_(\d+)_(\d+)_4_INCH", CFG_P4,
              "P4 panel size (build the P4 target)")
     p4_w, p4_h = int(m.group(1)), int(m.group(2))
@@ -268,8 +271,9 @@ def main() -> None:
     left += frame_rows("s3")
     left += tx_compute_rows(
         "s3", s3_w, s3_tx_rows, False,
-        f"{s3_w}×{s3_tx_rows} = max_transfer_sz/2 exactly",
-        moon_s3, compute_s3, -(-s3_h // s3_tx_rows))
+        f"{s3_w}×{s3_tx_rows} = max_transfer_sz/2 exactly · a {s3_strip_rows}-row "
+        f"strip = {-(-s3_strip_rows // s3_tx_rows)} chunks",
+        moon_s3, compute_s3, -(-s3_h // s3_strip_rows))
     left += frame_rows("p4")
     left += tx_compute_rows(
         "p4", p4_w, p4_dpi_rows, True,

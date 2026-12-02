@@ -487,18 +487,24 @@ esp_io_expander_handle_t bsp_io_expander_init(void) {
 static lv_display_t *bsp_display_lcd_init(const bsp_display_cfg_t *cfg) {
     assert(cfg != NULL);
     const bsp_display_config_t disp_config = {
-        /* 466 x 25 x 2 -- the LVGL flush strip, NOT the full panel. The S3's
-         * PSRAM is not SPI-DMA-capable, so every QSPI chunk is staged through
-         * internal RAM, and the largest DMA-capable free block is ~31 KiB
-         * (see the buffer_height 50 -> 25 fix below): at the full-panel size
-         * the io driver's 32 KiB chunking would stage one 32 KiB internal
-         * alloc that does not fit -> ESP_ERR_NO_MEM. At 23,300 B every chunk
-         * stages like the proven LVGL strips (and the 23,300 B flush strips
-         * stay single-transaction, byte-identical), and the spin's single
-         * 400x400 window write -- one CASET+RASET, CS held between chunks;
-         * the 16-strip variant left a visible seam line at every 25-row
-         * strip boundary (2026-11-01) -- streams as 14 such chunks. */
-        .max_transfer_sz = BSP_LCD_H_RES * 25 * BSP_LCD_BITS_PER_PIXEL / 8,
+        /* 466 x 8 x 2 = 7,456 B -- the per-transaction CHUNK of a flush,
+         * not the flush strip. The S3's PSRAM is not SPI-DMA-capable, so
+         * the SPI driver stages every chunk through its own contiguous
+         * internal-RAM DMA copy (setup_priv_desc), and the io driver splits
+         * a write into chunks of at most this size, holding CS between
+         * them (one CASET+RASET, one continuous pixel stream, no seam).
+         * The chunk, not the strip, therefore sets the contiguous internal
+         * DMA block every write needs. A whole 25-row strip per chunk
+         * (23,300 B) failed whenever the largest free block fell below it:
+         * during esp_wifi_init (20,480 B) and after every Wi-Fi session
+         * (19,456 B), where a 72 x 138 px clock-label flush (19,872 B)
+         * rode out ESP_ERR_NO_MEM for ~1.8 s (issue #8). 8 rows keep every
+         * chunk far under those ceilings; the extra per-chunk queue round
+         * trips cost microseconds against the ~2 ms pixel time of a strip.
+         * Only the last chunk of a write raises on_color_trans_done, so
+         * the flush-ready hand and the trans-done witness see exactly one
+         * completion per write, as before. */
+        .max_transfer_sz = BSP_LCD_H_RES * 8 * BSP_LCD_BITS_PER_PIXEL / 8,
     };
 
     BSP_ERROR_CHECK_RETURN_NULL(bsp_display_new(&disp_config, &panel_handle, &io_handle));

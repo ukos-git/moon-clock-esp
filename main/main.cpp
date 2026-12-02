@@ -578,12 +578,17 @@ extern "C" void app_main(void) {
 #else
     bsp_display_start();
 #endif
-    /* Serialized backlight (direct BSP call at boot -- moon_ui_init has
-     * not run yet, so the panel-io mutex is not armed and the wrapper
-     * falls through to the raw write). */
-    moon_ui_panel_brightness_set(100);
-
+    /* The LVGL lock FIRST: the adapter task is already flushing the first
+     * screen, and moon_ui_init has not armed the panel-io mutex yet, so
+     * the backlight write below falls through to the raw tx_param. Two
+     * tasks on the one QSPI spi_device at once fail the polling command
+     * ("polling can't get buslock") and abort in spi_device_release_bus
+     * -- a flush now spans several CS-held chunks (the BSP's
+     * max_transfer_sz), so the window is the whole strip. Under the lock
+     * the LVGL task sits between refreshes and the write is alone. */
     bsp_display_lock(-1);
+
+    moon_ui_panel_brightness_set(100);
 
     // QMI8658 IMU (device tilt for the moon's ball-in-hand orbit). Runs on
     // the shared BSP I2C bus after clock_init; soft-fails (the moon stays

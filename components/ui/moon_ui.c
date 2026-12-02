@@ -117,9 +117,13 @@
  * esp_driver_spi's setup_priv_desc stages every flush strip into an
  * internal-RAM DMA copy, and an S3 SPI DMA transaction is capped at
  * 32 KiB (SPI_LL_DMA_MAX_BIT_LEN). The vendored BSP therefore uses
- * buffer_height=25 rows (466*25*2 = 23.3 KiB strips): a 50-row strip's
- * 32 KiB first chunk does not fit the largest DMA-capable internal block
- * (~31 KiB) and every full-panel flush fails with ESP_ERR_NO_MEM.
+ * buffer_height=25 rows (466*25*2 = 23.3 KiB strips) and streams each
+ * strip as 8-row chunks (max_transfer_sz 7,456 B, CS held between them):
+ * every chunk stages its own internal copy, so the contiguous block a
+ * write needs is the chunk, far under the ~19-31 KiB the internal DMA
+ * heap offers (a 50-row strip's 32 KiB chunk once failed every
+ * full-panel flush with ESP_ERR_NO_MEM; a whole-strip chunk still failed
+ * after every Wi-Fi session, issue #8).
  */
 #include <math.h>
 #include <stdio.h>
@@ -625,10 +629,11 @@ static volatile bool s_panel_watchdog_armed; /* moon_ui_init succeeded */
 
 /* The storm-pressure NO_MEM family (field 2026-11-17, the wifi-screen wedge):
  * the flush strip is a PSRAM buffer, so spi_master's setup_priv_desc bounces
- * every strip through a CONTIGUOUS 23,300-B internal-RAM DMA block. While
- * esp_wifi_init loads the radio firmware the largest free DMA block drops
- * under that size (bench: 100×ESP_ERR_NO_MEM, largest-DMA 20,480 B) and
- * every strip is rejected at the door -- while the bus itself stays provably
+ * every chunk through a CONTIGUOUS internal-RAM DMA block (then the whole
+ * 23,300-B strip; since issue #8 an 8-row 7,456-B chunk). While
+ * esp_wifi_init loaded the radio firmware the largest free DMA block dropped
+ * under the strip size (bench: 100×ESP_ERR_NO_MEM, largest-DMA 20,480 B) and
+ * every strip was rejected at the door -- while the bus itself stays provably
  * healthy (each attempt's CASET/RASET polling commands land; only the bounce
  * allocation dies). The old loop burned its 100 attempts (~1.5 s/strip) with
  * the mutex held, tripped the 3 s watchdog, and the board restarted under
@@ -2666,7 +2671,7 @@ static void moon_panel_watchdog_task(void *arg) {
          * of PANEL_IO_WATCHDOG_LIMIT_MS of idle. First ask the holder
          * what it is waiting for: a flush strip riding out the storm's
          * internal-RAM squeeze (every rejected attempt was NO_MEM -- the
-         * polling commands land, the bounce just cannot get 23,300
+         * polling commands land, the bounce just cannot get its chunk of
          * contiguous DMA bytes right now) is NOT a wedged bus; restarting
          * there traded a few seconds of late pixels for a full reboot
          * (field 2026-11-17). Anything else -- the holder parked inside
