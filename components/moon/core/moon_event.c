@@ -15,7 +15,7 @@
 #include <math.h>
 #include <string.h>
 
-#ifdef ESP_PLATFORM
+#if defined(ESP_PLATFORM) || defined(CONFIG_BOARD_KNOB) /* the uisim knob build stubs these */
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -223,7 +223,7 @@ static void full_moments(int64_t t, int64_t *f, int64_t *f_prev) {
     const int64_t t_scan = esp_timer_get_time();
 #endif
 #ifdef CONFIG_BOARD_KNOB
-    s_scan_next_yield = t_scan + SCAN_YIELD_BUDGET_US;
+    s_scan_next_yield = esp_timer_get_time() + SCAN_YIELD_BUDGET_US;
 #endif
     s_scan_evals = 0;
     int64_t k = (int64_t)floor(((double)t - mean_full(0)) / SYNODIC_S + 0.5);
