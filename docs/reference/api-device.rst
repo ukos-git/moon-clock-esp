@@ -72,3 +72,10 @@ The shared knob screen, the dial and the battery gauge:
 .. doxygenfile:: knob_ui.h
 .. doxygenfile:: knob_dial.h
 .. doxygenfile:: knob_battery_ui.h
+
+Where to go next
+----------------
+
+- :doc:`The Moon core API <api-core>`: the portable core these headers build on.
+- :doc:`The system architecture <../implementation/architecture>`: which component owns which header.
+- :doc:`The C API <c-api>`: the hand-written overview of both surfaces.

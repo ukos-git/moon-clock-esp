@@ -142,12 +142,12 @@ panel, who touches the card, and where the two legs land.
        alt card hit
            TF-->>P: stored gray JPEG (no strip loop, arc shows real seconds)
            P->>P: tint LUT, publish s_frame + s_rgb in one s_rgb_mtx block
-           TICK->>PN: ONE atomic whole-panel flush in the BRIGHT panel, drain-witnessed
+           TICK->>PN: one atomic whole-panel flush in the bright panel, drain-witnessed
        else card miss (compute progress)
            P->>P: moon_bake_progress strip-chunked, rows watermark under s_rgb_mtx (the seconds arc sweeps it)
            P->>TF: write-through store + eviction (max of synodic-back and new-moon floor)
            P->>P: publish s_frame + s_rgb in one s_rgb_mtx block
-           TICK->>PN: ONE atomic whole-panel flush in the BRIGHT panel, drain-witnessed
+           TICK->>PN: one atomic whole-panel flush in the bright panel, drain-witnessed
        else sleep entry mid-bake (s_compute_stop)
            P->>P: deletes itself BEFORE the publish — the partial bounce never shows
            Note over MIN,PN: wake re-arms the cycle (s_baked_hour never committed)
@@ -382,7 +382,7 @@ and the single-caller arbitration the producers rely on.
      OLD --> WAIT{"clock trustworthy yet? (poll 500 ms, BOOT_CLOCK_WAIT_MS 30 s)"}
      WAIT -- "no, budget out" --> DEG["degraded: s_frame_stale, the day-tick re-bake takes the frame on exit"]
      WAIT -- "yes" --> BAKE["now-bake: classify (IN PLACE) + moon_bake_progress into s_hourly_gray; the seconds arc sweeps the rows watermark over the old frame"]
-     BAKE --> FINAL["final publish: the now-frame over the old frame, ONE atomic whole-panel flush, the bake's LUT, bookkeeping commits (s_baked_day), new-moon prune rides the leg"]
+     BAKE --> FINAL["final publish: the now-frame over the old frame, one atomic whole-panel flush, the bake's LUT, bookkeeping commits (s_baked_day), new-moon prune rides the leg"]
      FINAL --> END["exiting: re-arm the idle ladder"]
      SPAWN -. "sleep entry or screen switch away (s_replay_abort): the partial bounce never publishes" .-> ABORT["s_baked_day stays 0, the minute day-tick queues the corrective re-bake on return"]
      BAKE -. "aborted mid-bake: s_frame_stale" .-> ABORT

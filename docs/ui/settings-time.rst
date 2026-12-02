@@ -86,3 +86,10 @@ Elements
      - Exit → hub
      - The shared bottom-centre exit back to the hub. Its click also commits the entered value.
      - ``event_handler_cb_settings_time_exit``
+
+Where to go next
+----------------
+
+- :doc:`The timezone <settings-tz>`: the zone the entered time is read in.
+- :doc:`The clock and sleep machine <../implementation/clock-sleep>`: the time bases the commit writes to.
+- :doc:`The transient WiFi screen <wifi>`: the NTP sync that sets the time without manual entry.

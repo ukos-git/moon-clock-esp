@@ -29,3 +29,10 @@ per-pixel eclipse occlusion and the new-moon search:
 ``moon_assets.h`` — the asset backend seam (device partition or host array):
 
 .. doxygenfile:: moon_assets.h
+
+Where to go next
+----------------
+
+- :doc:`The device API <api-device>`: the board-specific headers built on this core.
+- :doc:`The portable C core <../implementation/core-c>`: how the core's pieces fit together.
+- :doc:`The C API <c-api>`: the hand-written overview of both surfaces.

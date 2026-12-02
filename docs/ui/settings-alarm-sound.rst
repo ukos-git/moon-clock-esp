@@ -85,3 +85,10 @@ Elements
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
      - ``settings_sub_screen_prepare``
+
+Where to go next
+----------------
+
+- :doc:`The alarm screen <alarm>`: where the chosen loop plays when a rule fires.
+- :doc:`The alarm rules <settings-alarm>`: the rules that ring this sound.
+- :doc:`The S3 board <../devices/s3>`: the ES8311 codec and the speaker path.

@@ -140,3 +140,10 @@ Its boot path has no ``action_orientation_init``, and its IMU is the
 fixed-upright stub. The knob reads the value back the same way and
 applies it live at the next release, but until then the display comes
 up untrimmed.
+
+Where to go next
+----------------
+
+- :doc:`The clock and sleep machine <../implementation/clock-sleep>`: the orientation pipeline the trim feeds.
+- :doc:`The settings hub <settings-hub>`: the ring this screen opens from.
+- :doc:`The SPIFFS store <../reference/spiffs-store>`: the key the trim is saved under.

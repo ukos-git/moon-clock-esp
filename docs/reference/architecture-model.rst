@@ -5,18 +5,18 @@ The C4 architecture model
    Reader: a maintainer touching the architecture or build-system diagrams.
    They already know: the docs' figure conventions and the moonmedia builder.
    After this page they can: find and extend the C4 model, regenerate its
-   figures, and know which diagrams deliberately stay D2 rather than
-   hand-drawn.
+   figures, and know which diagrams belong in it and which stay outside.
    Page type: reference.
 
-The project's C4 model is four D2 files under ``docs/model/c4/`` — one per
+The project's C4 model is four D2 files under ``docs/model/c4/``, one per
 view: ``syscontext.d2``, ``containers.d2``,
 ``firmware-components.d2`` and ``build-verification.d2``.
-They name the person and the systems outside the clock, the containers
-one source tree builds, and open two containers to component depth: the
-device firmware's layer stack and the build-and-verification chain from
-the NASA dataset to the flashed ``moon_assets`` partition.
-The D2 files are the source of truth; there is no other model file
+The first two name the person and the systems outside the clock, and the
+containers one source tree builds.
+The other two open two containers to component depth: the device
+firmware's layer stack, and the build-and-verification chain from the
+NASA dataset to the flashed ``moon_assets`` partition.
+The D2 files are the model; there is no other model file to keep in sync
 (:doc:`/project/history` records the earlier toolchain).
 
 Why C4, and where it stops
@@ -25,7 +25,7 @@ Why C4, and where it stops
 The C4 model expresses structure at system, container and component
 level: *what exists* and *what calls what*.
 It cannot express the implementation detail the rest of the site is
-about — the two cores, the tasks and their pinning, the buffers and the
+about: the two cores, the tasks and their pinning, the buffers and the
 two locks, the flush strips, the partition layout.
 So the scope of the model is the C4-shaped surface of the docs:
 
@@ -36,9 +36,10 @@ So the scope of the model is the C4-shaped surface of the docs:
   <build-system>`);
 - and the two outer views that frame both.
 
-Everything finer stays in the D2 sources under ``docs/_graphs/`` and the
-mermaid blocks the other pages use — same rendering machinery,
-unchanged.
+Everything finer stays outside the model: in the hand-authored D2
+figures under ``docs/_graphs/`` (rendered by the same ``_regen_d2`` step)
+and in the mermaid sequence and flow charts some pages embed (rendered in
+the browser).
 
 The four views
 --------------
@@ -72,13 +73,11 @@ figure); a view's own description text lives in its node labels.
 The toolchain
 -------------
 
-Authoring — the ``.d2`` files themselves.
-D2 is a plain-text DSL (d2lang); each view is edited in place under
-``docs/model/c4/``. There is no separate model to keep in sync — the
-file *is* the model.
+Authoring: D2 is a plain-text diagram language (d2lang); each view is edited in
+place under ``docs/model/c4/``.
 
-Rendering — the ``d2`` binary (v0.10.1).
-A single static Go binary with no dependencies. The bench keeps it under
+Rendering: the ``d2`` binary (v0.10.1) is a single static Go binary with no
+dependencies. The bench keeps it under
 ``~/.local/share/d2/d2-v0.10.1/bin/d2`` (outside the tree); the render
 leg is the media builder's ``_regen_d2`` step (``docs/extensions/
 moonmedia.py``), which renders every tracked ``.d2`` to the same-named
@@ -87,19 +86,16 @@ variable (defaulting to the bench path). CI fetches the release
 tarball ``d2-v0.10.1-linux-amd64.tar.gz`` (sha256-pinned in
 ``.github/workflows/docs.yml``) and points ``D2_CLI`` at it.
 
-The ``.svg`` files are gitignored build output, like every other
-figure: the ``media`` builder runs the render, and the
-``builder-inited`` staleness check warns when a tracked ``.d2`` is
-newer than its ``.svg``. ``make -C docs media`` covers it.
-Each SVG's baked white background rect is stripped in the same step so
-the figures stay transparent on the furo dark-mode site.
+Regeneration: ``make -C docs media`` (the ``media`` builder) re-renders every ``.d2``.
+The four C4 views render into ``docs/_graphs/c4/``; the hand-authored
+figures render next to their sources in ``docs/_graphs/``.
+The same step strips each SVG's baked white background rect, so the
+figures stay transparent on the furo dark-mode site.
+The pages embed the ``.svg`` with ``.. figure::``.
 
-Regeneration — the media builder.
-``docs/_graphs/`` carries the rendered ``.svg`` files (the
-hand-authored ``docs/_graphs/*.d2`` sources sit in the same directory;
-the four C4 views render into ``docs/_graphs/c4/``), and
-``sphinx-build -b media`` re-renders every ``.d2``. The pages embed the
-``.svg`` with ``.. figure::``.
+The ``.svg`` files are gitignored build output, like every other
+figure. At ``html`` build time the ``builder-inited`` staleness check
+warns when a tracked ``.d2`` is newer than its ``.svg``.
 
 House conventions of the D2 views
 ---------------------------------
@@ -112,11 +108,21 @@ The four view files share local conventions the pages rely on:
 - containers (the system, the firmware container, the bake container)
   are D2 containers with ``fill: transparent`` so only their border and
   label read as the C4 grouping.
-- every edge states its style explicitly — D2 (v0.10.1) does not
+- every edge states its style explicitly. D2 (v0.10.1) does not
   cascade a top-level ``style:`` onto edges, so the house edge colour
   (``#8a8a8a``) is stated per edge.
-- edges that cross container boundaries are written at TOP LEVEL with
-  absolute paths (``nasa -> moon_clock.bake``): nested inside a
+- edges that cross container boundaries are written at the top level
+  with absolute paths (``nasa -> moon_clock.bake``). Nested inside a
   container block, D2 mis-resolves the qualified targets and
   auto-creates duplicate raw-id nodes.
 - ``direction: down`` keeps the views top-down.
+
+Where to go next
+----------------
+
+- :doc:`The system architecture <../implementation/architecture>`: the
+  page that embeds three of the views and owns the firmware detail.
+- :doc:`The build system <build-system>`: the page that embeds the
+  build-and-verification view.
+- :doc:`How these docs are written </project/style-guide>`: the figure
+  rules every view follows.

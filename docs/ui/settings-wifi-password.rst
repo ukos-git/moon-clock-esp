@@ -139,3 +139,10 @@ Elements
      - SSID preview
      - The prefilled SSID, or "SELECT A NETWORK" when there is none (the plain-run shot). After a commit, the last 6 characters of the running entry plus an ellipsis. While pressed, the lit letter and "release commits".
      - ``settings_wheel_prefill_ssid``, the ``s_wheel_ssid_label`` object
+
+Where to go next
+----------------
+
+- :doc:`The round keyboard <../keyboard>`: the design behind the wheel, for readers.
+- :doc:`The network list <settings-wifi>`: the screen that hands the SSID to the wheel.
+- :doc:`The transient WiFi screen <wifi>`: what runs after the credentials are saved.

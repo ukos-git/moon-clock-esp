@@ -102,3 +102,10 @@ Elements
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
      - ``settings_sub_screen_prepare``
+
+Where to go next
+----------------
+
+- :doc:`The idle timeout <settings-light-sleep>`: the twin screen for the light-sleep step.
+- :doc:`Deep sleep <deep-sleep>`: the state this countdown leads to.
+- :doc:`The clock and sleep machine <../implementation/clock-sleep>`: the countdown and the sleep ladder.

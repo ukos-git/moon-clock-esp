@@ -14,56 +14,62 @@ Here you get where every dimension comes from, how the parts are generated, and 
 What it is
 ----------
 
-The model is one script, ``hardware/housing/build_housing.py``: a
-pure-``bpy`` builder that reads **every** dimension from ``params.json``
-(units: mm) and boolean-unions two object families.
+The stand is one chassis plus a swappable seat cartridge for each board.
+One script, ``hardware/housing/build_housing.py``, builds all of them.
+It is a pure-``bpy`` builder that reads the board and print dimensions from ``params.json`` (units: mm).
+It joins the shapes of two part families with boolean unions:
 
-- **``housing_chassis``** — base disc (Ø134, sized by the P4), four rubber
-  feet, a backstop strut, and the faceplate disc (r 66) tilted 18° back
-  from vertical. A central collar recess (r 65.5, 5 mm deep) is cut into the
-  faceplate back; that is the cartridge socket.
-- **``cart_s3`` / ``cart_p4`` / ``cart_knob`` / ``cart_moonv1``** — each
-  cartridge is a collar ring (r 65.8, a 0.2 mm press fit into the r 65.5
-  recess) + a web annulus + the seat face ring, with the board **pocket**
-  (board radius + 0.20 mm side tolerance, depth = board stack + clearance),
-  a **USB-C through-channel** at the seat's measured angle, and — except the
-  knob — one **anti-flex screw boss** with an M2.5 clearance hole (r 2.6).
+``housing_chassis``
+   A base disc (Ø134, sized by the P4), four rubber feet, a backstop strut, and the faceplate disc (r 66).
+   The faceplate leans 18° back from vertical.
+   A collar recess (r 65.5, 5 mm deep) is cut into the back of the faceplate.
+   That recess is the socket the cartridges plug into.
 
-All geometry is built in the faceplate's own coordinate frame (the plane the
-board sits in), not in raw XY: a raw-XY offset misses the tilted plane and
-lands a cut or boss ~1.8 mm off at the P4's 45° mounting holes.
+``cart_s3``, ``cart_p4``, ``cart_knob``, ``cart_moonv1``
+   Each cartridge is a collar ring, a web annulus and the seat's face ring.
+   The collar (r 65.8) is a 0.2 mm press fit into the r 65.5 recess.
+   The face ring holds the board pocket: board radius plus 0.20 mm side tolerance, and as deep as the board stack plus a clearance.
+   A USB-C channel runs through the wall at the seat's measured angle.
+   Every cartridge except the knob's has one anti-flex screw boss with an M2.5 clearance hole (r 2.6).
+
+The chassis radii (faceplate r 66, recess r 65.5, collar r 65.8) and the r 2.6 screw hole are constants in ``build_housing.py``.
+Every other dimension comes from ``params.json``.
+
+The script builds all geometry in the faceplate's own coordinate frame, the tilted plane the board sits in.
+A cut placed in raw XY misses that plane: at the P4's 45° mounting holes it lands about 1.8 mm off.
 
 Anti-flex mounting rule
 -----------------------
 
-.. note::
+This is the highest-priority mechanical rule:
 
-   **Highest-priority mechanical rule** (from the knob's brown-out field
-   history — the stock CNC case's overtightened screws flexed the PCB and
-   pinched a ground; pressing the display against the housing reset it,
-   :doc:`the knob <../devices/knob>`): exactly **one** M2.5 screw per seat —
-   the knob seat is press-fit only, zero screws — printed boss with a 0.10 mm
-   clearance thread, **max 0.5 N·m**, landing on a vendor mounting hole on a
-   non-display, non-battery board corner. Never screw through or clamp on
-   the display.
+- Exactly one M2.5 screw per seat. The knob seat is a press fit with no screw at all.
+- The screw goes into a printed boss with a 0.10 mm clearance thread.
+- Tighten to at most **0.5 N·m**.
+- The screw lands on a vendor mounting hole on a board corner that carries neither the display nor the battery.
+- Never screw through the display or clamp on it.
 
-The in-scene audit enforces the keep-outs: the screw landing must be one of
-the seat's (vendor) mounting holes, at least 2 mm inside the pocket edge,
-and — on self-designed boards only (Moon v1, where the layout is ours) —
-outside the display circle + 1 mm. On the vendor boards the holes are the
-manufacturer's back-side mounting points: the display is a separate front
-module, so a back-side screw at the 0.5 N·m limit is safe even when the hole
-sits inside the display circle (the S3's three holes do).
+The rule comes from the knob's field history.
+The overtightened screws of its stock CNC case flexed the PCB and pinched a ground, and pressing the display against the case reset the board (:doc:`the knob <../devices/knob>`).
+
+The in-scene audit enforces the keep-outs.
+The screw must land on one of the seat's vendor mounting holes, at least 2 mm inside the pocket edge.
+On a self-designed board (Moon v1, where we own the layout) it must also sit outside the display circle plus 1 mm.
+The vendor boards get no display keep-out.
+Their holes are the maker's back-side mounting points, and the display is a separate front module.
+A back-side screw at the 0.5 N·m limit is therefore safe even inside the display circle, where all three of the S3's holes sit.
 
 Geometry (single-sourced in ``params.json``)
 --------------------------------------------
 
-The table below is the A1 geometry; every row carries a provenance in
-``params.json`` (``vendor`` = Waveshare dimension drawing/STEP,
-``product-image`` = official photo, ``docs`` = the fitted circles in
-``docs/tools/fit.json`` / ``fit_p4.json``, ``derived`` = computed,
-``assumed`` = to be confirmed by the A2 test print, then moved to
-``measured``).
+The table below is the A1 geometry.
+Every row carries a provenance tag in ``params.json``:
+
+- ``vendor``: a Waveshare dimension drawing or STEP file.
+- ``product-image``: an official product photo.
+- ``docs``: the fitted circles in ``docs/tools/fit.json`` and ``fit_p4.json``.
+- ``derived``: computed from other fields.
+- ``assumed``: a design guess. The A2 test print confirms it, and the value moves to ``measured``.
 
 .. list-table::
    :header-rows: 1
@@ -97,30 +103,34 @@ The table below is the A1 geometry; every row carries a provenance in
      - ≤ Ø55.00 (assumed)
      - 27.70 = 27.50 + tol
      - 5.20 (stack 5.00)
-     - (25.0, 0.0) — outside display keep-out
+     - (25.0, 0.0), outside the display keep-out
      - 270°, r 22 (assumed)
 
-Chassis and print parameters: base OD **134.0** (P4 126 + 4 mm wall + 2 mm
-lip), wall 4.0, lip 2.0, tilt **18°** (15–20° design band), height cap
-**160 mm**, feet Ø14 × 1.5. Print profile: FDM 0.2 mm PETG, 30 % infill,
-3 walls, **``tol_side`` 0.20 mm** (band 0.15–0.25 — A2 records the measured
-per-seat clearance and tunes it). The knob seat is a well for the **stock
-CNC case** (the unit in use lives in it), so its pocket is Ø66.40 × 22.20
-and it carries no screw — the stock case's own screw pattern is the
-documented brown-out hazard.
+The chassis parameters:
 
-The S3 AMOLED has **no on-board cell** (board stack is PCB + display module
-only); the P4 4C rides its battery on a rear header (the pocket depth clears
-it); both seats therefore have no battery bay. The Moon v1 board will carry
-its LiPo in a housing bay (MX1.25 pad on the board) — sized at A2.
+- Base OD **134.0**: the P4's 126 plus a 4 mm wall and a 2 mm lip.
+- Wall 4.0, lip 2.0.
+- Tilt **18°**, inside the 15–20° design band, chosen to keep the stand under the **160 mm** height cap.
+- Feet Ø14 × 1.5.
+
+The print profile is FDM with a 0.2 mm nozzle, PETG, 30 % infill and 3 walls.
+The side tolerance ``tol_side`` is **0.20 mm**, inside a 0.15–0.25 mm band.
+The A2 print records the measured clearance per seat and tunes it.
+
+The knob seat is a well for the stock CNC case, because the knob in use lives in that case.
+Its pocket is therefore Ø66.40 × 22.20, and it has no screw: the stock case's own screws are the documented brown-out hazard.
+
+Neither current seat needs a battery bay.
+The S3 AMOLED has no on-board cell; its board stack is the PCB plus the display module.
+The P4 4C carries its battery on a rear header, and the pocket depth clears it.
+The Moon v1 board will keep its LiPo in a bay in the housing, wired to an MX1.25 pad on the board; the bay is sized at A2.
 
 Build and gates
 ---------------
 
-Everything runs headless; the scripts are MCP-agnostic (the Blender MCP
-add-on can drive ``build_housing.py`` interactively, but the committed
-pipeline is the command line). One flatpak note: the Blender sandbox cannot
-see ``/tmp``, so all outputs go under the project tree.
+Everything runs headless from the command line.
+The Blender MCP add-on can drive ``build_housing.py`` interactively, but the committed pipeline does not need it.
+Blender runs as a flatpak whose sandbox cannot see ``/tmp``, so every output goes under the project tree.
 
 .. code-block:: bash
 
@@ -138,14 +148,24 @@ see ``/tmp``, so all outputs go under the project tree.
    # embeds the files on disk, like the other generated media)
    flatpak run org.blender.Blender -b -P hardware/housing/render.py
 
-The two audits are the gates: ``build_housing.py`` returns a hard-fail list
-(pocket radius vs board outline, screw keep-outs, pocket depth vs board
-stack, chassis fit, height cap) and ``audit_stls.py`` re-measures the
-**exported** STLs in the faceplane frame (collar r 65.8, face/pocket
-radii, the r 2.6 screw hole, the USB-C channel cut away at the seat angle
-and intact 90° away, plus a unit sanity band of 10–300 mm per axis). The
-STL exporter writes world-space millimetres — verified against the
-evaluated scene geometry — so the audit runs on the raw values.
+The two audits are the gates.
+
+``build_housing.py`` checks the built scene and returns a hard-fail list for:
+
+- pocket radius against the board outline,
+- the screw keep-outs,
+- pocket depth against the board stack,
+- the chassis fit,
+- the height cap.
+
+``audit_stls.py`` re-measures the exported STLs in the faceplate frame:
+
+- the collar (r 65.8), the face and pocket radii, and the r 2.6 screw hole;
+- each USB-C channel: cut away at the seat angle, and intact 90° away;
+- a unit sanity band of 10–300 mm per axis.
+
+The STL exporter writes world-space millimetres; this was verified against the evaluated scene geometry.
+The audit therefore runs on the raw values, and a ×1000 unit bug fails the sanity band.
 
 Renders
 -------
@@ -176,40 +196,38 @@ The last shows the bare chassis, with its feet, the backstop strut and the colla
 
    The bare chassis: feet, backstop strut and the collar recess on the faceplate back (render).
 
-The full set (chassis, the four hero shots with a fitted cartridge, and one
-cartridge-only shot per seat) regenerates from ``render.py``; like all
-generated media in this repo it is gitignored build output, never committed.
+``render.py`` writes seven images: the bare chassis, two shots of the chassis with a cartridge (S3 and P4), and one cartridge on its own for each of the four seats.
+Like all generated media in this repo, they are gitignored build output.
 
-Prior art (and why none fit)
+Prior art, and why none fits
 ----------------------------
 
-Community cases exist for the first two boards, but **none fit all three**,
-and none carry the anti-flex rule or the swappable-seat idea:
+Community cases exist for the S3 and the P4, but none fits all three boards.
+None follows the anti-flex rule or has swappable seats.
 
-- **S3 AMOLED 1.75** — Printables' "simple case" (1614880) and custom-fit
-  cases (1878047); MakerWorld's case with interchangeable stands +
-  removable rear plate (3399509), and one with speaker + 10×40×40 battery
-  (2477655). Some target the "-G" GPS variant — verify the SKU. Zion Brock's
-  *Orb* (a 3D-printed desktop instrument with a rotary knob) is the closest
-  prior art to a desk-stand moon clock.
-- **P4 4C** — Printables' 4C desk stand (1520845) and MakerWorld's "Pebble"
-  weather-clock case (3274860), both documented on Waveshare's own resources
-  page.
-- **Knob 1.8** — no community cases found (Printables/Thingiverse/MakerWorld
-  came up empty); the unit in use sits in the stock CNC case, which is what
-  the knob seat replaces.
+S3 AMOLED 1.75
+   - Printables: the "simple case" (1614880) and custom-fit cases (1878047).
+   - MakerWorld: a case with interchangeable stands and a removable rear plate (3399509), and one with a speaker and a 10×40×40 battery (2477655).
+   - Some of these target the "-G" GPS variant, so check the SKU.
+   - Zion Brock's *Orb*, a 3D-printed desktop instrument with a rotary knob, is the closest prior art to a desk-stand moon clock.
+
+P4 4C
+   Printables' 4C desk stand (1520845) and MakerWorld's "Pebble" weather-clock case (3274860).
+   Waveshare's own resources page lists both.
+
+Knob 1.8
+   No community cases turned up on Printables, Thingiverse or MakerWorld.
+   The knob in use sits in the stock CNC case, which the knob seat replaces.
 
 Next: the A2 test print
 -----------------------
 
-The A2 step prints the chassis + all four cartridges at the
-current ``tol_side`` 0.20, fits the three physical boards (and the stock
-knob case), and records the measured clearance per seat into
-``params.json``'s ``measured`` fields — then ``tol_side`` is tuned per seat,
-the STLs regenerate, and both audits re-run. The Moon v1 seat is
-intentionally a stub here: Phase B's ``kicad-cli pcb export step`` feeds the
-real board outline into the same ``params.json`` → builder → audit loop, and
-the regenerated seat ships in that phase's commit.
+The A2 step prints the chassis and all four cartridges at the current ``tol_side`` of 0.20 mm.
+It fits the three physical boards (and the stock knob case) and records the measured clearance per seat in the ``measured`` fields of ``params.json``.
+Then ``tol_side`` is tuned per seat, the STLs regenerate, and both audits run again.
+
+The Moon v1 seat stays a stub until Phase B.
+There, ``kicad-cli pcb export step`` feeds the real board outline into the same loop (``params.json``, builder, audits), and the regenerated seat ships in that phase's commit.
 
 Where to go next
 ----------------

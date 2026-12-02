@@ -89,3 +89,10 @@ Elements
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
      - ``settings_sub_screen_prepare``
+
+Where to go next
+----------------
+
+- :doc:`The observer view <../implementation/observer-view>`: how the zone's city turns the moon on screen.
+- :doc:`Manual time entry <settings-time>`: the time screen that reads in this zone.
+- :doc:`The SPIFFS store <../reference/spiffs-store>`: the ``timezone`` key.

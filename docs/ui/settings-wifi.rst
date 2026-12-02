@@ -143,3 +143,10 @@ Elements
      - Exit → hub
      - The shared bottom-centre exit back to the hub.
      - ``settings_sub_screen_prepare``
+
+Where to go next
+----------------
+
+- :doc:`The wheel keyboard <settings-wifi-password>`: where a picked network's password is typed.
+- :doc:`The transient WiFi screen <wifi>`: the connection and NTP sync.
+- :doc:`The settings hub <settings-hub>`: the ring this screen opens from.
