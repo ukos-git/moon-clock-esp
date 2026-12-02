@@ -290,7 +290,7 @@ The boot sync is done and gone before the first flush.
 Two plausibility floors are parsed from the code, not invented.
 The NVS restore accepts only ``epoch >= 1609459200``; anything before 2021 is junk.
 A system clock that is still invalid lands on the default 2026-01-24 12:00 (``clock_sntp.c``'s fallback chain).
-The knob's deep-sleep alarm gate uses its own floor, ``EPOCH_PLAUSIBLE_MIN`` 1600000000 (``knob_power.c``).
+The knob's deep-sleep alarm gate uses its own floor, ``EPOCH_PLAUSIBLE_MIN`` 1600000000 (``power.c``).
 A restored but never-fixed instant arms the static moon through the wall bool ("a restore happened"), never through the raw clock's plausibility.
 The trust flag stays down until an SNTP fix; the code's own words are that "a factory default clock never shows a silently-wrong moon".
 
@@ -337,10 +337,10 @@ The P4 runs the system clock over the internal RTC timer plus SNTP (the curated 
 It saves the NVS ``clock``/``epoch`` snapshot on every SNTP fix and every 15 min from the minute tick (``CLOCK_NVS_SAVE_INTERVAL_SEC`` 900).
 That snapshot is its only memory across a power loss once the crystal domain dies.
 The knob has no RTC.
-It follows the same NVS discipline, adds a save before every deep-sleep entry (``knob_power.c``), and does a one-time adopt and promote of the older ``knob_time`` namespace (``main/main_knob.c``).
+It follows the same NVS discipline, adds a save before every deep-sleep entry (``power.c``), and does a one-time adopt and promote of the older ``knob_time`` namespace (``main/main_knob.c``).
 The restored instant is the last known time, never trusted.
 The fallback chain (``clock_sntp.c``) runs: now < 1609459200 (pre-2021, junk), then the NVS restore (2021 or later, or nothing), then the default 2026-01-24 12:00.
-Both floors are parsed from the code; the knob's rule gate uses its own 1600000000 (``knob_power.c``).
+Both floors are parsed from the code; the knob's rule gate uses its own 1600000000 (``power.c``).
 The fallback's ``settimeofday`` does not raise the trust flag.
 
 .. figure:: ../_graphs/time-chain-trust.svg
@@ -597,7 +597,7 @@ Further off, or with an implausible time, the wake was a dial turn.
 Every wake re-corrects over the network, so the timer's drift never compounds.
 
 The knob (:doc:`the Knob board <../devices/knob>`) shares the screens and the scheduler but not the clocks' state machine: no IMU to wake on, no RTC to arm, no light-sleep screen.
-Its ``knob_power`` supervisor dims by LEDC duty (``KNOB_DIM_DUTY`` 64, the clocks' 25 % panel rung).
+Its ``power`` supervisor dims by LEDC duty (``POWER_DIM_DUTY`` 64, the clocks' 25 % panel rung).
 The shared clock widget drops to ``UI_CLOCK_ALPHA_PCT`` (20 %), the same dimmed look as the clocks' light sleep.
 Then it calls the real ``esp_deep_sleep_start``; the clocks' app-layer deep sleep never powers down, while a portable knob has to save its battery.
 Both rungs read the same ``settings.txt`` store pair the clocks' sleep screens own: ``idle_timeout_sec`` for the dim, and one ``deep_sleep_countdown_sec`` later for the sleep (the clocks' additive posture).

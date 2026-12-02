@@ -1,9 +1,9 @@
 # The knob battery gauge's view, in full (companion to
-# knob-battery.d2) — components/knob_ui/knob_battery_ui.c
+# knob-battery.d2) — components/knob_ui/battery_ui.c
 # (attach, timer_cb, geometry + palette defines),
 # attach site main/main_knob.c. The gauge is the knob's ONLY
 # home-screen addition, a knob-side OVERLAY (the shared home stays
-# byte-identical). Gauge off (KNOB_BATTERY_GAUGE=n or ADC init failed)
+# byte-identical). Gauge off (BATTERY_GAUGE=n or ADC init failed)
 # -> log "gauge off", the icon NEVER appears (the component still
 # links — the early requirements pass sees only the literal REQUIRES).
 # Else: capsule body UI_PX(52) x UI_PX(24) + nub UI_PX(5) x UI_PX(10) +
@@ -18,7 +18,7 @@
 # the THEME'S MOON COLOR — theme_colors[active_theme_index][0], the
 # seconds-arc ink, read LIVE so a theme change propagates on the next
 # tick (the reference iOS green replaced 2026-11-14, user decision);
-# pct <= KNOB_BATTERY_LOW_PCT (20) = fill red #FD3B2F; else fill white
+# pct <= BATTERY_LOW_PCT (20) = fill red #FD3B2F; else fill white
 # #FFFFFF, proportional width = inner x pct / 100.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.

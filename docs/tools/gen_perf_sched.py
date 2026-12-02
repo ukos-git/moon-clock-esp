@@ -45,7 +45,7 @@ Every number is PARSED at figure time (the house pattern):
   "unregistered from TWDT"), enc 5, dial 5, power 4      main/main_knob.c
                               /, knob_ui.c,
                               knob_board_encoder.c, knob_dial.c,
-                              knob_power.c
+                              power.c
   CONFIG_ESP_TASK_WDT_TIMEOUT_S 5, CHECK_IDLE_TASK_CPU0 1
                               (build/config/sdkconfig.h) — and the CPU1
                               check ABSENT on the clocks but =y on the
@@ -103,8 +103,7 @@ KNOB_UI = os.path.join(ROOT, "components", "knob_ui", "knob_ui.c")
 KNOB_ENC = os.path.join(ROOT, "components", "knob_board",
                         "knob_board_encoder.c")
 KNOB_DIAL = os.path.join(ROOT, "components", "knob_ui", "knob_dial.c")
-KNOB_POWER = os.path.join(ROOT, "components", "knob_power",
-                          "knob_power.c")
+KNOB_POWER = os.path.join(ROOT, "components", "power", "power.c")
 SDKH = os.path.join(ROOT, "build", "config", "sdkconfig.h")
 KNOB_SDKH = os.path.join(ROOT, "build", "knob", "config", "sdkconfig.h")
 OUT = os.path.join(HERE, "..", "_static", "figs", "perf_sched.png")
@@ -349,10 +348,10 @@ def main() -> None:
     boot = task_at(KNOB_MAIN, "knob_boot", "boot arm")
     knob.append(("boot arm\nknob_boot (one-shot)", resolve(boot["prio_expr"]),
                  boot["stack"], None, GRAY, "boot-only", "main/main_knob.c"))
-    sup = task_at(KNOB_POWER, "knob_power", "power supervisor")
-    knob.append(("power supervisor\nknob_power", resolve(sup["prio_expr"]),
+    sup = task_at(KNOB_POWER, "power", "power supervisor")
+    knob.append(("power supervisor\npower", resolve(sup["prio_expr"]),
                  sup["stack"], None, GRAY, "ladder rungs",
-                 "knob_power.c"))
+                 "power.c"))
     # system rows, drawn once spanning both columns
     syst = [
         ("esp_timer daemon", max_prio - esp_timer_off,

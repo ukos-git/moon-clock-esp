@@ -15,7 +15,7 @@
 # (CLOCK_NVS_SAVE_INTERVAL_SEC 900); a full power loss kills the
 # crystal domain, the snapshot is the only cross-power-loss memory.
 # knob — no RTC at all: the same NVS snapshot discipline, plus a
-# pre-sleep save on every deep-sleep entry (knob_power.c) and a
+# pre-sleep save on every deep-sleep entry (power.c) and a
 # one-time ADOPT + promote of the pre-seam "knob_time" namespace
 # (main/main_knob.c). The battery-powered honesty rule: the
 # restored instant is LAST KNOWN, never trusted.
@@ -23,7 +23,7 @@
 # (pre-2021 = junk)? try the NVS restore (2021+ or nothing) ->
 # still junk? the DEFAULT 2026-01-24 12:00. Both floors are parsed,
 # not invented: 1609459200 here, the knob's rule gate uses its own
-# 1600000000 (knob_power.c). The fallback settimeofday does NOT
+# 1600000000 (power.c). The fallback settimeofday does NOT
 # raise the trust flag.
 # The sealed version is time-chain.d2; the fixers and the flag's
 # consumers are time-chain-trust.d2.

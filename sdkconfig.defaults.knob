@@ -80,7 +80,13 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
 # lwIP POLL), and IDF 5.5 no longer defines the old symbol — the dead
 # line only warned at every build, so it is gone.
 
-# The caption clock spells local time like the clocks' home row (the
-# bench boards are Central European; Kconfig default UTC0 stays honest
-# for a device with no location).
-CONFIG_KNOB_TZ="CET-1CEST,M3.5.0/2,M10.5.0/3"
+# The boot NTP fix window (the knob's 20 s, dissolved from
+# KNOB_TIME_BOOT_SYNC_MS 2026-12-02): the knob's classify scan + the
+# cold-start margin wanted a wider window than the family's 10 s
+# default.
+CONFIG_CLOCK_NTP_TIMEOUT_MS=20000
+
+# The caption clock spells local time like the clocks' home row: it
+# inherits the CLOCK's zone (clock_tz_apply_stored at clock_init; the
+# family default Europe/Berlin == the bench boards' CET-1CEST,M3.5.0/2,
+# M10.5.0/3 -- the KNOB_TZ pin that mirrored it retired with the key).

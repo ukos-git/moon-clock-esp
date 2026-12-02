@@ -209,7 +209,7 @@ No watchdog fires, because the producer tasks keep the ack and idle path alive.
 
 ``knob_ui.c`` therefore wraps every take and release in a holder task plus a depth counter.
 A same-task take bumps the depth; an unlock from a non-owner logs an error and is ignored.
-``main.c``'s ``lvgl_lock``/``lvgl_unlock`` delegate to it, and the power ladder's rungs use the same pair: ``knob_power_set_lvgl_lock`` takes the two wrapper functions, not a raw handle.
+``main.c``'s ``lvgl_lock``/``lvgl_unlock`` delegate to it, and the power ladder's rungs use the same pair: ``power_set_lvgl_lock`` takes the two wrapper functions, not a raw handle.
 With a raw mutex take, the seam's re-take inside ``loadScreen`` parks the supervisor on its own lock at the first idle dim.
 The board then freezes on the home frame with the LVGL task parked behind it: no panic, a frozen wrong-time display (the 2026-11-28 bench, :commit:`76f8420c`).
 The clocks cannot hit this.
@@ -224,7 +224,7 @@ The seam objects always link (the early pass forbids conditional REQUIRES anyway
 With the switch off, the legacy own-screen view comes up instead.
 
 The family per-second chain rides the shared ``clock_rtc_interrupt_handler_cb`` on an ``lv_timer`` (1300 ms, the clocks' cadence).
-It has exactly the clocks' three registrations (clock labels plus day probe, alarm display, alarm trigger) and no idle pair: the knob's ladder is ``knob_power``'s, not the app-layer dimming.
+It has exactly the clocks' three registrations (clock labels plus day probe, alarm display, alarm trigger) and no idle pair: the knob's ladder is ``power``'s, not the app-layer dimming.
 
 Two calls in ``main.c`` make the shared chain tick on this board:
 
@@ -318,25 +318,24 @@ The UI reads the system clock once it is valid, so a correction applies without 
 Bench builds freeze a test epoch (``KNOB_TIME_USE_TEST_EPOCH``) to keep the acceptance epochs reproducible.
 
 The legacy own-screen view's caption (``KNOB_UI_ENABLE=n``) is a local wall clock ("Nov 8 17:29").
-It is formatted through the POSIX zone in ``KNOB_TZ``, the same reading the clocks' home screen gives, so one moment shows one time on all three boards.
+It is formatted in the CLOCK's zone — the clock component applies the settings store's timezone at ``clock_init`` and the caption inherits the process TZ, the same reading the clocks' home screen gives, so one moment shows one time on all three boards (the knob's own ``KNOB_TZ`` key retired in December 2026).
 The 1 Hz day tick rolls it with the minute without a re-bake.
 At the round panel's bottom edge the window is only about 205 px wide.
 The label is therefore a fixed 240 px box with center align and DOT long mode, so an over-long caption becomes an ellipsis, never a clipped date.
 The production (P1) build shows the shared home screen instead: the split-flap HH:MM pair cells, colon, alarm row and seconds arc from ``screens.c``'s ``create_user_widget_clock``, laid out at 360 px through ``UI_PX()``.
 The caption path stays alive only in the legacy build.
-``KNOB_TZ`` still sets that caption's zone, although the shared TIMEZONE screen it was meant to give way to has shipped (P2).
 
 The power ladder
 ----------------
 
-``components/knob_power`` runs a 500 ms supervisor task: active → backlight dim → ``esp_deep_sleep_start``.
+``components/power`` runs a 500 ms supervisor task: active → backlight dim → ``esp_deep_sleep_start``.
 It reads the same store pair the clocks' sleep screens own (P2).
 
 - The dim rung fires after ``settings_idle_timeout_sec`` (the light-sleep screen's roller, ``settings.txt`` ``idle_timeout_sec``, default 60).
 - The sleep rung fires ``settings_deep_sleep_countdown_sec`` after that (default 60).
 
 This is the clocks' additive posture, both rungs measured from the last touch or dial activity.
-The store is clamped to 60..1800 so it always answers; ``KNOB_DIM_AFTER_S`` (15) and ``KNOB_SLEEP_TIMEOUT_S`` (60) are the seed fallbacks behind it.
+The store is clamped to 60..1800 so it always answers; ``POWER_DIM_AFTER_S`` (15) and ``POWER_SLEEP_TIMEOUT_S`` (60) are the seed fallbacks behind it.
 
 The sleep screens' power-off kill switches are read live on every pass:
 
@@ -355,7 +354,7 @@ The light-sleep screen replaces the home as one atomic flush, and the shared clo
 Then the panel LEDC ramps to ``UI_LIGHT_SLEEP_DIM_PCT`` (25 %), the value that matches the clocks' light-sleep panel; the ramp writes no pixels, the sanctioned brightness exception.
 Both are restored on activity: the un-dim rung reloads the home and ramps back to full through the same lock.
 The screen switch rides the reentrant LVGL wrapper, because ``loadScreen`` re-takes it inside the seam (`the reentrancy section above <Why the LVGL mutex is reentrant>`_).
-The legacy own-screen view (``KNOB_UI_ENABLE=n``) keeps the in-place dim: the LEDC duty drops to ``KNOB_DIM_DUTY`` 64 = 25 % and a registered dim observer (``knob_power_set_dim_cb``) drops the clock widget alongside.
+The legacy own-screen view (``KNOB_UI_ENABLE=n``) keeps the in-place dim: the LEDC duty drops to ``POWER_DIM_DUTY`` 64 = 25 % and a registered dim observer (``power_set_dim_cb``) drops the clock widget alongside.
 
 Activity is touch contacts (pushed from the input read) and dial detents on non-home screens only.
 On home the dial is the brightness control (see `dial semantics <Dial semantics (P2)_>`_), so a detent there is not activity and never un-dims.
@@ -371,21 +370,21 @@ The alarm across deep sleep
 ...........................
 
 Before ``esp_deep_sleep_start`` the supervisor saves the shared ``clock``/``epoch`` NVS snapshot (``clock_nvs_save_epoch``), so the wake comes up on the last known instant.
-Under ``KNOB_ALARM_TIMER_WAKE`` (default ``y``) it also arms the S3 internal RTC timer for the next fixed rule.
-``knob_power_rule_epochs_around`` mirrors the scheduler's own ``mktime``/``tm_isdst=-1`` math over the loaded rule's hour, minute and weekday mask.
+Under ``POWER_ALARM_TIMER_WAKE`` (default ``y``) it also arms the S3 internal RTC timer for the next fixed rule.
+``power_rule_epochs_around`` mirrors the scheduler's own ``mktime``/``tm_isdst=-1`` math over the loaded rule's hour, minute and weekday mask.
 The sleep carries ``esp_sleep_enable_timer_wakeup(delta)`` next to the EXT0/EXT1 pads.
 
 Three guards apply before sleep:
 
 - A rule inside 60 s defers the sleep; the awake app-level esp_timer fires it, so the board never sleeps through its own alarm.
-- A gap beyond ``KNOB_ALARM_MAX_SLEEP_GAP_S`` (82800, the Friday→Monday weekday hole) sleeps GPIO-only.
+- A gap beyond ``POWER_ALARM_MAX_SLEEP_GAP_S`` (82800, the Friday→Monday weekday hole) sleeps GPIO-only.
 - An implausible epoch (before 2020) arms no phantom timer at all.
 
 After the wake, ``main.c``'s wake arbitration decides what a TIMER wake means (the wake-cause legend on the device page spells it 4):
 
-- Within ``KNOB_ALARM_GRACE_S`` (300) of the rule, recomputed from the snapshot or SNTP, the wake is the alarm.
+- Within ``POWER_ALARM_GRACE_S`` (300) of the rule, recomputed from the snapshot or SNTP, the wake is the alarm.
   It shows the silent alarm visual through ``action_alarm_triggered`` under the LVGL lock.
-- An early wake within ``KNOB_ALARM_LATE_MAX_S`` (900) holds dark at 1 Hz and fires at the rule, never early.
+- An early wake within ``POWER_ALARM_LATE_MAX_S`` (900) holds dark at 1 Hz and fires at the rule, never early.
   It re-reads the clock each second, so a landing SNTP fix re-anchors the wait.
 - Anything further off, or an implausible epoch, is a stale fire and becomes a normal dial-style wake.
 
@@ -399,12 +398,12 @@ Wake is EXT0 on dial-A GPIO 8, active-LOW against the board's own 10K pull-up (t
 The EC1 encoder pulses one channel per detent, so a detent that pulses only B (GPIO 7) does not wake.
 The next detent in either direction pulses A and does, so the device never looks dead.
 
-``KNOB_TOUCH_WAKE`` (default ``y``) also arms EXT1 ANY_LOW on the CST816S INT line (GPIO 9), so a screen tap wakes the panel like a detent.
+``POWER_TOUCH_WAKE`` (default ``y``) also arms EXT1 ANY_LOW on the CST816S INT line (GPIO 9), so a screen tap wakes the panel like a detent.
 One touch status read before sleeping clears a pending INT pulse; a stale low would re-wake the boot (the boot-loop guard).
 A rejected EXT1 pad degrades to dial-only with a warning.
 The back-side power button is a hardware rail switch, not a firmware input.
 
-``KNOB_SLEEP_ALLOW=n`` is the sanctioned log-only bench mode.
+``POWER_SLEEP_ALLOW=n`` is the sanctioned log-only bench mode.
 The ladder runs unchanged up to the sleep call, and then the board settles into a stable dark state (backlight 0, ladder frozen).
 It looks like a slept board, except that USB-JTAG stays up.
 Real activity (a touch, or brightening the home dial) wakes it; the dial's wake intent is the software stand-in for the EXT0 dial wake.
@@ -427,9 +426,9 @@ The arrow to read twice is the rule that an early wake holds rather than rings.
      DIM -->|"countdown settings_deep_sleep_countdown_sec (60) after that, rung armed"| ENTRY["sleep entry: save the clock/epoch NVS snapshot"]
      ACT -.->|"kill switch off (idle_timeout_enable): dim rung skipped, sleep at idle = countdown"| ENTRY
      DIM -.->|"kill switch off (deep_sleep_countdown_enable): stays dim, never esp_deep_sleep"| DIM
-     ENTRY --> CALC["KNOB_ALARM_TIMER_WAKE: knob_power_rule_epochs_around (mktime, tm_isdst = -1, rule hour/minute + weekday mask)"]
+     ENTRY --> CALC["POWER_ALARM_TIMER_WAKE: power_rule_epochs_around (mktime, tm_isdst = -1, rule hour/minute + weekday mask)"]
      CALC -->|"rule inside 60 s"| DEFER["sleep DEFERRED: the awake esp_timer fires the alarm"]
-     CALC -->|"gap beyond KNOB_ALARM_MAX_SLEEP_GAP_S (82800)"| GPIO["GPIO-only sleep, no RTC TIMER"]
+     CALC -->|"gap beyond POWER_ALARM_MAX_SLEEP_GAP_S (82800)"| GPIO["GPIO-only sleep, no RTC TIMER"]
      CALC -->|"epoch implausible (before 2020)"| NOARM["no phantom timer armed"]
      CALC -->|"otherwise: delta to the next rule"| ARM["RTC TIMER armed: esp_sleep_enable_timer_wakeup(delta)"]
      NOARM --> SLEEP
@@ -437,8 +436,8 @@ The arrow to read twice is the rule that an early wake holds rather than rings.
      ARM --> SLEEP
      SLEEP -->|"EXT0 / EXT1"| NORM["normal dial-style wake"]
      SLEEP -->|"RTC TIMER (wake-cause legend 4)"| ARB{"wake arbitration: rule recomputed from the snapshot / SNTP"}
-     ARB -->|"within KNOB_ALARM_GRACE_S (300) of the rule"| FIRE["it is the alarm: action_alarm_triggered (silent visual)"]
-     ARB -->|"early, within KNOB_ALARM_LATE_MAX_S (900)"| HOLD["holds dark at 1 Hz; a landing SNTP fix re-anchors; fires at the rule, never early"]
+     ARB -->|"within POWER_ALARM_GRACE_S (300) of the rule"| FIRE["it is the alarm: action_alarm_triggered (silent visual)"]
+     ARB -->|"early, within POWER_ALARM_LATE_MAX_S (900)"| HOLD["holds dark at 1 Hz; a landing SNTP fix re-anchors; fires at the rule, never early"]
      ARB -->|"further off, or implausible epoch"| STALE["stale fire: normal dial-style wake"]
    </pre>
 
@@ -488,7 +487,7 @@ A guard makes a stray background tap inert: nothing commits unless a cursor move
    * - Home (modem-sleep screen)
      - Brightness control (:commit:`47c5e8b0`).
        CW brightens, CCW dims, 5 % per detent through the seam's ``moon_ui_panel_brightness_set``.
-       It is floored at the ladder's own dim rung (``KNOB_DIM_DUTY`` = 25 %), so the dial never goes darker than the ladder's choice.
+       It is floored at the ladder's own dim rung (``POWER_DIM_DUTY`` = 25 %), so the dial never goes darker than the ladder's choice.
        A turn is not ladder activity, so fiddling never un-dims; only brightening from a dark panel reports wake intent.
      - open the hub (the native home-tap handler)
    * - Other moon screens
@@ -558,15 +557,15 @@ The text after it describes each state.
 
    The view. The blue attach box feeds the 60 s timer; the timer fans out to the four states, from left to right: no reading (grey), charging (bolt), low (red) and normal (white).
 
-``knob_battery_ui.c`` adds a status-bar battery icon (in the iPhone style) to the shared home root after everything else.
+``battery_ui.c`` adds a status-bar battery icon (in the iPhone style) to the shared home root after everything else.
 It is a grey-outlined capsule with a right nub and a proportional fill, and it is click-transparent so the home tap → hub gesture keeps owning every tap.
 It sits bottom-centre (``BOTTOM_MID`` with a ``UI_PX(26)`` foot lift at the 360 panel, the single calibration constant), and a one-minute ``lv_timer`` refreshes it.
 The cell moves on the minute scale, not the second.
 
-- The fill is white, and red at or below ``KNOB_BATTERY_LOW_PCT``.
-- While ``knob_battery_charging()`` is true, a hand-rasterised bolt sits over a fill in the theme's moon color (``theme_colors[active_theme_index][0]``, the seconds-arc ink, :commit:`3cd836aa`).
+- The fill is white, and red at or below ``BATTERY_LOW_PCT``.
+- While ``battery_charging()`` is true, a hand-rasterised bolt sits over a fill in the theme's moon color (``theme_colors[active_theme_index][0]``, the seconds-arc ink, :commit:`3cd836aa`).
   It is read live, so a theme change shows on the next minute tick.
-- The charging state is a heuristic, not a signal: a cell read at or above ``KNOB_BATTERY_CHARGING_MV`` (0 = bolt off) is the docked-USB signature (bench ~4522 mV, far over the cell ceiling).
+- The charging state is a heuristic, not a signal: a cell read at or above ``BATTERY_CHARGING_MV`` (0 = bolt off) is the docked-USB signature (bench ~4522 mV, far over the cell ceiling).
 - With no reading, the capsule is empty and pale grey (the dead-chrome outline).
 
 The icon shows no digit label (:commit:`e9fbd623`).
@@ -578,12 +577,12 @@ The clocks keep limb-to-ink gaps of 12 px (S3) and 9 px (P4).)
 The render seam sets the geometry through ``knob_ui_set_disk_geom`` (:commit:`28162660`), so the moon sits inside the seconds arc as on the P4 and the S3 AMOLED.
 The legacy own-screen view keeps the foot-band bake (r 150 at cy 168), whose 12 px below centre keeps its bottom-edge caption row clear of the lunar limb (:commit:`19351f01`).
 
-The reading lives in ``components/knob_battery``.
-It uses ``adc_oneshot`` on ADC1 channel ``KNOB_BATTERY_ADC_CHANNEL`` (GPIO 1; ADC2 is unusable with the radio on) at 12 dB attenuation.
+The reading lives in ``components/battery``.
+It uses ``adc_oneshot`` on ADC1 channel ``BATTERY_ADC_CHANNEL`` (GPIO 1; ADC2 is unusable with the radio on) at 12 dB attenuation.
 The eFuse curve-fitting calibration converts the raw value, with a linear raw approximation as fallback.
-The result is scaled by ``KNOB_BATTERY_DIV_NUM``/``_DEN`` across the 10K/10K divider, then mapped linearly between ``KNOB_BATTERY_MV_EMPTY`` and ``KNOB_BATTERY_MV_FULL`` (clamped).
-``knob_battery_init`` and ``knob_battery_ui_attach`` run in ``main.c`` inside the P1 umbrella.
-With ``CONFIG_KNOB_BATTERY_GAUGE=n`` or a failed ADC init, every entry point is inert, the icon never appears, and the log says ``gauge off``.
+The result is scaled by ``BATTERY_DIV_NUM``/``_DEN`` across the 10K/10K divider, then mapped linearly between ``BATTERY_MV_EMPTY`` and ``BATTERY_MV_FULL`` (clamped).
+``battery_init`` and ``battery_ui_attach`` run in ``main.c`` inside the P1 umbrella.
+With ``CONFIG_BATTERY_GAUGE=n`` or a failed ADC init, every entry point is inert, the icon never appears, and the log says ``gauge off``.
 The first read logs ``raw -> mV sense -> mV cell``, the bench line the multimeter ritual will check against.
 
 .. _knob-crash-witness:

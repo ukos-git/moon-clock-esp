@@ -149,8 +149,8 @@ It has its own EC2 (A 19 / B 22), its own I²S (25/26/27) and the CH340-family b
 The wake sketch shows the inputs of the real ``esp_deep_sleep_start``.
 The internal RTC TIMER carries the alarm: with no RTC IC it is a timer and can never ring early.
 EXT0 on dial-A GPIO 8, active-LOW, is the primary input.
-EXT1 is the CST816S INT on GPIO 9, ANY_LOW (``KNOB_TOUCH_WAKE``).
-The TIMER is the next fixed alarm rule (``KNOB_ALARM_TIMER_WAKE``).
+EXT1 is the CST816S INT on GPIO 9, ANY_LOW (``POWER_TOUCH_WAKE``).
+The TIMER is the next fixed alarm rule (``POWER_ALARM_TIMER_WAKE``).
 A detent that pulses only B (GPIO 7) does not wake; the next detent does.
 
 .. figure:: ../_graphs/knob-wiring-wake.svg
@@ -189,9 +189,9 @@ The ESP32-S3 side, confirmed by the vendor demo and cross-checked against the sc
        would explain the impossible 4.6 V read on the bench while
        charging. Verify with a multimeter before trusting the gauge.
        The P4-phase firmware gauge reads this channel behind
-       ``KNOB_BATTERY_GAUGE`` (fuse-calibrated ``adc_oneshot``,
+       ``BATTERY_GAUGE`` (fuse-calibrated ``adc_oneshot``,
        placeholder divider and LiPo pair until the verdict). The
-       docked-VBUS bolt heuristic ``KNOB_BATTERY_CHARGING_MV`` uses
+       docked-VBUS bolt heuristic ``BATTERY_CHARGING_MV`` uses
        the same read
    * - I2S to the DAC mux
      - BCK 39, DIN 41, WS 40. The U4WDH has its own set (BCK 25,
@@ -291,15 +291,15 @@ The ``fonts_knob/`` tier is 74/37/25 px, the S3's 96/48/32 baselines scaled by 3
 It has 238 glyphs at the smallest bill, 47 KiB.
 The regular icon set carries the clock glyph of the hub ring's first entry, which the knob draws (manual time entry is live on the knob); the three tiers are the same glyph set re-baked at their panel ratios (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
-The legacy own-screen build (``KNOB_UI_ENABLE=n``) shows a K7 caption row instead ("Nov 8 17:29" through ``KNOB_TZ``).
-On the family app the shared TZ screen owns the zone (phase P2), and ``KNOB_TZ`` exists only in that legacy caption.
+The legacy own-screen build (``KNOB_UI_ENABLE=n``) shows a K7 caption row instead ("Nov 8 17:29").
+The caption reads local wall time in the CLOCK's zone — the clock component applies the settings store's timezone at ``clock_init`` and the caption inherits the process TZ, so the knob's caption and the shared home row always agree (the knob's own ``KNOB_TZ`` key retired in December 2026; on the family app the shared TIMEZONE screen owns the zone, phase P2).
 
 Around the home screen the firmware runs four pieces:
 
 - the sky-event tint, with a 1 Hz day tick that re-bakes once on a change of UTC date or event signature;
 - the static current phase on every boot and wake (:commit:`e8efbee3`), so the clock's wake policy is the whole display policy;
 - SNTP time over the shared ``components/wifi`` join, with the clock's NVS snapshot of the last known instant (K7d on the shared ``clock_sntp`` path; the board has no RTC);
-- an idle ladder that dims the backlight and then deep-sleeps, woken by a dial detent or a screen tap (K7e, ``knob_power``).
+- an idle ladder that dims the backlight and then deep-sleeps, woken by a dial detent or a screen tap (K7e, ``power``).
 
 The two rungs of the idle ladder read the ``settings.txt`` store (phase P2), so the sleep screens' rollers are the real editors.
 The settings hub and its screens work by dial and tap alone (:ref:`dial-semantics-knob <dial-semantics-knob>`).
@@ -407,7 +407,7 @@ A small boot-arm task owns the sequence:
 
 1. Restore the snapshot.
 2. Wait up to 15 s for the bounded join.
-3. Try for one fix within ``KNOB_TIME_BOOT_SYNC_MS``.
+3. Try for one fix within ``CLOCK_NTP_TIMEOUT_MS`` (the knob pins the family key to 20000 in ``sdkconfig.defaults.knob``).
    A late fix shows the static current phase.
    With no fix, arm on the snapshot if one exists.
 4. Keep polling either way; the moon appears the moment time lands.
@@ -416,8 +416,8 @@ A small boot-arm task owns the sequence:
 
 While awake, the knob gets two fixes: the boot fix and the late fix.
 The clocks' hourly on-demand refresh (``clock_sntp_needs_sync``) is app-layer and comes with the shared screens.
-A bench board parked awake with ``KNOB_SLEEP_ALLOW=n`` runs on its last fix.
-The server is the clock's ``CLOCK_NTP_SERVER`` (default ``pool.ntp.org``); the knob has no ``KNOB_NTP_SERVER`` key, since ``knob_time`` has no SNTP code.
+A bench board parked awake with ``POWER_SLEEP_ALLOW=n`` runs on its last fix.
+The server is the clock's ``CLOCK_NTP_SERVER`` (default ``pool.ntp.org``); the knob has no separate NTP key of its own — the fix rides the clock's ``clock_sntp`` since the P0 seam (the ``knob_time`` component dissolved in December 2026, leaving only the pre-seam NVS-snapshot migration in ``main/main_knob.c``).
 
 Bench builds set ``KNOB_TIME_USE_TEST_EPOCH`` to freeze ``KNOB_MOON_TEST_EPOCH`` as "now" without SNTP.
 That keeps the K7b and K7c acceptance epochs reproducible.
@@ -433,15 +433,15 @@ Bench measurements (2026-11-08; the seam keeps the same behaviour):
 Power and the idle ladder (K7e)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``components/knob_power`` runs an idle-ladder supervisor on a 500 ms poll.
-Its first rung dims the backlight to LEDC duty ``KNOB_DIM_DUTY``, default 64 (25 %).
+``components/power`` runs an idle-ladder supervisor on a 500 ms poll.
+Its first rung dims the backlight to LEDC duty ``POWER_DIM_DUTY``, default 64 (25 %).
 That is the P1 dim-parity value, matching the clocks' light-sleep panel.
 A registered dim observer drops the shared clock widget to ``UI_CLOCK_ALPHA_PCT`` and hides the seconds arc.
 The arc is a sibling of the clock container, so the container's opacity never cascades to it.
 
 The dim rung fires after ``settings_idle_timeout_sec`` (``settings.txt`` ``idle_timeout_sec``, default 60, clamped to 60..1800).
 The store owns both rungs (phase P2), live from the sleep screens' rollers.
-The Kconfig values ``KNOB_DIM_AFTER_S`` (15) and ``KNOB_SLEEP_TIMEOUT_S`` (60) are fallback seeds.
+The Kconfig values ``POWER_DIM_AFTER_S`` (15) and ``POWER_SLEEP_TIMEOUT_S`` (60) are fallback seeds.
 The second rung enters ``esp_deep_sleep_start`` one ``deep_sleep_countdown_sec`` (default 60) after the dim.
 This additive timing is the clocks' posture; both rungs count from the last touch or dial activity, and any activity un-dims and restarts the ladder.
 
@@ -458,17 +458,17 @@ Before deep sleep, the firmware saves the shared ``clock``/``epoch`` snapshot (`
 It then arms the wake inputs:
 
 - EXT0 on dial-A GPIO 8, active-LOW.
-- Under ``KNOB_TOUCH_WAKE`` (default ``y``), EXT1 ANY_LOW on the CST816S INT (GPIO 9), so a screen tap wakes like a detent.
+- Under ``POWER_TOUCH_WAKE`` (default ``y``), EXT1 ANY_LOW on the CST816S INT (GPIO 9), so a screen tap wakes like a detent.
   One touch status read before sleeping clears a pending INT pulse; this guards against a boot loop.
   If the pad is rejected, the firmware logs it and stays dial-only.
-- Under ``KNOB_ALARM_TIMER_WAKE`` (default ``y``), the S3 internal RTC timer for the next fixed alarm rule.
-  ``KNOB_ALARM_MAX_SLEEP_GAP_S`` 82800 bounds the horizon.
+- Under ``POWER_ALARM_TIMER_WAKE`` (default ``y``), the S3 internal RTC timer for the next fixed alarm rule.
+  ``POWER_ALARM_MAX_SLEEP_GAP_S`` 82800 bounds the horizon.
   A rule inside 60 s defers the sleep and leaves the alarm to the awake esp_timer.
   Without a plausible epoch, no timer is armed, so there is no phantom alarm.
 
 The wake logs a cause code: 0 = power-on, 2 = EXT0 dial, 3 = EXT1 tap, 4 = TIMER alarm.
-A cause-4 wake within ``KNOB_ALARM_GRACE_S`` (300) of the recomputed rule shows the silent alarm visual.
-An early wake inside ``KNOB_ALARM_LATE_MAX_S`` (900) holds to the rule at 1 Hz, so the alarm never rings early.
+A cause-4 wake within ``POWER_ALARM_GRACE_S`` (300) of the recomputed rule shows the silent alarm visual.
+An early wake inside ``POWER_ALARM_LATE_MAX_S`` (900) holds to the rule at 1 Hz, so the alarm never rings early.
 Any wake further off behaves like a dial turn.
 
 The S3 RTCIO verdict the plan asked for came back accepted, device-verified on 2026-11-08 on the production build.
@@ -485,7 +485,7 @@ The EC1 pulses one channel per detent, so a detent that pulses only B (GPIO 7) d
 The next detent in either direction pulses A and does.
 
 The back-side power button is a hardware rail switch, not a firmware input, so there is nothing to map; check its feel on the bench.
-``KNOB_SLEEP_ALLOW=n`` is the sanctioned log-only mode.
+``POWER_SLEEP_ALLOW=n`` is the sanctioned log-only mode.
 The would-be sleep and the EXT0 verdict are logged, and then the board settles stable-dark, with backlight 0 and the ladder frozen.
 It looks asleep but stays reachable over USB-JTAG; a touch or brightening the dial wakes it.
 
@@ -499,13 +499,13 @@ It compares the gauge mV with a multimeter at the divider top, both USB-plugged 
 A gauge that does not agree within about 50 mV needs recalibration, and the VBUS verdict goes on this page.
 
 The charging bolt follows from that ambiguity.
-``KNOB_BATTERY_CHARGING_MV`` reads a cell value far above the 4200 mV ceiling as "on the dock", the docked-USB signature (bench about 4522 mV).
+``BATTERY_CHARGING_MV`` reads a cell value far above the 4200 mV ceiling as "on the dock", the docked-USB signature (bench about 4522 mV).
 Setting it to 0 disables the bolt.
 Until the verdict, the icon reads plausibly but is not verified.
 
 The docked fill takes the theme's moon color, ``theme_colors[active_theme_index][0]``, the ink of the seconds arc (:commit:`3cd836aa`).
 The firmware reads it live on every minute tick, so a theme change propagates.
-The fill is white normally and red at or below ``KNOB_BATTERY_LOW_PCT``.
+The fill is white normally and red at or below ``BATTERY_LOW_PCT``.
 
 Wi-Fi and the alarm files
 ~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -105,7 +105,7 @@ WHEEL_MAP = {
 # The knob's raw uisim set (docs/img/screens/knob/): all 17 base
 # screens — the knob REACHES every one (ui/index.rst reachability
 # matrix, 17/17): the two sleep views are the ladder's last-lit frames
-# (knob_power.c loads the family screens, then dims the real backlight
+# (power.c loads the family screens, then dims the real backlight
 # / deep-sleeps for real) and the manual-time screen rides the ring's
 # guarded clock entry. The transient WiFi screen is reachable too: the
 # knob registers action_update_clock_display, so the hourly sync gate

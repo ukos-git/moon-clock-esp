@@ -10,7 +10,7 @@
 # "a watchdog on it is a feature" — registered); encoder_init spawns
 # knob_enc (p5, 3 KiB — asks the dial every 3 ms NOMINAL, 10 ms
 # EFFECTIVE under the 100 Hz tick clamp); dial_start spawns knob_dial
-# (p5, 4 KiB, 20 ms step + dim consumer); power_init spawns knob_power
+# (p5, 4 KiB, 20 ms step + dim consumer); power_init spawns power
 # (p4, 8 KiB, 500 ms sleep ladder, EXT0 dial · EXT1 tap on GPIO 9 —
 # 8 K since the shared-UI rungs load the family sleep screens from it);
 # a one-shot knob_boot (p6, 12 KiB — the NTP window + the screen
@@ -48,7 +48,7 @@ kenc: "knob_enc · p5 · 3 KiB —\ndial 3 ms nom / 10 ms eff" {
 kdial: "knob_dial · p5 · 4 KiB · 20 ms\nstep + dim consumer" {
   style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-ksup: "knob_power · p4 · 8 KiB · 500 ms\nEXT0 dial · EXT1 tap (GPIO 9)" {
+ksup: "power · p4 · 8 KiB · 500 ms\nEXT0 dial · EXT1 tap (GPIO 9)" {
   style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1}
 }
 kboot: "knob_boot · p6 · 12 KiB\none-shot — waits NTP, arms" {

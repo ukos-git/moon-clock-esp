@@ -1,10 +1,12 @@
 .. NOTE: shared fragment — see kconfig-board-choice.inc for the conventions
    (no headings, ../<section>/<page> :doc: targets).
 
-Thirty keys across five menus (the ``knob_*`` components' own
-``Kconfig`` files; the shared clock keys the P0 seam brings in are
-listed on the page above; the battery divider's ``_NUM``/``_DEN`` pair
-shares one row):
+Twenty-six keys across three menus (the ``battery``, ``power`` and
+``knob_ui`` components' own ``Kconfig`` files; the shared clock keys
+the P0 seam brings in are listed on the page above — including
+``CLOCK_NTP_TIMEOUT_MS``, the knob's 20 s boot-fix window since the
+``knob_time`` component dissolved 2026-12-02; the battery divider's
+``_NUM``/``_DEN`` pair shares one row):
 
 .. list-table::
    :header-rows: 1
@@ -61,56 +63,48 @@ shares one row):
    * - ``KNOB_DEMO_PHASE_SEC``
      - ``15`` (5..600)
      - Seconds per demo phase step (``KNOB_DEMO_MODE`` only)
-   * - ``KNOB_TIME_BOOT_SYNC_MS``
-     - ``20000`` (5000..120000)
-     - How long the boot arm waits for the first plausible SNTP
-       answer; after the window an NVS-snapshotted last-known instant
-       arms the static phase immediately (a late fix re-bakes), with
-       no snapshot the glass stays ``no time`` until one lands
-   * - ``KNOB_TZ``
-     - ``"UTC0"``
-     - POSIX TZ for the glass caption (``Nov 8 17:29`` local, the
-       reading the clocks' home row gives); the bench's Central-
-       European boards use ``CET-1CEST,M3.5.0/2,M10.5.0/3``; since
-       P2 the shared ``clock_tz`` settings screen owns the zone on
-       the family app and this key survives only in the legacy
-       own-screen caption (``KNOB_UI_ENABLE=n``)
    * - ``KNOB_TIME_USE_TEST_EPOCH``
      - ``n``
      - Bench only: treat ``KNOB_MOON_TEST_EPOCH`` as trusted "now"
        and never start SNTP. Production leaves it ``n``: SNTP truth
-       or ``no time``
-   * - ``KNOB_DIM_AFTER_S``
+       or ``no time``. (In ``knob_ui``'s ``Kconfig`` since the
+       ``knob_time`` component dissolved 2026-12-02; the boot-fix
+       window it once paired with is the family's
+       ``CLOCK_NTP_TIMEOUT_MS``, pinned 20 s in the knob defconfig,
+       and the caption TZ key retired with the legacy own-screen
+       build — the caption inherits the CLOCK's zone)
+   * - ``POWER_DIM_AFTER_S``
      - ``15`` (0..3600)
      - Seed for the dim rung (0 = never): since P2 the light-sleep
        screen's roller (``settings.txt`` ``idle_timeout_sec``) drives
        the rung live and this value only applies while the store
        holds 0
-   * - ``KNOB_DIM_DUTY``
+   * - ``POWER_DIM_DUTY``
      - ``64`` (1..254)
      - LEDC duty while dimmed (full = 255). 64 = the P1 dim-parity
        value: 25 %, the clocks' light-sleep panel; the shared clock
        widget drops to ``UI_CLOCK_ALPHA_PCT`` alongside it
-   * - ``KNOB_ALARM_TIMER_WAKE``
+   * - ``POWER_ALARM_TIMER_WAKE``
      - ``y``
      - Deep sleep arms the S3 internal RTC timer for the next fixed
-       alarm rule next to EXT0/EXT1 (the user's alarm-across-deep-sleep
-       choice). ``n`` = GPIO-only sleep, alarms fire only while awake
-   * - ``KNOB_ALARM_GRACE_S``
+       alarm rule next to the injected wake pads (the user's
+       alarm-across-deep-sleep choice). ``n`` = GPIO-only sleep,
+       alarms fire only while awake
+   * - ``POWER_ALARM_GRACE_S``
      - ``300`` (30..900)
      - A TIMER wake within ± this of the recomputed rule **is** the
        alarm (silent alarm visual); the RC-drift window
-   * - ``KNOB_ALARM_LATE_MAX_S``
+   * - ``POWER_ALARM_LATE_MAX_S``
      - ``900`` (300..7200)
      - Early wakes within this hold at 1 Hz until the rule (never an
        early ring); anything further off (either way) is a stale
        fire → normal dial wake
-   * - ``KNOB_ALARM_MAX_SLEEP_GAP_S``
+   * - ``POWER_ALARM_MAX_SLEEP_GAP_S``
      - ``82800`` (3600..172800)
      - Beyond this distance to the next rule (weekday-mask holes like
        Friday→Monday) the sleep is GPIO-only; a rule inside 60 s
        **defers** the sleep for the awake esp_timer instead
-   * - ``KNOB_SLEEP_TIMEOUT_S``
+   * - ``POWER_SLEEP_TIMEOUT_S``
      - ``60`` (0..36000)
      - Seed for the deep-sleep countdown (0 = never sleep): since P2
        the deep-sleep screen's roller (``settings.txt``
@@ -119,51 +113,53 @@ shares one row):
        one countdown AFTER the dim rung, both from the last
        activity; the boot arm and the opening act HOLD the ladder,
        and the shared ``clock``/``epoch`` snapshot is saved first
-   * - ``KNOB_TOUCH_WAKE``
+   * - ``POWER_TOUCH_WAKE``
      - ``y``
-     - Also arm EXT1 ANY_LOW on the CST816S INT (GPIO 9): a screen
-       tap wakes like a dial detent; a pending INT pulse is cleared
-       by a status read before sleeping, a rejected pad degrades to
-       dial-only
-   * - ``KNOB_SLEEP_ALLOW``
+     - Also arm EXT1 ANY_LOW on the board's touch INT pad (the knob:
+       the CST816S INT, GPIO 9): a screen tap wakes like a dial
+       detent; a pending INT pulse is cleared by the injected touch
+       read before sleeping, a rejected pad degrades to
+       primary-pad-only
+   * - ``POWER_SLEEP_ALLOW``
      - ``y``
      - ``n`` = the sanctioned log-only bench mode: the would-be sleep
        and the EXT0 RTCIO verdict are logged and the device stays
        reachable over USB-JTAG. Production ships ``y``
-   * - ``KNOB_BATTERY_GAUGE``
+   * - ``BATTERY_GAUGE``
      - ``y``
-     - The P4 gauge: an ``adc_oneshot`` read on GPIO 1 rendered as an
-       **iPhone-style battery icon** (outline + nub + proportional
-       fill) at the bottom centre of the shared home — the docked fill
-       takes the theme's moon color (the seconds-arc ink, not the
-       reference green), red at or below ``KNOB_BATTERY_LOW_PCT``,
-       bolt when docked (knob-side overlay, minute refresh). ``n``
-       leaves every entry point inert — no ADC init, no icon
+     - The battery gauge: an ``adc_oneshot`` read on GPIO 1 rendered
+       as an **iPhone-style battery icon** (outline + nub +
+       proportional fill) at the bottom centre of the shared home —
+       the docked fill takes the theme's moon color (the seconds-arc
+       ink, not the reference green), red at or below
+       ``BATTERY_LOW_PCT``, bolt when docked (knob-side overlay,
+       minute refresh). ``n`` leaves every entry point inert — no
+       ADC init, no icon
        (:doc:`the knob display <../implementation/knob-display>`)
-   * - ``KNOB_BATTERY_ADC_CHANNEL``
+   * - ``BATTERY_ADC_CHANNEL``
      - ``0`` (0..7)
      - ADC_UNIT_1 channel for the sense line — GPIO 1 is ADC1_CH0;
        ADC1 only, ADC2 is unusable while the radio runs
-   * - ``KNOB_BATTERY_DIV_NUM`` / ``_DEN``
+   * - ``BATTERY_DIV_NUM`` / ``_DEN``
      - ``2`` / ``1``
      - Cell = sense × NUM / DEN across the 10K/10K divider — the
        **placeholder** pair: half-rail maths until the multimeter
        settles cell vs VBUS on the top rail
-   * - ``KNOB_BATTERY_MV_EMPTY``
+   * - ``BATTERY_MV_EMPTY``
      - ``3300`` (2500..3800)
      - Cell mV at 0 % — LiPo **placeholder**, linear scale
-   * - ``KNOB_BATTERY_MV_FULL``
+   * - ``BATTERY_MV_FULL``
      - ``4200`` (3600..4500)
      - Cell mV at 100 % — LiPo **placeholder**; the percentage is
        clamped between the pair
-   * - ``KNOB_BATTERY_CHARGING_MV``
+   * - ``BATTERY_CHARGING_MV``
      - ``4400`` (0..5200)
      - The bolt heuristic: the board has no charge-state line, but
        docked the sense line reads the USB rail (bench signature
        ~4522 mV, far above the 4200 mV cell ceiling) — at or above
        this cell-mV read the icon takes its docked look (theme-color
        fill + bolt). ``0`` = bolt off
-   * - ``KNOB_BATTERY_LOW_PCT``
+   * - ``BATTERY_LOW_PCT``
      - ``20`` (1..99)
      - iOS-style low-battery red: at or below this percent the fill
        turns red; decorative until the multimeter session settles the

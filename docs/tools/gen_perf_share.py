@@ -53,8 +53,8 @@ stops being shared verbatim between the device component and the host tools:
       main/main.cpp (two boards), main/main_knob.c (one)
   components/                       per-component SRCS parsed into an exact
       dict (board 1 — the same board_display.c on all three builds — imu's
-      two-implementation contract, the five knob_* components: battery 1,
-      board 3, power 1, time 1, ui 5); the knob's eleven knob_*
+      two-implementation contract, the four knob components: battery 1,
+      knob_board 3, power 1, knob_ui 5); the knob's ten knob-native
       TUs compile into exactly ONE image each
   the shared-tree rule, two ways       the root CMakeLists' knob block
       (EXCLUDE the vendored S3 BSP, its own lock, KNOB_BOARD promoted into
@@ -298,14 +298,13 @@ if sorted(re.findall(r'SRCS "([A-Za-z_0-9.]+\.c)"', imu_cm)) != \
         ["imu_qmi8658.c", "imu_stub.c"]:
     raise SystemExit("components/imu: the two-implementation contract "
                      "drifted — one TU per board row")
-# the knob's own six knob_* components
+# the knob's own components (the renamed battery/power + knob_board + knob_ui)
 KNOB_SRCS = {
-    "knob_battery": ["knob_battery.c"],
+    "battery": ["battery.c"],
     "knob_board": ["knob_board_display.c", "knob_board_touch.c", "knob_board_encoder.c"],
-    "knob_power": ["knob_power.c"],
-    "knob_time": ["knob_time.c"],
+    "power": ["power.c"],
     "knob_ui": ["knob_ui.c", "knob_moon_render.c", "knob_alarm_audio_stub.c",
-                "knob_dial.c", "knob_battery_ui.c"],
+                "knob_dial.c", "battery_ui.c"],
 }
 knob_total = 0
 for comp, expected in KNOB_SRCS.items():
@@ -318,8 +317,8 @@ for comp, expected in KNOB_SRCS.items():
         if not os.path.exists(os.path.join(ROOT, "components", comp, f)):
             raise SystemExit(f"components/{comp}/{f} named in SRCS but missing")
     knob_total += len(srcs)
-if knob_total != 11:
-    raise SystemExit(f"knob-native TU count {knob_total} != 11 — the violet "
+if knob_total != 10:
+    raise SystemExit(f"knob-native TU count {knob_total} != 10 — the violet "
                      f"single-build bar moves")
 
 # the generated per-target asset tables are real files on disk (gitignored)
@@ -382,7 +381,7 @@ for tier, dev, panel in (("fonts", S3, "uisim466"), ("fonts_p4", P4, "uisim720")
 add("main.cpp (one source, both clocks)", 1, (S3, P4), SLATE)
 add("bench.c (one source, three bench builds)", 1, BENCHES, TEAL,
     "moon_bench is linked into every target build dir")
-add("knob main + native 11 (five components)", 12, (KN,), VIOLET,
+add("knob main + native 10 (four components)", 11, (KN,), VIOLET,
     "every knob-owned TU compiles ONCE")
 add("throwaway probes dark_test.c / newmoon_test.c / viewport_test.c", 3,
     (), GHOST,
@@ -397,7 +396,7 @@ for r in rows:
         continue  # vendored + never-linked live on their own axis
     for i in r["imgs"]:
         per_image[i] += r["n"]
-EXPECTED = {S3: 50, P4: 50, KN: 57, "sim_s3": 20, "sim_p4": 20, "sim_knob": 20,
+EXPECTED = {S3: 50, P4: 50, KN: 56, "sim_s3": 20, "sim_p4": 20, "sim_knob": 20,
             "bench_s3": 20, "bench_p4": 20, "bench_knob": 20,
             "uisim466": 32, "uisim720": 32, "uisim360": 32}
 for i, want in EXPECTED.items():
@@ -476,7 +475,7 @@ handles = [
     Patch(facecolor=STEEL, label="shared UI (core six + rendered three + fonts)"),
     Patch(facecolor=SLATE, label="clock-side device TUs"),
     Patch(facecolor=AMBER, label="board-only UI (the knob drops these)"),
-    Patch(facecolor=VIOLET, label="knob-native (main + 11)"),
+    Patch(facecolor=VIOLET, label="knob-native (main + 10)"),
     Patch(facecolor=TEAL, label="host tools (gate, bench, uisim)"),
     Patch(facecolor=GREY, hatch="///", label="vendored (cited)"),
     Patch(facecolor="none", edgecolor=GHOST, linestyle="--",

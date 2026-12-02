@@ -6,8 +6,8 @@
 #   ring early; the fixed-rule ladder decides the one armed hour.
 #   Wake inputs:
 #     EXT0   = dial-A GPIO 8, active-LOW — the primary;
-#     EXT1   = CST816S INT GPIO 9, ANY_LOW (KNOB_TOUCH_WAKE);
-#     TIMER  = the next fixed alarm rule (KNOB_ALARM_TIMER_WAKE).
+#     EXT1   = CST816S INT GPIO 9, ANY_LOW (POWER_TOUCH_WAKE);
+#     TIMER  = the next fixed alarm rule (POWER_ALARM_TIMER_WAKE).
 #   The EC1 caveat: it pulses ONE channel per detent, so a detent
 #   that pulses only B (GPIO 7) does NOT wake — the next detent
 #   does. (The S3's poll-only path is s3-wiring-wake.d2; the P4

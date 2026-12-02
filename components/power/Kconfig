@@ -1,18 +1,18 @@
-menu "Knob power (K7e)"
+menu "Power ladder (K7e)"
 
-config KNOB_DIM_AFTER_S
+config POWER_DIM_AFTER_S
     int "Idle seconds before the backlight dims (0 = never)"
     default 15
     range 0 3600
     help
         First rung of the ladder: the backlight duty drops to
-        KNOB_DIM_DUTY after this much touch/dial silence. Any activity
+        POWER_DIM_DUTY after this much touch/dial silence. Any activity
         brings it back to full. P2 made the store authoritative: the
         light-sleep screen's roller (settings.txt idle_timeout_sec)
         drives this rung live, and this value is only the seed the
         supervisor falls back to while the store holds 0.
 
-config KNOB_DIM_DUTY
+config POWER_DIM_DUTY
     int "Dimmed backlight duty (0..255)"
     default 64
     range 1 254
@@ -22,7 +22,7 @@ config KNOB_DIM_DUTY
         (UI_LIGHT_SLEEP_DIM_PCT); the shared clock widget dims to
         UI_CLOCK_ALPHA_PCT alongside it (knob_render_set_home_dim).
 
-config KNOB_ALARM_TIMER_WAKE
+config POWER_ALARM_TIMER_WAKE
     bool "Deep sleep: arm the internal RTC timer for the next alarm rule"
     default y
     help
@@ -33,7 +33,7 @@ config KNOB_ALARM_TIMER_WAKE
         awake. The wake decision (fire / hold-to-rule-time / ignore) is
         main.c's arbitration; the never-early-ring rule lives there.
 
-config KNOB_ALARM_GRACE_S
+config POWER_ALARM_GRACE_S
     int "TIMER wake counts as the alarm fire within +/- this many seconds"
     default 300
     range 30 900
@@ -44,7 +44,7 @@ config KNOB_ALARM_GRACE_S
         alarm visual). Outside it, a TIMER wake is either an early wake
         (hold to rule time, NEVER ring early) or stale (ignore).
 
-config KNOB_ALARM_LATE_MAX_S
+config POWER_ALARM_LATE_MAX_S
     int "Ignore a TIMER alarm wake this far off in either direction"
     default 900
     range 300 7200
@@ -53,7 +53,7 @@ config KNOB_ALARM_LATE_MAX_S
         wait at 1 Hz for the rule; anything further off (early or late)
         is treated as a stale/garbage timer fire -> a normal dial wake.
 
-config KNOB_ALARM_MAX_SLEEP_GAP_S
+config POWER_ALARM_MAX_SLEEP_GAP_S
     int "Sleep GPIO-only when the next rule is farther out than this"
     default 82800
     range 3600 172800
@@ -64,7 +64,7 @@ config KNOB_ALARM_MAX_SLEEP_GAP_S
         (23 h default covers the weekday case; > MAX means the
         scheduler's next-rule cache is the only timer source).
 
-config KNOB_SLEEP_TIMEOUT_S
+config POWER_SLEEP_TIMEOUT_S
     int "Idle seconds before deep sleep (0 = never sleep)"
     default 60
     range 0 36000
@@ -80,7 +80,7 @@ config KNOB_SLEEP_TIMEOUT_S
         presentation is never interrupted); the clock's wake policy
         then shows the current phase statically on every boot and wake.
 
-config KNOB_TOUCH_WAKE
+config POWER_TOUCH_WAKE
     bool "Wake from deep sleep on a screen tap (EXT1 CST816S INT)"
     default y
     help
@@ -89,10 +89,10 @@ config KNOB_TOUCH_WAKE
         does. Before sleeping, one touch status read clears a pending
         INT pulse (a stale low would re-wake instantly -- the boot-loop
         guard). If the pad rejects EXT1 the supervisor logs it and
-        stays dial-only, like KNOB_SLEEP_ALLOW=n does for the sleep
+        stays dial-only, like POWER_SLEEP_ALLOW=n does for the sleep
         itself. Bench-verify: tap, then dial, from a dark panel.
 
-config KNOB_SLEEP_ALLOW
+config POWER_SLEEP_ALLOW
     bool "Actually enter deep sleep (n = log-only)"
     default y
     help

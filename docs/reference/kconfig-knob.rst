@@ -7,10 +7,9 @@ Knob component Kconfig
    After this page they can: look up every knob option, see which shared clock/UI keys the knob pins, and change a value.
    Page type: reference.
 
-These options control the knob's own moon view, its time handling (the boot-arm bridge), its power ladder and deep sleep, its UI umbrella (``KNOB_UI_ENABLE``) and its battery fuel gauge.
-The fuel gauge has eight of the thirty-three keys.
+These options control the knob's own moon view and its time bridge (the bench frozen-epoch key, dissolved from the ``knob_time`` component into ``knob_ui`` in December 2026), its power ladder and deep sleep (the ``power`` component), its UI umbrella (``KNOB_UI_ENABLE``) and its battery fuel gauge (the ``battery`` component, eight of the twenty-six keys).
 
-The options live in the ``knob_*`` components' ``Kconfig`` files under ``components/``: ``knob_ui``, ``knob_time``, ``knob_power`` and ``knob_battery`` — the knob build (``-D KNOB_BOARD=ON``, an esp32s3 target of this project) is the one that compiles them (:doc:`the build system <build-system>`).
+The options live in the ``battery``, ``power`` and ``knob_ui`` components' ``Kconfig`` files under ``components/`` — the knob build (``-D KNOB_BOARD=ON``, an esp32s3 target of this project) is the one that compiles them (:doc:`the build system <build-system>`).
 The physics has one source, the generated ``components/moon/generated/knob/moon_consts.h`` (:doc:`the moon constants <moon-consts>`).
 The board facts are on :doc:`the Knob board <../devices/knob>`.
 
@@ -40,6 +39,8 @@ This list names only the keys the knob pins or reads:
   The knob has no RTC chip, so it takes the clock's software time path (as the P4 does).
 * ``CLOCK_NTP_SERVER``: default ``pool.ntp.org``.
   The boot arm's time fix goes to this server.
+* ``CLOCK_NTP_TIMEOUT_MS``: pinned ``20000`` in ``sdkconfig.defaults.knob``.
+  The boot arm's fix window — the knob's 20 s window the ``knob_time`` component used to own as its own key, on the family key since it dissolved (the caption's zone likewise retired its ``KNOB_TZ`` key and inherits this zone from the clock).
 * ``CLOCK_DEFAULT_TIMEZONE``: the ``clock_sntp`` TZ fallback; the settings drive the zone otherwise.
   The remaining clock keys compile at their defaults.
 * ``UI_SCREEN_SWITCH_FADE``: the render seam paces its LEDC fade and dim ramps at this many ms.

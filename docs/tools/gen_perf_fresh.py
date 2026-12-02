@@ -21,7 +21,7 @@ house pattern), on one log millisecond axis:
       (refresh_alarm_display at the minute tick — the weekday prefix
       flips at the 24 h boundary and lands within one minute)
   lv_timer_create(battery_timer_cb, 60000, NULL)
-      components/knob_ui/knob_battery_ui.c (+205 first fill) —
+      components/knob_ui/battery_ui.c (+205 first fill) —
       "the cell moves on the minute scale, not the second" (:6)
   #define CLOCK_NVS_SAVE_INTERVAL_SEC 900
       components/clock/clock_sntp.c (+76 gate, +116 FORCE on every
@@ -91,7 +91,7 @@ SNTP = os.path.join(ROOT, "components", "clock", "clock_sntp.c")
 CLOCK_KCONFIG = os.path.join(ROOT, "components", "clock", "Kconfig")
 MOON_UI = os.path.join(ROOT, "components", "ui", "moon_ui.c")
 KNOB_BATT = os.path.join(ROOT, "components", "knob_ui",
-                         "knob_battery_ui.c")
+                         "battery_ui.c")
 SDKHS = {
     "S3": os.path.join(ROOT, "build", "config", "sdkconfig.h"),
     "P4": os.path.join(ROOT, "build", "p4", "config", "sdkconfig.h"),
@@ -211,7 +211,7 @@ def main() -> None:
         (f"alarm row prefix\nwall-minute reload", MINUTE_MS, MINUTE_MS, BLUE,
          False, "actions.c (24 h-boundary flip)"),
         (f"battery gauge (knob)\nbattery_timer_cb", gauge, gauge, AMBER,
-         False, "knob_battery_ui.c"),
+         False, "battery_ui.c"),
         (f"NVS epoch snapshot\nCLOCK_NVS_SAVE_INTERVAL_SEC", nvs_s * 1000,
          nvs_s * 1000, TEAL, True, "clock_sntp.c (force @116)"),
         (f"SNTP correction cadence\nCLOCK_NTP_SYNC_INTERVAL_HOURS",

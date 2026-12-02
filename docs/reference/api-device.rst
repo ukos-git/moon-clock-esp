@@ -71,7 +71,7 @@ The shared knob screen, the dial and the battery gauge:
 
 .. doxygenfile:: knob_ui.h
 .. doxygenfile:: knob_dial.h
-.. doxygenfile:: knob_battery_ui.h
+.. doxygenfile:: battery_ui.h
 
 Where to go next
 ----------------

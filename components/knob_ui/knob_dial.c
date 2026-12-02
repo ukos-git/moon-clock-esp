@@ -24,10 +24,10 @@
 #include "freertos/task.h"
 #include "knob_board.h"
 #include "knob_dial.h"
-#include "knob_power.h"
 #include "knob_ui.h"
 #include "lvgl.h"
 #include "moon_ui.h"
+#include "power.h"
 #include "screens.h"
 #include "ui.h"
 
@@ -53,10 +53,10 @@ static void dial_tap_commit_cb(lv_event_t *e) {
  * un-dim also restores the dimmed clock widget). The mirror in
  * knob_board_backlight_get() is the read truth: every backlight writer
  * (ladder rungs, seam ramps, this) goes through knob_board_backlight_set. */
-#ifndef CONFIG_KNOB_DIM_DUTY
-#define CONFIG_KNOB_DIM_DUTY 64
+#ifndef CONFIG_POWER_DIM_DUTY
+#define CONFIG_POWER_DIM_DUTY 64
 #endif
-#define DIAL_DIM_MIN_PCT (((int)CONFIG_KNOB_DIM_DUTY * 100 + 127) / 255)
+#define DIAL_DIM_MIN_PCT (((int)CONFIG_POWER_DIM_DUTY * 100 + 127) / 255)
 #define DIAL_DIM_STEP_PCT 5
 
 static void dial_home_dim(int dir) {
@@ -73,7 +73,7 @@ static void dial_home_dim(int dir) {
     }
     (void)moon_ui_panel_brightness_set(next);
     if (dir > 0 && pct < 100) {
-        knob_power_notify_activity(); /* brightening = wake intent */
+        power_notify_activity(); /* brightening = wake intent */
     }
     ESP_LOGI(TAG, "home dial %d%% -> %d%%", pct, next);
 }
@@ -96,7 +96,7 @@ static void dial_task(void *arg) {
                 dial_home_dim(step); /* brightness, not input, not activity */
                 continue;
             }
-            knob_power_notify_activity();
+            power_notify_activity();
             knob_ui_lvgl_lock();
             screens_dial_step(step);
             knob_ui_lvgl_unlock();

@@ -83,12 +83,12 @@ against this matrix when it draws the bars.
      - ✓
      - ✓
      - ✓
-     - Machine-loaded (idle ladder). On the knob it is the ladder's last-lit frame (``knob_power.c``), after which the real LCD backlight ramps down (LEDC, GPIO 47).
+     - Machine-loaded (idle ladder). On the knob it is the ladder's last-lit frame (``power.c``), after which the real LCD backlight ramps down (LEDC, GPIO 47).
    * - :doc:`deep-sleep <deep-sleep>` (app-dark state)
      - ✓
      - ✓
      - ✓
-     - Machine-loaded (countdown). On the knob it is the ladder's last-lit frame (``knob_power.c``), retained in panel RAM, then the real ``esp_deep_sleep_start`` (panel off, RTC TIMER wake).
+     - Machine-loaded (countdown). On the knob it is the ladder's last-lit frame (``power.c``), retained in panel RAM, then the real ``esp_deep_sleep_start`` (panel off, RTC TIMER wake).
    * - :doc:`alarm <alarm>`
      - ✓
      - ✓
@@ -724,7 +724,7 @@ from nibbles (``knob_board_touch.c``). The INT line is wired but
 polled anyway, in vendor style. Our own ``touch_read_cb``
 (``main/main_knob.c``) feeds an ``lv_indev_create`` POINTER device.
 This is the one difference from the clocks: the app supplies the read
-callback. Every press also calls ``knob_power_notify_activity`` (K7e:
+callback. Every press also calls ``power_notify_activity`` (K7e:
 touch is activity), and the ok/err heartbeat probe tells a dead chip
 from a silent panel and from a live one.
 
@@ -750,7 +750,7 @@ the un-dim. It then calls ``knob_ui_lvgl_lock`` →
 ``screens_dial_step`` → unlock. On home the dial sets brightness and
 is not input: ±5 % steps through ``moon_ui_panel_brightness_set``,
 floored at the ladder's own dim rung, ``DIAL_DIM_MIN_PCT`` from
-``CONFIG_KNOB_DIM_DUTY`` 64 = 25 % (:commit:`47c5e8b0`).
+``CONFIG_POWER_DIM_DUTY`` 64 = 25 % (:commit:`47c5e8b0`).
 
 **Tap-to-commit.** A background CLICKED lands on the screen root
 (LVGL's no-target fallback) and calls ``screens_dial_commit``
@@ -783,7 +783,7 @@ The rules the graph encodes:
   the documented "the dial only moves one way" family of bugs.
 - **On home the dial sets brightness and is never input.** On the
   modem-sleep screen a detent turns the backlight by ±5 %, floored at
-  the ladder's own dim rung (``CONFIG_KNOB_DIM_DUTY`` 64 → 25 %). It
+  the ladder's own dim rung (``CONFIG_POWER_DIM_DUTY`` 64 → 25 %). It
   does not count as ladder activity; only brightening a dark panel
   counts as wake intent (:commit:`47c5e8b0`). Off home, the same
   detent steps the edit cursor under the LVGL lock. Activity is

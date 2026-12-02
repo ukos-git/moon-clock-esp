@@ -26,7 +26,8 @@ wait — BOOT_CLOCK_WAIT_MS (moon_ui.c, the bound on the wait for a
 trustworthy clock before the degraded exit; the day-tick re-bake is
 the backstop) — the card probe (the only boot path that touches the SD
 bus), the S3 now-bake, the knob's clock-fix window
-(KNOB_TIME_BOOT_SYNC_MS) and the knob opening bake.
+(CLOCK_NTP_TIMEOUT_MS pinned 20 s in sdkconfig.defaults.knob, since
+knob_time dissolved 2026-12-02) and the knob opening bake.
 
 The pacing constants are PARSED from the live sources (so figure and
 source cannot drift apart):
@@ -35,8 +36,11 @@ source cannot drift apart):
                                         (the boot producer's clock wait)
   #define MOON_TICK_MS 50               components/ui/moon_ui.c
                                         (the tick the knob's seam rides)
-  KNOB_TIME_BOOT_SYNC_MS (Kconfig 20000) components/knob_time/Kconfig
-                                        (the knob's fix window; after it
+  CLOCK_NTP_TIMEOUT_MS (defconfig 20000) sdkconfig.defaults.knob
+                                        (the knob's fix window -- the
+                                         family key, pinned 20 s in the
+                                         knob's defconfig since knob_time
+                                         dissolved 2026-12-02; after it
                                          the glass arms on the NVS
                                          snapshot as "last known")
 
@@ -76,7 +80,7 @@ import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 MOON_UI = os.path.join(ROOT, "components", "ui", "moon_ui.c")
-KNOB_TIME_KCONFIG = os.path.join(ROOT, "components", "knob_time", "Kconfig")
+KNOB_DEFAULTS = os.path.join(ROOT, "sdkconfig.defaults.knob")
 OUT = os.path.join(HERE, "..", "_static", "figs", "perf_boot.png")
 
 INK = "#1c2128"
@@ -95,19 +99,12 @@ def c_define(path: str, symbol: str) -> int:
     return int(m.group(1))
 
 
-def kconfig_default(path: str, symbol: str, name: str) -> int:
-    """The first ``default <int>`` under ``config <symbol>`` in the live
-    Kconfig — the figure reads the device's own source."""
-    text = open(path).read()
-    start = re.search(rf"^[ \t]*config {symbol}[ \t]*$", text, re.M)
-    if not start:
-        raise SystemExit(f"{symbol}: not found in {name}")
-    nxt = re.search(r"^[ \t]*(?:config|menu|endmenu|choice|endchoice)\b",
-                    text[start.end():], re.M)
-    block = text[start.end():start.end() + (nxt.start() if nxt else len(text))]
-    m = re.search(r"^[ \t]+default (\d+)", block, re.M)
+def defconfig_int(path: str, symbol: str, name: str) -> int:
+    """A pin in a sdkconfig.defaults* file: ``CONFIG_<symbol>=<int>``
+    — the figure reads the knob's own defconfig source."""
+    m = re.search(rf"^CONFIG_{symbol}=(\d+)$", open(path).read(), re.M)
     if not m:
-        raise SystemExit(f"{symbol}: no literal default in {name}")
+        raise SystemExit(f"{symbol}: no CONFIG_{symbol}= pin in {name}")
     return int(m.group(1))
 
 
@@ -132,8 +129,8 @@ plt.rcParams.update({
 def main() -> None:
     boot_wait = c_define(MOON_UI, "BOOT_CLOCK_WAIT_MS")
     tick = c_define(MOON_UI, "MOON_TICK_MS")
-    knob_fix = kconfig_default(KNOB_TIME_KCONFIG, "KNOB_TIME_BOOT_SYNC_MS",
-                               "knob_time/Kconfig")
+    knob_fix = defconfig_int(KNOB_DEFAULTS, "CLOCK_NTP_TIMEOUT_MS",
+                             "sdkconfig.defaults.knob")
 
     fig, axes = plt.subplots(1, 2, figsize=(11.0, 3.4))
 
@@ -175,7 +172,7 @@ def main() -> None:
          S3_BAKE_MS, S3_BAKE_MS, BLUE, "bake"),
         (f"P4 now-bake compute\n{P4_BAKE_MS:.0f} ms", P4_BAKE_MS, P4_BAKE_MS, VERM, "bake"),
         (f"knob opening bake\n{KNOB_BAKE_MS:.0f} ms", KNOB_BAKE_MS, KNOB_BAKE_MS, VIOLET, "bake"),
-        (f"knob clock-fix window\nKNOB_TIME_BOOT_SYNC_MS\n{knob_fix} ms (Kconfig)",
+        (f"knob clock-fix window\nCLOCK_NTP_TIMEOUT_MS (pin)\n{knob_fix} ms (defconfig)",
          knob_fix, knob_fix, VIOLET, "kcfg"),
         ("S3 now-frame lands\n5.0–5.1 s (with a card)",
          S3_LAND_LO, S3_LAND_HI, BLUE, "land"),

@@ -46,7 +46,7 @@ panel.
    :alt: The deep-sleep screen on the knob's 360 px panel, the ladder's last-lit frame before the real deep sleep.
    :align: center
 
-   Knob, 360×360. The ladder's last-lit frame (``knob_power.c``):
+   Knob, 360×360. The ladder's last-lit frame (``power.c``):
    the clock hidden, the panel RAM still holding this frame when the
    backlight goes off and the real ``esp_deep_sleep_start`` (RTC TIMER
    wake) follows.
@@ -85,7 +85,7 @@ Whenever the shown phase has a dark side, that dark side is a computed, backlit 
 
 The knob is the exception the clocks' hardware cannot match: it loads
 the same family screen as the last-lit frame of its sleep countdown
-(``knob_power.c``), the panel RAM still holds it when the
+(``power.c``), the panel RAM still holds it when the
 backlight goes off, and then it runs the real ``esp_deep_sleep_start``
 with an RTC TIMER wake (see :doc:`the UI index <index>`,
 :doc:`the knob display <../implementation/knob-display>`).

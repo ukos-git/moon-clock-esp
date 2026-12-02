@@ -1,5 +1,5 @@
 /**
- * @file knob_battery_ui.c
+ * @file battery_ui.c
  * @brief Knob battery status: an iPhone-style battery icon (capsule
  *        outline + nub + proportional fill + charging bolt) at the
  *        bottom centre of the shared home screen, refreshed once a
@@ -24,25 +24,25 @@
  * of the honesty caption row's top band (28..46). The foot offset
  * below is the single calibration constant if the bench wants it
  * nudged.
- * The charging bolt is the documented heuristic (knob_battery_charging:
- * cell read >= KNOB_BATTERY_CHARGING_MV, the USB-rail signature), and
+ * The charging bolt is the documented heuristic (battery_charging:
+ * cell read >= BATTERY_CHARGING_MV, the USB-rail signature), and
  * the calibration is the placeholder pair until the multimeter ritual
  * lands real numbers.
  */
 
-#include "knob_battery_ui.h"
+#include "battery_ui.h"
+#include "battery.h"
 #include "esp_log.h"
-#include "knob_battery.h"
 #include "lvgl.h"
 #include "screens.h" /* objects.modem_sleep, the home root */
 #include "ui_px.h"
 
-static const char *TAG = "knob_battery_ui";
+static const char *TAG = "battery_ui";
 
 /* #ifndef-seeded (repo invariant): the red-fill threshold lives in the
- * knob_battery Kconfig but is consumed by the view. */
-#ifndef CONFIG_KNOB_BATTERY_LOW_PCT
-#define CONFIG_KNOB_BATTERY_LOW_PCT 20
+ * battery Kconfig but is consumed by the view. */
+#ifndef CONFIG_BATTERY_LOW_PCT
+#define CONFIG_BATTERY_LOW_PCT 20
 #endif
 
 /* ---- geometry (design px at 466, UI_PX-scaled to the panel) --------
@@ -131,8 +131,8 @@ static void battery_timer_cb(lv_timer_t *t) {
     if (!s_fill) {
         return;
     }
-    const int pct = knob_battery_percent();
-    const bool charging = knob_battery_charging();
+    const int pct = battery_percent();
+    const bool charging = battery_charging();
     if (pct < 0) { /* no reading: empty capsule, dead-grey chrome */
         const lv_color_t dead = lv_color_hex(COL_GREY_DEAD);
         lv_obj_set_style_border_color(s_body, dead, 0);
@@ -151,7 +151,7 @@ static void battery_timer_cb(lv_timer_t *t) {
     uint32_t c = COL_FILL;
     if (charging) {
         c = theme_colors[active_theme_index][0];
-    } else if (pct <= CONFIG_KNOB_BATTERY_LOW_PCT) {
+    } else if (pct <= CONFIG_BATTERY_LOW_PCT) {
         c = COL_LOW;
     }
     const int inner_w = ICON_BODY_W - 2 * ICON_INSET;
@@ -160,9 +160,9 @@ static void battery_timer_cb(lv_timer_t *t) {
     lv_obj_set_hidden(s_bolt, !charging);
 }
 
-void knob_battery_ui_attach(void) {
-    if (!knob_battery_available()) {
-        ESP_LOGI(TAG, "gauge off (KNOB_BATTERY_GAUGE=n or ADC init failed)");
+void battery_ui_attach(void) {
+    if (!battery_available()) {
+        ESP_LOGI(TAG, "gauge off (BATTERY_GAUGE=n or ADC init failed)");
         return;
     }
     if (!objects.modem_sleep) {

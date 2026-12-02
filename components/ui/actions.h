@@ -31,7 +31,7 @@ extern void action_boot_clock_fresh(void);
 #ifdef CONFIG_BOARD_KNOB
 /* Knob boot: create/resume the 10 ms UI-tick + 1 s seconds-increment
  * lv_timers that the clocks receive via the wake flow the knob does not
- * run (knob_power owns its ladder). Creation-phase call (before
+ * run (power owns its ladder). Creation-phase call (before
  * lvgl_task), no locking. See the comment at the definition. */
 extern void action_ensure_ui_timers(void);
 #endif

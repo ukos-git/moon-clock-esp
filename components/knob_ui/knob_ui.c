@@ -65,13 +65,13 @@
 #include "freertos/idf_additions.h"
 #include "freertos/task.h"
 #include "knob_board.h"
-#include "knob_power.h"
 #include "lvgl.h"
 #include "moon.h"
 #include "moon_assets.h"
 #include "moon_consts.h"
 #include "moon_event.h"
 #include "moon_yield.h"
+#include "power.h"
 #include "screens.h"
 #include "settings_store.h"
 
@@ -206,14 +206,6 @@ void knob_ui_gasp_boot_report(void) {
              (unsigned)s_gasp.fading);
     s_gasp.magic = 0; /* report once — dial/tap/deep-sleep wakes stay quiet */
 }
-
-/* #ifndef-seeded KNOB_TZ (repo invariant): the caption clock's POSIX TZ
- * (knob_time/Kconfig). UTC0 default; the caption then reads like the
- * clocks' home screen (local wall time), which is what makes the bench
- * show one time on three boards. */
-#ifndef CONFIG_KNOB_TZ
-#define CONFIG_KNOB_TZ "UTC0"
-#endif
 
 /* #ifndef-seeded KNOB_UI_LAST_FRAME (same invariant). The persisted
  * last frame: deep sleep loses the PSRAM double buffer, so without a
@@ -591,21 +583,18 @@ static uint32_t day_key(int64_t epoch) {
 }
 
 /**
- * @brief The glass clock: local wall time "Nov 8 17:29" through the
- * KNOB_TZ POSIX zone -- deliberately short. The caption sits 28 px off
- * the bottom of the ROUND 360 panel, where the round window leaves a
- * band only ~205 px wide: the old "2026-11-08 16:27 UTC" (~170 px)
- * clipped BOTH ends on the bench photo, and the clocks' home row is
- * plain local time, so a UTC-only caption made one bench moment show
- * two different times on glass.
+ * @brief The glass clock: local wall time "Nov 8 17:29" in the CLOCK's
+ * zone (the clock component applies the settings store's timezone at
+ * clock_init -- the process TZ this runs on; the caption inherits it,
+ * so the knob's caption and the shared home row always agree) --
+ * deliberately short. The caption sits 28 px off the bottom of the
+ * ROUND 360 panel, where the round window leaves a band only ~205 px
+ * wide: the old "2026-11-08 16:27 UTC" (~170 px) clipped BOTH ends on
+ * the bench photo, and the clocks' home row is plain local time, so a
+ * UTC-only caption made one bench moment show two different times on
+ * glass.
  */
 static void time_caption(char *dst, size_t dst_sz, int64_t epoch) {
-    static bool tz_applied;
-    if (!tz_applied) {
-        setenv("TZ", CONFIG_KNOB_TZ, 1);
-        tzset();
-        tz_applied = true;
-    }
     static const char *const MON[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     time_t t = (time_t)epoch;
@@ -1117,7 +1106,7 @@ static void moon_task(void *arg) {
      * the power ladder through it (~20 s classify + bake); afterwards
      * the ladder runs free and the day tick bakes may dim/sleep the
      * idle display. */
-    knob_power_set_hold(true);
+    power_set_hold(true);
     static_once_body();
 #if CONFIG_KNOB_TEST_CLASSIFY_STRESS > 0
     /* Bench repro for the knob_moon tick-ISR crash (b924abf family):
@@ -1151,7 +1140,7 @@ static void moon_task(void *arg) {
 #ifdef CONFIG_KNOB_DEMO_MODE
     demo_tour(); /* never returns; the power ladder stays held */
 #endif
-    knob_power_set_hold(false);
+    power_set_hold(false);
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000));
         if (s_nomem) {

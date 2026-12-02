@@ -4,7 +4,8 @@
  *        time): the physical moon disk + a caption row. Glue only — the
  *        bake core lives in knob_ui.c's moon-bake section (the verbatim
  *        ported core, folded in from the standalone knob_moon component
- *        2026-12-02), the wall clock in knob_time; the dial stays idle
+ *        2026-12-02), the wall clock in the shared clock component; the
+ *        dial stays idle
  *        until K7e (settings/power) gives it a job. The cold-boot
  *        synodic sweep retired 2026-11-14 — every boot and wake arms
  *        the static current phase.
@@ -176,7 +177,7 @@ void knob_ui_lvgl_unlock(void);
 /** @brief Dim parity with the clocks' dusk (P1): drop the shared clock
  *         widget to CONFIG_UI_CLOCK_ALPHA_PCT opacity alongside the
  *         board's 25 % LEDC backlight, restore on activity. Registered
- *         as the knob_power ladder's dim observer; takes the LVGL lock
+ *         as the power ladder's dim observer; takes the LVGL lock
  *         itself, so it is safe from the supervisor task. No-op on the
  *         legacy own-screen view (no shared objects were ever created). */
 void knob_render_set_home_dim(bool dimmed);

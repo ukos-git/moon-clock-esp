@@ -103,7 +103,7 @@ SCREENS = (
     ("alarm", "clock + alarm glyph — NO moon", False, False, "full", "regular"),
 )
 KNOB_LAST_LIT = {  # the knob loads these two SCREENS as the ladder's
-    # last-lit frames, then the hardware leg follows (knob_power.c):
+    # last-lit frames, then the hardware leg follows (power.c):
     "light-sleep": "knob: last-lit frame, then the real LEDC backlight "
                    "dim (GPIO 47)",
     "deep-sleep": "knob: last-lit frame (clock hidden), then panel off "

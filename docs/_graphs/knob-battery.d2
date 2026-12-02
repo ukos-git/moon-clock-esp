@@ -1,27 +1,27 @@
 # The knob battery gauge — black-box view: one ADC read path, two
 # honest placeholders — the Kconfig calibration pair and the VBUS
 # charging heuristic. Every edge verified in
-# components/knob_battery/knob_battery.c (init, cell_mv,
+# components/battery/battery.c (init, cell_mv,
 # percent, charging) and components/knob_ui/
-# knob_battery_ui.c (attach, timer_cb, geometry + palette
+# battery_ui.c (attach, timer_cb, geometry + palette
 # defines), with the attach sites at main/main_knob.c.
-# The read path: knob_battery_init (main/main_knob.c, inside the P1 umbrella)
-# — adc_oneshot unit ADC_UNIT_1, channel KNOB_BATTERY_ADC_CHANNEL
+# The read path: battery_init (main/main_knob.c, inside the P1 umbrella)
+# — adc_oneshot unit ADC_UNIT_1, channel BATTERY_ADC_CHANNEL
 # (GPIO 1 = ADC1_CH0 — ADC2 is unusable with the radio on), 12 dB
 # attenuation; either failure logs "gauge off" and leaves s_adc NULL —
 # every entry point then inert. eFuse curve-fitting calibration scheme;
 # its ABSENCE is not fatal — linear raw approximation: raw x
 # 3100/4095 (~3100 mV full scale at 12 dB; 775/1023 at 10-bit);
-# placeholder accuracy either way. knob_battery_cell_mv:
+# placeholder accuracy either way. battery_cell_mv:
 # adc_oneshot_read -> raw_to_voltage (or the fallback) -> x
-# KNOB_BATTERY_DIV_NUM/_DEN (2/1 = the 10K/10K divider) -> cell mV;
+# BATTERY_DIV_NUM/_DEN (2/1 = the 10K/10K divider) -> cell mV;
 # the FIRST read logs "raw -> mV sense -> mV cell" — the bench line the
 # multimeter ritual checks against. THE FIRST PLACEHOLDER:
-# knob_battery_percent (mv - MV_EMPTY) x 100 / (MV_FULL - MV_EMPTY),
+# battery_percent (mv - MV_EMPTY) x 100 / (MV_FULL - MV_EMPTY),
 # clamped 0..100 — 3300..4200 mV is the plan's sanctioned LiPo pair
 # until the multimeter ritual lands the honest numbers. THE SECOND
-# PLACEHOLDER: knob_battery_charging — mv >=
-# KNOB_BATTERY_CHARGING_MV (4400; 0 = bolt off) is read as "on the
+# PLACEHOLDER: battery_charging — mv >=
+# BATTERY_CHARGING_MV (4400; 0 = bolt off) is read as "on the
 # dock": a cell far over the 4200 mV ceiling is the docked-USB
 # signature (bench ~4522 mV) — a HEURISTIC, not a signal, because the
 # top rail may measure VBUS rather than the cell.

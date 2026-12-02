@@ -91,7 +91,7 @@ MENU_COL = {
     "UI": STEEL, "CLOCK": TEAL, "MOON": SLATE, "BOARD": INDIGO,
     "BSP (vendored)": GREY,
     "battery": LILAC, "power": LILAC,
-    "ui shim": LILAC, "knob time": LILAC,
+    "ui shim": LILAC,
 }
 
 
@@ -118,9 +118,8 @@ SOURCES = {  # menu label -> source file
     "BOARD": "components/board/Kconfig.projbuild",
 }
 KNOB_SOURCES = {  # menu label -> knob component Kconfig
-    "battery": "components/knob_battery/Kconfig",
-    "power": "components/knob_power/Kconfig",
-    "knob time": "components/knob_time/Kconfig",
+    "battery": "components/battery/Kconfig",
+    "power": "components/power/Kconfig",
     "ui shim": "components/knob_ui/Kconfig",
 }
 BSP_SOURCE = "BSP (vendored)"
@@ -155,19 +154,19 @@ EXPECTED = {
               "ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST",
               "ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST",
               "ESP_HOSTED_HOST_USB_RNDIS_MANIFEST"],
-    "battery": ["KNOB_BATTERY_GAUGE", "KNOB_BATTERY_ADC_CHANNEL",
-                "KNOB_BATTERY_DIV_NUM", "KNOB_BATTERY_DIV_DEN",
-                "KNOB_BATTERY_MV_EMPTY", "KNOB_BATTERY_MV_FULL",
-                "KNOB_BATTERY_CHARGING_MV", "KNOB_BATTERY_LOW_PCT"],
-    "power": ["KNOB_DIM_AFTER_S", "KNOB_DIM_DUTY", "KNOB_ALARM_TIMER_WAKE",
-              "KNOB_ALARM_GRACE_S", "KNOB_ALARM_LATE_MAX_S",
-              "KNOB_ALARM_MAX_SLEEP_GAP_S", "KNOB_SLEEP_TIMEOUT_S",
-              "KNOB_TOUCH_WAKE", "KNOB_SLEEP_ALLOW"],
-    "knob time": ["KNOB_TIME_BOOT_SYNC_MS", "KNOB_TZ", "KNOB_TIME_USE_TEST_EPOCH"],
+    "battery": ["BATTERY_GAUGE", "BATTERY_ADC_CHANNEL",
+                "BATTERY_DIV_NUM", "BATTERY_DIV_DEN",
+                "BATTERY_MV_EMPTY", "BATTERY_MV_FULL",
+                "BATTERY_CHARGING_MV", "BATTERY_LOW_PCT"],
+    "power": ["POWER_DIM_AFTER_S", "POWER_DIM_DUTY", "POWER_ALARM_TIMER_WAKE",
+              "POWER_ALARM_GRACE_S", "POWER_ALARM_LATE_MAX_S",
+              "POWER_ALARM_MAX_SLEEP_GAP_S", "POWER_SLEEP_TIMEOUT_S",
+              "POWER_TOUCH_WAKE", "POWER_SLEEP_ALLOW"],
     "ui shim": ["KNOB_UI_ENABLE", "KNOB_UI_LAST_FRAME",
                 "KNOB_DIAG_FRAME_TRACE", "KNOB_DIAG_PANIC_AT_FRAME",
                 "KNOB_TEST_CLASSIFY_STRESS",
-                "KNOB_MOON_TEST_EPOCH", "KNOB_DEMO_MODE", "KNOB_DEMO_PHASE_SEC"],
+                "KNOB_MOON_TEST_EPOCH", "KNOB_TIME_USE_TEST_EPOCH",
+                "KNOB_DEMO_MODE", "KNOB_DEMO_PHASE_SEC"],
 }
 
 parsed: dict[str, list] = {}
@@ -210,7 +209,7 @@ for fn in sorted(os.listdir(FRAG_DIR)):
         with open(os.path.join(FRAG_DIR, fn), encoding="utf-8") as f:
             frag_txt += f.read() + "\n"
 backticked = set(re.findall(r"``([A-Z][A-Z0-9_]+)``", frag_txt))
-# the fragments abbreviate shared prefixes: ``KNOB_BATTERY_DIV_NUM`` / ``_DEN``
+# the fragments abbreviate shared prefixes: ``BATTERY_DIV_NUM`` / ``_DEN``
 for line in frag_txt.splitlines():
     toks = re.findall(r"``([A-Z_][A-Z0-9_]*)``", line)
     last_full = None
@@ -363,7 +362,7 @@ EXPECTED_CAT = {
 for n in parsed["UI"]:
     if n not in EXPECTED_CAT:
         EXPECTED_CAT[n] = "clock-only"
-for label in ("CLOCK", "battery", "power", "knob time", "ui shim"):
+for label in ("CLOCK", "battery", "power", "ui shim"):
     for n in parsed[label]:
         EXPECTED_CAT.setdefault(n, "alive")
 # the shared choice BOARD's two selected legs: BOARD_S3 is configure-only
@@ -514,8 +513,7 @@ rows = [("S3 AMOLED\n(466, default target)", BLUE,
         ("knob\n(360, -D KNOB_BOARD=ON)", VIOLET,
          [("UI", "UI"), ("CLOCK", "CLOCK"), ("MOON", "MOON"),
           ("BOARD", "BOARD"), ("battery", "battery"),
-          ("power", "power"), ("knob time", "knob time"),
-          ("ui shim", "ui shim")])]
+          ("power", "power"), ("ui shim", "ui shim")])]
 for y, (label, idc, segs) in enumerate(rows):
     left = 0
     for name, key in segs:

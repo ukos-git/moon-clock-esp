@@ -220,7 +220,7 @@ lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
         if (parent == objects.modem_sleep && !s_caption_lbl) {
             /* Proven legacy box (montserrat 16, 240 px, DOT, centred),
              * mirrored to the TOP band: the foot belongs to the battery
-             * gauge (knob_battery_ui -UI_PX(26)) and the middle to the
+             * gauge (battery_ui -UI_PX(26)) and the middle to the
              * clock column. Starts hidden -- the gated swap writer
              * reveals it only while the text is a real state. */
             lv_obj_t *lbl = lv_label_create(parent);
@@ -327,7 +327,7 @@ void moon_ui_dump_hang_context(void) {
 
 /* ---- home-screen dim parity (the knob power ladder's UI half) ---------
  * The clocks' dim look = hardware 25 % panel + the shared clock widget at
- * UI_CLOCK_ALPHA_PCT (20 %). knob_power owns the LEDC rung; this is the
+ * UI_CLOCK_ALPHA_PCT (20 %). power owns the LEDC rung; this is the
  * object rung for the home screen (the same application point as the
  * shared light-sleep entry, actions.c, applied to the home container). */
 void knob_render_set_home_dim(bool dimmed) {

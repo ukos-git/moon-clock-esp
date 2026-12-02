@@ -46,7 +46,7 @@ the house pattern), nothing hand-placed:
     (action_alarm_triggered), deep sleep, light
     sleep, the transient WiFi sync screen; MODEM_SLEEP
     re-entries are machine bookkeeping. On the knob
-    the two sleep views are the ladder's last-lit frames (knob_power.c
+    the two sleep views are the ladder's last-lit frames (power.c
     deep / light) before the real dim and the real
     esp_deep_sleep_start. The bus
     ladder's italic "no such leg" precedent.
@@ -55,7 +55,7 @@ the house pattern), nothing hand-placed:
     drift gate parses — per-panel reachability, asserted at 17/17 on
     ALL three panels (the manual-time entry is on every board's ring;
     the knob's S3-only absence is gone). The knob's two sleep views
-    are machine-loaded last-lit frames (knob_power.c), reached like
+    are machine-loaded last-lit frames (power.c), reached like
     every other view; the knob just dims its real backlight and
     really deep-sleeps after them.
     A disagreement between the code-parsed graph and the drift-gated
@@ -346,8 +346,8 @@ for y, (label, slug, kind) in zip(ypos, ROWS):
     if kind == "machine":
         drivers = {"alarm": "actions.c",
                    "wifi": "actions.c",
-                   "light-sleep": "actions.c, knob_power.c",
-                   "deep-sleep": "actions.c, knob_power.c"}[slug]
+                   "light-sleep": "actions.c, power.c",
+                   "deep-sleep": "actions.c, power.c"}[slug]
         axl.text(0.06, y, f"no tap leg — machine-driven ({drivers})",
                  va="center", ha="left", style="italic", color=GRAY,
                  fontsize=8.6)

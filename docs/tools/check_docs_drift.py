@@ -87,7 +87,7 @@ KCONFIG_SOURCES = {
     "components/board/Kconfig.projbuild",
 }
 KNOB_SOURCES = {f"components/{p}/Kconfig"
-                for p in ("knob_ui", "knob_time", "knob_power", "knob_battery")}
+                for p in ("knob_ui", "power", "battery")}
 FRAGMENT_FOR = {  # fragment -> sources it alone must cover (coverage pass)
     "kconfig-ui.inc": ["components/ui/Kconfig"],
     "kconfig-clock.inc": ["components/clock/Kconfig"],

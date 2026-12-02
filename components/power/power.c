@@ -1,7 +1,15 @@
 /**
- * @file knob_power.c
- * @brief K7e idle ladder: active -> light sleep (KNOB_DIM_AFTER_S) -> deep
- *        sleep (KNOB_SLEEP_TIMEOUT_S), EXT0 wake on dial-A GPIO 8.
+ * @file power.c
+ * @brief Idle ladder: active -> light sleep (POWER_DIM_AFTER_S) -> deep
+ *        sleep (POWER_SLEEP_TIMEOUT_S), woken by the board's injected
+ *        wake pads (the knob: EXT0 on the dial detent + EXT1 on the
+ *        touch INT).
+ *
+ * The ladder is device-neutral: the board-specific sinks (backlight
+ * setter, wake pads, touch-INT clear) are injected from the entry
+ * point through the power_set_* calls -- the same pattern as the LVGL
+ * lock pair and the dim observer. The knob's entry point is
+ * main/main_knob.c; another board injects its own pads and sinks.
  *
  * The two rungs load the FAMILY's sleep screens on the shared-UI path
  * (CONFIG_KNOB_UI_ENABLE, the default) -- the clocks' posture
@@ -12,20 +20,23 @@
  * esp_deep_sleep_start. Each screen swap is ONE atomic flush (the
  * screen_switched seam) at the CURRENT backlight, and the hardware LEDC
  * ramp writes no pixels. The legacy own-screen view (KNOB_UI_ENABLE=n)
- * has no shared screens: its rungs keep the in-place backlight dim + the
- * dim observer callback.
+ * has no shared screens: its rungs keep the in-place backlight dim
+ * (injected setter) + the dim observer callback.
  *
  * The supervisor is a plain registered task on a 500 ms cadence -- it
  * only delays and logs, so a watchdog on it is a feature. Activity
  * comes from two cheap polls (touch is pushed by main's read callback,
  * the dial count is pulled from knob_board) plus the presentation hold
- * owned by knob_ui. Deep sleep is armed with EXT0 GPIO 8 (in the S3 RTCIO
- * range 0..21 -- the runtime accept from esp_sleep_enable_ext0_wakeup
- * is the bench verdict the plan asked for, logged at arm time); the
- * first-detent miss when the B channel leads is documented in the
- * header and on the device page. KNOB_SLEEP_ALLOW=n keeps the device
- * awake and only LOGS the would-be sleep (the plan's sanctioned
- * log-only bench mode).
+ * owned by knob_ui. Deep sleep is armed on the injected EXT0/EXT1 pads;
+ * the runtime accept from the esp_sleep_enable_* calls is the bench
+ * verdict the plan asked for, logged at arm time (the knob's dial-A
+ * pad sits in the S3 RTCIO range 0..21, so its rejection is the
+ * "unexpected" branch). A rejected pad degrades to the remaining ones;
+ * no accepted pad at all stays awake (never strand the display). The
+ * first-detent miss when the B channel leads (the knob's EC1) is
+ * documented in the header and on the device page. POWER_SLEEP_ALLOW=n
+ * keeps the device awake and only LOGS the would-be sleep (the plan's
+ * sanctioned log-only bench mode).
  */
 #include <stdint.h>
 #include <time.h>
@@ -33,36 +44,32 @@
 #include "clock.h"
 #include "clock_alarm_scheduler.h"
 #include "clock_sntp.h"
+#include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_sleep.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "knob_board.h"
-#include "knob_power.h"
 #include "lvgl.h"
 #include "moon_ui.h"
+#include "power.h"
 #include "screens.h"
 #include "settings_store.h"
 #include "ui.h"
 
-static const char *TAG = "knob_power";
-
-/* Wake pad: encoder A (GPIO 8), active-LOW detent pulse, 10K external
- * pull-up already on the board. */
-#define WAKE_GPIO GPIO_NUM_8
+static const char *TAG = "power";
 
 /* #ifndef-seeded (repo invariant: seed the Kconfig defaults, never
  * redefine the macros). */
-#ifndef CONFIG_KNOB_DIM_AFTER_S
-#define CONFIG_KNOB_DIM_AFTER_S 15
+#ifndef CONFIG_POWER_DIM_AFTER_S
+#define CONFIG_POWER_DIM_AFTER_S 15
 #endif
-#ifndef CONFIG_KNOB_SLEEP_TIMEOUT_S
-#define CONFIG_KNOB_SLEEP_TIMEOUT_S 60
+#ifndef CONFIG_POWER_SLEEP_TIMEOUT_S
+#define CONFIG_POWER_SLEEP_TIMEOUT_S 60
 #endif
-#ifndef CONFIG_KNOB_DIM_DUTY
-#define CONFIG_KNOB_DIM_DUTY 64 /* P1 dim parity: 25 %, the clocks' dusk */
+#ifndef CONFIG_POWER_DIM_DUTY
+#define CONFIG_POWER_DIM_DUTY 64 /* P1 dim parity: 25 %, the clocks' dusk */
 #endif
 #ifndef CONFIG_UI_LIGHT_SLEEP_DIM_PCT
 #define CONFIG_UI_LIGHT_SLEEP_DIM_PCT 25 /* the family light-sleep panel level */
@@ -70,23 +77,33 @@ static const char *TAG = "knob_power";
 #ifndef CONFIG_UI_CLOCK_ALPHA_PCT
 #define CONFIG_UI_CLOCK_ALPHA_PCT 20 /* the family light-sleep clock opacity */
 #endif
-#ifndef CONFIG_KNOB_ALARM_MAX_SLEEP_GAP_S
-#define CONFIG_KNOB_ALARM_MAX_SLEEP_GAP_S 82800
+#ifndef CONFIG_POWER_ALARM_MAX_SLEEP_GAP_S
+#define CONFIG_POWER_ALARM_MAX_SLEEP_GAP_S 82800
 #endif
 
 /* Below this an epoch is not a wall clock (factory default 1970, or a
  * corrupted snapshot): the TIMER arm must not chase it. 2020-09-13. */
 #define EPOCH_PLAUSIBLE_MIN 1600000000LL
 
-static volatile int64_t s_last_activity_us;    /* written by any task, read by the supervisor */
-static volatile bool s_hold;                   /* presentation hold (knob_ui) */
-static bool s_dimmed;                          /* supervisor-private */
-static volatile bool s_sleeping;               /* stable-dark log-only state (KNOB_SLEEP_ALLOW=n) */
-static knob_power_dim_cb_t s_dim_cb;           /* in-place dim observer (legacy own-screen path) */
-static knob_power_lvgl_lock_fn s_lvgl_lock_fn; /* the reentrant wrapper (shared-UI rungs) */
-static knob_power_lvgl_lock_fn s_lvgl_unlock_fn;
+static volatile int64_t s_last_activity_us; /* written by any task, read by the supervisor */
+static volatile bool s_hold;                /* presentation hold (knob_ui) */
+static bool s_dimmed;                       /* supervisor-private */
+static volatile bool s_sleeping;            /* stable-dark log-only state (POWER_SLEEP_ALLOW=n) */
+static power_dim_cb_t s_dim_cb;             /* in-place dim observer (legacy own-screen path) */
+static power_lvgl_lock_fn s_lvgl_lock_fn;   /* the reentrant wrapper (shared-UI rungs) */
+static power_lvgl_lock_fn s_lvgl_unlock_fn;
+static power_backlight_fn s_backlight_fn;  /* legacy own-screen backlight setter */
+static power_touch_clear_fn s_touch_clear; /* drop the pending touch INT before the EXT1 arm */
+static int s_wake_ext0 = -1;               /* injected EXT0 pad (primary wake, active-LOW) */
+static uint64_t s_wake_ext1_mask = 0;      /* injected EXT1 mask (secondary wake, 0 = none) */
 
-void knob_power_set_dim_cb(knob_power_dim_cb_t cb) { s_dim_cb = cb; }
+void power_set_dim_cb(power_dim_cb_t cb) { s_dim_cb = cb; }
+void power_set_backlight(power_backlight_fn fn) { s_backlight_fn = fn; }
+void power_set_touch_clear(power_touch_clear_fn fn) { s_touch_clear = fn; }
+void power_set_wake_pads(int ext0_gpio, uint64_t ext1_mask) {
+    s_wake_ext0 = ext0_gpio;
+    s_wake_ext1_mask = ext1_mask;
+}
 
 /* The UI's LVGL lock (main passes the REENTRANT wrapper pair the knob_ui
  * seam and the boot arm run): the shared-UI rungs take it around the
@@ -98,7 +115,7 @@ void knob_power_set_dim_cb(knob_power_dim_cb_t cb) { s_dim_cb = cb; }
  * parks inside the seam's wrapper re-take with the LVGL task then parked
  * behind it — a frozen home frame, no panic (bench 2026-11-28, the
  * "knob stuck at the wrong time" freeze at the first idle dim). */
-void knob_power_set_lvgl_lock(knob_power_lvgl_lock_fn lock, knob_power_lvgl_lock_fn unlock) {
+void power_set_lvgl_lock(power_lvgl_lock_fn lock, power_lvgl_lock_fn unlock) {
     s_lvgl_lock_fn = lock;
     s_lvgl_unlock_fn = unlock;
 }
@@ -114,7 +131,7 @@ static void ui_lvgl_unlock(void) {
     }
 }
 
-bool knob_power_rule_epochs_around(int64_t now_epoch, int64_t *prev, int64_t *next) {
+bool power_rule_epochs_around(int64_t now_epoch, int64_t *prev, int64_t *next) {
     int hour = 0, minute = 0;
     uint8_t mask = 0;
     if (clock_alarm_get_fixed_rule(&hour, &minute, &mask) != ESP_OK || mask == 0) {
@@ -167,7 +184,7 @@ bool knob_power_rule_epochs_around(int64_t now_epoch, int64_t *prev, int64_t *ne
     return found;
 }
 
-void knob_power_notify_activity(void) {
+void power_notify_activity(void) {
     s_last_activity_us = esp_timer_get_time();
     s_sleeping = false; /* real activity (touch, dial-up) is the ONLY exit
                          * from the log-only dark state -- the supervisor's
@@ -175,58 +192,76 @@ void knob_power_notify_activity(void) {
                          * look on its next pass */
 }
 
-void knob_power_set_hold(bool hold) {
+void power_set_hold(bool hold) {
     s_hold = hold;
     if (!hold) {
-        knob_power_notify_activity(); /* the ladder restarts from now */
+        power_notify_activity(); /* the ladder restarts from now */
     }
 }
 
 static int64_t idle_seconds(void) { return (esp_timer_get_time() - s_last_activity_us) / 1000000; }
 
 static void enter_deep_sleep(int64_t idle) {
-    const esp_err_t wake_err = esp_sleep_enable_ext0_wakeup(WAKE_GPIO, 0);
-    if (wake_err != ESP_OK) {
-        /* RTCIO verdict NO for GPIO 8 (it is inside the 0..21 RTC range,
-         * so this is the "unexpected" branch): never strand the display. */
-        ESP_LOGE(TAG, "EXT0 GPIO %d rejected (%s) -- staying awake", (int)WAKE_GPIO, esp_err_to_name(wake_err));
-        knob_power_notify_activity();
-        return;
+    /* The injected wake pads (board GPIOs, set from the entry point):
+     * the EXT0 pad is the primary wake (active-LOW), the EXT1 mask the
+     * secondary. A rejected pad degrades to the remaining ones; with
+     * none left, stay awake -- never strand the display (the knob's
+     * dial-A pad sits in the S3 RTCIO range 0..21, so its rejection is
+     * the "unexpected" branch; a touch pad rejecting EXT1 leaves the
+     * dial wake, bench 2026-11-11). */
+    bool any_wake = false;
+    if (s_wake_ext0 >= 0) {
+        const esp_err_t wake_err = esp_sleep_enable_ext0_wakeup((gpio_num_t)s_wake_ext0, 0);
+        if (wake_err == ESP_OK) {
+            any_wake = true;
+        } else {
+            ESP_LOGE(TAG, "EXT0 pad %d rejected (%s)", s_wake_ext0, esp_err_to_name(wake_err));
+        }
     }
-#if CONFIG_KNOB_TOUCH_WAKE
-    /* A tap wakes like a detent: EXT1 ANY_LOW on the CST816S INT line
-     * (GPIO 9, an RTC IO). One status read first clears a pending INT
-     * pulse -- a stale low would re-wake the boot instantly (the
-     * boot-loop guard; the INT line idles high on a touched-free chip). */
-    uint16_t tx = 0, ty = 0;
-    bool tp = false;
-    (void)knob_board_touch_read(&tx, &ty, &tp);
-    const esp_err_t ext1_err = esp_sleep_enable_ext1_wakeup(1ULL << GPIO_NUM_9, ESP_EXT1_WAKEUP_ANY_LOW);
-    if (ext1_err != ESP_OK) {
-        ESP_LOGW(TAG, "EXT1 GPIO 9 rejected (%s) -- dial-only wake", esp_err_to_name(ext1_err));
+#if CONFIG_POWER_TOUCH_WAKE
+    if (s_wake_ext1_mask != 0) {
+        /* A tap wakes like a detent: EXT1 ANY_LOW on the board's touch
+         * INT line. One touch status read (the injected clear) first
+         * drops a pending INT pulse -- a stale low would re-wake the
+         * boot instantly (the boot-loop guard; the INT line idles high
+         * on a touch-free chip). */
+        if (s_touch_clear != NULL) {
+            s_touch_clear();
+        }
+        const esp_err_t ext1_err = esp_sleep_enable_ext1_wakeup(s_wake_ext1_mask, ESP_EXT1_WAKEUP_ANY_LOW);
+        if (ext1_err == ESP_OK) {
+            any_wake = true;
+        } else {
+            ESP_LOGW(TAG, "EXT1 pads rejected (%s) -- primary-pad wake only", esp_err_to_name(ext1_err));
+        }
     }
 #endif
+    if (!any_wake) {
+        ESP_LOGE(TAG, "no wake pad accepted -- staying awake");
+        power_notify_activity();
+        return;
+    }
     /* Alarm across real deep sleep (the user's choice): the S3's internal
      * RTC timer wakes at the next fixed-rule time, +/- the RC drift
      * (bench-verified tolerance <= ~0.5 %). The wake decision (fire /
      * hold-to-rule / ignore) is main.c's arbitration; the never-ring-early
      * rule lives there. GPIO-only cases: no fixed rule, implausible
-     * epoch, gap beyond KNOB_ALARM_MAX_SLEEP_GAP_S (weekday-mask holes),
+     * epoch, gap beyond POWER_ALARM_MAX_SLEEP_GAP_S (weekday-mask holes),
      * or a rejected arm. Imminent rules (< 60 s) DEFER the sleep: the
      * board stays awake and the app-level esp_timer fires the alarm. */
-#if CONFIG_KNOB_ALARM_TIMER_WAKE
+#if CONFIG_POWER_ALARM_TIMER_WAKE
     bool timer_armed = false;
     int64_t now_epoch = 0;
     if (clock_get_utc_epoch(&now_epoch) == ESP_OK && now_epoch >= EPOCH_PLAUSIBLE_MIN) {
         int64_t rule_prev = 0, rule_next = 0;
-        if (knob_power_rule_epochs_around(now_epoch, &rule_prev, &rule_next) && rule_next != 0) {
+        if (power_rule_epochs_around(now_epoch, &rule_prev, &rule_next) && rule_next != 0) {
             const int64_t delta = rule_next - now_epoch;
             if (delta < 60) {
                 ESP_LOGI(TAG, "alarm rule in %lld s -- staying awake for the app-level timer", (long long)delta);
-                knob_power_notify_activity();
+                power_notify_activity();
                 return;
             }
-            if (delta > CONFIG_KNOB_ALARM_MAX_SLEEP_GAP_S) {
+            if (delta > CONFIG_POWER_ALARM_MAX_SLEEP_GAP_S) {
                 ESP_LOGI(TAG, "next rule %lld s out (> MAX_SLEEP_GAP) -- GPIO-only sleep", (long long)delta);
             } else if (esp_sleep_enable_timer_wakeup((uint64_t)delta * 1000000ULL) == ESP_OK) {
                 timer_armed = true;
@@ -245,17 +280,17 @@ static void enter_deep_sleep(int64_t idle) {
      * the wake shows the moon at once instead of a dark panel through the
      * Wi-Fi join + NTP window. */
     clock_nvs_save_epoch();
-    ESP_LOGI(TAG, "idle %lld s -- EXT0 GPIO %d accepted%s, deep sleep%s", (long long)idle, (int)WAKE_GPIO,
-#if CONFIG_KNOB_TOUCH_WAKE
+    ESP_LOGI(TAG, "idle %lld s -- wake pads armed (EXT0 pad %d%s), deep sleep%s", (long long)idle, s_wake_ext0,
+#if CONFIG_POWER_TOUCH_WAKE
              " (+EXT1 tap wake)"
 #else
              ""
 #endif
              ,
-#if CONFIG_KNOB_SLEEP_ALLOW
+#if CONFIG_POWER_SLEEP_ALLOW
              " now"
 #else
-             " SKIPPED (KNOB_SLEEP_ALLOW=n: log-only)"
+             " SKIPPED (POWER_SLEEP_ALLOW=n: log-only)"
 #endif
     );
 #if CONFIG_KNOB_UI_ENABLE
@@ -273,12 +308,14 @@ static void enter_deep_sleep(int64_t idle) {
     ui_lvgl_unlock();
     moon_ui_panel_brightness_set(0); /* immediate, mirror-consistent */
 #else
-    knob_board_backlight_set(0);
+    if (s_backlight_fn != NULL) {
+        s_backlight_fn(0); /* immediate, legacy own-screen path */
+    }
 #endif
-#if CONFIG_KNOB_SLEEP_ALLOW
+#if CONFIG_POWER_SLEEP_ALLOW
     esp_deep_sleep_start(); /* does not return */
 #else
-    /* KNOB_SLEEP_ALLOW=n (the programming-session gate, the user's call):
+    /* POWER_SLEEP_ALLOW=n (the programming-session gate, the user's call):
      * the dark state is STABLE until real activity. The old code faked
      * activity here, which un-dimmed the board to full every countdown --
      * the board spent half of each cycle at full brightness with the
@@ -301,7 +338,7 @@ static void supervisor_task(void *arg) {
         }
 
         /* Activity is PUSHED, never pulled from here: touch via
-         * knob_power_notify_activity() (main.c's read_cb) and dial turns
+         * power_notify_activity() (main.c's read_cb) and dial turns
          * via knob_dial.c — which reports per screen, since on HOME the
          * dial is the brightness control and deliberately is NOT
          * activity (the ladder dims/sleeps through dial fiddling). */
@@ -323,8 +360,8 @@ static void supervisor_task(void *arg) {
         const uint32_t cnt_down = settings_deep_sleep_countdown_sec();
         const bool idle_on = settings_idle_timeout_enable();
         const bool deep_on = settings_deep_sleep_countdown_enable();
-        const int64_t dim_s = idle_on ? (idle_to ? (int64_t)idle_to : CONFIG_KNOB_DIM_AFTER_S) : 0;
-        const int64_t countdown = cnt_down ? (int64_t)cnt_down : CONFIG_KNOB_SLEEP_TIMEOUT_S;
+        const int64_t dim_s = idle_on ? (idle_to ? (int64_t)idle_to : CONFIG_POWER_DIM_AFTER_S) : 0;
+        const int64_t countdown = cnt_down ? (int64_t)cnt_down : CONFIG_POWER_SLEEP_TIMEOUT_S;
         const int64_t sleep_s = dim_s + countdown;
 
         const int64_t idle = idle_seconds();
@@ -345,7 +382,9 @@ static void supervisor_task(void *arg) {
             ui_lvgl_unlock();
             moon_ui_panel_brightness_set(100);
 #else
-            knob_board_backlight_set(255);
+            if (s_backlight_fn != NULL) {
+                s_backlight_fn(255);
+            }
             if (s_dim_cb != NULL) {
                 s_dim_cb(false); /* legacy in-place undim (home clock full) */
             }
@@ -375,11 +414,13 @@ static void supervisor_task(void *arg) {
             ESP_LOGI(TAG, "idle %lld s -- light-sleep screen up, LEDC -> %d%%", (long long)idle,
                      (int)CONFIG_UI_LIGHT_SLEEP_DIM_PCT);
 #else
-            knob_board_backlight_set(CONFIG_KNOB_DIM_DUTY);
+            if (s_backlight_fn != NULL) {
+                s_backlight_fn(CONFIG_POWER_DIM_DUTY);
+            }
             if (s_dim_cb != NULL) {
                 s_dim_cb(true); /* legacy in-place dim + the dim observer */
             }
-            ESP_LOGI(TAG, "idle %lld s -- backlight dimmed to %d", (long long)idle, (int)CONFIG_KNOB_DIM_DUTY);
+            ESP_LOGI(TAG, "idle %lld s -- backlight dimmed to %d", (long long)idle, (int)CONFIG_POWER_DIM_DUTY);
 #endif
         }
         if (deep_on && !s_sleeping && countdown > 0 && idle >= sleep_s) {
@@ -388,14 +429,14 @@ static void supervisor_task(void *arg) {
     }
 }
 
-void knob_power_init(void) {
-    knob_power_notify_activity();
+void power_init(void) {
+    power_notify_activity();
     /* 8 K (was 3 K): the shared-UI rungs load the family sleep screens
      * from here -- loadScreen drives ONE atomic whole-panel lv_refr_now
      * (LVGL sw render + QSPI flush), the same work the 8 K lvgl_task
      * does. The ladder otherwise only delays and logs. */
-    xTaskCreate(supervisor_task, "knob_power", 8192, NULL, 4, NULL);
-#if CONFIG_KNOB_SLEEP_ALLOW
+    xTaskCreate(supervisor_task, "power", 8192, NULL, 4, NULL);
+#if CONFIG_POWER_SLEEP_ALLOW
     const char *sleep_mode = "";
 #else
     const char *sleep_mode = " [log-only]";
@@ -408,9 +449,9 @@ void knob_power_init(void) {
     const uint32_t idle_to = settings_idle_timeout_sec();
     const uint32_t cnt_down = settings_deep_sleep_countdown_sec();
     ESP_LOGI(TAG, "power supervisor up (dim %u s%s, sleep +%u s%s [seeds %d/%d s]%s, EXT0 dial-A wake)",
-             (unsigned)(idle_to ? idle_to : (uint32_t)CONFIG_KNOB_DIM_AFTER_S),
+             (unsigned)(idle_to ? idle_to : (uint32_t)CONFIG_POWER_DIM_AFTER_S),
              settings_idle_timeout_enable() ? "" : " (rung OFF)",
-             (unsigned)(cnt_down ? cnt_down : (uint32_t)CONFIG_KNOB_SLEEP_TIMEOUT_S),
-             settings_deep_sleep_countdown_enable() ? "" : " (rung OFF)", (int)CONFIG_KNOB_DIM_AFTER_S,
-             (int)CONFIG_KNOB_SLEEP_TIMEOUT_S, sleep_mode);
+             (unsigned)(cnt_down ? cnt_down : (uint32_t)CONFIG_POWER_SLEEP_TIMEOUT_S),
+             settings_deep_sleep_countdown_enable() ? "" : " (rung OFF)", (int)CONFIG_POWER_DIM_AFTER_S,
+             (int)CONFIG_POWER_SLEEP_TIMEOUT_S, sleep_mode);
 }

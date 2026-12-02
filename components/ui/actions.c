@@ -948,7 +948,7 @@ static lv_timer_t *g_seconds_timer = NULL;
 /* The knob's boot-time stand-in for the wake flow's timer bootstrap.
  * On the clocks the 10 ms UI-tick timer and the 1 s seconds-increment
  * timer arrive with action_wake_screen / action_switch_to_airplane_screen
- * (the wake/idle pair the knob deliberately does not run -- knob_power
+ * (the wake/idle pair the knob deliberately does not run -- power
  * owns its ladder); without this pair the shared home's seconds var
  * only moved at the minute-tick write and the arc sat between minutes.
  * This is the bare create/resume from those handlers WITHOUT their

@@ -77,17 +77,28 @@ config KNOB_TEST_CLASSIFY_STRESS
         Production default 0 = dead.
 
 config KNOB_MOON_TEST_EPOCH
-    int "UTC epoch for the static frame (until knob_time lands, K7d)"
+    int "UTC epoch for the static frame (bench frozen instant)"
     default 1794175200
     help
-        The K7b static moon renders this UTC instant (default
+        The bench static moon renders this UTC instant (default
         2026-11-08T22:00Z -- the milestone's bench date, so the disk
         can be compared against the published phase of the day).
-        K7d's knob_time (esp_sntp over the existing Wi-Fi join)
-        replaces this with the real instant; until then the moon view
-        never claims a "now" it does not have. This value is USED
-        again only under KNOB_TIME_USE_TEST_EPOCH (bench builds):
-        production arms exclusively on an SNTP fix, never here.
+        Production arms exclusively on an SNTP fix (the clock's
+        clock_sntp over the existing Wi-Fi join, since the P0 seam)
+        and never here; this value is USED again only under
+        KNOB_TIME_USE_TEST_EPOCH (bench builds).
+
+config KNOB_TIME_USE_TEST_EPOCH
+    bool "Bench: frozen KNOB_MOON_TEST_EPOCH as now (no SNTP)"
+    default n
+    help
+        Bench builds only: the boot arm treats KNOB_MOON_TEST_EPOCH as
+        a trusted instant and never starts SNTP -- this is what keeps
+        the K7b/K7c frozen-epoch verifications (blood tint at the
+        2025-03-14 eclipse, the single midnight re-bake) reproducible.
+        (Dissolved from knob_time 2026-12-02, whose boot-sync window
+        rides the family's CLOCK_NTP_TIMEOUT_MS instead and whose
+        caption TZ key retired with the legacy own-screen build.)
 
 config KNOB_DEMO_MODE
     bool "Knob demo mode: scripted phase tour (bench comparison)"

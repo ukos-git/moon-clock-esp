@@ -10,19 +10,22 @@
  */
 #include <stdint.h>
 #include <stdio.h>
+#include <sys/time.h> /* settimeofday: the legacy-snapshot adopt */
+#include <time.h>
 
 #include "board_display.h"
 #include "clock.h"
 #include "clock_minute.h"
 #if CONFIG_KNOB_UI_ENABLE
 #include "actions.h"
+#include "battery.h"
+#include "battery_ui.h"
 #include "clock_cb.h"
-#include "knob_battery.h"
-#include "knob_battery_ui.h"
 #include "moon_ui.h"
 #include "ui.h"
 #endif
 #include "clock_sntp.h"
+#include "driver/gpio.h" /* the power ladder's injected wake pads */
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_io.h"
@@ -37,27 +40,88 @@
 #include "freertos/task.h"
 #include "knob_board.h"
 #include "knob_dial.h"
-#include "knob_power.h"
-#include "knob_time.h"
 #include "knob_ui.h"
 #include "lvgl.h"
+#include "nvs.h"
 #include "nvs_flash.h"
+#include "power.h"
 #include "settings_store.h"
 #include "wifi.h"
 
 /* #ifndef-seeded (repo invariant: Kconfig 'n'/absent leaves it
  * UNDEFINED; this seeds the Kconfig default, never redefines it). */
-#ifndef CONFIG_KNOB_TIME_BOOT_SYNC_MS
-#define CONFIG_KNOB_TIME_BOOT_SYNC_MS 20000
+#ifndef CONFIG_POWER_ALARM_GRACE_S
+#define CONFIG_POWER_ALARM_GRACE_S 300
 #endif
-#ifndef CONFIG_KNOB_ALARM_GRACE_S
-#define CONFIG_KNOB_ALARM_GRACE_S 300
-#endif
-#ifndef CONFIG_KNOB_ALARM_LATE_MAX_S
-#define CONFIG_KNOB_ALARM_LATE_MAX_S 900
+#ifndef CONFIG_POWER_ALARM_LATE_MAX_S
+#define CONFIG_POWER_ALARM_LATE_MAX_S 900
 #endif
 
-/* Same plausibility floor as knob_power's TIMER arm (a factory-default
+static const char *TAG = "knob_main";
+
+/* The knob's one-time NVS migration (dissolved from knob_time 2026-12-02):
+ * on a board that never booted this firmware the pre-seam "knob_time"
+ * namespace still holds the instant (one-time adopt + promote into the
+ * clock's "clock"/"epoch" snapshot). Once that snapshot exists it is
+ * rewritten on every SNTP success and before every deep sleep, so the
+ * legacy read never happens again. Migration, not permanent state. */
+#define LEGACY_TIME_NAMESPACE "knob_time"
+#define LEGACY_TIME_KEY "epoch"
+/* Plausibility floor (the clock's NVS-snapshot guard, same number): a
+ * stale snapshot from a reflashed board must never arm a silently-wrong
+ * moon. */
+#define LEGACY_PLAUSIBLE_EPOCH 1609459200LL /* 2021-01-01 */
+
+static void legacy_backlight_set(int duty) { (void)knob_board_backlight_set((uint8_t)duty); }
+
+static void legacy_touch_clear(void) {
+    /* One touch-controller read drops the pending INT pulse before the
+     * EXT1 arm (a stale low would re-wake the boot instantly -- the
+     * boot-loop guard; the CST816S INT line idles high on a
+     * touch-free chip). */
+    uint16_t x = 0, y = 0;
+    bool pressed = false;
+    (void)knob_board_touch_read(&x, &y, &pressed);
+}
+
+static bool time_adopt_legacy_snapshot(void) {
+    nvs_handle_t h;
+    if (nvs_open(LEGACY_TIME_NAMESPACE, NVS_READONLY, &h) != ESP_OK) {
+        return false;
+    }
+    int64_t epoch = 0;
+    const esp_err_t err = nvs_get_i64(h, LEGACY_TIME_KEY, &epoch);
+    nvs_close(h);
+    if (err != ESP_OK || epoch < LEGACY_PLAUSIBLE_EPOCH) {
+        return false;
+    }
+    const struct timeval tv = {.tv_sec = (time_t)epoch, .tv_usec = 0};
+    if (settimeofday(&tv, NULL) != 0) {
+        return false;
+    }
+    /* Honest log: this is the LAST KNOWN instant from the pre-seam
+     * firmware -- the trust flag stays down (clock_sntp decides trust),
+     * and the boot arm says "last known" on glass. */
+    ESP_LOGW(TAG, "adopted legacy '%s' snapshot %lld (last known, untrusted)", LEGACY_TIME_NAMESPACE, (long long)epoch);
+    return true;
+}
+
+/* The wall-clock truth ladder: the clock's "clock"/"epoch" snapshot
+ * first, the pre-seam "knob_time" snapshot (adopt + promote) second.
+ * Either restore is UNSAFE-to-trust by design (the trust flag stays
+ * down until an SNTP fix), so the bool -- not the plausibility of the
+ * raw system clock -- is what may arm a phase: a factory default clock
+ * never shows a silently-wrong moon. */
+static bool time_wall_clock(bool *wall) {
+    *wall = clock_nvs_restore_epoch();
+    if (!*wall && time_adopt_legacy_snapshot()) {
+        *wall = true;
+        (void)clock_nvs_save_epoch(); /* promote into the clock namespace */
+    }
+    return *wall;
+}
+
+/* Same plausibility floor as power's TIMER arm (a factory-default
  * 1970 clock must never arbitrate an alarm). */
 #define EPOCH_PLAUSIBLE_MIN 1600000000LL
 
@@ -67,8 +131,6 @@
  * 2026-11-28). The task logs its own high-water after the window so an
  * outgrowth is visible instead of a silent create failure. */
 #define KNOB_BOOT_TASK_STACK 12288
-
-static const char *TAG = "knob_main";
 
 static esp_lcd_panel_handle_t s_panel;
 static lv_display_t *s_disp;
@@ -113,7 +175,7 @@ static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data) {
         data->point.x = x;
         data->point.y = y;
         data->state = LV_INDEV_STATE_PRESSED;
-        knob_power_notify_activity(); /* K7e: touch is activity */
+        power_notify_activity(); /* K7e: touch is activity */
         if (s_press_logged < 20) {
             s_press_logged++;
             ESP_LOGI(TAG, "touch press (%u,%u) [%u/20]", x, y, (unsigned)s_press_logged);
@@ -199,7 +261,8 @@ static void lvgl_task(void *arg) {
  * (never a guessed phase — the clock's never-a-phantom-alarm
  * discipline). Waits for the background join (K2 retries in place),
  * starts SNTP once an IP is held, takes the fix within
- * KNOB_TIME_BOOT_SYNC_MS: every arm shows the STATIC current phase
+ * CLOCK_NTP_TIMEOUT_MS (the knob pins the family key to 20 s in
+ * sdkconfig.defaults.knob): every arm shows the STATIC current phase
  * (the clock's wake policy -- the knob's own cold-boot sweep retired
  * 2026-11-14), no fix at all leaves "no time" on glass while the task
  * keeps polling cheaply (a late join + uplink still brings the moon
@@ -232,10 +295,10 @@ static void boot_arm_task(void *arg) {
      * only when moon_task exists -- so a slow join + NTP window let the
      * 15 s dim and the 60 s deep sleep fire over a glass that had never
      * shown anything. Hold it here until a presentation owns the hold. */
-    knob_power_set_hold(true);
+    power_set_hold(true);
     if (arg == NULL) {
         ESP_LOGW(TAG, "moon frame not shown — caption stays honest on glass");
-        knob_power_set_hold(false); /* nothing will ever present: ladder free */
+        power_set_hold(false); /* nothing will ever present: ladder free */
         vTaskDelete(NULL);
     }
     int64_t now = 0;
@@ -247,20 +310,14 @@ static void boot_arm_task(void *arg) {
     ESP_LOGW(TAG, "bench build: frozen test epoch, SNTP not started");
 #else
     /* The clock component's snapshot discipline (the P4's path, now the
-     * knob's too): restore the "clock"/"epoch" NVS backup; on a board
-     * that never booted this firmware, the pre-seam "knob_time"
-     * namespace still holds the instant (one-time adopt + promote).
-     * Either restore is UNSAFE-to-trust by design (the trust flag stays
-     * down until an SNTP fix), so the `wall` bool — not the plausibility
-     * of the raw system clock — is what may arm a phase: a factory
-     * default clock never shows a silently-wrong moon. */
-    bool wall = clock_nvs_restore_epoch();
-    if (!wall) {
-        wall = knob_time_adopt_legacy_snapshot();
-        if (wall) {
-            (void)clock_nvs_save_epoch(); /* promote into the clock namespace */
-        }
-    }
+     * knob's too): the "clock"/"epoch" NVS backup, with the pre-seam
+     * "knob_time" namespace (one-time adopt + promote) as the fallback
+     * on a board that never booted this firmware. Either restore is
+     * UNSAFE-to-trust by design (the trust flag stays down until an SNTP
+     * fix), so the `wall` bool — not the plausibility of the raw system
+     * clock — is what may arm a phase: a factory default clock never
+     * shows a silently-wrong moon. */
+    bool wall = time_wall_clock(&wall);
     /* Never-black wake (the 2026-11-22 capture measured the glass black
      * ~9.2 s on a tap wake -- worst case ~24 s behind the 20 s NTP
      * window): the saved-frame warm arm now runs in app_main BEFORE
@@ -307,7 +364,7 @@ static void boot_arm_task(void *arg) {
         vTaskDelay(pdMS_TO_TICKS(100));
     }
     if (wifi_manager_is_connected()) {
-        have_time = (clock_sync_time_from_ntp(CONFIG_KNOB_TIME_BOOT_SYNC_MS) == ESP_OK);
+        have_time = (clock_sync_time_from_ntp(CONFIG_CLOCK_NTP_TIMEOUT_MS) == ESP_OK);
     } else {
         ESP_LOGW(TAG, "Wi-Fi never came up — no NTP attempt");
     }
@@ -364,7 +421,7 @@ static void boot_arm_task(void *arg) {
                 /* Nothing will present until a fix lands: the ladder
                  * stays free so an untouched board still sleeps (the
                  * dial/tap wake re-runs this arm). */
-                knob_power_set_hold(false);
+                power_set_hold(false);
             }
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
@@ -385,7 +442,7 @@ static void boot_arm_task(void *arg) {
          * now instead of 0). */
     }
 #endif
-#if CONFIG_KNOB_ALARM_TIMER_WAKE && CONFIG_KNOB_UI_ENABLE
+#if CONFIG_POWER_ALARM_TIMER_WAKE && CONFIG_KNOB_UI_ENABLE
     /* The boot-fix path never reads `now` (only the snapshot/late-fix
      * branches did) -- the rule math runs against the wall clock, which
      * is fresh right after a successful boot fix. */
@@ -401,22 +458,21 @@ static void boot_arm_task(void *arg) {
      * early; implausible/absent time falls through to a normal wake. */
     if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER && now >= EPOCH_PLAUSIBLE_MIN) {
         int64_t rule_prev = 0, rule_next = 0;
-        if (knob_power_rule_epochs_around(now, &rule_prev, &rule_next)) {
+        if (power_rule_epochs_around(now, &rule_prev, &rule_next)) {
             const int64_t late = (rule_prev != 0) ? (now - rule_prev) : INT64_MAX;
             const int64_t early = (rule_next != 0) ? (rule_next - now) : INT64_MAX;
             bool alarm_fire = false;
-            if (late <= CONFIG_KNOB_ALARM_GRACE_S) {
+            if (late <= CONFIG_POWER_ALARM_GRACE_S) {
                 ESP_LOGI(TAG, "TIMER wake %lld s after the rule -- alarm visual now", (long long)late);
                 alarm_fire = true;
-            } else if (early <= CONFIG_KNOB_ALARM_LATE_MAX_S) {
+            } else if (early <= CONFIG_POWER_ALARM_LATE_MAX_S) {
                 ESP_LOGI(TAG, "TIMER wake %lld s EARLY -- holding dark at 1 Hz (never rings early)", (long long)early);
                 int64_t remaining = early;
                 bool lost_clock = false;
                 while (remaining > 0) {
                     vTaskDelay(pdMS_TO_TICKS(1000));
                     int64_t cur = 0, p2 = 0, n2 = 0;
-                    if (clock_get_utc_epoch(&cur) != ESP_OK || !knob_power_rule_epochs_around(cur, &p2, &n2) ||
-                        n2 == 0) {
+                    if (clock_get_utc_epoch(&cur) != ESP_OK || !power_rule_epochs_around(cur, &p2, &n2) || n2 == 0) {
                         lost_clock = true; /* cannot judge the rule any more */
                         break;
                     }
@@ -509,7 +565,7 @@ void app_main(void) {
      * the alarm
      * screen's only awake dismiss is this direct indev PRESSED
      * callback, and the knob never registered it — the idle-wake path
-     * the clocks pair it with does not exist here (knob_power owns the
+     * the clocks pair it with does not exist here (power owns the
      * ladder), so a ringing panel had NO way out but the ring cap.
      * The dismiss runs action_wake_screen's alarm branch (ring stop +
      * straight to the airplane screen), a subset the knob answers
@@ -536,13 +592,24 @@ void app_main(void) {
         ESP_LOGW(TAG, "settings.txt load (%s) — keeping Kconfig defaults", esp_err_to_name(settings_err));
     }
 
+    /* The power ladder's board sinks (the component is device-neutral):
+     * the wake pads (EXT0 on the dial detent, encoder A GPIO 8,
+     * active-LOW; EXT1 ANY_LOW on the CST816S touch INT, GPIO 9), the
+     * touch-INT clear the EXT1 arm runs before sleeping, and the legacy
+     * own-screen backlight setter (the shared-UI rungs ride the seam's
+     * moon_ui_panel_* brightness sets instead). The pads' RTCIO verdict
+     * stays the bench's at esp_sleep_enable_* time, logged at arm. */
+    power_set_wake_pads(GPIO_NUM_8, 1ULL << GPIO_NUM_9);
+    power_set_touch_clear(legacy_touch_clear);
+    power_set_backlight(legacy_backlight_set);
+
     /* K7e/P2 idle ladder: dim after idle_timeout_sec (the light-sleep
-     * roller, seeded by KNOB_DIM_AFTER_S), deep sleep (EXT0 dial-A
-     * GPIO8) one deep-sleep countdown after that (KNOB_SLEEP_TIMEOUT_S
+     * roller, seeded by POWER_DIM_AFTER_S), deep sleep (EXT0 dial-A
+     * GPIO8) one deep-sleep countdown after that (POWER_SLEEP_TIMEOUT_S
      * seed). AFTER settings_store_load so the banner quotes the real
      * store pair; boots active, the boot presentation holds the ladder
      * from knob_ui, every dial detent / tap is activity. */
-    knob_power_init();
+    power_init();
 
     /* Software time base (CLOCK_USE_PCF85063A=n, the P4's posture):
      * esp_timer countdown/alarm arming, SNTP + NVS epoch snapshot
@@ -608,13 +675,7 @@ void app_main(void) {
      * (was 8192; the knob_boot 4 K overflow history is the reason the
      * size is the VERIFIED 16 K, not a guess). */
     {
-        bool wall = clock_nvs_restore_epoch();
-        if (!wall) {
-            wall = knob_time_adopt_legacy_snapshot();
-            if (wall) {
-                (void)clock_nvs_save_epoch(); /* promote into the clock namespace */
-            }
-        }
+        bool wall = time_wall_clock(&wall);
         int64_t warm_now = 0;
         if (wall && clock_get_utc_epoch(&warm_now) == ESP_OK && warm_now >= EPOCH_PLAUSIBLE_MIN) {
             (void)knob_ui_show_moon(warm_now);
@@ -623,14 +684,14 @@ void app_main(void) {
     }
     ui_init();
     /* The family per-second chain (the clocks' registrations, minus the
-     * idle pair -- knob_power owns the knob's ladder): minute labels,
+     * idle pair -- power owns the knob's ladder): minute labels,
      * alarm display + expiry -> silent alarm visual. */
     clock_register_time_update_callback((clock_update_cb_t)action_update_clock_display);
     clock_register_alarm_update_callback((clock_update_cb_t)action_update_alarm_display);
     clock_register_alarm_trigger_callback((clock_update_cb_t)action_alarm_triggered);
     /* The 10 ms UI-tick + 1 s seconds-increment lv_timers: on the clocks
      * these arrive with action_wake_screen, which the knob never runs
-     * (knob_power owns the ladder) -- without them the shared home's
+     * (power owns the ladder) -- without them the shared home's
      * seconds arc sat frozen between minute ticks (user 2026-11-10).
      * Creation-phase call (lvgl_task does not exist yet), like ui_init. */
     action_ensure_ui_timers();
@@ -645,7 +706,7 @@ void app_main(void) {
      * 2026-11-28: the freeze at the first idle dim). The legacy
      * in-place dim observer is not wired on this path: the screens
      * carry the dusk look. */
-    knob_power_set_lvgl_lock(knob_ui_lvgl_lock, knob_ui_lvgl_unlock);
+    power_set_lvgl_lock(knob_ui_lvgl_lock, knob_ui_lvgl_unlock);
     /* P2 dial input: tap-to-commit listeners on the settings roots +
      * dial task (encoder deltas -> cursor steps, every turn is
      * activity). Runs in the single-threaded UI-creation phase, like
@@ -654,15 +715,15 @@ void app_main(void) {
     /* P4 battery gauge: ADC1 ch0 (GPIO1 sense behind the divider,
      * placeholder LiPo calibration) + the "NN %" label at the foot of
      * the shared home, refreshed once a minute. Inert with
-     * KNOB_BATTERY_GAUGE=n or a failed ADC init. */
-    knob_battery_init();
-    knob_battery_ui_attach();
+     * BATTERY_GAUGE=n or a failed ADC init. */
+    battery_init();
+    battery_ui_attach();
 #else
     knob_ui_create();
     /* Legacy own-screen view (KNOB_UI_ENABLE=n): no shared screens, so
      * the ladder keeps the in-place dim -- the dim observer drops the
      * home clock to UI_CLOCK_ALPHA_PCT and hides the seconds arc. */
-    knob_power_set_dim_cb(knob_render_set_home_dim);
+    power_set_dim_cb(knob_render_set_home_dim);
     if (assets_ready) {
         /* K7d: the honest pre-frame state while boot_arm_task chases an
          * NTP fix ("moon unavailable" stays if the buffers failed). */

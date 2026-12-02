@@ -311,7 +311,7 @@ On the knob, the sketch below shows that the renderer has the highest priority (
 It polls the dial every ``ENC_POLL_MS`` (3 ms, ``knob_board_encoder.c``).
 With ``CONFIG_FREERTOS_HZ=100``, ``pdMS_TO_TICKS(3)`` is 0, so the clamp ``poll < 1 ? 1 : poll`` makes it one tick, 10 ms in effect.
 ``dial_start`` spawns ``knob_dial`` (priority 5, 4 KiB, a 20 ms step plus the dim consumer).
-``power_init`` spawns ``knob_power`` (priority 4, 8 KiB): the 500 ms sleep ladder, the EXT0 dial wake and the EXT1 tap wake on GPIO 9; the shared-UI rungs load the family sleep screens from here.
+``power_init`` spawns ``power`` (priority 4, 8 KiB): the 500 ms sleep ladder, the EXT0 dial wake and the EXT1 tap wake on GPIO 9; the shared-UI rungs load the family sleep screens from here.
 The one-shot ``knob_boot`` (priority 6, 12 KiB) runs the NTP window and arms the screen loads' whole-panel flush.
 Its create is checked, because it must fit under the internal-RAM ceiling, and the task logs its own stack high-water mark.
 The knob has no IMU (the ``imu`` component's stub ``imu_stub.c`` answers ``ready=false``) and no RTC.
@@ -335,7 +335,7 @@ The hourly and boot producers (the sketch's "replay") read the microSD card (S3 
 The P4's boot and on-demand sync crosses SDIO to the remote C6.
 ``CO5300``, ``SH8601`` and ``JD9365`` are the three panels of the family.
 The knob's CST816S INT line (GPIO 9) is wired but not polled: it is the EXT1 tap wake.
-The battery ``lv_timer`` reads ADC1_CH0 (GPIO 1) every 60 s (``knob_battery_ui.c``).
+The battery ``lv_timer`` reads ADC1_CH0 (GPIO 1) every 60 s (``battery_ui.c``).
 
 .. figure:: ../_graphs/task-roster-chips.svg
    :alt: The silicon opened: the painter queries the panels and touch chips every 33 ms, the IMU once a second, the RTC every 1.3 s; the bake tasks read the card, wifi_sync talks to the remote C6 over SDIO, play_task drives the codec, and the knob tasks read the dial and the battery ADC.
@@ -519,7 +519,7 @@ The strip staging and the witnesses are in ``docs/_graphs/flush-path.d2`` (:doc:
 
 The knob has one key.
 ``s_lvgl_mux`` is created in the knob's ``main/main_knob.c`` and handed into the seam (``knob_ui_set_lvgl_lock``).
-The power ladder gets the same reentrant lock and unlock pair through ``knob_power_set_lvgl_lock``; the component cycle forbids a direct ``REQUIRES``, so the pair is passed as functions.
+The power ladder gets the same reentrant lock and unlock pair through ``power_set_lvgl_lock``; the component cycle forbids a direct ``REQUIRES``, so the pair is passed as functions.
 ``knob_ui.c`` owns the only physical take (``portMAX_DELAY``) inside a holder-and-depth wrapper, because "a FreeRTOS mutex is NOT recursively takable by its owner".
 A re-entry from the same task is ``s_lvgl_depth++``, and an unlock from a task that does not hold the key logs and is ignored.
 The eighteen entries sit in five files:
@@ -528,7 +528,7 @@ The eighteen entries sit in five files:
 - five in ``main/main_knob.c``: the painter's park loop (held across ``lv_timer_handler`` for 10–20 ms), the transient Wi-Fi arm, the two modem-sleep swaps and the alarm wake;
 - the dial commit in ``knob_dial.c``;
 - the seam's two legs in ``knob_moon_render.c`` (refresh and home dim);
-- the ladder's three rung legs in ``knob_power.c`` (deep arm, un-dim, dim).
+- the ladder's three rung legs in ``power.c`` (deep arm, un-dim, dim).
 
 The knob has no panel key.
 ``moon_ui.c`` is excluded wholesale (component ``ui``'s CMakeLists empties ``UI_BOARD_SRCS`` under ``KNOB_BOARD``), and the seam that implements ``moon_ui.h`` has no mutex at all; its ``moon_ui_init`` is a shim (``knob_moon_render.c``).

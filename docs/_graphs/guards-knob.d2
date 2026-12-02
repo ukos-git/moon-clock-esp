@@ -2,7 +2,7 @@
 # entries feeding ONE physical take. s_lvgl_mux is created in knob
 # main/main_knob.c and handed into the seam at
 # (knob_ui_set_lvgl_lock) and into the power ladder at
-# (knob_power_set_lvgl_lock, the
+# (power_set_lvgl_lock, the
 # SAME reentrant pair — 2026-11-28: the ladder's old raw take of the
 # mutex + the seam's re-take inside loadScreen parked the supervisor
 # on its own non-recursive lock at the first idle dim; the component
@@ -19,7 +19,7 @@
 # lv_timer_handler (10–20 ms), the transient-WiFi arm, the two
 # modem-sleep swaps, the alarm wake), the dial commit
 # knob_dial.c, the seam's two legs knob_moon_render.c
-# (refr + home dim), and the ladder's three rung legs knob_power.c
+# (refr + home dim), and the ladder's three rung legs power.c
 # (deep arm, undim, dim rung — the screen loads run
 # from the supervisor task, the 2026-11-25 manual time entry; since
 # 2026-11-28 they ride the wrapper instead of taking the mutex raw,
@@ -43,7 +43,7 @@ e_ku: "7 legs in knob_ui.c — last-frame lander,\nswap apply, invalidate · [BF
 e_main: "knob main_knob.c — 5: painter park \nheld ACROSS lv_timer_handler,\nWiFi · modem · alarm " {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-e_mixed: "dial commit · seam refr+dim\n · ladder rungs \n(knob_power — through the SAME wrapper)" {
+e_mixed: "dial commit · seam refr+dim\n · ladder rungs \n(power — through the SAME wrapper)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 wrapper: "wrapper — holder+depth:\nre-entry = depth++,\nnon-owner unlock ignored" {

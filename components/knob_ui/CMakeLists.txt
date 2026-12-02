@@ -15,14 +15,14 @@
 # seam objects link but nothing ever calls them (legacy own-screen view);
 # the shared UI's static lib is never pulled either, exactly as before.
 set(KNOB_UI_SRCS "knob_ui.c" "knob_moon_render.c" "knob_alarm_audio_stub.c" "knob_dial.c"
-                 "knob_battery_ui.c")
-# knob_battery is LITERAL (early requirements pass): the KNOB_BATTERY_GAUGE
+                 "battery_ui.c")
+# battery is LITERAL (early requirements pass): the BATTERY_GAUGE
 # gate is runtime inside the component, so the overlay always links.
 # moon is LITERAL too: knob_ui.c includes moon.h + moon_assets/moon_event
 # (the bake core's gray->LUT seam, folded in from knob_moon 2026-12-02).
 # esp_timer + log are LITERAL too: the bake core's esp_timer_get_time
 # bench line + ESP_LOG use is direct, not transitive.
-set(KNOB_UI_DEPS lvgl knob_board moon esp_timer log clock knob_power ui knob_battery)
+set(KNOB_UI_DEPS lvgl knob_board moon esp_timer log clock power ui battery)
 # Gated on KNOB_BOARD (promoted into the early pass by the root CMakeLists):
 # the seam + dial + battery overlay are knob-specific, so off the knob the
 # component registers with no SRCS (the shared `ui` TUs the seam depends on

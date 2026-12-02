@@ -73,8 +73,8 @@ Every bar parsed at figure time (the house pattern):
       #define CONFIG_FREERTOS_HZ 100 (knob sdkconfig.h) -> the
       effective poll is 1 tick = 10 ms.
   battery: lv_timer_create(battery_timer_cb, 60000) at
-      knob_battery_ui.c; adc_oneshot on "GPIO 1 (ADC1_CH0"
-      (knob_battery.c header comment).
+      battery_ui.c; adc_oneshot on "GPIO 1 (ADC1_CH0"
+      (battery.c header comment).
   classify: xTaskCreatePinnedToCoreWithCaps "moon_event" at
       configMAX_PRIORITIES - 4 with MALLOC_CAP_SPIRAM (moon_ui.c,
       "IDLE1 is not WDT-watched") — the ~2 s day search, 1/day; the
@@ -121,9 +121,9 @@ KNOB_ENC = os.path.join(ROOT, "components", "knob_board",
 KNOB_TOUCH = os.path.join(ROOT, "components", "knob_board",
                           "knob_board_touch.c")
 KNOB_BATT_UI = os.path.join(ROOT, "components", "knob_ui",
-                            "knob_battery_ui.c")
-KNOB_BATT = os.path.join(ROOT, "components", "knob_battery",
-                         "knob_battery.c")
+                            "battery_ui.c")
+KNOB_BATT = os.path.join(ROOT, "components", "battery",
+                         "battery.c")
 GT911_H = os.path.join(ROOT, "managed_components",
                        "espressif__esp_lcd_touch_gt911", "include",
                        "esp_lcd_touch_gt911.h")

@@ -34,9 +34,10 @@ house pattern):
        the annotation the attempt count)
   CLOCK_NTP_TIMEOUT_MS (Kconfig 10000)     components/clock/Kconfig
       (the synchronous boot fix window inside clock_init)
-  KNOB_TIME_BOOT_SYNC_MS (Kconfig 20000)   components/knob_time/Kconfig
-      (the knob's fix window; after it the glass arms on the NVS
-       snapshot as "last known")
+  CLOCK_NTP_TIMEOUT_MS (defconfig 20000)   sdkconfig.defaults.knob
+      (the knob's fix window -- the family key, pinned 20 s in the
+       knob's defconfig since knob_time dissolved 2026-12-02; after
+       it the glass arms on the NVS snapshot as "last known")
   while (!connected) <= 15000              main/main_knob.c
       (the join wait before any NTP attempt)
   #define HOURLY_BUDGET_MS 5000            components/ui/moon_ui.c
@@ -66,8 +67,7 @@ import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 CLOCK_KCONFIG = os.path.join(ROOT, "components", "clock", "Kconfig")
-KNOB_TIME_KCONFIG = os.path.join(
-    ROOT, "components", "knob_time", "Kconfig")
+KNOB_DEFAULTS = os.path.join(ROOT, "sdkconfig.defaults.knob")
 MOON_UI = os.path.join(ROOT, "components", "ui", "moon_ui.c")
 ACTIONS = os.path.join(ROOT, "components", "ui", "actions.c")
 WIFI = os.path.join(ROOT, "components", "wifi", "wifi.c")
@@ -103,6 +103,14 @@ def kconfig_default(path: str, symbol: str, name: str = "") -> int:
     m = re.search(r"^[ \t]+default (\d+)", block, re.M)
     if not m:
         raise SystemExit(f"{symbol}: no literal default in {name}")
+    return int(m.group(1))
+
+
+def defconfig_int(path: str, symbol: str, name: str) -> int:
+    """A pin in a sdkconfig.defaults* file: ``CONFIG_<symbol>=<int>``."""
+    m = re.search(rf"^CONFIG_{symbol}=(\d+)$", _read(path), re.M)
+    if not m:
+        raise SystemExit(f"{symbol}: no CONFIG_{symbol}= pin in {name}")
     return int(m.group(1))
 
 
@@ -155,8 +163,8 @@ def main() -> None:
                             r"[\s\S]{0,200}?vTaskDelay\(pdMS_TO_TICKS\((\d+)\)\)",
                             "scan retry gap")
     ntp = kconfig_default(CLOCK_KCONFIG, "CLOCK_NTP_TIMEOUT_MS", "clock/Kconfig")
-    knob_fix = kconfig_default(KNOB_TIME_KCONFIG, "KNOB_TIME_BOOT_SYNC_MS",
-                               "knob_time/Kconfig")
+    knob_fix = defconfig_int(KNOB_DEFAULTS, "CLOCK_NTP_TIMEOUT_MS",
+                             "sdkconfig.defaults.knob")
     join = c_regex_int(KNOB_MAIN, r"waited < (\d+) && !wifi_manager_is_connected",
                        "knob join wait")
     hourly = c_define(MOON_UI, "HOURLY_BUDGET_MS")
@@ -180,8 +188,8 @@ def main() -> None:
          "clock/Kconfig"),
         (f"knob join wait\nwhile (!connected) <=", join, TEAL, False,
          "main/main_knob.c"),
-        (f"knob NTP fix window\nKNOB_TIME_BOOT_SYNC_MS", knob_fix, TEAL, True,
-         "knob_time/Kconfig"),
+        (f"knob NTP fix window\nCLOCK_NTP_TIMEOUT_MS (pin)", knob_fix, TEAL,
+         True, "sdkconfig.defaults.knob"),
         (f"hourly producer budget\nHOURLY_BUDGET_MS", hourly, VIOLET, False,
          "moon_ui.c"),
         (f"boot clock-wait budget\nBOOT_CLOCK_WAIT_MS", boot_wait, VIOLET, True,

@@ -99,8 +99,7 @@ KNOB_MAIN = os.path.join(ROOT, "main", "main_knob.c")
 KNOB_DIAL = os.path.join(ROOT, "components", "knob_ui", "knob_dial.c")
 KNOB_RENDER = os.path.join(ROOT, "components", "knob_ui",
                            "knob_moon_render.c")
-KNOB_POWER = os.path.join(ROOT, "components", "knob_power",
-                          "knob_power.c")
+KNOB_POWER = os.path.join(ROOT, "components", "power", "power.c")
 SNTP = os.path.join(ROOT, "components", "clock", "clock_sntp.c")
 CLOCK_C = os.path.join(ROOT, "components", "clock", "clock.c")
 WIFI = os.path.join(ROOT, "components", "wifi", "wifi.c")
@@ -407,20 +406,20 @@ def main() -> None:
            "main.c's local forwarder")
     count(kd, r"knob_ui_lvgl_lock\(\);", "dial entry", 1)
     count(kr, r"knob_ui_lvgl_lock\(\);", "seam entries (refr + home dim)", 2)
-    # knob_power.c's rung entries ride the SAME reentrant wrapper (2026-11-28:
+    # power.c's rung entries ride the SAME reentrant wrapper (2026-11-28:
     # the old raw take + the seam's re-take inside loadScreen would park the
     # supervisor on its own non-recursive lock). So the mux has ONE physical
     # take site (the wrapper) and 18 wrapper entries; the component cycle
-    # (knob_ui REQUIRES knob_power) is why the pair is passed as functions.
+    # (knob_ui REQUIRES power) is why the pair is passed as functions.
     kp = _read(KNOB_POWER)
     count(kp, r"ui_lvgl_lock\(\);", "the ladder's 3 rung entries "
           "(deep arm, undim, dim)", 3)
-    expect(kp, r"void knob_power_set_lvgl_lock\(knob_power_lvgl_lock_fn lock, "
-               r"knob_power_lvgl_lock_fn unlock\)",
-           "knob_power.c's shared-wrapper wiring")
+    expect(kp, r"void power_set_lvgl_lock\(power_lvgl_lock_fn lock, "
+               r"power_lvgl_lock_fn unlock\)",
+           "power.c's shared-wrapper wiring")
     # regression guard: the ladder must NOT take the mutex raw anymore.
     if re.search(r"xSemaphoreTake\(s_lvgl_mux", kp):
-        raise SystemExit("knob_power.c took s_lvgl_mux raw again — the "
+        raise SystemExit("power.c took s_lvgl_mux raw again — the "
                          "re-entrant wrapper is the only sanctioned take")
     expect(km, r"lvgl_lock\(\);\s*\n\s*uint32_t wait_ms = "
                r"lv_timer_handler\(\);", "the hold across lv_timer_handler")
@@ -447,8 +446,8 @@ def main() -> None:
     actions = _read(os.path.join(ROOT, "components", "ui", "actions.c"))
     count(actions, r"clock_sync_time_from_ntp\(CONFIG_CLOCK_NTP_TIMEOUT_MS\)",
           "the wake sync fix", 1)
-    expect(km, r"#define CONFIG_KNOB_TIME_BOOT_SYNC_MS 20000",
-           "the knob boot fix seed")
+    count(km, r"clock_sync_time_from_ntp\(CONFIG_CLOCK_NTP_TIMEOUT_MS\)",
+          "the knob boot fix (family key, 20 s pinned in the defconfig)", 1)
     count(km, r"clock_sntp_sync\(2000\)", "the knob's 2 s retry", 1)
     expect(km, r"wifi_manager_init\(\)",
            "the knob joins through the shared manager")

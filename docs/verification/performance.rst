@@ -475,9 +475,10 @@ caption, until the fresh bake lands.
 
 The device's own sources set the bound on the wait. The generator,
 ``docs/tools/gen_perf_boot.py``, parses the wait constants from
-``components/ui/moon_ui.c`` and ``components/knob_time/Kconfig`` at
-figure time and quotes the 2026-12-02 bench beside them, so figure and
-source cannot drift apart. Bench times count from the boot producer's
+``components/ui/moon_ui.c`` and ``sdkconfig.defaults.knob`` (the knob's
+``CLOCK_NTP_TIMEOUT_MS`` pin, since the ``knob_time`` component dissolved
+in December 2026) at figure time and quotes the 2026-12-02 bench beside
+them, so figure and source cannot drift apart. Bench times count from the boot producer's
 start.
 
 - ``BOOT_CLOCK_WAIT_MS`` (**30 s**, a ``#define`` in ``moon_ui.c``)
@@ -1830,7 +1831,7 @@ The generator is ``docs/tools/gen_perf_config.py``. Its parsers read:
 
 - the ten Kconfig files;
 - the ``kconfig-*.inc`` fragments, including the
-  ``KNOB_BATTERY_DIV_NUM`` / ``_DEN`` shared-prefix idiom;
+  ``BATTERY_DIV_NUM`` / ``_DEN`` shared-prefix idiom;
 - the ``UI_BOARD_SRCS`` set from ``components/ui/CMakeLists.txt``;
 - the ``CONFIG_*`` tokens of every ``.c``/``.h``/``.cpp`` under
   ``components/`` and ``main/``;
@@ -2047,7 +2048,7 @@ reachability matrix** of :doc:`the UI index <../ui/index>` (17/17/17).
 The exact set of absent screens is asserted: none — every board
 reaches all 17 screens. The knob's two sleep views are machine
 rows too — the ladder loads the family screens as its last-lit frames
-(``knob_power.c``), then dims the real backlight or runs the real
+(``power.c``), then dims the real backlight or runs the real
 ``esp_deep_sleep_start`` after them. On the knob a "tap" is a
 dial-click; ``docs/_graphs/input-chain.d2`` shows who reads the finger.
 
@@ -2602,7 +2603,7 @@ from the live sources**. Its parsers are the gate: they fail with
 * The knob's mux is pinned to **one** take site: the ``knob_ui.c``
   wrapper take behind the holder-and-depth guard ("NOT recursively
   takable", the non-owner guard). The shared-UI rungs' entry in
-  ``knob_power.c`` (``knob_power_set_lvgl_lock``) rides the same
+  ``power.c`` (``power_set_lvgl_lock``) rides the same
   wrapper. A raw take there would park the supervisor on its own
   non-recursive lock inside the seam's re-take, so the ladder is
   regression-asserted mutex-raw-free. The wrapper's
