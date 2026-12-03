@@ -8,7 +8,7 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,737,280 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
+Today the S3 binary is 1,737,264 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
 The P4 binary is 1,898,336 B against 9216 K (80 % free), and the knob's is 1,500,192 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
@@ -41,9 +41,9 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,737,280 B (0x1a8240)
+     - 1,737,264 B (0x1a8230)
      - 2,097,152 B (2048 K)
-     - 359,872 B (17 %)
+     - 359,888 B (17 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
      - 1,898,336 B (0x1cf760)
@@ -326,7 +326,7 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               two legacy settings.txt keys
                                               dropped (issue #5); −336 B net;
                                               17% under the ceiling
-   binary    1,737,280 B  (0x1a8240)  current (measured 2026-12-02) — the
+   binary    1,737,280 B  (0x1a8240)  the 2026-12-02 take — the
                                               moon component built at -O2
                                               (issue #7, flash only, nothing
                                               in IRAM), the bracketed lunation
@@ -334,6 +334,13 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               chunks (issue #8) and the boot
                                               sync skip; +2,928 B net; 17%
                                               under the ceiling
+   binary    1,737,264 B  (0x1a8230)  current (measured 2026-12-03, a
+                                              clean build against the
+                                              committed dependencies.lock,
+                                              matching CI) — the transient
+                                              WiFi screen hides the time;
+                                              −16 B against the row above;
+                                              17% under the ceiling
 
 The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.
