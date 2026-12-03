@@ -8,7 +8,9 @@ System architecture
    Page type: explanation.
 
 This page is the map of the firmware.
-It names the tasks and the CPU core each runs on, the buffers that hold a moon image, the two locks that guard them, and the rules every change must keep.
+It names the tasks and the CPU core each one runs on.
+It names the buffers that hold a moon image and the two locks that guard them.
+It lists the rules every change must keep.
 The other pages of this section refer back to it, so read it first.
 
 The C4 model of the project
@@ -93,7 +95,8 @@ These are the rules a change must keep.
 
 Two more properties shape the code.
 The physics is portable.
-The moon core (ephemeris, bake, relief, rotation, the colour table) is a C library with no dependencies, and it compiles unchanged into the device and the host simulator (:doc:`the C core <core-c>`).
+The moon core (ephemeris, bake, relief, rotation, the colour table) is a C library with no dependencies.
+It compiles unchanged into the device and the host simulator (:doc:`the C core <core-c>`).
 Everything specific to a board sits above it: the board shim, the LVGL screens, the panel write path.
 The display is also the sleep surface.
 Light sleep shows the same frame, dimmed by the same ramp, so a sleep transition is a brightness change and not a separate animation.
@@ -157,10 +160,11 @@ Its ``knob_*`` sibling components answer the board-coupled REQUIREs, while the s
 Read the stack top-down: each box calls the boxes below it.
 The ``components/moon`` core calls nothing; :doc:`the C core <core-c>` walks it.
 The pages that own each layer have the per-file detail:
-the clock files are in :doc:`the clock and sleep machine <clock-sleep>`,
-the UI files in :doc:`the animation pipelines <animations>` and :doc:`the clock and sleep machine <clock-sleep>`,
-the core in :doc:`the C core <core-c>`,
-and the shim and BSPs in :doc:`the display pipeline <display>` and :doc:`the P4 port <p4-port>`.
+
+- the clock files: :doc:`the clock and sleep machine <clock-sleep>`;
+- the UI files: :doc:`the animation pipelines <animations>` and :doc:`the clock and sleep machine <clock-sleep>`;
+- the core: :doc:`the C core <core-c>`;
+- the shim and BSPs: :doc:`the display pipeline <display>` and :doc:`the P4 port <p4-port>`.
 
 The board shim is where the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75) and the P4 (the Waveshare ESP32-P4-WIFI6-Touch-LCD-XC, "4C") stop being two codebases.
 Every call site sees ``board_panel()`` and ``board_display()``, and only the shim's two implementations know which silicon is underneath.
@@ -170,7 +174,8 @@ The tasks and their cores
 
 The device always runs about five tasks on FreeRTOS.
 The table lists who runs, on which core, and what each owns.
-The design rests on one constraint: the LVGL painter must answer every 50 ms, so every CPU-bound bake is pinned to core 1 and runs as its own task.
+The design rests on one constraint: the LVGL painter must answer every 50 ms.
+So every CPU-bound bake is pinned to core 1 and runs as its own task.
 A 2 s bake then cannot stall the tick that shows the previous frame.
 
 On the S3 the BSP pins the painter to core 0 itself (it sets ``task_core_id = 0``).
@@ -227,7 +232,8 @@ The Pinned column says yes exactly where timing matters.
 
 The bake producers (orbit, rebake, hourly) are pinned to core 1 because a bake is CPU-bound.
 The LVGL task (with touch, the minute update and the fade ramps) must never share a core with a bake or a gather.
-The S3 BSP enforces the painter's half of that split and states the failure mode in its comment: "The adapter default (core -1, no affinity) lets FreeRTOS park it on core 1, where the moon bake producer (pinned core 1, priority ``configMAX_PRIORITIES - 3``) starves it" (``components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c``).
+The S3 BSP enforces the painter's half of that split.
+Its comment states the failure mode: "The adapter default (core -1, no affinity) lets FreeRTOS park it on core 1, where the moon bake producer (pinned core 1, priority ``configMAX_PRIORITIES - 3``) starves it" (``components/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c``).
 The P4's ``main.cpp`` passes ``ESP_LV_ADAPTER_DEFAULT_CONFIG()`` through and overrides only ``task_stack_size = 12288``.
 Its painter therefore keeps the adapter default ``ESP_LV_ADAPTER_DEFAULT_TASK_CORE_ID`` (``-1``, no affinity), and the producers' pinning carries the split there.
 
@@ -275,7 +281,12 @@ If the producer fails to start, the code falls through to "baking the current ph
 The tick spawns the other two producers.
 ``moon_hourly_service`` at the tick head spawns ``moon_hourly`` at the hour centre ``hour*3600+1800``; its probe gates on ``hour != s_baked_hour`` or ``CONFIG_TEST_HOURLY_FORCE_S``.
 ``moon_rebake_request`` spawns ``moon_rebake`` from three tick callers.
-They are the degraded hourly probe (the PSRAM bounce was never allocated), ``moon_ui_day_tick`` (a new day or a changed sky-event signature) and the wake path (a frame was mid-bake at sleep).
+They are:
+
+- the degraded hourly probe, when the PSRAM bounce was never allocated;
+- ``moon_ui_day_tick``, on a new day or a changed sky-event signature;
+- the wake path, when a frame was mid-bake at sleep.
+
 The P4 branch overrides only ``task_stack_size = 12288``, so the P4 painter keeps ``ESP_LV_ADAPTER_DEFAULT_TASK_CORE_ID`` (-1, "no affinity", from the vendored ``esp_lv_adapter.h``).
 The hand-backs are not calls.
 The producers publish into the shared PSRAM buffers, and the tick's done leg shows the frame as one atomic whole-panel flush.
@@ -288,7 +299,7 @@ Two tasks are ghosts.
    :alt: The clocks' tasks opened: app_main and the LVGL task spawn panel_wdg, moon_event, moon_boot, moon_hourly and moon_rebake; dashed hand-backs return to the painter, and two disabled tasks hang off it in grey.
    :align: center
 
-   The clocks' tasks (S3 and P4). Each box is one task, coloured by its role; blue arrows are spawns, dashed grey arrows hand frames or flags back to the painter, and the dashed grey boxes are tasks compiled out of the shipped configs.
+   The clocks' tasks (S3 and P4). Each box is one task, coloured by its role; blue arrows are spawns, dashed grey arrows hand frames or flags back to the painter, and the dashed grey boxes are tasks compiled out of the shipped configs. ``moon_boot`` exists only without ``CONFIG_UI_DEMO_MODE``; with no card, its old frame is boot black.
 
 The on-demand tasks in the next sketch are one-shots.
 Loading the Wi-Fi screen (``action_start_wifi_sync`` in ``components/ui/actions.c``) arms the panel traffic hold first.
@@ -311,7 +322,9 @@ On the knob, the sketch below shows that the renderer has the highest priority (
 It polls the dial every ``ENC_POLL_MS`` (3 ms, ``knob_board_encoder.c``).
 With ``CONFIG_FREERTOS_HZ=100``, ``pdMS_TO_TICKS(3)`` is 0, so the clamp ``poll < 1 ? 1 : poll`` makes it one tick, 10 ms in effect.
 ``dial_start`` spawns ``knob_dial`` (priority 5, 4 KiB, a 20 ms step plus the dim consumer).
-``power_init`` spawns ``power`` (priority 4, 8 KiB): the 500 ms sleep ladder, the EXT0 dial wake and the EXT1 tap wake on GPIO 9; the shared-UI rungs load the family sleep screens from here.
+``power_init`` spawns ``power`` (priority 4, 8 KiB).
+It runs the 500 ms sleep ladder, the EXT0 dial wake and the EXT1 tap wake on GPIO 9.
+The shared-UI rungs load the family sleep screens from this task.
 The one-shot ``knob_boot`` (priority 6, 12 KiB) runs the NTP window and arms the screen loads' whole-panel flush.
 Its create is checked, because it must fit under the internal-RAM ceiling, and the task logs its own stack high-water mark.
 The knob has no IMU (the ``imu`` component's stub ``imu_stub.c`` answers ``ready=false``) and no RTC.
@@ -327,7 +340,8 @@ The silicon sketch below gives every periodic query its cadence on the wire; :re
 The LVGL input layer reads the touch chip every ``LV_DEF_REFR_PERIOD`` = 33 ms (``read_timer`` in ``lv_indev.c``; 33 in all three ``sdkconfig`` files).
 The 1 Hz ``lv_timer`` tilt monitor queries the QMI8658C, which streams at a 1000 Hz output rate, so one query reads one sample in 1000.
 While the panel is dark the monitor skips.
-The chip then sits in its own Wake-on-Motion mode (in-chip 128 Hz, no host I²C), and the tilt wake is the INT2 toggle on GPIO21 (:doc:`the clock and sleep machine <clock-sleep>`).
+The chip then sits in its own Wake-on-Motion mode (in-chip 128 Hz, no host I²C).
+The tilt wake is the INT2 toggle on GPIO21 (:doc:`the clock and sleep machine <clock-sleep>`).
 The clock tick reads the PCF85063A at 0x51 and the TCA9554's INT pin (``EXIO_RTC_INT_PIN`` = ``PIN_NUM_3``) every ``RTC_POLL_INTERVAL_MS`` 1300 (``main.cpp``).
 The P4 leg is compiled out by ``CONFIG_CLOCK_USE_PCF85063A=n``.
 The hourly and boot producers (the sketch's "replay") read the microSD card (S3 GPSPI3 sdspi, P4 4-bit SDMMC).
@@ -414,7 +428,8 @@ It writes ``s_frame`` directly, and at boot no frame is in flight whose painter 
 How a frame is handed over
 --------------------------
 
-The two sketches in this section draw the hand-over from bake to screen; every quote in them is read from ``components/ui/moon_ui.c`` and, for the relief builder, ``components/moon/esp/moon_esp_assets.c``.
+The two sketches in this section draw the hand-over from bake to screen.
+Every quote in them is read from ``components/ui/moon_ui.c``, and for the relief builder from ``components/moon/esp/moon_esp_assets.c``.
 In the first sketch, the core-1 producers bake into the bounce without a lock ("12 KB stack (the bake's era chain …), core 1 (IDLE1 unwatched), same shape as moon_rebake_task").
 Their expensive leg is the TF hour fetch or the ~1.5 s bake, with the write-through to the card on store.
 ``s_hourly_gray``, the code's "fetch/bake bounce", is the buffer no key guards.
@@ -428,7 +443,8 @@ Their synchronous boot leg (demo mode, or the task-create fallback) runs on the 
 A synchronous whole-panel ``lv_refr_now`` would overflow that stack ("the 3.5 KB stack rule"), so the LVGL task paints it instead.
 
 The relief cache feeds the bake one packed cell per bake pixel.
-It is built once at boot from one 2 MB ``esp_partition_read`` ("vs ~4 s for 1024 row reads"), and the transient buffer is then freed: "steady-state relief memory is the one 4 MB packed array alone".
+It is built once at boot from one 2 MB ``esp_partition_read`` ("vs ~4 s for 1024 row reads").
+The transient buffer is then freed: "steady-state relief memory is the one 4 MB packed array alone".
 ``s_rgb`` is the only buffer the screen reads, through ``s_dsc.data``.
 The publish contract in one line: "``s_rgb_mtx`` held; no flush here (the tick shows it)".
 The strip staging and the witnesses are in ``docs/_graphs/flush-path.d2`` (:doc:`the display pipeline <display>`).
@@ -455,7 +471,8 @@ The old frame (or the boot black) stays up for the whole bake, and the finished 
 
 The no-pixel leg is the 0x51 ramp.
 In the screen-switch fade-in (``moon_ui_screen_switched``), the flush lands while the panel is still black and the ramp brings it back afterwards.
-The code warns why the ramp gives the panel key back before the flush: "the flush strips take the panel mutex in the draw_bitmap wrapper (per strip — taking it here as well would self-deadlock: the mutex is non-reentrant and the wrapper IS the flush's panel path)".
+The ramp gives the panel key back before the flush.
+The code warns why: "the flush strips take the panel mutex in the draw_bitmap wrapper (per strip — taking it here as well would self-deadlock: the mutex is non-reentrant and the wrapper IS the flush's panel path)".
 
 The knob builds none of this.
 Component ``ui``'s ``CMakeLists.txt`` empties ``UI_BOARD_SRCS`` under ``KNOB_BOARD``, so ``moon_ui.c`` is excluded wholesale.
@@ -465,7 +482,7 @@ The knob's seam has its own double buffer ``s_buf[2]``, 2×360²×2 B (``knob_mo
    :alt: The painter's side opened: the done legs with the drain witness and commit-on-show, the lock-free compute watermark driving the seconds arc, and the 0x51 ramp that writes no pixels while the panel is black.
    :align: center
 
-   The painter's side. The three upper boxes are the tick's legs and the two lower boxes the keys; a solid edge takes a key, and the dashed edges mark a read that needs no key and a ramp that writes no pixels.
+   The painter's side. The three upper boxes are the tick's legs and the two lower boxes the keys; a solid edge takes a key, and the dashed edges mark a read that needs no key and a ramp that writes no pixels. Each done leg reads its flag and calls ``moon_invalidate_all`` before the flush. The watermark moves once per ``MOON_COMPUTE_ROWS`` strip (13 rows on the P4, 10 on the S3).
 
 .. _guards-arch:
 
@@ -475,8 +492,8 @@ The guards in one picture
 The hand-over above says who may hold which key, and when.
 This set of figures counts the keys.
 Every synchronization object the app owns is a node, every take or wait site is an edge labelled with its timeout, and every lock-free hand-off is a dashed edge.
-``docs/tools/gen_perf_locks.py`` re-checks the whole census when it draws the figures and fails if any count changes:
-three mutex creations, two event groups, one task-notify pair, four SEQ_CST fences, and zero ``xQueueCreate`` calls in app code.
+``docs/tools/gen_perf_locks.py`` re-checks the whole census when it draws the figures, and fails if any count changes.
+The census is three mutex creations, two event groups, one task-notify pair, four SEQ_CST fences, and zero ``xQueueCreate`` calls in app code.
 
 The overview below puts that census at the head and three ownership stories under it: the clocks' two keys, the knob's one key, and the hand-offs that need no key.
 Every edge was read from the live source with comment-stripped greps, as for the crew sketch.
@@ -488,7 +505,7 @@ The same census as bars is :ref:`the guard ladder <guard-ladder-perf>`, and the 
 
    The guards in sealed boxes. The top box is the census; each arrow is labelled with the number of keys its box owns, and each box opens into one of the sketches below.
 
-The clocks' two keys (S3 and P4, one ``moon_ui.c``) are created together in ``moon_ui_init``, and the ``draw_bitmap`` wrapper is installed right after.
+``moon_ui_init`` creates the clocks' two keys together (S3 and P4, one ``moon_ui.c``) and installs the ``draw_bitmap`` wrapper right after.
 All eighteen image-key takes are ``portMAX_DELAY`` ("a publish block never fails": a publish block is a memcpy and a gather, never a bus wait).
 The nine panel-key takes are the app's whole timeout policy:
 
@@ -519,7 +536,8 @@ The strip staging and the witnesses are in ``docs/_graphs/flush-path.d2`` (:doc:
 
 The knob has one key.
 ``s_lvgl_mux`` is created in the knob's ``main/main_knob.c`` and handed into the seam (``knob_ui_set_lvgl_lock``).
-The power ladder gets the same reentrant lock and unlock pair through ``power_set_lvgl_lock``; the component cycle forbids a direct ``REQUIRES``, so the pair is passed as functions.
+The power ladder gets the same reentrant lock and unlock pair through ``power_set_lvgl_lock``.
+The component cycle forbids a direct ``REQUIRES``, so the pair is passed as functions.
 ``knob_ui.c`` owns the only physical take (``portMAX_DELAY``) inside a holder-and-depth wrapper, because "a FreeRTOS mutex is NOT recursively takable by its owner".
 A re-entry from the same task is ``s_lvgl_depth++``, and an unlock from a task that does not hold the key logs and is ignored.
 The eighteen entries sit in five files:
@@ -531,7 +549,8 @@ The eighteen entries sit in five files:
 - the ladder's three rung legs in ``power.c`` (deep arm, un-dim, dim).
 
 The knob has no panel key.
-``moon_ui.c`` is excluded wholesale (component ``ui``'s CMakeLists empties ``UI_BOARD_SRCS`` under ``KNOB_BOARD``), and the seam that implements ``moon_ui.h`` has no mutex at all; its ``moon_ui_init`` is a shim (``knob_moon_render.c``).
+``moon_ui.c`` is excluded wholesale: component ``ui``'s CMakeLists empties ``UI_BOARD_SRCS`` under ``KNOB_BOARD``.
+The seam that implements ``moon_ui.h`` has no mutex at all, and its ``moon_ui_init`` is a shim (``knob_moon_render.c``).
 
 .. figure:: ../_graphs/guards-knob.svg
    :alt: The knob's single key opened: eighteen wrapper entries in four grouped nodes funnel into a holder-and-depth wrapper and its one physical take on s_lvgl_mux, with a depth self-loop.
@@ -551,7 +570,9 @@ The four SEQ_CST fences are the knob's lock-free publish, all in ``knob_ui.c``:
 - the swap reader's fence ("pair with the producer's publish fence");
 - the watermark owner-clear fence (the seam's torn-pair rule: the owner flag clears after the last watermark read can land).
 
-The per-row watermark owes no fence of its own: the seam reads only the completed-row count (never a partial prefix), and the ``s_pub`` fence orders the finished buffer ahead of the publish counter.
+The per-row watermark needs no fence of its own.
+The seam reads only the completed-row count, never a partial prefix.
+The ``s_pub`` fence orders the finished buffer ahead of the publish counter.
 
 The app's one task-notify pair is the day-scan doorbell: ``moon_event_classify_here`` rings ``xTaskNotifyGive(s_event_task)``, and ``moon_event_task`` blocks on ``ulTaskNotifyTake(pdTRUE, portMAX_DELAY)``.
 App code calls ``xQueueCreate`` zero times.
@@ -564,7 +585,7 @@ A backlight write racing the adapter's first flush on the one QSPI device aborte
    :alt: The lock-free hand-offs opened: the SNTP and Wi-Fi event groups with their bounded waits, the four SEQ_CST fences, the one task-notify doorbell, the zero-queue check and the two vendored locks.
    :align: center
 
-   The hand-offs that need no key. Blue boxes are the two event groups with their bounded waits; the grey boxes are the fences, the task-notify doorbell and the zero-queue check, and the dashed box holds the two vendored locks.
+   The hand-offs that need no key. Blue boxes are the two event groups with their bounded waits; the grey boxes are the fences, the task-notify doorbell and the zero-queue check, and the dashed box holds the two vendored locks. The knob's 20 s SNTP wait also retries every 2 s.
 
 The atomic-frame invariant
 --------------------------
@@ -577,7 +598,8 @@ The fix is one synchronous burst: a single ``lv_refr_now`` while holding the ima
 
 Every moon-pipeline frame reaches the panel as one atomic whole-panel display.
 On the LVGL path that means one ``lv_refr_now`` under ``s_rgb_mtx`` (:c:func:`moon_ui_screen_switched`).
-The new screen (moon image, labels, seconds arc) is rendered into LVGL's draw buffer and flushed to the panel in one synchronous burst, so a strip from the old screen and a strip from the new one never coexist.
+LVGL renders the new screen (moon image, labels, seconds arc) into its draw buffer and flushes it to the panel in one synchronous burst.
+A strip from the old screen and a strip from the new one never coexist.
 Without the rule, a screen switch would wipe down the panel over a second; with it, a switch looks like a switch.
 
 There is one exception, and it is a property of the panel, not of LVGL: the hardware brightness ramp (CO5300 ``0x51``, or the P4 backlight PWM), which writes no pixels.
@@ -614,7 +636,8 @@ On a moon-phase clock, showing the wrong moon is a broken product.
 The locks turn "the screen shows a consistent image" from a race into a guarantee.
 
 The rule costs little while the pipeline is idle.
-Its price is two mutexes, a ``draw_bitmap`` wrapper on the panel (:doc:`the display pipeline <display>`), and a watchdog task that restarts the device if a panel transaction ever waits forever on the QSPI bus lock (:doc:`the display pipeline <display>`).
+Its price is two mutexes and a ``draw_bitmap`` wrapper on the panel (:doc:`the display pipeline <display>`).
+A watchdog task adds the last part: it restarts the device if a panel transaction ever waits forever on the QSPI bus lock (:doc:`the display pipeline <display>`).
 
 Where to go next
 ----------------

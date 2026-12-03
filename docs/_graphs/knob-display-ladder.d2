@@ -1,0 +1,87 @@
+# The knob's power ladder and the alarm across deep sleep, as one
+# sketch (docs/implementation/knob-display.rst, "The ladder and the
+# alarm, as one sketch"; replaces the page's former mermaid flowchart).
+# Every edge verified in components/power/power.c (the 500 ms
+# supervisor_task; dim after settings_idle_timeout_sec, sleep
+# settings_deep_sleep_countdown_sec after that, both live-gated by the
+# idle_timeout_enable / deep_sleep_countdown_enable kill switches; the
+# clock_nvs_save_epoch snapshot before sleep; POWER_ALARM_TIMER_WAKE:
+# power_rule_epochs_around with mktime / tm_isdst = -1 over the rule's
+# hour, minute and weekday mask; a rule inside 60 s defers the sleep,
+# a gap beyond POWER_ALARM_MAX_SLEEP_GAP_S 82800 sleeps GPIO-only, an
+# epoch before 2020 arms nothing, otherwise
+# esp_sleep_enable_timer_wakeup(delta); EXT0 dial-A GPIO 8 + EXT1 touch
+# GPIO 9) and main/main_knob.c (the TIMER-wake arbitration:
+# POWER_ALARM_GRACE_S 300 fires action_alarm_triggered,
+# POWER_ALARM_LATE_MAX_S 900 holds dark at 1 Hz and fires at the rule,
+# anything else is a stale fire).
+# Blue = the ladder, grey = the timer guards, amber = the alarm side.
+# Dashed edges = the kill-switch skips and the wake back to awake.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+act: "awake\n500 ms supervisor" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+dim: "dim rung\nLEDC 25 %, clock\nalpha 20 %, arc hidden" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+entry: "sleep entry\nsave the NVS\nclock/epoch snapshot" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+staydim: "stays dim\nnever sleeps" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
+}
+calc: "next rule\npower_rule_epochs_around" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+defer: "sleep deferred\nthe awake esp_timer\nfires the alarm" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+gpio: "GPIO-only sleep\nno RTC timer" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+noarm: "no timer armed" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+arm: "RTC timer armed\nfor delta" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+sleep: "esp_deep_sleep_start\nEXT0 dial + EXT1 touch\nalways armed" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+arb: "wake arbitration\nrule recomputed" {
+  shape: diamond
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+fire: "the alarm\nsilent visual" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+hold: "hold dark at 1 Hz\nfire at the rule,\nnever early" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+norm: "normal wake\nre-runs the boot path" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+
+act -> dim: "idle 60 s" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+dim -> act: "touch or\nbrightening" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1; stroke-dash: 5} }
+dim -> entry: "60 s later" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+act -> entry: "dim switch off:\nskip the dim" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+dim -> staydim: "sleep switch off" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+entry -> calc { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+calc -> defer: "rule < 60 s" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+calc -> gpio: "gap > 82800 s" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+calc -> noarm: "epoch < 2020" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+calc -> arm: "otherwise" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+gpio -> sleep { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+noarm -> sleep { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+arm -> sleep { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+sleep -> norm: "EXT0 / EXT1" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1; stroke-dash: 5} }
+sleep -> arb: "RTC timer\n(cause 4)" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+arb -> fire: "within 300 s" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
+arb -> hold: "early, within 900 s" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
+arb -> norm: "further off:\nstale fire" { style: {stroke: "#8a8a8a"; stroke-width: 1} }

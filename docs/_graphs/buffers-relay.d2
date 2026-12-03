@@ -25,28 +25,28 @@
 
 direction: down
 
-mill: "THE MILL · core-1 producers\nthe TF hour fetch or the ~1.5 s bake\n— runs into the bounce, NO keys" {
+mill: "the mill: core-1 producers\nTF hour fetch or ~1.5 s bake\ninto the bounce, no keys" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-relief: "the relief wall — 4 MB,\none packed cell per bake pixel" {
+relief: "the relief wall: 4 MB,\none packed cell per bake pixel" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-bounce: "s_hourly_gray — the bounce\nthe desk no key guards" {
+bounce: "s_hourly_gray: the bounce,\nno key guards it" {
   style: {fill: "#f6e7dc"; stroke: "#b5643a"; font-color: "#8a3d18"; stroke-width: 1}
 }
-bootbake: "the OTHER shape — the rebake /\ninline boot bake: WHOLE bake inside\nthe image key (moon_bake_epoch)" {
+bootbake: "the other shape: rebake or\ninline boot bake, the whole\nbake inside the image key" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
 }
-sframe: "s_frame — the COMPLETE\ngray frame (160 KB)" {
+sframe: "s_frame: the complete\ngray frame (160 KB)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-srgb: "s_rgb — RGB565 (320 KB)\nthe ONLY buffer the screen reads" {
+srgb: "s_rgb: RGB565 (320 KB),\nthe only buffer the screen reads" {
   style: {fill: "#fbeae5"; stroke: "#c2410c"; font-color: "#7c2410"; stroke-width: 2}
 }
-show: "THE SHOW — one atomic\nlv_refr_now under the IMAGE key" {
+show: "the show: one atomic\nlv_refr_now under the image key" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-wrapper: "the draw_bitmap wrapper — every\nstrip takes the PANEL key" {
+wrapper: "the draw_bitmap wrapper:\nevery strip takes the panel key" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
 panel: "staged internal-RAM strips\n→ QSPI/DSI DMA → panel" {
@@ -54,9 +54,9 @@ panel: "staged internal-RAM strips\n→ QSPI/DSI DMA → panel" {
 }
 
 relief  ->  mill: "built once at boot" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
-mill  ->  bounce: "the expensive leg,\nLOCK-FREE" { style: {stroke: "#b5643a"; font-color: "#8a3d18"; stroke-width: 1} }
+mill  ->  bounce: "the expensive leg,\nlock-free" { style: {stroke: "#b5643a"; font-color: "#8a3d18"; stroke-width: 1} }
 bootbake  ->  sframe { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
-bounce  ->  sframe: "PUBLISH — one brief\nimage-key block" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
+bounce  ->  sframe: "publish: one brief\nimage-key block" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
 sframe  ->  srgb: "LUT convert" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1} }
 srgb  ->  show: "s_dsc.data" { style: {stroke: "#c2410c"; font-color: "#7c2410"; stroke-width: 1; stroke-dash: 1} }
 show  ->  wrapper: "strips, one by one" { style: {stroke: "#8a8a8a"; stroke-width: 1} }

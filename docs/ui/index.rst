@@ -16,8 +16,8 @@ lists them all.
 Each screen page carries three things:
 
 - simulator screenshots for the three family panels: S3 466×466 first,
-  P4 720×720 second, and the knob at 360×360 (its sleep views are the
-  ladder's last-lit frames, so the set covers the whole enum);
+  P4 720×720 second, and the knob at 360×360. The knob's sleep views
+  are the ladder's last-lit frames, so the set covers the whole enum;
 - annotated callouts that name every pointing element on the two clock
   panels;
 - a per-element table that links each element to its code and its
@@ -38,15 +38,17 @@ Which screens each variant reaches
 
 Every board ships the full ``ScreensEnum``, and every board reaches
 all 17/17. The reachability is computed from the code that loads
-screens; no screen is compiled out on any board. The hub's manual-time
-clock entry is on every board, so a board whose WiFi sync is
-unavailable can still be corrected by hand: the S3 writes its
-PCF85063A, and the P4 and the knob set the host clock. The knob's
-two sleep views are machine-loaded too — the ladder
-loads the family screens as its last-lit frames (light sleep at the
-clock's dimmed alpha, deep sleep with the clock hidden), then dims
-the real backlight or runs the real ``esp_deep_sleep_start`` after
-them (:doc:`the knob display <../implementation/knob-display>`).
+screens; no screen is compiled out on any board.
+
+The hub's manual-time clock entry is on every board. A board whose
+WiFi sync is unavailable can therefore still be corrected by hand. The
+S3 writes its PCF85063A, and the P4 and the knob set the host clock.
+
+The knob's two sleep views are machine-loaded too. The ladder loads
+the family screens as its last-lit frames: light sleep at the clock's
+dimmed alpha, deep sleep with the clock hidden. After them it dims the
+real backlight or runs the real ``esp_deep_sleep_start`` (:doc:`the
+knob display <../implementation/knob-display>`).
 
 The knob does reach the transient WiFi screen. It registers
 ``action_update_clock_display``, so the hourly sync gate runs
@@ -160,59 +162,37 @@ Menu navigation
 
 Every navigation is one ``loadScreen`` call, and therefore one atomic
 whole-panel flush (:doc:`the display pipeline
-<../implementation/display>`). The graph below draws every screen as a
-box and every navigation as an arrow, labelled where a gesture or an
-event drives it. It lives in the shared ``screens.c`` and is identical
-on all three boards. The knob only adds
-its dial cursor on top (:ref:`dial-semantics-knob
-<dial-semantics-knob>`).
+<../implementation/display>`). The two figures below draw every screen
+as a box and every navigation as an arrow, labelled where a gesture or
+an event drives it. The graph lives in the shared ``screens.c`` and is
+identical on all three boards. The knob only adds its dial cursor on
+top (:ref:`dial-semantics-knob <dial-semantics-knob>`).
 
-.. raw:: html
+The first figure is the top level: the home screen, the hub, and the
+two screens that only the firmware loads.
 
-   <pre class="mermaid">
-   flowchart TB
-     HOME["Airplane home (modem-sleep) — static moon + clock"]
-     HUB["Settings hub — ring of icons, centre = exit"]
-     ALR["Alarm rules"]
-     POM["Pomodoro"]
-     AT["Alarm time"]
-     LS["Light-sleep picker"]
-     DS["Deep-sleep picker"]
-     WS["WiFi scan list"]
-     PW["Keyboard (password)"]
-     TZ["Timezone roller"]
-     SND["Alarm sound picker"]
-     DISP["Display base-angle trim"]
-     TM["Manual time"]
-     W["Transient WiFi sync"]
-     A["Alarm screen (touch dismisses)"]
-     HOME -- "tap (awake only — !clock_is_idle())" --> HUB
-     HUB -- "centre exit -> calling level (no sync is kicked off)" --> HOME
-     HUB --> ALR
-     HUB --> LS
-     HUB --> DS
-     HUB --> WS
-     HUB --> TZ
-     HUB --> SND
-     HUB --> DISP
-     HUB --> TM
-     ALR --> POM
-     ALR --> AT
-     POM -- "exit returns to CALLING level" --> ALR
-     AT -- "exit returns to CALLING level" --> ALR
-     WS -- "tap an AP row" --> PW
-     PW -- "centre long press / discard on empty entry" --> WS
-     PW -- "commit: write credentials, start sync" --> W
-     LS -- "exit to hub" --> HUB
-     DS -- "exit to hub" --> HUB
-     WS -- "exit to hub" --> HUB
-     TZ -- "exit to hub" --> HUB
-     SND -- "exit to hub" --> HUB
-     DISP -- "exit to hub" --> HUB
-     TM -- "exit to hub" --> HUB
-     HOME -- "hourly sync gate / wake path (clocks) / keyboard commit shows it, drops back on sync-done" --> W
-     W -- "s_wifi_sync_done" --> HOME
-   </pre>
+.. figure:: ../_graphs/ui-index-nav.svg
+   :align: center
+   :alt: The top-level menu graph: a tap on the airplane home opens the settings hub, the hub opens its sub-screens, and the transient WiFi sync and the alarm screen are loaded by the firmware, not by a menu.
+
+   Read from the airplane home. Blue arrows are the menu path; solid
+   arrows open a screen and dashed arrows return. Amber boxes are the
+   machine-loaded screens with no menu entry. The home tap opens the
+   hub only while awake (``!clock_is_idle()``). The grey box seals the
+   eleven sub-screens, which the next figure opens.
+
+The second figure opens the hub. Every sub-screen's exit returns to
+the level that called it.
+
+.. figure:: ../_graphs/ui-index-nav-hub.svg
+   :align: center
+   :alt: The settings hub opened: eight sub-screens open from the ring and exit back to it, the alarm rules open pomodoro and alarm time, and the WiFi scan list opens the password keyboard, whose commit starts the transient WiFi sync.
+
+   Read from the hub on the left. A two-headed arrow is an open and its
+   exit back. The keyboard has no exit button: a centre long press, or
+   the discard key on an empty entry, returns to the scan list. Its
+   commit writes the credentials and starts the sync from the first
+   figure.
 
 The rules the graph encodes:
 
@@ -229,9 +209,10 @@ The rules the graph encodes:
   the ring's count or order changes (:doc:`settings-hub
   <settings-hub>`).
 - **The transient WiFi screen has no menu entry.** It appears while a
-  sync is in flight: the hourly gate at rest on the home screen, the
-  wake path on the clocks, or the keyboard commit. It drops back to the
-  airplane home on ``s_wifi_sync_done``.
+  sync is in flight. Three triggers start a sync: the hourly gate at
+  rest on the home screen, the wake path on the clocks, and the
+  keyboard commit. The screen drops back to the airplane home on
+  ``s_wifi_sync_done``.
 - **The alarm screen has no menu entry either.** The alarm scheduler
   shows it, and a touch dismisses it.
 
@@ -273,7 +254,7 @@ shipped and is priced nowhere.
    paths.
 
 The overview leaves the navigation edges out on purpose: they are the
-mermaid graph above, and the tap costs are in :ref:`the tap ladder
+navigation figures above, and the tap costs are in :ref:`the tap ladder
 <taps-ladder-perf>`. ``docs/tools/gen_perf_assembly.py`` parses the
 arithmetic live (per-screen bars, per-board totals); its parsers fail
 with SystemExit and are this sketch's twin. The object cost in bytes
@@ -298,9 +279,9 @@ creator.
 The counts in the city:
 
 - **The four moon roots** carry 17 (modem-sleep, including the clock
-  widget), 4 (wifi — no seconds arc, and its clock container is hidden,
-  so no time while the sync runs), 3 (light-sleep) and 4 (deep-sleep)
-  objects. They are the only ``moon_screen_prepare`` call
+  widget), 4 (wifi), 3 (light-sleep) and 4 (deep-sleep) objects. The
+  wifi screen has no seconds arc, and its clock container is hidden,
+  so it shows no time while the sync runs. They are the only ``moon_screen_prepare`` call
   sites (``screens.c``). One moon image serves all four
   (``moon_ui_create_image``, ``moon_ui.c``; ``screens.c``:
   "s_images[] stays at the four moon screens"). The 12 settings
@@ -377,7 +358,7 @@ The rules the graph encodes:
 
 The picture leaves three things out, each covered elsewhere:
 
-- the navigation edges: the mermaid graph above, with the tap costs in
+- the navigation edges: the navigation figures above, with the tap costs in
   :ref:`the tap ladder <taps-ladder-perf>`;
 - the fade mechanics of a switch: ``docs/_graphs/screen-switch.d2``;
 - the RAM the 265 objects cost: the static footprint on :doc:`the
@@ -412,10 +393,13 @@ clocks' other sources never ask for a font directly; they go through
 ``screens.c``.
 
 The figures follow the population sketches: one overview, then a
-detail sketch per sealed box. The overview below shows where the type
-comes from (the foundry), what it is (the seven faces), how it is
-baked (the three tiers and their two choosers) and who asks for it
-(the two askers).
+detail sketch per sealed box. The overview below answers four
+questions:
+
+- where the type comes from: the foundry;
+- what it is: the seven faces;
+- how it is baked: the three tiers and their two choosers;
+- who asks for it: the two askers.
 
 .. figure:: ../_graphs/type-family.svg
    :align: center
@@ -463,13 +447,13 @@ What each face carries:
   ``-r 32-126``, 95 glyphs.
 - ``montserrat_regular_32_range`` is the hand-tuned 12-glyph weekday
   alphabet. Its Opts ``-r 45,70,77,83,84,87,97,101,104,111,114,117``
-  give '-' F M S T W a e h o r u, exactly the letters the two weekday
-  tables can spell (``s_day_abbr[7]`` ``actions.c`` and
+  give '-' F M S T W a e h o r u. Those are exactly the letters the two
+  weekday tables can spell (``s_day_abbr[7]`` ``actions.c`` and
   ``ALARM_DAY_ABBR[7]`` ``screens.c``).
 - The solid icon face carries 8 glyphs (Opts range
-  61457,61480,61527,61612,61830,61931,62193,62194): power-off U+F011
-  (the sleep-timer kill switch), speaker U+F028, xmark U+F057, globe
-  U+F0AC, moon U+F186, wifi U+F1EB, rotate U+F2F1 and stopwatch
+  61457,61480,61527,61612,61830,61931,62193,62194). They are power-off
+  U+F011 (the sleep-timer kill switch), speaker U+F028, xmark U+F057,
+  globe U+F0AC, moon U+F186, wifi U+F1EB, rotate U+F2F1 and stopwatch
   U+F2F2.
 - The regular icon face carries 3 on every tier (62286,61830,61463 =
   alarm U+F34E, moon U+F186, clock U+F017). The clock is the ring's
@@ -549,11 +533,14 @@ main's sources ask for nothing directly; they go through
 
 The two installers in ``styles.c`` (``add_style_label_icon_regular``
 and ``_solid``) set the font on the icon style. The hub ring
-(``screens.c``) has eight unconditional entries: the clock (regular),
-which opens settings-time on every board, alarm (regular),
-light-sleep moon (regular), deep-sleep moon (solid; "Moon weight
-distinguishes the two sleep screens"), wifi, globe, speaker (solid)
-and rotate (solid). The xmark
+(``screens.c``) has eight unconditional entries:
+
+- regular: the clock (it opens settings-time on every board), alarm,
+  and the light-sleep moon;
+- solid: the deep-sleep moon ("Moon weight distinguishes the two sleep
+  screens"), wifi, globe, speaker and rotate.
+
+The xmark
 U+F057 exit button, the stopwatch U+F2F2 and the sleep screens'
 power-off U+F011 kill switch also come from the solid face (two more
 style-installer asks, no new ``&ui_font_`` reference).
@@ -564,7 +551,7 @@ The rules the graph encodes:
   symbol names, and ``fonts.h`` declares each one exactly once. The
   CMake comment promises identical symbols so that "``fonts.h`` and
   every consumer are unchanged". That promise is the contract of the
-  seam, and the ladder's parsers assert it: a face that appears in
+  seam, and the ladder's parsers assert it. A face that appears in
   only one tier, or a name that differs between tiers, fails the
   figure.
 - **Each face carries exactly what the firmware can ask for.** The two
@@ -578,8 +565,8 @@ The rules the graph encodes:
   (``s_wheel_sets``, ``screens.c``) stay inside the SSID
   face's 95 glyphs by construction.
 - **The icons are per tier, and one face shows the whole ring.** The
-  hub ring (``screens.c``) has eight entries on every board; the clock
-  U+F017 that opens settings-time is the first. To match, the regular
+  hub ring (``screens.c``) has eight entries on every board. The first
+  is the clock U+F017, which opens settings-time. To match, the regular
   icon face carries the same 3 codepoints (alarm, moon, clock) in all
   three tiers.
 - **Moon weight tells the two sleep screens apart.** In the ring's
@@ -589,7 +576,7 @@ The rules the graph encodes:
   absent -> a box"* (``screens.c``).
 - **The wheel is a font consumer like any other.** The round
   keyboard's 26+26 sector letters and its password preview draw on
-  the 32 px SSID face, "both 32 px (the SSID font)"
+  the 32 px SSID face. The code says so: "both 32 px (the SSID font)"
   (``screens.c``). The face is named for Wi-Fi and also paints
   the wheel's alphabet.
 - **Provenance lives in the file.** All 21 files carry an
@@ -740,8 +727,8 @@ and the count moves under ``portMUX``.
 **The tick-safe floor** (the amber footnote). At the knob's 100 Hz
 systick, ``pdMS_TO_TICKS(3)`` is 0, and ``vTaskDelay(0)`` does not
 yield. Without the floor the priority-5 poller busy-spins and starves
-IDLE0, and the task watchdog aborts the boot (seen on the bench on
-2026-11-11: "CPU 0: knob_enc" died at t ≈ 6.4 s). The floor is one
+IDLE0, and the task watchdog aborts the boot. The bench saw this on
+2026-11-11: "CPU 0: knob_enc" died at t ≈ 6.4 s. The floor is one
 tick, 10 ms; detents are at least 30 ms apart anyway.
 
 **The dial task.** ``dial_task`` runs every 20 ms (``knob_dial.c``)
@@ -783,8 +770,8 @@ The rules the graph encodes:
   ``knob_board_encoder.c``. Reading the A edges as quadrature causes
   the documented "the dial only moves one way" family of bugs.
 - **On home the dial sets brightness and is never input.** On the
-  modem-sleep screen a detent turns the backlight by ±5 %, floored at
-  the ladder's own dim rung (``CONFIG_POWER_DIM_DUTY`` 64 → 25 %). It
+  modem-sleep screen a detent turns the backlight by ±5 %. The floor
+  is the ladder's own dim rung (``CONFIG_POWER_DIM_DUTY`` 64 → 25 %). It
   does not count as ladder activity; only brightening a dark panel
   counts as wake intent (:commit:`47c5e8b0`). Off home, the same
   detent steps the edit cursor under the LVGL lock. Activity is
@@ -792,7 +779,7 @@ The rules the graph encodes:
   the un-dim.
 - **The dial task and the indev path meet at the reentrant lock.**
   ``knob_ui_lvgl_lock`` (``knob_ui.c``) is a wrapper that tracks
-  holder and depth, and a take by the same task bumps the depth. A
+  holder and depth. A take by the same task bumps the depth. A
   FreeRTOS mutex is not recursively takable. With a plain take, the
   first tap deadlocks when its CLICKED handler takes the lock again
   through ``loadScreen`` → seam (bench 2026-11-10). The dial
@@ -859,14 +846,18 @@ arithmetic land on each panel.
    knob 360 panels, with radii in ``UI_PX`` of the code constant. The
    dashed box is the shared sub-screen exit button.
 
-**Top row, the** :doc:`wheel keyboard <settings-wifi-password>`. Press
-band r 140..panel/2, at-rest letters r 168, reveal row r 209, sector
-hairlines r 150..226, register track LVGL 150..390 at r 84..144,
-commit/discard wedges at r 114, centre box r ~55.
+**Top row, the** :doc:`wheel keyboard <settings-wifi-password>`:
+
+- press band r 140..panel/2;
+- at-rest letters r 168, reveal row r 209;
+- sector hairlines r 150..226;
+- register track LVGL 150..390 at r 84..144;
+- commit/discard wedges at r 114;
+- centre box r ~55.
 
 **Middle row, the** :doc:`alarm-rules screen <settings-alarm>`. The
 master deactivate-all alarm glyph sits at (0, −30) and the two
-diagonal entries at (±130, +130): the left solid stopwatch opens
+diagonal entries at (±130, +130). The left solid stopwatch opens
 pomodoro, and the right regular alarm clock opens alarm-time. The
 disks are the tier's FA icon face (96/148/74 px, the same ink
 gen_hub_ring.py draws).
@@ -877,11 +868,11 @@ width-10 stroke is inked inward, 224..233 at 466, so it touches the
 round rim, unlike the pad-inset home seconds arc at outer 223. The
 seven 34 px day handles are centred at r 218, and the dark track and
 indicator run 181..1 through the 360/0 wrap (sample shown: Mon–Fri).
-The screen's own content is the two 140×110 time rollers at the home
-clock's glyph centres (−80/+70, −23), the "Mo–Fr" range summary at
-y −100, and the shared sub-screen exit button.
+The screen's own content has three parts: the two 140×110 time
+rollers at the home clock's glyph centres (−80/+70, −23), the "Mo–Fr"
+range summary at y −100, and the shared sub-screen exit button.
 ``settings_create_exit_button`` floors the ``UI_PX(90)`` call at
-``UI_PX(96)``, BOTTOM_MID −34, which puts the top edge at y 336 and
+``UI_PX(96)``, BOTTOM_MID −34. That puts the top edge at y 336 and
 leaves the x 185..281 / y 336..432 free band of the code comment. The
 S3 column carries the 1:1 numbers; P4 and knob scale every radius
 through ``UI_PX``.
@@ -903,9 +894,9 @@ roller is the exception.
 The rows in detail:
 
 - :doc:`settings-time <settings-time>`: the time row (two 140×110
-  boxes, 96 px font) sits at ±75/−30 with the `:` at centre, the date
-  row (three 60×70 boxes, 48 px font) at ±75/0 with the dots at ±37,
-  and the caption at y −110.
+  boxes, 96 px font) sits at ±75/−30 with the `:` at centre. The date
+  row (three 60×70 boxes, 48 px font) sits at ±75/0 with the dots at
+  ±37, and the caption at y −110.
 - :doc:`pomodoro <settings-pomodoro>`: the twin rollers sit at the
   home clock's glyph centres (−80/+70, −23, the same pattern as the
   alarm-time screen above), and the caption at y −100.

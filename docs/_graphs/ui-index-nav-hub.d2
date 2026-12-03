@@ -1,0 +1,72 @@
+# The menu graph, the hub opened (docs/ui/index.rst, "Menu navigation";
+# with ui-index-nav.d2 it replaces the page's former mermaid
+# flowchart). Every exit target verified in components/ui/screens.c:
+# settings_sub_screen_prepare(obj, SCREEN_ID_SETTINGS_HUB) in the
+# alarm-rules, light-sleep, deep-sleep, wifi and time creators (and
+# the tz, sound and display creators), SCREEN_ID_SETTINGS_ALARM in the
+# pomodoro and alarm-time creators, so a sub-screen exit returns to
+# the level that called it. The keyboard has no exit button: the way
+# back is the centre long press or the discard key on an empty entry;
+# its commit writes the credentials and starts the transient WiFi
+# sync drawn in ui-index-nav.d2.
+# Two-headed arrows = open + exit back. Blue = hub children, grey =
+# second-level screens, amber = the hand-off out of this figure.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: right
+
+hub: "settings hub" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+alr: "alarm rules" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+ls: "light-sleep\npicker" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+ds: "deep-sleep\npicker" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+ws: "WiFi scan list" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+tz: "timezone\nroller" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+snd: "alarm sound\npicker" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+disp: "display\nbase-angle trim" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+tm: "manual time" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
+}
+pom: "pomodoro" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+at: "alarm time" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+pw: "keyboard\n(password)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+wifi: "transient WiFi sync\n(previous figure)" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5}
+}
+
+hub <-> alr { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+hub <-> ls { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+hub <-> ds { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+hub <-> ws { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+hub <-> tz { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+hub <-> snd { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+hub <-> disp { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+hub <-> tm { style: {stroke: "#2b5fb0"; stroke-width: 1} }
+alr <-> pom { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+alr <-> at { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+ws -> pw: "tap an AP row" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+pw -> ws: "long press /\ndiscard on empty" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+pw -> wifi: "commit: write\ncredentials, sync" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }

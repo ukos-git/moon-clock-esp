@@ -8,7 +8,8 @@ The knob display
    Page type: explanation.
 
 The Waveshare ESP32-S3-Knob-Touch-LCD-1.8 is the third board of the moon-clock family.
-This page explains how the knob runs the family app: how its frames reach the panel, how it boots, keeps time and sleeps, and how the dial drives the shared screens.
+This page explains how the knob runs the family app.
+It covers how frames reach the panel, how the knob boots, keeps time and sleeps, and how the dial drives the shared screens.
 The hardware side is :doc:`the Knob board <../devices/knob>`.
 
 The short version
@@ -39,37 +40,20 @@ Some clock features have no counterpart on the knob:
 
 An alarm rule therefore never rings; it shows the alarm screen.
 The alarm scheduler is the shared one.
-It loads ``/spiffs/alarm.txt`` and arms its esp_timer while awake, and the deep-sleep arm extends it with the RTC TIMER wake (see `the power ladder`_).
+It loads ``/spiffs/alarm.txt`` and arms its esp_timer while awake.
+Before deep sleep, the power ladder extends it with the RTC TIMER wake (see `the power ladder`_).
 
 How the knob runs, as one state machine
 ---------------------------------------
 
 Every boot and every wake runs the same path.
-Read the diagram top to bottom; each state links to the section that explains it.
+Read the diagram top to bottom; the list after it links each state to the section that explains it.
 
-.. raw:: html
+.. figure:: ../_graphs/knob-display-states.svg
+   :alt: The knob's boot and sleep cycle as one state machine: warm arm, sync window, home, dim and deep sleep, with a TIMER wake branching to the wake arbitration and the silent alarm screen.
+   :align: center
 
-   <pre class="mermaid">
-   stateDiagram-v2
-     [*] --> WarmArm: power-on, or EXT0 / EXT1 / TIMER wake
-     WarmArm: warm arm in app_main (saved frame, else hidden disk under the pre-frame caption)
-     WarmArm --> SyncWindow: ui_init, boot_arm_task holds the ladder
-     SyncWindow: WiFi screen, join + NTP (20 s window)
-     SyncWindow --> Home: SNTP fix, or NVS snapshot arm, or "no time"
-     Home: home screen, fresh bake swaps over the frame, arc shows progress
-     Home --> Dim: idle for idle_timeout_sec
-     Dim: dim rung, LEDC 25 %, clock alpha 20 %, arc hidden
-     Dim --> Home: touch, or brightening dial
-     Dim --> Sleep: deep_sleep_countdown_sec later
-     Sleep: deep sleep, EXT0 dial, EXT1 touch, optional RTC TIMER
-     Sleep --> WarmArm: wake
-     Sleep --> AlarmCheck: TIMER wake
-     AlarmCheck: wake arbitration in main.c
-     AlarmCheck --> Alarm: within the grace window
-     AlarmCheck --> Alarm: early wake, hold dark, fire at the rule
-     AlarmCheck --> WarmArm: stale fire
-     Alarm: silent alarm screen
-   </pre>
+   Read top to bottom from power-on. Blue boxes are the awake path, grey boxes the dim and dark states, and amber marks the TIMER-wake alarm branch. Dashed arrows lead back: an un-dim to home, or a wake to the boot path. The early wake holds dark and fires at the rule, never before it.
 
 The states in words:
 
@@ -100,7 +84,8 @@ Because of that, ``host_sim/.venv/bin/python host_sim/check_gate.py --target kno
 The knob gate reads mean MAE 6.45 / SSIM 0.907 (s3 6.68/0.908, p4 6.73/0.907).
 The stale-binary guard ties the sim to the knob's own baked textures (albedo 864×432 and DEM 1024×512, :doc:`the moon constants <../reference/moon-consts>`).
 The DEM is the knob's only reduced asset.
-The 1024×512 relief cache is 1 MiB resident plus 0.5 MiB transient instead of 4 + 2 MiB, and the gate accepted it (0 frames over the MAE ≤ 12 bar).
+The 1024×512 relief cache is 1 MiB resident plus 0.5 MiB transient, instead of 4 + 2 MiB.
+The gate accepted it: 0 frames over the MAE ≤ 12 bar.
 
 The frame path
 --------------
@@ -161,16 +146,23 @@ That covers the six core TUs (``ui.c``, ``screens.c``, ``images.c``, ``styles.c`
 The tier's sizes are 74/37/25 px, the S3's 96/48/32 baselines scaled by 360/466.
 Like ``fonts_p4/``, the six file names keep the baseline sizes and the baked sizes live inside the files.
 The provenance (``lv_font_conv``) and the symbol names are the same, so ``fonts.h`` never changes.
-All seven faces are a pure re-bake of the baseline's glyph set — the regular icon face carries the clock U+F017 of the hub ring's first entry on every board, so the knob's tier has no face that deviates (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
+All seven faces are a pure re-bake of the baseline's glyph set.
+The regular icon face carries the clock U+F017 of the hub ring's first entry on every board.
+So no face in the knob's tier deviates (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
 The four AMOLED- or board-coupled TUs (``moon_ui.c``, ``moon_tfcache.c``, ``alarm_audio.c``, ``demo.c``) drop out of the knob's SRCS.
 The knob answers their public headers from its own components.
 
-``knob_moon_render.c`` implements the ``moon_ui.h`` seam: the eighteen functions the shared screens and actions call.
+``knob_moon_render.c`` implements the ``moon_ui.h`` seam: all twenty-one functions the header declares.
+The shared screens and actions, the dial and the power ladder call them.
 
 - ``moon_ui_tz_changed`` arms the observer-view re-gather (:commit:`3c24316f`).
-  The knob's producer core carries the clocks' posture: the bake gathers the north-up gray frame at the active timezone's city angle (``bake_frame`` takes the Q15.15 gather pair, the identity being the fixed north-up viewport), and a zone change re-rotates the resting frame without a re-bake.
-  The gray scratch is producer-owned, so the settings commit only sets a flag (``knob_ui_tz_regather``) and the day tick re-gathers + publishes through the normal atomic swap.
+  The knob's producer core works like the clocks'.
+  The bake gathers the north-up gray frame at the active timezone's city angle.
+  (``bake_frame`` takes the Q15.15 gather pair; the identity pair is the fixed north-up viewport.)
+  A zone change re-rotates the resting frame without a re-bake.
+  The producer owns the gray scratch, so the settings commit only sets a flag (``knob_ui_tz_regather``).
+  The day tick then re-gathers and publishes through the normal atomic swap.
   The TIMEZONE screen still applies and persists its zone through the clock component first (:doc:`the observer view <observer-view>`).
 - Fades and dim ramps become LEDC duty ramps (10 ms steps on GPIO 47).
   There is no 0x51 QSPI brightness path to wedge, and the knob never sends 0x51.
@@ -187,7 +179,8 @@ The shared alarm paths link and run.
 
 The ``board``/``imu`` components answer the knob with their ``KNOB_BOARD`` rows.
 ``esp_codec_dev`` is a real managed dependency, which ``knob_board``'s manifest declares under a ``target == "esp32s3"`` rule.
-The ui component's REQUIRES must be unconditional, because the component manager's early requirements pass evaluates component CMakeLists with neither project variables nor ``CONFIG_`` symbols.
+The ui component's REQUIRES must be unconditional.
+The component manager's early requirements pass evaluates component CMakeLists with neither project variables nor ``CONFIG_`` symbols.
 (``build.cmake``'s ``__component_get_requirements`` runs ``cmake -P`` on the properties files only.)
 For the same reason the knob branches there key on the project variable ``KNOB_BOARD``, never on ``CONFIG_BOARD_KNOB``.
 The knob-only managed deps stay out of the clock locks because the clock builds ``EXCLUDE_COMPONENTS knob_board``, so its yml is never evaluated.
@@ -195,9 +188,12 @@ A ``$CONFIG{…}`` rule could not do this, because that step runs before kconfig
 The seam pictures (overview, projects, passes, shims, guards) are drawn in :doc:`the build system <../reference/build-system>`.
 The size of the seam is counted in three ladders:
 
-- the knob's answers (the 38-line shared ``board_display.c`` surface, the knob's 522-line ``knob_board`` bring-up, the 28-line ``imu_stub.c``, and the zero-in-tree-lines ``esp_codec_dev`` managed dep) compile to 588 lines against the 5,594 the build drops (:ref:`the build census <census-ladder-perf>`);
-- the knob's menu has 88 entries, the biggest on the bench, and 29 of its 58 inherited entries are clock-private (:ref:`the configuration ladder <config-ladder-perf>`);
-- the knob's 13 own files compile exactly once each, in the largest repo-owned image of the family (59 TUs) with the least reuse (:ref:`the sharing ladder <sharing-ladder-perf>`).
+- The knob's answers compile to 588 lines against the 5,594 the build drops (:ref:`the build census <census-ladder-perf>`).
+  They are the 38-line shared ``board_display.c`` surface, the knob's 522-line ``knob_board`` bring-up, the 28-line ``imu_stub.c``, and the ``esp_codec_dev`` managed dep with zero in-tree lines.
+- The knob's menu has 88 entries, the biggest on the bench.
+  29 of its 58 inherited entries are clock-private (:ref:`the configuration ladder <config-ladder-perf>`).
+- The knob's 13 own files compile exactly once each.
+  Its image is the family's largest repo-owned one (59 TUs) and has the least reuse (:ref:`the sharing ladder <sharing-ladder-perf>`).
 
 Why the LVGL mutex is reentrant
 ...............................
@@ -214,7 +210,8 @@ With a raw mutex take, the seam's re-take inside ``loadScreen`` parks the superv
 The board then freezes on the home frame with the LVGL task parked behind it: no panic, a frozen wrong-time display (the 2026-11-28 bench, :commit:`76f8420c`).
 The clocks cannot hit this.
 Their seam locks ``s_rgb_mtx``/``s_panel_mtx``, never the LVGL task's own mutex, and boot/wake ``loadScreen`` runs lock-free on other tasks.
-The full synchronization census behind that claim (the wrapper's eighteen entries feeding its one physical take, the clocks' two keys, the four fences and zero queues) is :ref:`the guards sketch <guards-arch>`, counted in :ref:`the guard ladder <guard-ladder-perf>`.
+:ref:`The guards sketch <guards-arch>` draws the full synchronization census behind that claim, and :ref:`the guard ladder <guard-ladder-perf>` counts it.
+The census has the wrapper's eighteen entries feeding its one physical take, the clocks' two keys, the four fences and zero queues.
 
 The runtime switch and the per-second chain
 ...........................................
@@ -230,12 +227,14 @@ Two calls in ``main.c`` make the shared chain tick on this board:
 
 - ``clock_minute_enable_interrupt(CLOCK_MINUTE_INT_FULL)`` after a successful ``clock_init``.
   On the software time base this is not a register write but the gate: ``clock_minute_process_interrupt`` reports a rollover only while the enabled type is FULL.
-  Without it the ``lv_timer`` still synthesizes the countdown and the alarm fire (neither consults the gate), but ``clock_trigger_time_update`` never runs.
+  Without it the ``lv_timer`` still synthesizes the countdown and the alarm fire, because neither consults the gate.
+  But ``clock_trigger_time_update`` never runs.
   The shared HH:MM then freezes at its last screen-switch value, visibly on the alarm screen while it rings.
   The boot log line ``Minute tick: software mode (no PCF85063A), type=2`` is the evidence the gate is open.
 - ``action_ensure_ui_timers()`` in the single-threaded creation phase.
   On the clocks, ``action_wake_screen`` creates the shared 10 ms UI-tick and 1 s seconds-increment ``lv_timer`` timers, and the knob never runs that handler.
-  The knob-guarded call creates or resumes exactly those two timers, with no wake side work; without them the seconds arc sits frozen between minute-tick writes.
+  The knob-guarded call creates or resumes exactly those two timers, with no wake side work.
+  Without them the seconds arc sits frozen between minute-tick writes.
   The boot evidence is the log line ``UI + seconds lv_timers up``.
 
 With the minute gate open, the shared chain's hourly-sync leg runs as on the clocks.
@@ -264,11 +263,14 @@ The ``main`` task stack carries the 259 K SPIFFS read and the crc32 path, so ``C
 The warm arm shows a saved frame at most 2 days old (an older frame would show a visibly different phase).
 It lands as one atomic whole-panel flush in the swap apply's shape: descriptor, unhide and ``lv_refr_now`` on the LVGL lock.
 The caption is seeded from the saved instant.
-(The shared home's gated row hides a plain time caption; the legacy own-screen view rolls it with the minute like any day-tick frame.)
-The fresh bake then swaps over it as one atomic flush, with the seconds arc sweeping the re-bake's per-row watermark.
+The shared home's gated row hides a plain time caption.
+The legacy own-screen view rolls it with the minute like any day-tick frame.
+The fresh bake then swaps over the saved frame as one atomic flush.
+Meanwhile the seconds arc sweeps the re-bake's per-row watermark.
 
-With no usable saved frame (the first boot after a fresh flash, which wipes the file with the spiffs image), the disk stays **hidden** under the pre-frame caption (``no time`` / ``moon unavailable`` staging) until the finished bake unhides it.
-The fresh bake lands over it old-frame-then-atomic, the arc sweeping its per-row watermark.
+Sometimes no usable saved frame exists, for example on the first boot after a fresh flash, which wipes the file with the spiffs image.
+Then the disk stays hidden under the pre-frame caption (``no time`` / ``moon unavailable`` staging) until the finished bake unhides it.
+The fresh bake lands as one atomic flush while the arc sweeps its per-row watermark.
 ``maybe_persist_frame`` writes only real bakes, so ``/spiffs/moon_frame.bin`` always holds the last real bake.
 Wake and day-tick re-bakes keep the old-frame-then-atomic posture.
 
@@ -295,9 +297,12 @@ This is the clock's never-a-phantom-alarm discipline applied to the moon.
 
 Every trusted answer is also snapshotted to NVS, using the P4's pair (namespace ``clock``, key ``epoch``).
 ``clock_sntp`` saves it, and the power supervisor calls ``clock_nvs_save_epoch`` before every deep sleep.
-A wake whose join and NTP window runs long still arms the static current phase at once from the snapshot plus uptime; the log says ``arming static phase on NVS snapshot``.
+A wake whose join and NTP window runs long still arms the static current phase at once, from the snapshot plus uptime.
+The log says ``arming static phase on NVS snapshot``.
 The late fix then re-bakes through the ``show_moon`` force-rebake path.
-With ``KNOB_UI_LAST_FRAME`` the glass already shows the last frame baked during those seconds: it lands on the first arm, before the Wi-Fi + NTP window, and the snapshot only sets the instant the caption and the fresh bake are judged against.
+With ``KNOB_UI_LAST_FRAME`` the glass already shows the last baked frame during those seconds.
+That frame lands on the first arm, before the Wi-Fi + NTP window.
+The snapshot only sets the instant that the caption and the fresh bake are judged against.
 
 The arm shows the sync window on the family's transient WiFi screen (:commit:`a9042ea2`).
 It loads ``SCREEN_ID_WIFI`` right before the join wait.
@@ -318,11 +323,15 @@ The UI reads the system clock once it is valid, so a correction applies without 
 Bench builds freeze a test epoch (``KNOB_TIME_USE_TEST_EPOCH``) to keep the acceptance epochs reproducible.
 
 The legacy own-screen view's caption (``KNOB_UI_ENABLE=n``) is a local wall clock ("Nov 8 17:29").
-It is formatted in the CLOCK's zone — the clock component applies the settings store's timezone at ``clock_init`` and the caption inherits the process TZ, the same reading the clocks' home screen gives, so one moment shows one time on all three boards (the knob's own ``KNOB_TZ`` key retired in December 2026).
+It is formatted in the clock component's zone.
+The clock component applies the settings store's timezone at ``clock_init``, and the caption inherits the process TZ.
+That is the same reading the clocks' home screen gives, so one moment shows one time on all three boards.
+(The knob's own ``KNOB_TZ`` key was removed in December 2026.)
 The 1 Hz day tick rolls it with the minute without a re-bake.
 At the round panel's bottom edge the window is only about 205 px wide.
 The label is therefore a fixed 240 px box with center align and DOT long mode, so an over-long caption becomes an ellipsis, never a clipped date.
-The production (P1) build shows the shared home screen instead: the split-flap HH:MM pair cells, colon, alarm row and seconds arc from ``screens.c``'s ``create_user_widget_clock``, laid out at 360 px through ``UI_PX()``.
+The production (P1) build shows the shared home screen instead.
+It has the split-flap HH:MM pair cells, colon, alarm row and seconds arc from ``screens.c``'s ``create_user_widget_clock``, laid out at 360 px through ``UI_PX()``.
 The caption path stays alive only in the legacy build.
 
 The power ladder
@@ -363,7 +372,9 @@ The boot arm and the opening act both hold the ladder, so a presentation is neve
 The hold starts when ``boot_arm_task`` begins, not when the producer task exists.
 That keeps a slow join + NTP window from dimming at 60 s and sleeping at 120 s over a glass that has not shown a frame yet.
 Only a board that will never present (no assets, or no fix and no snapshot) leaves the ladder free to sleep it.
-The ladder was device-verified with the Kconfig seed pair (15 s / 60 s): dim fired at idle 15.1 s and sleep at idle 60.1 s, with the USB-JTAG node vanishing host-side (a real deep sleep, not a hang).
+The ladder was device-verified with the Kconfig seed pair (15 s / 60 s).
+Dim fired at idle 15.1 s and sleep at idle 60.1 s.
+The USB-JTAG node vanished host-side, which shows a real deep sleep, not a hang.
 The store-driven rungs are still to be re-measured in the P2 bench pass.
 
 The alarm across deep sleep
@@ -411,35 +422,24 @@ Real activity (a touch, or brightening the home dial) wakes it; the dial's wake 
 The ladder and the alarm, as one sketch
 ........................................
 
-The left chain is the ladder (awake → dim → sleep entry).
-Each rung is live-gated by the sleep screens' power-off kill switches, drawn as the two dashed skip branches.
-The branch under the entry is the RTC TIMER's three guards, and the right fan-out is ``main.c``'s wake arbitration for a TIMER fire.
-The arrow to read twice is the rule that an early wake holds rather than rings.
+The top chain is the ladder: awake, dim, sleep entry.
+The sleep screens' power-off kill switches gate each rung live; the figure draws them as the two dashed skip branches.
+The fan-out under the entry is the RTC TIMER's three guards.
+The bottom fan-out is ``main.c``'s wake arbitration for a TIMER fire.
+The arrow to read twice is the early wake: it holds dark rather than ringing.
 
-.. raw:: html
+.. figure:: ../_graphs/knob-display-ladder.svg
+   :alt: The knob's power ladder from awake through dim to the sleep entry, the three guards that decide the RTC timer before esp_deep_sleep_start, and the wake arbitration that fires, holds or treats a TIMER wake as stale.
+   :align: center
 
-   <pre class="mermaid">
-   flowchart TD
-     ACT["awake: 500 ms supervisor; activity = touch, dial detents off-home only"]
-     ACT -->|"idle after settings_idle_timeout_sec (60), rung armed"| DIM["dim rung: LEDC duty 25 %, clock alpha 20 %, seconds arc hidden"]
-     DIM -->|"touch / brightening"| ACT
-     DIM -->|"countdown settings_deep_sleep_countdown_sec (60) after that, rung armed"| ENTRY["sleep entry: save the clock/epoch NVS snapshot"]
-     ACT -.->|"kill switch off (idle_timeout_enable): dim rung skipped, sleep at idle = countdown"| ENTRY
-     DIM -.->|"kill switch off (deep_sleep_countdown_enable): stays dim, never esp_deep_sleep"| DIM
-     ENTRY --> CALC["POWER_ALARM_TIMER_WAKE: power_rule_epochs_around (mktime, tm_isdst = -1, rule hour/minute + weekday mask)"]
-     CALC -->|"rule inside 60 s"| DEFER["sleep DEFERRED: the awake esp_timer fires the alarm"]
-     CALC -->|"gap beyond POWER_ALARM_MAX_SLEEP_GAP_S (82800)"| GPIO["GPIO-only sleep, no RTC TIMER"]
-     CALC -->|"epoch implausible (before 2020)"| NOARM["no phantom timer armed"]
-     CALC -->|"otherwise: delta to the next rule"| ARM["RTC TIMER armed: esp_sleep_enable_timer_wakeup(delta)"]
-     NOARM --> SLEEP
-     GPIO --> SLEEP["esp_deep_sleep_start: EXT0 dial-A GPIO 8 + EXT1 touch GPIO 9 always armed"]
-     ARM --> SLEEP
-     SLEEP -->|"EXT0 / EXT1"| NORM["normal dial-style wake"]
-     SLEEP -->|"RTC TIMER (wake-cause legend 4)"| ARB{"wake arbitration: rule recomputed from the snapshot / SNTP"}
-     ARB -->|"within POWER_ALARM_GRACE_S (300) of the rule"| FIRE["it is the alarm: action_alarm_triggered (silent visual)"]
-     ARB -->|"early, within POWER_ALARM_LATE_MAX_S (900)"| HOLD["holds dark at 1 Hz; a landing SNTP fix re-anchors; fires at the rule, never early"]
-     ARB -->|"further off, or implausible epoch"| STALE["stale fire: normal dial-style wake"]
-   </pre>
+   Read top to bottom. Blue boxes are the ladder, grey boxes the timer guards, amber boxes the alarm side. Dashed arrows are the kill-switch skips and the wakes. The edge numbers are the defaults: the 60 s rungs come from ``settings_idle_timeout_sec`` and ``settings_deep_sleep_countdown_sec``, the 82800 s gap from ``POWER_ALARM_MAX_SLEEP_GAP_S``, the 300 s and 900 s windows from ``POWER_ALARM_GRACE_S`` and ``POWER_ALARM_LATE_MAX_S``.
+
+The figure leaves some detail to the text above.
+Activity is a touch, or a dial detent off the home screen.
+The guards run only under ``POWER_ALARM_TIMER_WAKE``, and the armed timer is ``esp_sleep_enable_timer_wakeup(delta)``.
+The EXT0 dial wake is dial-A on GPIO 8 and the EXT1 touch wake is GPIO 9.
+The arbitration recomputes the rule from the snapshot or SNTP, and a landing SNTP fix re-anchors the dark hold.
+The alarm itself is ``action_alarm_triggered``, a silent visual.
 
 .. _dial-semantics-knob:
 
@@ -458,7 +458,8 @@ Every rotation is ladder activity, except the home brightness turn in the table 
 
 Tap-to-commit rides the delivery path of the home tap → hub gesture.
 A background CLICKED lands on the screen root, where a commit listener runs inside the LVGL task's lock.
-The settings creators deliberately clear the root's CLICKABLE flag, and in LVGL 9 a press with no clickable object under the finger has no target at all, so no CLICKED fires anywhere.
+The settings creators deliberately clear the root's CLICKABLE flag.
+In LVGL 9 a press with no clickable object under the finger has no target at all, so no CLICKED fires anywhere.
 ``knob_dial_start`` therefore re-adds CLICKABLE to every settings root, knob-side only.
 That is harmless: the screens are exactly panel-sized, so nothing can scroll, and the clocks never see the line.
 (The home keeps its root clickable; its tap also needed the reentrant LVGL mutex described in `why the LVGL mutex is reentrant`_.)
@@ -565,17 +566,22 @@ The cell moves on the minute scale, not the second.
 - The fill is white, and red at or below ``BATTERY_LOW_PCT``.
 - While ``battery_charging()`` is true, a hand-rasterised bolt sits over a fill in the theme's moon color (``theme_colors[active_theme_index][0]``, the seconds-arc ink, :commit:`3cd836aa`).
   It is read live, so a theme change shows on the next minute tick.
-- The charging state is a heuristic, not a signal: a cell read at or above ``BATTERY_CHARGING_MV`` (0 = bolt off) is the docked-USB signature (bench ~4522 mV, far over the cell ceiling).
+- The charging state is a heuristic, not a signal.
+  A cell read at or above ``BATTERY_CHARGING_MV`` (0 = bolt off) is the docked-USB signature.
+  The bench reads ~4522 mV there, far over the cell ceiling.
 - With no reading, the capsule is empty and pale grey (the dead-chrome outline).
 
 The icon shows no digit label (:commit:`e9fbd623`).
 
 The icon overlaps the moon rather than making room for it.
 The shared home bakes the disk centred and contained: r 150 at cy 180, with the lunar limb 12 px inside the seconds-arc ink.
-(get_center's radius ``(360 − 2*UI_PX(10))/2 = 173`` is the stroke's outer edge, and the theme's 12 px stroke is inked inward from it, so the ink spans 162..173.
-The clocks keep limb-to-ink gaps of 12 px (S3) and 9 px (P4).)
-The render seam sets the geometry through ``knob_ui_set_disk_geom`` (:commit:`28162660`), so the moon sits inside the seconds arc as on the P4 and the S3 AMOLED.
-The legacy own-screen view keeps the foot-band bake (r 150 at cy 168), whose 12 px below centre keeps its bottom-edge caption row clear of the lunar limb (:commit:`19351f01`).
+get_center's radius ``(360 − 2*UI_PX(10))/2 = 173`` is the stroke's outer edge.
+The theme's 12 px stroke is inked inward from it, so the ink spans 162..173.
+The clocks keep limb-to-ink gaps of 12 px (S3) and 9 px (P4).
+The render seam sets the geometry through ``knob_ui_set_disk_geom`` (:commit:`28162660`).
+So the moon sits inside the seconds arc, as on the P4 and the S3 AMOLED.
+The legacy own-screen view keeps the foot-band bake (r 150 at cy 168).
+Lifting the centre 12 px keeps the bottom-edge caption row clear of the lunar limb (:commit:`19351f01`).
 
 The reading lives in ``components/battery``.
 It uses ``adc_oneshot`` on ADC1 channel ``BATTERY_ADC_CHANNEL`` (GPIO 1; ADC2 is unusable with the radio on) at 12 dB attenuation.
@@ -661,7 +667,8 @@ The adjustment triggers it: the roller's commit is a ``settings_store_save()``, 
 The task table in the dump ruled out a stack overflow (the producer task had touched 2624 B of its 12288).
 The re-push hypothesis was falsified in code (``ori_apply_v10`` NULL-guards all 17 roots).
 This is the ``b924abf`` systimer-tick family, with its cause finally known: a PSRAM-stack task must not be the running task on the side of a flash write.
-The fix is the internal-RAM stack described in `the frame path`_: 12 KiB taken from the 194,817 B of DIRAM the build reports free (its DIRAM row: 146,943 B used of 341,760, 43 %).
+The fix is the internal-RAM stack described in `the frame path`_.
+It takes 12 KiB from the 194,817 B of DIRAM the build reports free (its DIRAM row: 146,943 B used of 341,760, 43 %).
 
 The repro that proved it
 ........................
@@ -685,12 +692,14 @@ Not shipped (on purpose)
 
 - The battery calibration.
   The gauge code shipped with P4; verified numbers did not.
-  The divider pair and the 3300..4200 mV LiPo pair are the plan's sanctioned placeholder until the multimeter ritual, with a bench operator present, settles whether the divider's top rail is the cell or VBUS.
+  The divider pair and the 3300..4200 mV LiPo pair are the plan's sanctioned placeholder.
+  They stay until the multimeter ritual, with a bench operator present, settles whether the divider's top rail is the cell or VBUS.
   The schematic draws it as 5V and the factory gauge reads an impossible 4.6 V.
   Until the measurement agrees within about 50 mV, the gauge reads as plausible, not verified.
   The verdict, either way, belongs on the device page.
 - The deep-sleep alarm round-trip bench pass.
-  Editing is complete (P3): the alarm shows (always silent, with no codec to ring), and the hour/minute rollers, the weekday-arc range handles, the master toggle and the pomodoro entry all work by dial and tap.
+  Editing is complete (P3): the alarm shows, always silent, with no codec to ring.
+  The hour/minute rollers, the weekday-arc range handles, the master toggle and the pomodoro entry all work by dial and tap.
   They save through the native handlers into ``/spiffs/alarm.txt`` and re-arm the scheduler.
   What remains is the sleep-on session: the short-countdown TIMER fire on a deep-slept board (the ladder runs log-only for now, per the bench rule).
 - Orbit ambient tasks, sub-hour TZ granularity, and real charge detection (there is no known VBUS sense; the bolt is the docked-USB heuristic above).

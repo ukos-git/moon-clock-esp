@@ -33,19 +33,19 @@
 
 direction: down
 
-done: "THE DONE LEGS -- flags -> invalidate_all ->\nONE atomic lv_refr_now under the image key,\ndrain witness - COMMIT-ON-SHOW" {
+done: "the done legs: one atomic\nlv_refr_now under the image key,\nthen the drain witness; commit on show" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-compute: "THE COMPUTE WATERMARK -- s_compute_pub per\nMOON_COMPUTE_ROWS strip (13 P4 / 10 S3); the\nscreens read it plain -> the seconds arc.\nNEVER touches the panel" {
+compute: "the compute watermark:\ns_compute_pub per strip,\nread plain by the seconds arc;\nnever touches the panel" {
   style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
 }
-fade: "THE NO-PIXELS LEG -- the 0x51 ramp writes\nNO pixels; the atomic flush lands while the\npanel is STILL BLACK" {
+fade: "the no-pixel leg: the 0x51\nramp writes no pixels; the flush\nlands while the panel is black" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-keyrgb: "the IMAGE key\ns_rgb_mtx" {
+keyrgb: "the image key\ns_rgb_mtx" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
 }
-keypanel: "the PANEL key -- s_panel_mtx: the\ndraw_bitmap wrapper takes it per\nstrip -> staged strips -> DMA -> panel" {
+keypanel: "the panel key: s_panel_mtx,\ntaken per strip by the\ndraw_bitmap wrapper" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
 }
 
@@ -53,6 +53,6 @@ done  ->  compute { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
 compute  ->  fade { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
 fade  ->  keyrgb { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
 done  ->  keyrgb: "held for\nthe flush" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
-compute  ->  keyrgb: "no key on the read --\npublish orders it" { style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5} }
+compute  ->  keyrgb: "no key on the read;\nthe publish orders it" { style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1; stroke-dash: 5} }
 fade  ->  keypanel: "0x51 steps" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
 keyrgb  ->  keypanel { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }

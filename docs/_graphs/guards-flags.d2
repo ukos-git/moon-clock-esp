@@ -32,22 +32,22 @@ bootfix: "boot + wake fixes\n(clock.c, actions.c)" {
 join: "station join + FAIL\nevent handler" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-sntp: "s_sntp_event_group — set \nwait, bounded BY CALLER:\n10 s clocks · 20 s knob + 2 s retry" {
+sntp: "s_sntp_event_group:\nwait bounded by the caller,\n10 s clocks, 20 s knob" {
   style: {fill: "#dfe6f1"; stroke: "#5c7fb8"; font-color: "#27405e"; stroke-width: 1}
 }
-wifig: "s_wifi_event_group (wifi.c) —\nCONNECTED / FAIL, wait " {
+wifig: "s_wifi_event_group (wifi.c):\nCONNECTED or FAIL, 8 s wait" {
   style: {fill: "#dfe6f1"; stroke: "#5c7fb8"; font-color: "#27405e"; stroke-width: 1}
 }
-fences: "4 SEQ_CST fences — the knob's key-free\npublish hand-off (knob_ui.c): bake + re-gather\ns_pub, watermark clear ↔ swap reader" {
+fences: "4 SEQ_CST fences:\nthe knob's key-free publish\nhand-off (knob_ui.c)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
 }
-notify: "the ONE task-notify pair — day-scan doorbell:\nrings, the worker blocks " {
+notify: "one task-notify pair:\nthe day-scan doorbell" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
 }
-zeroq: "xQueueCreate: ZERO in app code — hands ride\nfences, flags and one notify (asserted)" {
+zeroq: "xQueueCreate: zero in app code\n(asserted by the census)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
 }
-vendored: "VENDORED, cited never modified — adapter\nmutex once + BSP one-deep trans queue\n(S3) — the 32 KiB DMA invariant" {
+vendored: "vendored, never modified:\nthe adapter mutex (taken once),\nthe BSP's depth-1 queue (S3)" {
   style: {fill: "#e8e8ea"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
 }
 

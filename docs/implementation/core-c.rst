@@ -35,10 +35,14 @@ points cover the rest of the page.
    core never learns that a panel exists.
 3. **Speed comes from tables.** The chip's math hardware has no arc
    tangent, and terrain slopes would mean re-reading the height map
-   several times per pixel. So the core precomputes: a 1024-entry
-   sine/cosine table, a 257-entry arctangent table with its
-   row-fraction twin, the 4 MB block of terrain slopes built once at
-   boot, and the 256-entry tone curve. The per-pixel work becomes a few
+   several times per pixel. So the core precomputes four things:
+
+   - a 1024-entry sine/cosine table;
+   - a 257-entry arctangent table with its row-fraction twin;
+   - the 4 MB block of terrain slopes, built once at boot;
+   - the 256-entry tone curve.
+
+   The per-pixel work becomes a few
    multiplies and table reads.
 4. **The contract is bytes.** The bake is a pure function: the same
    inputs give the same bytes on every platform. This is why the
@@ -62,7 +66,8 @@ host tools (bench, ``check_gate``, uisim) start from the same epoch.
 The second figure opens the core's internals: geometry, assets, relief,
 bake, event tint and render. The assets and the geometry meet in the row
 bake. The relief gradient cache (int8, 0.003 rad) is built once at boot
-from one DEM pass, in ~2.9 s on the S3, ~1.0 s on the P4 and ~0.72 s on the knob.
+from one DEM pass. The build takes ~2.9 s on the S3, ~1.0 s on the P4
+and ~0.72 s on the knob.
 ``moon_bake_rows`` publishes rows as they finish; each pixel costs one
 nearest-neighbour albedo tap and one packed gradient load. The event
 classifier tints the gray→RGB565 LUT once (the blood-moon occlusion
@@ -77,9 +82,9 @@ rides the LUT), and rotate (Q15.15) and gray565 finish the rows.
 The third figure opens the device side, which lands every published
 state as one atomic flush under ``s_rgb_mtx`` (the invariant on
 :doc:`the display pipeline <display>`). ``moon_ui.c`` is the only panel
-writer. Its core-1 producers (hourly, boot replay and the day tick's re-bake) never run
-concurrently, because the boot producer's gate holds the hourly probe
-shut. After each strip the running producer records under
+writer. Its core-1 producers are the hourly task, the boot replay and
+the day tick's re-bake. They never run concurrently, because the boot
+producer's gate holds the hourly probe shut. After each strip the running producer records under
 ``s_rgb_mtx`` how many rows are done, whatever the tick does. The home
 screen's seconds arc reads that count as the compute progress bar; it is
 a plain LVGL object, never a panel write. The transient Wi-Fi screen
@@ -92,7 +97,7 @@ bounce of an in-flight bake is never displayed, so no heal path exists
    :alt: The device side opened: core-1 producers, the row watermark, the seconds-arc progress, one atomic lv_refr_now.
    :align: center
 
-   The device side opened. Boxes are the producers, the row watermark, the seconds arc, the atomic show and the buffers; solid arrows are writes and publishes, dashed lines tie a box to what it relies on.
+   The device side opened. Boxes are the producers, the row watermark, the seconds arc, the atomic show and the buffers; solid arrows are writes and publishes, dashed lines tie a box to what it relies on. The arc is a plain LVGL object, so it writes no panel pixels itself. The partial bounce is never displayed, so no heal path exists.
 
 Three other pages own parts of this picture. The left half, the black
 box ``moon_geometry`` and its internals edge by edge, is the geometry
@@ -212,9 +217,9 @@ The public surface is small on purpose:
 core-1 producer bakes into a PSRAM bounce buffer strip by strip, and
 after each strip it records how many rows are done. The home screen's
 seconds arc shows that count as a progress bar while the old frame
-stays on the panel (the transient Wi-Fi screen carries no arc, so a
-bake landing while it is up shows no progress bar). The finished frame then lands as one
-atomic flush (:doc:`the compute progress <compute-progress>`,
+stays on the panel. The transient Wi-Fi screen carries no arc, so a
+bake landing while it is up shows no progress bar. The finished frame
+then lands as one atomic flush (:doc:`the compute progress <compute-progress>`,
 :doc:`the animation pipelines <animations>`). ``moon_bake`` is the
 convenience wrapper that calls the rows function ``size`` times.
 
@@ -485,10 +490,10 @@ property of the code.
 - **No color.** The core outputs 8-bit gray. The gray→RGB565 step
   (:doc:`rotation and the LUT <rotate-lut>`) is the only place display
   color enters. It is a LUT, so the core never knows the panel exists.
-  That page's last-mile sketch shows who calls the LUT and from where:
-  the device convert path, the TF cache's replay, the knob's gather
-  (at the observer angle, or the identity angle when the tilt is off),
-  and the host tools. The C API page widens the same census to
+  That page's last-mile sketch shows who calls the LUT and from where.
+  The callers are the device convert path, the TF cache's replay, the
+  knob's gather and the host tools. The knob gathers at the observer
+  angle, or at the identity angle when the tilt is off. The C API page widens the same census to
   the whole surface, all 23 exported entries and every caller by file
   (:ref:`the surface in one picture <c-api-surface>`).
 

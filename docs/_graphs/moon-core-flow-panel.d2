@@ -21,19 +21,19 @@
 
 direction: down
 
-producers: "core-1 producers —\nhourly · rebake ·\nboot — NEVER\nconcurrent" {
+producers: "core-1 producers\nhourly · rebake · boot\n(never concurrent)" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-wm: "row watermark —\nproducer bumps\nunder s_rgb_mtx,\nfree-runs" {
+wm: "row watermark\nbumped under s_rgb_mtx,\nfree-runs" {
   style: {fill: "#f6e7dc"; stroke: "#b5643a"; font-color: "#8a3d18"; stroke-width: 1}
 }
-arc: "seconds arc (screens tick) —\nthe compute progress bar\n(plain LVGL object —\nno panel write, no heal)" {
+arc: "seconds arc\nthe compute progress bar\n(plain LVGL object)" {
   style: {fill: "#f6e7dc"; stroke: "#b5643a"; stroke-width: 1}
 }
-show: "ONE atomic whole-\npanel lv_refr_now +\ndrain witness" {
+show: "one atomic whole-panel\nlv_refr_now +\ndrain witness" {
   style: {fill: "#fbeae5"; stroke: "#c2410c"; font-color: "#7c2410"; stroke-width: 2}
 }
-sframe: "s_frame + s_rgb in\nONE mutex block —\ns_frame written whole\n(the partial bounce\nis never displayed)" {
+sframe: "s_frame + s_rgb\nin one mutex block,\ns_frame written whole" {
   shape: document
   style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
 }

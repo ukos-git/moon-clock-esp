@@ -1,0 +1,55 @@
+# The knob as one state machine: every boot and every wake runs the
+# same path (docs/implementation/knob-display.rst, "How the knob runs,
+# as one state machine"; replaces the page's former mermaid
+# stateDiagram). Every edge verified in main/main_knob.c (app_main's
+# warm arm before ui_init, boot_arm_task holding the ladder through
+# the 20 s join + NTP window, the TIMER wake arbitration with
+# POWER_ALARM_GRACE_S 300 / POWER_ALARM_LATE_MAX_S 900) and
+# components/power/power.c (the 500 ms supervisor: dim after
+# settings_idle_timeout_sec, deep sleep settings_deep_sleep_countdown_sec
+# later, EXT0 dial / EXT1 touch / optional RTC TIMER wake).
+# Blue = the awake path, grey = the dark states, amber = the TIMER-wake
+# alarm branch. Labels stay short; the numbers live in the page prose.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+start: "power-on or wake\n(EXT0 / EXT1 / TIMER)" {
+  shape: oval
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+warm: "warm arm in app_main\nsaved frame, or the\nhidden disk + caption" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+sync: "sync window\nWiFi screen, join + NTP\n(20 s)" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+home: "home screen\nfresh bake swaps in,\narc shows progress" {
+  style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+dim: "dim rung\nLEDC 25 %, clock alpha\n20 %, arc hidden" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+sleep: "deep sleep\nEXT0 dial, EXT1 touch,\noptional RTC TIMER" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+check: "wake arbitration\n(main.c)" {
+  shape: diamond
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+alarm: "silent alarm screen" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
+}
+
+start -> warm { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+warm -> sync: "ui_init; boot_arm_task\nholds the ladder" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+sync -> home: "SNTP fix, NVS snapshot,\nor \"no time\"" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+home -> dim: "idle for\nidle_timeout_sec" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+dim -> home: "touch or\nbrightening dial" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1; stroke-dash: 5} }
+dim -> sleep: "deep_sleep_countdown_sec\nlater" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+sleep -> start: "dial or tap wake" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+sleep -> check: "TIMER wake" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
+check -> alarm: "within the grace window,\nor early: hold dark,\nfire at the rule" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
+check -> start: "stale fire" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }

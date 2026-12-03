@@ -37,19 +37,19 @@
 
 direction: down
 
-e_ku: "7 legs in knob_ui.c — last-frame lander,\nswap apply, invalidate · [BF] ·\nno-time · caption x2" {
+e_ku: "knob_ui.c: 7 entries\n(lander, swap, invalidate,\n[BF], no-time, caption)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-e_main: "knob main_knob.c — 5: painter park \nheld ACROSS lv_timer_handler,\nWiFi · modem · alarm " {
+e_main: "main_knob.c: 5 entries\n(painter park across\nlv_timer_handler, Wi-Fi,\nmodem x2, alarm)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-e_mixed: "dial commit · seam refr+dim\n · ladder rungs \n(power — through the SAME wrapper)" {
+e_mixed: "dial commit, seam refresh\nand dim, ladder rungs x3\n(power, same wrapper)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-wrapper: "wrapper — holder+depth:\nre-entry = depth++,\nnon-owner unlock ignored" {
+wrapper: "wrapper: holder + depth;\nre-entry = depth++,\nnon-owner unlock ignored" {
   style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
 }
-mux: "s_lvgl_mux (main/main_knob.c) — the ONLY\nmutex; ONE physical take \nportMAX_DELAY (wired seam · ladder)" {
+mux: "s_lvgl_mux (main_knob.c):\nthe only mutex, one\nportMAX_DELAY take" {
   style: {fill: "#f6ecd6"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
 }
 
@@ -58,5 +58,5 @@ e_main  ->  e_mixed { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-w
 e_ku  ->  wrapper: "entry" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
 e_main  ->  wrapper: "entry" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
 e_mixed  ->  wrapper: "entry" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
-wrapper  ->  mux: "the ONE physical take" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
+wrapper  ->  mux: "the one physical take" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2} }
 wrapper  ->  wrapper: "depth++" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }

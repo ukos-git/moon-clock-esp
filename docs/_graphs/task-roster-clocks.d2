@@ -49,31 +49,31 @@
 
 direction: right
 
-app_main: "app_main — boots the\nradio + clock FIRST" {
+app_main: "app_main: boots the\nradio + clock first" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-lvgl: "LVGL worker · p6 · 8 KiB\nP4 12 KiB — via\nbsp_display_start" {
+lvgl: "LVGL worker · p6 · 8 KiB\n(P4 12 KiB), via\nbsp_display_start" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-wdg: "panel_wdg · p3 · core 0\n4 KiB — moon_ui_init\n\"sleeps 3 s at a time\"" {
+wdg: "panel_wdg · p3 · core 0\n4 KiB, moon_ui_init\n\"sleeps 3 s at a time\"" {
   style: {fill: "#f8e7e7"; stroke: "#b91c1c"; font-color: "#7f1d1d"; stroke-width: 1}
 }
-event: "moon_event · p21 · core 1\n12 KiB PSRAM — ui_init\n\"IDLE1 not WDT-watched\"" {
+event: "moon_event · p21 · core 1\n12 KiB PSRAM, ui_init\n\"IDLE1 not WDT-watched\"" {
   style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
 }
-boot: "moon_boot · p22 · core 1\n12 KiB — moon_ui_start, #if\n!DEMO — the boot-bake producer:\nnewest stored hour (old frame,\nboot black w/o card) + the live\nnow-bake, ONE atomic flush" {
+boot: "moon_boot · p22 · core 1\n12 KiB, moon_ui_start\nold frame, then the\nnow-bake in one flush" {
   style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
 }
-hourly: "moon_hourly · p22 · core 1\n12 KiB — tick probe,\nhour*3600+1800" {
+hourly: "moon_hourly · p22 · core 1\n12 KiB, tick probe,\nhour*3600+1800" {
   style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
 }
-rebake: "moon_rebake · p22 · core 1\n12 KiB — three tick callers" {
+rebake: "moon_rebake · p22 · core 1\n12 KiB, three tick callers" {
   style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
 }
-orbit: "moon_orbit — GHOST\ngate off in both sdkconfigs" {
+orbit: "moon_orbit (ghost)\ngate off in both sdkconfigs" {
   style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
 }
-hang: "hang_watch — GHOST\nnever shipped" {
+hang: "hang_watch (ghost)\nnever shipped" {
   style: {fill: "#f2f2f2"; stroke: "#525252"; stroke-width: 1; stroke-dash: 5}
 }
 
