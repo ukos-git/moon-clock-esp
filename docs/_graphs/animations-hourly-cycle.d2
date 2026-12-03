@@ -1,0 +1,76 @@
+# The hourly refresh cycle, role by role (components/ui/moon_ui.c,
+# the "hourly" banner: moon_hourly_probe, moon_hourly_service,
+# moon_hourly_task; components/ui/moon_tfcache.c for the card).
+# Replaces the page's former mermaid sequence diagram.
+#   The probe (minute path) gates: idle, a moon-less screen, buffers
+#   owned by the orbit / a re-bake / another hourly, or a fade / 0x51
+#   ramp owning the panel. Then it arms s_hourly_start.
+#   The tick's start leg spawns the producer (latest-wins, 5 s budget,
+#   HOURLY_BUDGET_MS). The old frame stays up; no 0x51 traffic.
+#   The producer fetches the hour-centre key (hour*3600 + 1800).
+#   Hit: stored gray JPEG, tint LUT, publish s_frame + s_rgb in one
+#   s_rgb_mtx block, no strip loop. Miss: moon_bake_progress
+#   strip-chunked, rows watermark under s_rgb_mtx, then write-through
+#   store + eviction (max of synodic-back and the new-moon floor),
+#   then publish. The tick's done leg lands one atomic whole-panel
+#   flush in the bright panel, drain-witnessed.
+#   Sleep entry mid-bake (s_compute_stop): the producer deletes itself
+#   before the publish; s_baked_hour never commits, so the wake
+#   re-arms. A missed budget leaves the old frame up.
+#   s_baked_hour + s_baked_event commit on show.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+shape: sequence-diagram
+
+min: "Minute path\n(the probe)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+tick: "LVGL tick\n(the legs)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+prod: "Producer\n(core 1)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+tf: "TF hour cache" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+panel: "Panel" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+
+min -> min: "gate, then arm\ns_hourly_start" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+min -> tick: "armed" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+tick -> prod: "spawn (5 s budget);\nold frame stays up" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+prod -> tf: "fetch hour-centre key" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+
+hit: "card hit" {
+  shape: edge-group
+  tf -> prod: "stored gray JPEG" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+  prod -> prod: "tint LUT, publish" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+  tick -> panel: "one atomic flush" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+}
+
+miss: "card miss" {
+  shape: edge-group
+  prod -> prod: "bake in strips,\nrows watermark" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+  prod -> tf: "store + evict" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+  prod -> prod: "publish" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+  tick -> panel: "one atomic flush" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+}
+
+stop: "sleep entry mid-bake" {
+  shape: edge-group
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"}
+  prod -> prod: "deletes itself\nbefore the publish" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+}
+
+late: "budget missed" {
+  shape: edge-group
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"}
+  tick -> tick: "nothing to restore:\nold frame still up" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+}
+
+tick -> tick: "on show: commit\ns_baked_hour" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

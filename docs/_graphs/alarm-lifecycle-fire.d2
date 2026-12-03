@@ -49,28 +49,28 @@
 
 direction: down
 
-alm: "S3 — ALM pin sets\nAF → TCA9554 INT\n→ EXIO3, pin 3" {
+alm: "S3: ALM pin sets\nAF → TCA9554 INT\n→ EXIO3, pin 3" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-one: "P4 — one-shot cb\nsets a flag; no UI\non the timer task" {
+one: "P4: one-shot cb\nsets a flag; no UI\non the timer task" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-p3: "S3 branch — read,\nGATED rule cache,\ntrigger, clear AF,\nre-schedule" {
+p3: "S3 branch: read,\ngated rule cache,\ntrigger, clear AF,\nre-schedule" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-p4: "P4 branch — flag\nor wall check,\nGATED trusted" {
+p4: "P4 branch: flag\nor wall check,\ngated trusted" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-poll: "the ONE poll —\n1300 ms lv_timer" {
+poll: "The one poll:\n1300 ms lv_timer" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 2}
 }
-act: "the ring — relight,\nramp audio, tick\n10 ms, no baking" {
+act: "The ring: relight,\nramp audio, tick\n10 ms, no baking" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-dis: "dismiss — press while\nactive, not idle;\nends the show only" {
+dis: "Dismiss: press while\nactive, not idle;\nends the show only" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-next: "next fire already\narmed by the poll" {
+next: "Next fire already\narmed by the poll" {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
 }
 

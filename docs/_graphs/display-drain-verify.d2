@@ -1,0 +1,78 @@
+# The drain verify as a decision tree (components/ui/moon_ui.c:
+# moon_panel_drain_verify, moon_panel_draw_wait, drain_recovery, the
+# panel watchdog task). Replaces the page's former mermaid flowchart.
+#   An atomic show site calls the drain with the panel still dark.
+#   Live panel hold and no passed strip pending (s_hold_pass_pending):
+#   the preceding flush was itself dropped, so the drain no-ops
+#   (probing would phantom-accept).
+#   Otherwise: submit the probe strict, one DRAM row, s_panel_mtx held
+#   across submit + witness.
+#   Rejected -> a wedged queue -> restart at the site, budgeted
+#   (RTC_NOINIT, magic-checked, 3 per boot); a spent budget degrades
+#   to a working clock instead of a restart storm.
+#   Accepted, counter incremented in the 30 ms grace (~10 ms) ->
+#   the show proceeds.
+#   Accepted, counter frozen (the normal path behind a multi-strip
+#   flush) -> heal in place: no-op tx_param(-1) runs the driver's own
+#   drain loop, slot MINE logged, ~53 ms total. If the heal parks in
+#   get_trans_result (a truly undelivered completion), the panel
+#   watchdog restarts in 3 s + 3 s.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+site: "atomic show site\n(panel still dark)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+holdq: "live hold, no\npassed strip?" {
+  shape: diamond
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+noop: "drain does nothing" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+submit: "submit the probe row\n(strict, mutex held)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+acc: "accepted?" {
+  shape: diamond
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+rst: "restart at the site\n(3 per boot)" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+degrade: "budget spent:\nkeep a working clock" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+inc: "own completion\ncounted?" {
+  shape: diamond
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+heal: "heal in place\ntx_param(-1), ~53 ms" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+park: "heal parks?" {
+  shape: diamond
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+done: "show proceeds" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+wdg: "panel watchdog\nrestarts (3 s + 3 s)" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+site -> holdq { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+holdq -> noop: "yes" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+holdq -> submit: "no" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+submit -> acc { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+acc -> rst: "no: wedged queue" { style: {stroke: "#b07d10"; stroke-width: 1} }
+rst -> degrade { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+acc -> inc: "yes" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+inc -> done: "yes" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+inc -> heal: "no: flag eaten" { style: {stroke: "#b07d10"; stroke-width: 1} }
+heal -> park { style: {stroke: "#b07d10"; stroke-width: 1} }
+park -> done: "no: re-armed" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+park -> wdg: "yes" { style: {stroke: "#b07d10"; stroke-width: 1} }

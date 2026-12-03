@@ -38,22 +38,22 @@
 
 direction: right
 
-wrap: "the wrapper —\nevery panel write\non s_panel_mtx" {
+wrap: "The wrapper:\nevery panel write\non s_panel_mtx" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-waitcb: "flush-wait gate —\n2 s cap; free mutex\n= flush landed" {
+waitcb: "Flush-wait gate:\n2 s cap; free mutex\n= flush landed" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-wdg: "panel-io watchdog\n— 3000 ms; over\nit = bus stuck" {
+wdg: "Panel-io watchdog\n— 3000 ms; over\nit = bus stuck" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-drain: "drain verify —\nsubmit + witness,\nwhole window held" {
+drain: "Drain verify:\nsubmit + witness,\nwhole window held" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-heal: "accepted, silent →\nheal in place,\ntx_param(-1)" {
+heal: "Accepted, silent →\nheal in place,\ntx_param(-1)" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-restart: "rejected → budgeted\nrestart; watchdog\nis the fallback" {
+restart: "Rejected → budgeted\nrestart; watchdog\nis the fallback" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 

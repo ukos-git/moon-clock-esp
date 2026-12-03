@@ -1,0 +1,60 @@
+# The boot's first frame (components/ui/moon_ui.c: moon_ui_start,
+# moon_boot_bake_task "moon_boot", the tick's show/final/end legs).
+# Replaces the page's former mermaid flowchart.
+#   Boot (not demo mode) -> moon_ui_start spawns moon_boot on core 1;
+#   the idle ladder is held while moon_ui_replaying().
+#   TF leg: lazy mount (a card-less boot pays the ~1 s probe on boot
+#   black), list_hours, the newest hour only, neutral LUT, publish as
+#   the old frame (one atomic flush over boot black).
+#   Clock wait: poll 500 ms up to BOOT_CLOCK_WAIT_MS (30 s); no clock
+#   by then -> degraded: s_frame_stale, the day-tick re-bake takes the
+#   frame on exit.
+#   Now-bake: classify in place + moon_bake_progress into
+#   s_hourly_gray; the seconds arc sweeps the rows watermark.
+#   Final publish: one atomic whole-panel flush, the bake's LUT,
+#   bookkeeping commits (s_baked_day), the new-moon prune rides it.
+#   End leg: re-arm the idle ladder.
+#   Abort (s_replay_abort: sleep entry or a screen switch away, or an
+#   abort mid-bake -> s_frame_stale): the partial bounce never
+#   publishes, s_baked_day stays 0, the minute day tick queues the
+#   corrective re-bake on return.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+spawn: "moon_ui_start spawns\nmoon_boot (core 1);\nidle ladder held" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+old: "TF leg: newest stored\nhour as the old frame" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+wait: "clock trustworthy?\npoll 500 ms, up to 30 s" {
+  shape: diamond
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+deg: "degraded:\ns_frame_stale" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+bake: "now-bake into\ns_hourly_gray;\narc shows progress" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+final: "final publish:\none atomic flush;\nbookkeeping commits" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+end: "end leg: re-arm\nthe idle ladder" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+abort: "abort: nothing\npublishes; day tick\nre-bakes on return" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+spawn -> old { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+old -> wait { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+wait -> bake: "yes" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+wait -> deg: "no, budget out" { style: {stroke: "#b07d10"; stroke-width: 1} }
+bake -> final { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+final -> end { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+spawn -> abort: "sleep or\nswitch away" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+bake -> abort: "aborted\nmid-bake" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

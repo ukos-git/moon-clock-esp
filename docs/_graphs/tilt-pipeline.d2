@@ -29,28 +29,28 @@
 
 direction: down
 
-sensor: "THE SHARED READ —\nQMI8658C burst, |g|\nband, ready gate" {
+sensor: "The shared read:\nQMI8658C burst, |g|\nband, ready gate" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-mon: "THE 1 Hz MONITOR —\nactivity + wake bars\non departure" {
+mon: "The 1 Hz monitor:\nactivity + wake bars\non departure" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-ori: "THE 10 Hz ORIENT —\nquantize, 1 s mean,\nquadrant, confirm" {
+ori: "The 10 Hz orient:\nquantize, 1 s mean,\nquadrant, confirm" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-orbit: "THE ORBIT — asin\n(−gz) re-bake, an\nOFF-BY-DEFAULT leg" {
+orbit: "The orbit: asin\n(−gz) re-bake, an\noff-by-default leg" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-wom: "THE DARK LEG — the same\nchip in WO-MODE:\n128 Hz in the chip,\nINT2 → GPIO21 toggle" {
+wom: "The dark leg: the same\nchip in WoM mode:\n128 Hz in the chip,\nINT2 → GPIO21 toggle" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-edge_note: "THE ONE EDGE — the\nsettled verdict re-\ngates re-anchoring" {
+edge_note: "The one edge: the\nsettled verdict re-\ngates re-anchoring" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 
 sensor  ->  mon { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 sensor  ->  ori { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 sensor  ->  orbit { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
-sensor  ->  wom: "a MODE, not a read — armed dark,\ndisarmed on every wake;\narm fails → the 1 Hz bar" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+sensor  ->  wom: "a mode, not a read — armed dark,\ndisarmed on every wake;\narm fails → the 1 Hz bar" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
 mon  ->  edge_note { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
 edge_note  ->  ori { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }

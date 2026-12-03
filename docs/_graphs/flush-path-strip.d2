@@ -34,22 +34,22 @@
 
 direction: down
 
-buf: "the draw buffer —\noctal PSRAM, not\nSPI-DMA-capable" {
+buf: "The draw buffer:\noctal PSRAM, not\nSPI-DMA-capable" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-swap: "rgb565_swap on the\nflush buffer — panel\nbyte order" {
+swap: "rgb565_swap on the\nflush buffer: panel\nbyte order" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-wrap: "the vtable wrapper —\nevery writer under\ns_panel_mtx" {
+wrap: "The vtable wrapper:\nevery writer under\ns_panel_mtx" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-strip: "25-row strips —\n466×25×2 =\n23.3 KiB" {
+strip: "25-row strips:\n466×25×2 =\n23.3 KiB" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-stage: "8-row chunks, each\nstaged in internal\nRAM — 7,456 B,\nunder the 32 KiB cap" {
+stage: "8-row chunks, each\nstaged in internal\nRAM: 7,456 B,\nunder the 32 KiB cap" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-queue: "queue DEPTH 1 —\ntrans_pool[0] holds\nthe done flag" {
+queue: "Queue depth 1:\ntrans_pool[0] holds\nthe done flag" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 dma: "QSPI DMA → CO5300\n→ the AMOLED panel" {

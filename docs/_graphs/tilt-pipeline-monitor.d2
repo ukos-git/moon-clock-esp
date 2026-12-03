@@ -57,40 +57,40 @@
 
 direction: down
 
-mon: "its own 1 s timer —\nNEVER the moon tick\n(pauses in sleep)" {
+mon: "Its own 1 s timer:\nnever the moon tick\n(pauses in sleep)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-womarm: "WAKE-ON-MOTION armed —\ndark-sleep entry only;\n128 Hz in the chip,\nno data output" {
+womarm: "Wake-on-Motion armed:\ndark-sleep entry only;\n128 Hz in the chip,\nno data output" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-womint: "INT2 line TOGGLES\n(GPIO21, CHANGE +\npull-up) — isr:\nset a flag only" {
+womint: "INT2 line toggles\n(GPIO21, CHANGE +\npull-up) — isr:\nset a flag only" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-wom50: "50 ms lv_timer —\nSTATUS1 clears the\nbit + resets the line" {
+wom50: "50 ms lv_timer:\nSTATUS1 clears the\nbit + resets the line" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-fast: "fast EMA α 0.5 →\ns_pose_g unit-norm;\nfirst sample seeds" {
+fast: "Fast EMA α 0.5 →\ns_pose_g unit-norm;\nfirst sample seeds" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-vel: "velocity = the fast\nEMA's change since the\nlast 1 Hz sample (deg/s)" {
+vel: "Velocity = the fast\nEMA's change since the\nlast 1 Hz sample (deg/s)" {
   style: {fill: "#e7f2e4"; stroke: "#2f7d32"; font-color: "#1e5420"; stroke-width: 1}
 }
-dep: "departure = acos\nof the dot, degrees\n— not a raw delta" {
+dep: "Departure = acos\nof the dot, degrees\n— not a raw delta" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-settle: "at rest below 3°/s —\nslow EMA α 0.2 ab-\nsorbs; streak reset" {
+settle: "At rest below 3°/s:\nslow EMA α 0.2 ab-\nsorbs; streak reset" {
   style: {fill: "#e7f2e4"; stroke: "#2f7d32"; font-color: "#1e5420"; stroke-width: 1}
 }
-bars: "the TWO BARS — awake\n5° activity; asleep\n20° pick-up wake" {
+bars: "The two bars: awake\n5° activity; asleep\n20° pick-up wake" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-streak: "streak of 2 gates\nboth bars; 1 Hz call\n= the rate cap" {
+streak: "Streak of 2 gates\nboth bars; 1 Hz call\n= the rate cap" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 sink: "notify_tilt_activity\n— stamp reset; if\nasleep, the door" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-flag: "moon_ui_tilt_\nsettled() — the\nexported verdict" {
+flag: "moon_ui_tilt_\nsettled(): the\nexported verdict" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 

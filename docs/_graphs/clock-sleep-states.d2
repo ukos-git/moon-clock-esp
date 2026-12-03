@@ -1,0 +1,58 @@
+# The screen and sleep states in one picture (main/main.cpp app_main
+# boot tail; components/ui/actions.c: action_wake_screen,
+# action_start_wifi_sync, action_switch_to_light_sleep_screen,
+# action_switch_to_deep_sleep_screen; components/ui/screens.c:
+# event_handler_cb_hub_exit). Replaces the page's former mermaid
+# state diagram.
+#   Boot: the boot NTP runs inside clock_init before the panel wakes.
+#   Success -> action_boot_clock_fresh, straight to the home
+#   (airplane) screen; the WiFi screen is never shown at boot on the
+#   success path. A failed boot sync -> action_wake_screen runs the
+#   on-demand sync on the transient WiFi screen, then home.
+#   Home -> hub on a tap; the hub exit loads the home screen with no
+#   sync (loadScreen(SCREEN_ID_MODEM_SLEEP)).
+#   Home -> light sleep on the idle timeout (60 s default): static
+#   dim, panel 25 %, clock 20 % alpha, countdown armed at entry.
+#   Light -> deep on the countdown (UI_DEEP_SLEEP_COUNTDOWN_SEC, 60 s
+#   default). The P4 with a pending alarm stays in light sleep.
+#   Both sleep states wake to home through action_wake_screen (touch,
+#   tilt, alarm); the wake goes through the WiFi screen when a sync
+#   is due.
+# FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
+# content column.
+# Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
+
+direction: down
+
+boot: "Boot\n(boot NTP)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+wifi: "WiFi screen\n(sync running)" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+home: "Home\n(airplane screen)" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+hub: "Settings hub\nand sub-screens" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
+light: "Light sleep\npanel 25 %, clock 20 %" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+deep: "Deep sleep\nbacklight off" {
+  style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
+}
+p4: "P4, alarm pending:\nstays in light sleep" {
+  style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
+}
+
+boot -> home: "sync ok" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+boot -> wifi: "sync failed" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+wifi -> home: "sync done" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+home -> hub: "tap" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+hub -> home: "exit, no sync" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+home -> light: "idle 60 s" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+light -> deep: "countdown 60 s" { style: {stroke: "#2b5fb0"; stroke-width: 2} }
+light -> p4: "countdown 60 s" { style: {stroke: "#b07d10"; stroke-width: 1; stroke-dash: 5} }
+light -> home: "wake" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
+deep -> home: "wake" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
