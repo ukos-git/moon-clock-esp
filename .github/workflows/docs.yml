@@ -50,13 +50,6 @@ jobs:
           # committed README exception; docs/tools/waveshare-*-hero.webp
           # feed the device composites) are LFS pointers in the tree.
           lfs: true
-          # Full history + tags: ESP-IDF embeds `git describe` as the app
-          # version, so a shallow tagless clone builds "eccc0881" where a
-          # bench clone builds "0.2.0-126-geccc0881", and the 16-byte
-          # alignment step shifts the binary size the drift gate checks
-          # against binary.rst.
-          fetch-depth: 0
-          fetch-tags: true
       - name: System tools (doxygen for the C API XML, ImageMagick for the --refs crops, ffmpeg for the films)
         # d2 (the D2 figure renderer, the hand-authored _graphs figures +
         # the four C4 views) is a single static Go binary — fetched
@@ -156,7 +149,7 @@ jobs:
             managed_components
             dependencies.lock.p4
             dependencies.lock.knob
-          key: idf551-devbuilds-v2-${{ runner.os }}-${{ hashFiles('dependencies.lock', 'main/**', 'components/**', 'CMakeLists.txt', 'sdkconfig.defaults*') }}
+          key: idf551-devbuilds-${{ runner.os }}-${{ hashFiles('dependencies.lock', 'main/**', 'components/**', 'CMakeLists.txt', 'sdkconfig.defaults*') }}
       - name: Device builds (the figs' inputs)
         if: steps.devbuilds.outputs.cache-hit != 'true'
         # P4 + knob FIRST, S3 LAST: the root managed_components/ keeps
