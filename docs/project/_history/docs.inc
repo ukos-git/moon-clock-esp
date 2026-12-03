@@ -10,3 +10,7 @@ D2 edges were invisible, and the mermaid graphs moved to D2
    The strip now leaves the mask alone, and in dark mode ``_static/figures.css`` puts each figure on a light plate so the edge labels stay readable.
    The seven client-side mermaid graphs (the animation, sleep, display, knob and navigation pages) became D2 figures in the same pass, which retired the mermaid CDN script and ``mermaid_init.js``.
    See :doc:`/reference/architecture-model`.
+
+The housing left the repository
+   The universal 3D-printed housing (a Blender build of one chassis and four board seats, two STL audits, and the renders the case pages embedded) was tracked here until 2026-12-03.
+   It is no longer kept in this repository, so its two pages, its history and the Blender step of the docs workflow went with it; the files remain in the git history.

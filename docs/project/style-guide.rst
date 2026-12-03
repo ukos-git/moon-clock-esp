@@ -33,7 +33,7 @@ title, together with the page brief's *They already know* line.
    * - 1 · The clock
      - :doc:`/how-it-works`, :doc:`/using-the-clock`,
        :doc:`/try-the-simulator`, :doc:`/getting-started`, the boards,
-       the housing, the glossary
+       the glossary
      - School maths and physics only: angles, a cosine, the solar
        system. No vectors, no code beyond commands to copy. Analogies
        first, then the term. Every page makes sense without a deeper

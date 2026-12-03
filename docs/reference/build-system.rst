@@ -874,12 +874,6 @@ The job runs ``sphinx-build -b media`` with both opt-in legs:
 
 It then runs the ``-W`` html build, so a missing media file is a warning and a warning is a failure.
 
-``housing.rst`` and ``hardware/housing.rst`` embed the housing renders (``render_hero_s3``/``render_hero_p4``/``render_chassis`` under ``hardware/housing/renders/``).
-They are gitignored Blender output like the other media, so a clean build presumes a render run.
-The job runs ``render.py`` headless with the proven Blender 5.2.0 LTS.
-It uses the official tarball, sha256-pinned and cached, with Cycles on the CPU.
-The scene is built from the committed ``params.json``, with no network.
-
 The job caches (``actions/cache``) the ESP-IDF toolchain (~1.5 GB) and the three device build trees.
 The cache also holds the resolved vendor components and the two gitignored P4/knob dependency locks.
 The build-tree key is a content hash of the whole firmware input: ``main/``, ``components/``, the root ``CMakeLists.txt``, the ``sdkconfig`` defaults and the locks.

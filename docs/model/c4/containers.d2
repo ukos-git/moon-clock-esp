@@ -34,9 +34,6 @@ moon_clock: "Moon phase clock — [Software System]" {
   doc_site: "Docs site — [Container: Sphinx, Python, D2]\nThe Sphinx/furo site: the moonmedia builder\nregenerates every figure and screenshot from\nthe live sources." {
     style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
   }
-  housing: "Housing pipeline — [Container: Blender (bpy), Python]\nBuilds the 3D-printed housing (one\nchassis, four seats); two STL audits\nare the gate." {
-    style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
-  }
 }
 
 owner -> moon_clock: "Reads the phase; sets the alarm\n(touch / dial)" {
@@ -64,8 +61,5 @@ moon_clock.gate -> moon_clock.host_sim: "Drives the sim per board\nand scores th
   style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
 }
 moon_clock.host_sim -> moon_clock.doc_site: "The uisim screenshots\nbehind every screen" {
-  style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
-}
-moon_clock.doc_site -> moon_clock.housing: "Embeds the housing renders" {
   style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
 }

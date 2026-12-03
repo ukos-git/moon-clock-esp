@@ -117,10 +117,9 @@ The same code runs on three boards from Waveshare. You need only one.
      - Has a turning dial and runs on a battery. No motion sensor,
        clock chip or speaker.
 
-:doc:`The boards <devices/index>` compares them in detail, and
-:doc:`Print a case <housing>` describes a 3D-printed stand that fits all
-three. :doc:`The hardware track <hardware/index>` opens the boards up:
-chips, buses, power and wake wiring.
+:doc:`The boards <devices/index>` compares them in detail.
+:doc:`The hardware track <hardware/index>` opens the boards up: chips,
+buses, power and wake wiring.
 
 About these docs
 ----------------
@@ -162,7 +161,6 @@ public-domain NASA imagery and the fonts, are in the ``NOTICE`` file.
    try-the-simulator
    getting-started
    devices/index
-   housing
 
 .. toctree::
    :hidden:

@@ -7,7 +7,7 @@ License
 -------
 
 The firmware and all other software in this repository (components/, knob/,
-host_sim/, hardware/housing/, bench/, docs/tools/) are licensed under the
+host_sim/, bench/, docs/tools/) are licensed under the
 GNU General Public License, version 2 or (at your option) any later version
 (see LICENSE). The documentation (docs/) is licensed under Creative Commons
 Attribution-ShareAlike 4.0 International (see docs/LICENSE).

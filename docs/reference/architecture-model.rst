@@ -54,7 +54,7 @@ The four views
      - Who uses the clock; the external systems it talks to (NTP time, the committed NASA dataset).
      - :doc:`the system architecture <../implementation/architecture>`
    * - Containers (``containers.d2``)
-     - One source tree, six deployables: firmware (three builds), asset bake, image gate, host simulator, docs site, housing pipeline.
+     - One source tree, five deployables: firmware (three builds), asset bake, image gate, host simulator, docs site.
      - :doc:`the system architecture <../implementation/architecture>`
    * - Components — firmware (``firmware-components.d2``)
      - The layer stack: ``main`` → ``clock`` / ``wifi`` / ``ui`` → ``moon`` / ``board`` → vendored BSPs.

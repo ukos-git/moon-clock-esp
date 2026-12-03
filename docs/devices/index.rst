@@ -63,7 +63,6 @@ It is the default, the best tested, and the only one with a separate clock chip 
      - The only board that runs without a cable.
 
 :doc:`What's on each board <../hardware/electronics>` lists the chips behind each row.
-:doc:`Print a case <../housing>` describes a 3D-printed stand that fits all three.
 
 If you build or change the firmware
 -----------------------------------

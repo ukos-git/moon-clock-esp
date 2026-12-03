@@ -163,11 +163,10 @@ Until a multimeter check settles it, the firmware's gauge uses placeholder calib
 
 A sagging supply makes a board reset itself (a brown-out).
 On the knob, a flat cell or overtightened case screws did exactly that on the bench.
-If a board resets at random, check the screws, then pressure on the display, then the battery, before you suspect the chip (:doc:`the housing <housing>`).
+If a board resets at random, check the screws, then pressure on the display, then the battery, before you suspect the chip (:doc:`the knob board <../devices/knob>`).
 
 Where to go next
 ----------------
 
-- :doc:`The housing <housing>`: how the case holds each board without flexing it.
 - :doc:`Moon v1 <moonv1>`: a board that wires the alarm to a wake pin.
 - :doc:`The clock and sleep machine <../implementation/clock-sleep>`: how the firmware uses these wake sources.

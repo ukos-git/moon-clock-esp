@@ -4,7 +4,7 @@
 The Moon v1 design (hardware/moonv1/) needs the vendor's own mechanical +
 schematic data to be trustworthy: the S3 AMOLED 1.75 STEP board model +
 dimension drawing (FPC connector part/pitch/pinout), the P4 4C STEP +
-dimension drawing (board outline for the housing seat), and the two
+dimension drawing (board outline), and the two
 schematic PDFs (power tree, FPC pin-for-pin table). None of that is
 committed -- the archives are ~21 MB and the extracted STEP sets ~87 MB --
 so this script is the single tracked entry point that re-acquires them

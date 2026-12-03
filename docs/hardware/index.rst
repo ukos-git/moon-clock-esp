@@ -2,13 +2,13 @@ The hardware
 ============
 
 .. brief:
-   Reader: an electronics hobbyist or maker who wants to know what is on the boards, how they are wired and powered, how the case holds them, or how a board of our own would look.
+   Reader: an electronics hobbyist or maker who wants to know what is on the boards, how they are wired and powered, or how a board of our own would look.
    They already know: voltage, current and Ohm's law, what I²C and SPI are, how to read a schematic and a datasheet pin table; no C needed.
    After this page they can: find the page for the part they care about, and name the rules a hardware change must not break.
    Page type: explanation (section index).
 
 This is the hardware track of level 3.
-It covers the electronics on the three boards, the 3D-printed case, and the proposed Moon v1 board.
+It covers the electronics on the three boards and the proposed Moon v1 board.
 It reads like a schematic review, not like a code review: parts, nets, pins and power, with no C in the main text.
 For the same boards from the code's side, see :doc:`the firmware <../implementation/index>`.
 For the boards without the electronics, see :doc:`the boards <../devices/index>`.
@@ -56,10 +56,9 @@ Rules a hardware change must keep
 Three rules come from bench failures.
 Each is stated once here and explained on the page linked.
 
-- **One screw, gently, never on the display.**
-  Each board is held by exactly one M2.5 screw in a printed boss, at most 0.5 N·m, on a vendor mounting hole away from the display and the battery.
-  The knob needs no screw at all.
-  Overtightened case screws once flexed the knob's board until a ground pinched and it reset (:doc:`the housing <housing>`).
+- **Never flex the board or press the display.**
+  A case may hold a board by a vendor mounting hole away from the display and the battery, and only gently.
+  Overtightened case screws once flexed the knob's board until a ground pinched and it reset (:doc:`the knob board <../devices/knob>`).
 - **An alarm must reach a wake-capable pin.**
   A chip in deep sleep listens only to a few special pins.
   On the S3 board the RTC's alarm output goes to an IO expander instead, so a true deep sleep could never be woken by the alarm (:doc:`What's on each board <electronics>`).
@@ -79,9 +78,6 @@ The pages in this track
    * - :doc:`electronics`
      - The chips, buses, power and wake wiring of the three boards,
        side by side, and where each board's full pin table lives.
-   * - :doc:`housing`
-     - The 3D-printed stand: the geometry, the parameters file, the
-       Blender build and the two audits that check the printable parts.
    * - :doc:`moonv1`
      - The proposed board of our own, and the three wiring problems of
        the vendor boards that it fixes.
@@ -97,5 +93,4 @@ Where to go next
    :hidden:
 
    electronics
-   housing
    moonv1

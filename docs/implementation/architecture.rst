@@ -38,7 +38,7 @@ The asset bake feeds the firmware, the image gate and the docs site.
 The gate drives the simulator and scores the same bytes the device boots.
 
 .. figure:: ../_graphs/c4/containers.svg
-   :alt: The containers: the device firmware, the asset bake, the image gate, the host simulator, the docs site and the housing pipeline, plus the external NASA dataset and NTP service.
+   :alt: The containers: the device firmware, the asset bake, the image gate, the host simulator, and the docs site, plus the external NASA dataset and NTP service.
    :align: center
 
    The containers (the C4 ``containers`` view). Each box is one thing the tree builds or runs; an arrow says which container feeds or drives which, and the external systems sit outside the boundary.

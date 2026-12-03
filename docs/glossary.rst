@@ -165,8 +165,6 @@ Project words
   Each input method is an operable panel in its own widget (:doc:`the round keyboard lab <keyboard-lab>`).
 - **Pomodoro**: a work timer that rings at a fixed interval, named after a tomato-shaped kitchen timer.
   The clock offers one next to the daily alarm (:doc:`using the clock <using-the-clock>`).
-- **STL file**: the file format a 3D printer's slicer reads.
-  A **slicer** cuts the shape into layers and writes the printer's instructions (:doc:`print a case <housing>`).
 
 Words from the firmware
 ^^^^^^^^^^^^^^^^^^^^^^^

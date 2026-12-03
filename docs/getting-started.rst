@@ -157,7 +157,6 @@ Where to go next
 
 - :doc:`Using the clock <using-the-clock>`: every screen and setting.
 - :doc:`How the clock works <how-it-works>`: why the Moon looks right.
-- :doc:`Print a case <housing>`: a 3D-printed stand for the board.
 - :doc:`The boards <devices/index>`: the details of each board, if you
   want to change the build.
 - :ref:`The first bring-up, behind the scenes <bringup-behind>`: what

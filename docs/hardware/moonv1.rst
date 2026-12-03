@@ -41,12 +41,11 @@ The CPU would be off between alarms and the RTC chip would wake it, instead of t
 What is in the repository
 -------------------------
 
-- ``hardware/moonv1/parts/get_vendor.py`` fetches the Waveshare schematics, 3D models and dimension drawings that the design and the case are measured from.
+- ``hardware/moonv1/parts/get_vendor.py`` fetches the Waveshare schematics, 3D models and dimension drawings that the design is measured from.
   Each download is pinned by size and SHA-256.
   The files themselves are not committed.
   Run ``python3 hardware/moonv1/parts/get_vendor.py --extract`` to get them.
 - ``hardware/moonv1/parts/README.md`` lists each vendor file and the measurements taken from it.
-- The case has a placeholder seat, ``cart_moonv1.stl``, sized for a round board up to 55 mm across with a LiPo connector (:doc:`the housing in depth <housing>`).
 
 The checks the design must pass
 -------------------------------
@@ -58,11 +57,8 @@ When the KiCad project lands, it is checked from the command line with ``kicad-c
 - The display connector's pinout matches the vendor datasheet pin for pin.
 - The board layout passes the design rules check (DRC) with zero violations, and exports clean Gerber and STEP files.
 
-The exported STEP outline then feeds the case: the Moon v1 seat is rebuilt from the real board shape, and both case audits run again.
-
 Where to go next
 ----------------
 
 - :doc:`What's on each board <electronics>`: the vendor boards' wake wiring in detail.
-- :doc:`The housing in depth <housing>`: how the seat will be regenerated from the board outline.
 - :doc:`The clock and sleep machine <../implementation/clock-sleep>`: how the firmware sleeps today.
