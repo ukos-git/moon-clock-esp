@@ -471,9 +471,15 @@ def main() -> None:
         raise SystemExit("the P4 header grew the S3 BSP's queue symbol — "
                          "re-check which BSP the P4 links")
     for board, txt in (("S3", _read(SDKH["S3"])), ("P4", p4h), ("knob", kh)):
+        # The clocks run the Kconfig default; the knob pins 20000 in
+        # sdkconfig.defaults.knob (its boot arm's longer fix window).
+        want_ntp = 20000 if board == "knob" else 10000
         m = re.search(r"#define CONFIG_CLOCK_NTP_TIMEOUT_MS (\d+)", txt)
-        if not m or int(m.group(1)) != 10000:
-            raise SystemExit(f"{board}: NTP fix window is not 10000 ms")
+        if not m or int(m.group(1)) != want_ntp:
+            raise SystemExit(f"{board}: NTP fix window is not {want_ntp} ms "
+                             f"(header says {m.group(1) if m else 'nothing'}; "
+                             "a stale build/*/config/sdkconfig.h, or a live "
+                             "sdkconfig pin that beats the defconfig?)")
         if "CONFIG_UI_MOON_ORBIT_ENABLE" in txt:
             raise SystemExit(f"{board}: the orbit gate is set — the "
                              "'orbit batch' ghost leg would be live; "
