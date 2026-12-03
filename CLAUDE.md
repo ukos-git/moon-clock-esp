@@ -61,7 +61,7 @@ system, build steps) **update the site** — do not let it drift:
    `docs/reference/architecture-model.rst`) single-sources the C4-shaped
    diagrams — a changed container or inter-container dependency goes into the
    `.d2` view in the same commit, and the four `docs/_graphs/c4/` SVG renders
-   regenerate with it. All docs figures (the ~131 hand-authored ones + the four
+   regenerate with it. All docs figures (the ~139 hand-authored ones + the four
    C4 views) are D2 (`.d2` sources, tracked; the rendered `.svg` is build
    output) — never add Graphviz `.dot` back.
 2. If the change adds/reworks a screen, UI geometry, or figure, regenerate the
@@ -291,7 +291,7 @@ python3 docs/gen_media.py                      # docs films: fade.mp4 + promo.mp
   # every .d2 source renders to a same-named .svg:
   #   d2 docs/_graphs/<fig>.d2 docs/_graphs/<fig>.svg
   #   d2 docs/model/c4/<view>.d2 docs/_graphs/c4/<view>.svg
-  # The media builder's _regen_d2 step does this for all 135 (131 hand-
+  # The media builder's _regen_d2 step does this for all 143 (139 hand-
   # authored docs/_graphs/*.d2 + the four C4 views docs/model/c4/*.d2) and
   # strips the baked white bg rect; D2_CLI overrides the binary path. The
   # .svg outputs are gitignored build output (the .d2 sources are tracked);

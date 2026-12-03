@@ -114,19 +114,6 @@ html_theme_options = {
 # Math: MathJax (the geometry chapter uses it).
 mathjax_path = "https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML"
 
-# Mermaid: the architecture stack and the sleep state machine are
-# rendered client-side from ``.. raw:: html`` ``<pre class="mermaid">``
-# blocks. Pinned CDN build + the small init script that picks furo's
-# current theme and re-renders on a theme toggle (harmless/unused
-# under sphinx_rtd_theme).
-html_js_files = [
-    "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js",
-    # Local entry: no ``_static/`` prefix — furo emits it as
-    # ``<page-relative>_static/`` + entry, so prefixing it yields the
-    # doubled ``_static/_static/`` path (404, the init script never loads).
-    "mermaid_init.js",
-]
-
 # The reader's Light/Dark/Auto pick is carried across pages by
 # ``_static/theme_sync.js`` as ``?m=`` — deliberately NOT an
 # ``html_js_files`` entry: furo renders every one of those at the body's

@@ -25,10 +25,7 @@
  * furo's own code: furo's listeners sit on the toggle buttons (target
  * phase), ours on the document (bubble) and therefore run AFTER the
  * cycle — the result is read from body[data-theme] without touching any
- * furo internals. "furo:theme-change" is ours as well: the vendored furo
- * never dispatches it, so mermaid_init.js (which re-skins the client-side
- * diagrams on that event) waited in vain — toggling left the diagrams in
- * the old theme.
+ * furo internals.
  *
  * Failure is silent everywhere: a page with a denied storage API still
  * renders, and a bad click never eats the navigation.
@@ -85,15 +82,12 @@
         if (ev.target.closest(".theme-toggle")) {
           /* furo cycled the mode already (its handler ran on the
            * button, target phase, before this bubble). Mirror the
-           * result into the URL and re-skin the mermaid diagrams. */
+           * result into the URL. */
           var next = body.dataset.theme || "auto";
           explicit = true;
           var here = new URL(window.location.href);
           here.searchParams.set(PARAM, next);
           window.history.replaceState(window.history.state, "", here);
-          document.dispatchEvent(
-            new CustomEvent("furo:theme-change", { detail: { theme: next } })
-          );
           return;
         }
         if (!explicit) {

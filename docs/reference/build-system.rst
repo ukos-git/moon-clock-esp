@@ -856,8 +856,6 @@ furo's page.html extends base.html directly, and every other furo template exten
 Its layout.html is a decoy.
 furo renders every ``html_js_files`` entry at the end of the body, which is too late for the seed.
 
-The same click also dispatches ``furo:theme-change``, which the vendored furo never dispatches itself.
-Without that event the mermaid diagrams would stay in the previous theme after a toggle.
 A reader who prefers to skip the mechanism can browse through ``make -C docs serve``.
 That serves one http origin at ``127.0.0.1:8123`` (``DOCS_PORT=`` moves it), with storage shared as designed.
 The script then only re-affirms what the storage already knows.

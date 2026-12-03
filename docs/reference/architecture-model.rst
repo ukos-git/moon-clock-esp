@@ -36,10 +36,9 @@ So the scope of the model is the C4-shaped surface of the docs:
   <build-system>`);
 - and the two outer views that frame both.
 
-Everything finer stays outside the model: in the hand-authored D2
-figures under ``docs/_graphs/`` (rendered by the same ``_regen_d2`` step)
-and in the mermaid sequence and flow charts some pages embed (rendered in
-the browser).
+Everything finer stays outside the model, in the hand-authored D2
+figures under ``docs/_graphs/`` (rendered by the same ``_regen_d2``
+step).
 
 The four views
 --------------

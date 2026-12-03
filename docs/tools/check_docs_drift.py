@@ -466,8 +466,8 @@ def check_raw_blocks() -> None:
     on 2026-11-15 (the fade caption's role and literals leaked verbatim
     on implementation/animations.html); the prose belongs OUTSIDE the
     block, only HTML inside. Whitelisted roles + double-backticks only:
-    the mermaid/JS raw blocks use single colons, single backticks and
-    ``**``-free labels, so this stays quiet on legitimate raw content.
+    legitimate raw HTML/JS blocks use single colons and single
+    backticks at most, so this stays quiet on them.
     """
     role = re.compile(r":(?:doc|ref|numref|math|menuselection|kbd|"
                       r"guilabel|sub|sup|samp|code):")
