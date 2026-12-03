@@ -3,7 +3,7 @@
 # families, sealed; every quote and line number lives in the detail
 # sketches and the page caption. Every edge was verified in code
 # before drawing (comment-stripped greps — the tfcache "gray565" hit
-# is a COMMENT at components/ui/moon_tfcache.c, not a call):
+# is a comment in components/ui/moon_tfcache.c, not a call):
 # api-surface-headers.d2 the contract census — headers to entries,
 # with the dashed islands nobody outside the core ever calls
 # api-surface-device.d2 moon_ui.c and knob_ui.c, blue call edges
@@ -13,25 +13,29 @@
 # rotation's last-mile internals are rotate-lut.d2; the compile
 # multiplicity of every TU drawn here is the sharing ladder
 # (verification/performance.rst).
+# The labels are short; the detail (the headers' directory
+# components/moon/include, no esp_/lv_ call in the math path, the
+# bake's caller never seeing which backend answers, the probes linked
+# by nobody) is in the page caption and prose.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
 
 direction: down
 
-device: "THE DEVICE CALLERS —\nmoon_ui.c + knob_ui.c;\n19 of the 24 have a live caller" {
+device: "the device callers\nmoon_ui.c + knob_ui.c\n(20 of the 25 have a live caller)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-host: "THE HOST TOOLS — main.c (the\ngate), bench.c, uisim/stubs.c —\nplus three probes linked by nobody" {
+host: "the host tools\nmain.c (the gate), bench.c,\nuisim/stubs.c + three probes" {
   style: {fill: "#d7ecef"; stroke: "#0e7490"; font-color: "#155e75"; stroke-width: 1}
 }
-headers: "THE CONTRACT — three headers in\ncomponents/moon/include: moon.h\n17 · moon_event.h 4 · moon_assets.h 3" {
+headers: "the contract\nthree headers, 25 entries\nmoon.h 17 · moon_event.h 5 · moon_assets.h 3" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-core: "THE DEFINITIONS — core + the two\nseam backends; pure C, no esp_/\nlv_ call in the math path" {
+core: "the definitions\nthe core + two seam backends\n(pure C)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-seam: "THE ASSET SEAM — one seam, two\nbackends — the bake's caller\nnever sees who answers" {
+seam: "the asset seam\none seam, two backends" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 

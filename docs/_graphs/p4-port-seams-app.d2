@@ -7,11 +7,12 @@
 #   tiers, assets pipeline's sibling).
 #   clock — CONFIG_CLOCK_USE_PCF85063A=n on the P4 (the RTC chip is
 #   S3-side hardware) -> software minute tick + esp_timer countdown.
-#   components/wifi — wifi_manager speaks the esp_wifi API; the S3
-#   calls the real driver, the P4 calls the shim's remote
-#   presentation of the C6 (the chips detail).
-#   components/board — THE seam: display init + brightness, the only
-#   #if where both boards coexist.
+#   components/wifi — the manager in wifi.c speaks the esp_wifi API;
+#   the S3 calls the real driver, the P4 calls the shim's remote
+#   presentation of the C6 (the chips detail). Its CONFIG_BOARD_P4
+#   branches init the remote radio once and only stop/start it.
+#   components/board — the seam: it re-exports the active BSP header
+#   (display start, brightness) and normalizes the names that differ.
 # The sealed box is p4-port-seams.d2; the two chips are
 # p4-port-seams-chips.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
@@ -20,7 +21,7 @@
 
 direction: down
 
-core: "moon core — board-blind\nfloat32; MOON_PX 400/650;\none #if in moon_ui.c" {
+core: "moon core — board-blind\nfloat32; MOON_PX 400/650\nis one #if in moon_ui.c" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
 ui: "ui — UI_PX(x) =\nx·panel/466; baked font\ntiers fonts / fonts_p4" {
@@ -29,10 +30,10 @@ ui: "ui — UI_PX(x) =\nx·panel/466; baked font\ntiers fonts / fonts_p4" {
 clock: "clock — PCF85063A off:\nsoftware minute tick +\nesp_timer countdown" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-wifi: "components/wifi —\nwifi_manager on the\nesp_wifi API (the S3\ngets the real driver)" {
+wifi: "components/wifi\nwifi.c on the esp_wifi API\n(the S3 gets the real driver)" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-shim: "components/board —\nTHE seam: display init +\nbrightness, the only #if" {
+shim: "components/board\nthe seam: display start\n+ brightness" {
   style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
 }
 

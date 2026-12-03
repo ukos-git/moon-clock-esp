@@ -1,18 +1,20 @@
 # The P4's two chips, opened (verified before drawing):
 #   Display: JD9365 · 720×720 round IPS over MIPI-DSI DPI DMA,
-#   RGB888, ONE framebuffer + NONE tear mode (the 3-FB flip showed a
+#   RGB888, one framebuffer + NONE tear mode (the 3-FB flip showed a
 #   stale spin pose — d3d68b9); driven from the shim with the XC BSP,
 #   CONFIG_BSP_LCD_TYPE_720_720_4_INCH.
 #   Radio: esp_wifi_remote 0.14.5 + esp_hosted 1.4.7 — the host side
 #   presents the SAME esp_wifi API; RPC over SDIO, 4-bit @ 40 MHz
 #   (CLK 18, CMD 19, D0-D3 14-17, slave reset GPIO 54); the ESP32-C6
 #   slave runs the Wi-Fi firmware, STA only — SOFTAP_SUPPORT=n on
-#   BOTH sides.
+#   both sides.
 #   The three CM guard keys (int, default 0 — bool would make the
 #   component manager's eval_bool("1") hard-error) silence the
 #   esp_hosted 3.1.0 registry's USB-transport if: clauses that fail
 #   on our 1.4.7 sdkconfig.
-# The sealed box is p4-port-seams.d2; the app tree is
+# The labels keep a name plus up to three lines; the default 0, the
+# 1.4.7 pin the guard clauses fail on, the SDIO pins and SOFTAP_SUPPORT=n
+# are in the page prose. The sealed box is p4-port-seams.d2; the app tree is
 # p4-port-seams-app.d2.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
@@ -20,22 +22,22 @@
 
 direction: down
 
-shim_g: "the board shim —\nthe seam" {
+shim_g: "the board shim\n(the seam)" {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
 }
-wifi_g: "components/wifi —\nwifi_manager" {
+wifi_g: "components/wifi\nthe manager in wifi.c" {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
 }
-guard: "the three CM guard keys\n(int, default 0) — silence\nthe 3.1.0 registry's USB\nif: clauses on our 1.4.7" {
+guard: "three guard keys (int)\nsilence the 3.1.0 registry's\nUSB if: clauses" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
-dsi: "JD9365 · 720×720 IPS —\nMIPI-DSI DPI DMA, RGB888,\n1 FB + NONE tear mode" {
+dsi: "JD9365 · 720×720 IPS\nMIPI-DSI DPI DMA, RGB888\n1 FB, tear mode NONE" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-rmt: "esp_wifi_remote 0.14.5 +\nesp_hosted 1.4.7 — the\nsame esp_wifi API, RPC\nover SDIO" {
+rmt: "esp_wifi_remote 0.14.5\n+ esp_hosted 1.4.7\nthe same esp_wifi API" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-c6: "the ESP32-C6 slave —\nthe Wi-Fi firmware, STA\nonly (SOFTAP_SUPPORT=n\nboth sides)" {
+c6: "the ESP32-C6 slave\nthe Wi-Fi firmware\nSTA only" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
 

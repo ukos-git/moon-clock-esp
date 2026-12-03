@@ -9,13 +9,13 @@ Rotation and the gray→RGB565 LUT
 
 Two small functions close the core: the **in-plane rotation** and the
 **gray→RGB565** conversion. Both live in
-``components/moon/core/moon_render.c``, and the fixed-point sine table
+``components/moon/core/moon_render.c``. The fixed-point sine table that
 the host drives the rotation with lives in ``moon_fixp.c``. Every
 displayed frame goes through the conversion LUT (``moon_gray565``). The
-rotation runs on the device for the observer view, which turns the
-north-up frame by the Moon's parallactic angle at the active zone's
-reference city (:doc:`the observer view <observer-view>`). The host
-tools call it too.
+rotation runs on the device for the observer view. The observer view
+turns the north-up frame by the Moon's parallactic angle at the active
+zone's reference city (:doc:`the observer view <observer-view>`). The
+host tools call the rotation too.
 
 The short version
 -----------------
@@ -75,7 +75,7 @@ the :doc:`glossary <../glossary>`.
 - **Bandwidth-bound**: limited by how many bytes per second the memory
   delivers, rather than by waiting for each read in turn. Keeping
   several loads in flight (the 4-px unroll below) turns waiting into
-  throughput, and this loop sits comfortably on the throughput side.
+  throughput. This loop sits comfortably on the throughput side.
 - **RGB565**: the panel's 16-bit color format, with 5 bits red, 6
   green and 5 blue. The eye resolves green most finely, so green gets
   the extra bit. The LUT's quoted comments below show what happens if
@@ -85,7 +85,7 @@ the :doc:`glossary <../glossary>`.
   at the boundary, so the core only ever produces LVGL-native order.
 - **Round-to-nearest (integer idiom)**: add half a step before a
   truncating division. ``(g * 31 + 127) / 255`` scales to a 5-bit
-  field, and the added half does the rounding the integer division
+  field. The added half does the rounding that the integer division
   cannot.
 - **Warm / neutral / event LUT**: the three builds of the same table.
   Warm ships, with the lit side tinted like the reference frames
@@ -101,20 +101,19 @@ Why a rotation at all
 
 A bake takes ~2 s on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75),
 so the picture is not recomputed for every change of angle. It is
-turned instead. The core computes the phase once,
-then presents a rotated copy of that result. The copy models a printed
-disk spinning under a thumb exactly. It does not model a ball turning
-in 3-D: seeing around the limb needs a new bake, which is what the
-orbit pipeline does when a real tilt demands it
-(:doc:`the animation pipelines <animations>`).
+turned instead. The core computes the phase once, then presents a
+rotated copy of that result. The copy models a printed disk spinning
+under a thumb exactly. It does not model a ball turning in 3-D: seeing
+around the limb needs a new bake. The orbit pipeline does that when a
+real tilt demands it (:doc:`the animation pipelines <animations>`).
 
 The rotation has one device caller today: the observer view. The bake
 stays north-up, which is the frame the gate validates and the frame the
 TF hour cache stores. When the active zone's reference city gives the
 Moon a tilt outside the dead band, ``moon_fill_rgb_from_frame``
 (``components/ui/moon_ui.c``) gathers the frame through
-``moon_rotate`` while it converts it to RGB565. Inside the dead band it
-runs the plain LUT loop.
+``moon_rotate``. It converts the frame to RGB565 in the same pass.
+Inside the dead band it runs the plain LUT loop.
 
 The gather was first tuned for the burn-in spin, an 8 fps rotation
 removed in :commit:`79937e37` (:doc:`/project/history`). Its speed
@@ -128,9 +127,9 @@ Q15.15 integers. A rotation needs those two numbers per call, and the
 chip pays software prices for trigonometry. So the core precomputes, as
 the bake does for its own slow math (:doc:`the C core <core-c>`). One
 small static table holds samples of a single quarter turn. Every other
-angle is folded into that quarter, mirrored and re-signed, and cosine
-is sine a quarter turn ahead. The table builds itself on first use and
-then the caller never touches the math library. Values have 15
+angle is folded into that quarter, mirrored and re-signed. Cosine is
+sine a quarter turn ahead. The table builds itself on first use, and
+after that the caller never touches the math library. Values have 15
 fractional bits and range over :math:`[-2^{15}, 2^{15}]`.
 
 .. code-block:: c
@@ -150,7 +149,7 @@ The build and the lookup work as follows:
 
 - ``fixp_build`` walks the quarter turn in even steps. It takes the
   real sine of each step once, in double, where the cost does not
-  matter, and scales it by 32768 into an integer.
+  matter. Then it scales the value by 32768 into an integer.
 - ``red16`` folds any angle, positive or negative, into one full
   circle of table steps.
 - The quadrant unpacking mirrors the answer. The second quadrant walks
@@ -162,7 +161,7 @@ The build and the lookup work as follows:
   −32768 it would mirror the disk, as the header of ``moon_fixp.c``
   records.
 
-The table is 1025 int32 entries (8 KB) covering [0, π/2], and the
+The table is 1025 int32 entries (8 KB) covering [0, π/2]. The
 ``red16`` four-quadrant fold covers the full circle. The lookup rounds
 the angle to the nearest table step (``moon_fixp.c``). The abridged
 comment above mentions linear interpolation, but the code does not
@@ -178,11 +177,11 @@ callers are the host tools (``host_sim/main.c``,
 The gather
 ----------
 
-The rotation is an **inverse mapping**. Instead of pushing each source
-pixel to where it lands (a scatter, which leaves holes where nothing
-landed and writes twice where two pixels land), the function stands at
-each destination pixel :math:`(x, y)`, computes where it came from in
-the source frame, and reads that one byte. The full rotation formula
+The rotation is an **inverse mapping**. A scatter would push each
+source pixel to where it lands. That leaves holes where nothing landed
+and writes twice where two pixels land. The gather instead stands at
+each destination pixel :math:`(x, y)` and computes where it came from
+in the source frame. Then it reads that one byte. The full rotation formula
 runs once per group of four pixels. Each later pixel in the group steps
 one fixed increment further along the same line. There is no
 interpolation and no disk test: the disk is centered on the rotation
@@ -219,8 +218,8 @@ center, so pixels inside the disk always read from inside the frame.
 Reading the loop, line by line:
 
 - ``dy = y - cy`` and ``dx = x0 - cx``: coordinates measured from the
-  rotation center, the only point the rotation formula is defined
-  around.
+  rotation center. The rotation formula is defined around that point
+  only.
 - ``fx = dx * c15 + dy * s15`` and ``fy = dy * c15 - dx * s15``: the
   rotation itself in Q15.15, run backwards. They answer which source
   point lands here, which is what makes this a gather. The four
@@ -232,8 +231,8 @@ Reading the loop, line by line:
   further. Floor plus this test is round-to-nearest, the
   nearest-neighbor sample, decided with a bit-and and a compare.
 - ``f_cx +`` …: the source frame's own center. Destination and source
-  centers are separate arguments, which lets the host tools draw a
-  rotated frame into a canvas with a different center.
+  centers are separate arguments. So the host tools can draw a rotated
+  frame into a canvas with a different center.
 - ``if ((unsigned)ix < (unsigned)frame_size && ...)``: the whole bounds
   test in two comparisons. A negative value cast to unsigned becomes a
   huge number, so one ``<`` catches both below zero and past the edge.
@@ -243,16 +242,16 @@ Reading the loop, line by line:
   in the same step, because the LUT read sits inside the gather
   (property 3 below).
 - ``fx += c15; fy -= s15``: one pixel over in the destination is one
-  fixed rotation step over in the source, so the next source address is
+  fixed rotation step over in the source. So the next source address is
   an addition away. Integer additions are exact, so no rounding error
   drifts along the row (the comment's "exact integer math").
 
 The figure below draws both look-ups (``docs/tools/gen_rotate_gather.py``).
 On the left, follow one destination pixel back to the source byte it
-reads, and see the four pixels of one unroll group step along a line.
-On the right, the one stored quarter turn of the ``moon_fixp`` table
-(1024 entries, 8 KB) is folded into the full circle; in Q15.15
-``cos 0`` is the integer 32768.
+reads. The four pixels of one unroll group step along a line. On the
+right, the one stored quarter turn of the ``moon_fixp`` table (1024
+entries, 8 KB) is folded into the full circle. In Q15.15 ``cos 0`` is
+the integer 32768.
 
 .. figure:: ../_static/figs/rotate_gather.png
    :alt: Left, destination pixels pulling source bytes through the inverse rotation; right, one stored quarter turn of the sine table folded into the full circle.
@@ -283,14 +282,14 @@ account for it:
    the disk edge falls off to black with no mask.
 
 ``moon_rotate`` runs the whole square, and ``moon_rotate_rows(y0, y1)``
-runs the same operation on a band of rows. On the device,
+runs the same operation on a band of rows. On the clocks,
 ``moon_fill_rgb_from_frame`` calls ``moon_rotate`` once per publish for
-the observer tilt, on the finished frame, never in the middle of a bake.
-The orbit does not gather. It bakes on a basis pre-rotated by
-``moon_orbit_geometry`` and publishes converted rows through
+the observer tilt. It runs on the finished frame, never in the middle
+of a bake. The orbit does not gather. It bakes on a basis pre-rotated
+by ``moon_orbit_geometry`` and publishes converted rows through
 ``moon_bake_rows`` (:doc:`the animation pipelines <animations>`).
-``moon_rotate_rows`` has no device caller. On the host, ``host_sim`` and
-the bench drive ``moon_rotate``.
+On the knob, ``moon_rotate_rows`` is the bake's own gather leg (see
+below). On the host, ``host_sim`` and the bench drive ``moon_rotate``.
 
 The gray→RGB565 LUT
 -------------------
@@ -348,13 +347,13 @@ Reading the build:
 - The event branch sits inside the warm branch. Each channel is
   multiplied by its precomputed sky-event multiplier
   (``g565_ev_r/g/b``, all ``1.0f`` on an ordinary day,
-  ``moon_render.c``), rounded with ``+ 0.5f`` and capped again. An
-  event can never overflow its field, and with the multipliers at 1 the
-  event build equals the warm one exactly.
+  ``moon_render.c``). The result is rounded with ``+ 0.5f`` and capped
+  again. So an event can never overflow its field. With the multipliers
+  at 1 the event build equals the warm one exactly.
 - ``g565[g] = (uint16_t)((r5 << 11) | (g6 << 5) | b5);`` packs the
   three fields into one 16-bit pixel. The shifts move each field to its
-  slot (red bits 15–11, green 10–5, blue 4–0) and the bitwise-or
-  combines them. The layout is the panel format written out, which is
+  slot (red bits 15–11, green 10–5, blue 4–0), and the bitwise-or
+  combines them. The layout is the panel format written out. That is
   why the pink-gray bug quoted below is invisible in the source and
   obvious on the panel.
 
@@ -374,8 +373,9 @@ The third build changes without anyone deciding to rebuild.
 ``moon_gray565_set_event(ev)`` composes the day's sky-event multipliers
 over the warm base (``moon_render.c``):
 
-- blood: the copper-red of a total-eclipse disk, "deep orange-red at
-  peak warm gray, ~(255, 138, 98) 8-bit", R ×1.15, G ×0.55, B ×0.42;
+- blood: the copper-red of a total-eclipse disk, R ×1.15, G ×0.55,
+  B ×0.42. The source calls it "deep orange-red at peak warm gray,
+  ~(255, 138, 98) 8-bit";
 - harvest: golden, ×1.10 / ×0.92 / ×0.62;
 - blue: cool grey, ×0.92 / ×1.00 / ×1.12;
 - super and micro: a flat ±8 % across all channels.
@@ -385,55 +385,58 @@ all of the instant's events", for example harvest + super in
 ``moon_gray565_set_event``. The function "rebuilds only when the
 multipliers actually change (the device calls this once per day; an
 event-less day is a no-op)" (its own comment in ``moon_render.c``).
+
 The tint is display-only in the strictest sense the core offers.
 ``set_warm(0)`` wins over ``set_event`` (the note above the
-``g565_ev_*`` statics),
-so the neutral gate LUT is never tinted, and the call that paints a
-blood moon on the panel leaves every gate number untouched. The
-classifier that decides which multipliers a day gets (``moon_event.c``,
-pinned by the 742-moon census) is documented under "The sky events" in
-:doc:`the C API <../reference/c-api>`.
+``g565_ev_*`` statics). So the neutral gate LUT is never tinted. The
+call that paints a blood moon on the panel leaves every gate number
+untouched. The classifier in ``moon_event.c`` decides which multipliers
+a day gets, and the 742-moon census pins it. It is documented under
+"The sky events" in :doc:`the C API <../reference/c-api>`.
 
-The LUT emits **LVGL-native** RGB565, with red in the high bits, as
-LVGL expects in an ``LV_COLOR_FORMAT_RGB565`` draw buffer. The panel's
-QSPI io sends 16-bit pixels MSB-first, which is the swapped order. The
-adapter pre-swaps the LVGL flush path at the panel boundary, so the
-core never deals with byte order
-(:doc:`the display pipeline <display>`).
+The LUT emits LVGL-native RGB565, with red in the high bits, as LVGL
+expects in an ``LV_COLOR_FORMAT_RGB565`` draw buffer. The panel's QSPI
+io sends 16-bit pixels MSB-first, which is the swapped order. The
+adapter pre-swaps the LVGL flush path at the panel boundary. So the
+core never deals with byte order (:doc:`the display pipeline <display>`).
 
 Where these run on the device
 -----------------------------
 
-The rotation runs on the device for the observer view -- the clocks'
-``moon_fill_rgb_from_frame`` re-gather leg and the knob's bake itself --
-and the LUT sits in every path that reaches a panel. The core is
-shared byte for byte between device and host, and the host is where
-the rotation's guarantees are tested.
+The rotation runs on the device for the observer view: in the clocks'
+``moon_fill_rgb_from_frame`` re-gather leg and in the knob's bake
+itself. The LUT sits in every path that reaches a panel. The core is
+shared byte for byte between device and host. The host is where the
+rotation's guarantees are tested.
 
 - ``moon_rotate``: called by ``moon_fill_rgb_from_frame``
-  (``moon_ui.c``) when the observer tilt is active, and by the knob's
-  tz re-gather (``moon_regather`` in ``knob_ui.c``, re-rotating the resting
-  gray frame at the new city's angle). The host tools
-  (``host_sim/main.c``, ``host_sim/bench.c``) drive the whole-frame
-  variant verbatim.
-- ``moon_rotate_rows``: the knob's bake gather leg (``bake_frame`` in ``knob_ui.c``)
-  sweeps the north-up gray frame 8 rows at a time at the caller's
-  Q15.15 angle -- the identity angle (``32768/0``) is the fixed
-  north-up viewport, the plain LUT pass the gather reduces to.
-- ``g565``: on every live path. It is fused into the gather and, on the
-  clocks, read by the plain LUT loop in ``moon_fill_rgb_from_frame``
-  (``moon_ui.c``). That function is the single place ``s_rgb`` is
-  built from ``s_frame``: the static convert (``moon_convert_to_rgb``),
-  the hourly and boot publishes and the orbit all run it. The TF
-  hour cache passes the fetched frame through the same LUT as a
-  computed one (``moon_tfcache``), and the knob's bake core
-  (``knob_ui``) reads it inside its gather.
-- The producers set the event tint before publishing: in the static bake
-  (``moon_bake_epoch``), in the hourly producer (``moon_hourly_task``)
-  at the hour-centre epoch, and in the boot producer's final publish
-  (``moon_boot_bake_task``). The boot producer resets the LUT to neutral
-  first with ``set_event(NULL)``, because "stored grays are
-  event-independent; the final publish re-sets the bake's LUT".
+  (``moon_ui.c``) when the observer tilt is active. The knob's tz
+  re-gather (``moon_regather`` in ``knob_ui.c``) also calls it, to
+  re-rotate the resting gray frame at the new city's angle. The host
+  tools (``host_sim/main.c``, ``host_sim/bench.c``) drive the
+  whole-frame variant verbatim.
+- ``moon_rotate_rows``: the knob's bake gather leg (``bake_frame`` in
+  ``knob_ui.c``). It sweeps the north-up gray frame 8 rows at a time at
+  the caller's Q15.15 angle. The identity angle (``32768/0``) is the
+  fixed north-up viewport, the plain LUT pass the gather reduces to.
+- ``g565``: on every live path. It is fused into the gather. On the
+  clocks, the plain LUT loop in ``moon_fill_rgb_from_frame``
+  (``moon_ui.c``) reads it too. That function is the single place
+  ``s_rgb`` is built from ``s_frame``. The static convert
+  (``moon_convert_to_rgb``), the hourly and boot publishes and the
+  orbit all run it. The TF hour cache passes the fetched frame through
+  the same LUT as a computed one (``moon_tfcache``). The knob's bake
+  core (``knob_ui``) reads the LUT inside its gather.
+- The producers set the event tint before publishing:
+
+  - in the static bake (``moon_bake_epoch``);
+  - in the hourly producer (``moon_hourly_task``), at the hour-centre
+    epoch;
+  - in the boot producer's final publish (``moon_boot_bake_task``).
+
+  The boot producer resets the LUT to neutral first with
+  ``set_event(NULL)``, because "stored grays are event-independent; the
+  final publish re-sets the bake's LUT".
 
 The last mile in one picture
 ----------------------------
@@ -442,12 +445,12 @@ Three figures draw who uses the two look-ups: one black-box overview of
 who owns what, then two detail sketches. The overview shows the gather
 feeding the dictionary (the LUT), with the tint switches and the live
 customers feeding it too. Blue marks the dictionary under every device
-path. The producers set the event tint at publish time, and the TF card
+path. The producers set the event tint at publish time. The TF card
 stores gray, so it never decides a frame's color. The gather serves the
-host tools and, on the device, the observer view: on the clocks the
-re-gather leg in ``moon_ui.c``, on the knob the bake's own gather leg
-and its tz re-gather (``knob_ui.c``). The panel boundary belongs to
-:doc:`the display pipeline <display>`.
+host tools and, on the device, the observer view. On the clocks that is
+the re-gather leg in ``moon_ui.c``. On the knob it is the bake's own
+gather leg and its tz re-gather (``knob_ui.c``). The panel boundary
+belongs to :doc:`the display pipeline <display>`.
 
 .. figure:: ../_graphs/rotate-lut.svg
    :align: center
@@ -460,12 +463,12 @@ and its tz re-gather (``knob_ui.c``). The panel boundary belongs to
 **The gather**: the trig pair and ``moon_rotate_range``. The sketch
 below lays the loop out as a chain, top to bottom, with its callers
 above it. The trig side is the "1025-entry quarter-symmetric table" of
-``moon_fixp.c``: ``moon_sin15`` folds any angle with ``red16`` into
-``[0, 4·NQ)`` and unpacks the quadrant, and the int32 type avoids the
+``moon_fixp.c``. ``moon_sin15`` folds any angle with ``red16`` into
+``[0, 4·NQ)`` and unpacks the quadrant. The int32 type avoids the
 int16 wrap that "would wrap to -32768 and mirror the disk". In the
 gather, the 4-px unroll "keeps up to 4 PSRAM frame loads in flight so
-the gather is not latency-bound", the relief cache's lesson at 4 M
-cells. The inverse map's comment bounds the arithmetic:
+the gather is not latency-bound". That is the relief cache's lesson at
+4 M cells. The inverse map's comment bounds the arithmetic:
 ``|dx|, |dy| < 234, max |fx| ~ 1.6e9 fits int32``.
 
 The teal callers are the host tools: ``host_sim/main.c`` (the gate's
@@ -473,9 +476,9 @@ The teal callers are the host tools: ``host_sim/main.c`` (the gate's
 ``bench.c`` (the timing loop). The blue callers are the device's. The
 observer view in ``moon_ui.c`` computes its own pair with
 ``cosf``/``sinf`` instead of ``sin_tab``. The knob's bake calls
-``moon_rotate_rows`` per 8-row band, at the angle
-``knob_observer_theta`` (``knob_ui.c``) folds from
-``moon_viewport_rot_deg``; the identity ``32768/0`` is the fixed
+``moon_rotate_rows`` per 8-row band. Its angle comes from
+``knob_observer_theta`` (``knob_ui.c``), which folds it from
+``moon_viewport_rot_deg``. The identity ``32768/0`` is the fixed
 north-up viewport.
 
 .. figure:: ../_graphs/rotate-lut-gather.svg
@@ -496,9 +499,9 @@ build is lazy, on first call, and ``set_warm`` rebuilds only when the
 flag changes. In ``moon_ui.c`` every displayed frame goes through
 ``moon_gray565`` in ``moon_fill_rgb_from_frame``, called by the
 convert, the hourly and boot publishes, the orbit publish and the
-timezone re-gather. The boot producer's ``set_event(NULL)`` and the TF card's
-show-time tint are the tint-on-show pair. The knob's bake is the gather
-path with the armed LUT fused into the stream, its tz re-gather
+timezone re-gather. The boot producer's ``set_event(NULL)`` and the TF
+card's show-time tint are the tint-on-show pair. The knob's bake is the
+gather path with the armed LUT fused into the stream. Its tz re-gather
 (``moon_regather``) re-rotates the resting frame through the same
 table, and it sets the event tint at ``display_begin``.
 
@@ -514,16 +517,15 @@ The picture makes three claims.
 
 1. The gather has few customers. ``moon_rotate`` runs on the device
    for the observer view (``moon_ui.c`` on the clocks, the knob's
-   re-gather) and ``moon_rotate_rows`` for the knob's bake; the host
+   re-gather). ``moon_rotate_rows`` runs for the knob's bake. The host
    calls the whole-frame variant from ``host_sim`` (``main.c``,
    ``bench.c``). Every blue node is a path a shipped frame takes
    through ``g565``.
 2. The LUT has three builds, and the third is display-only by
-   construction. The event multipliers sit inside the warm branch,
-   ``set_warm(0)`` wins over ``set_event`` (``moon_render.c``),
-   and the gate times and validates against the neutral build
-   (``bench.c``, ``main.c``). A blood moon never changes a
-   gate number.
+   construction. The event multipliers sit inside the warm branch, and
+   ``set_warm(0)`` wins over ``set_event`` (``moon_render.c``). The
+   gate times and validates against the neutral build (``bench.c``,
+   ``main.c``). A blood moon never changes a gate number.
 3. Tint is applied on show, not on store. The TF hour cache keeps gray
    frames, and the show path applies the same LUT the compute path used
    ("pixel-identical by construction", ``moon_tfcache.c``). The boot
@@ -533,11 +535,12 @@ The picture makes three claims.
    pixel-identical to the host rotation path "by construction, not
    hope" (``knob_ui.c``'s bake-section header).
 
-This sketch covers the customers of the two look-ups. The census for
-the whole core surface (all 23 exported entries, the four device
-convert roles, the two host tools and the six never-called exports) is
-the twin sketch on :doc:`the C API reference <../reference/c-api>`
-(:ref:`the surface in one picture <c-api-surface>`).
+This sketch covers the customers of the two look-ups. The twin sketch
+on :doc:`the C API reference <../reference/c-api>` is the census for
+the whole core surface (:ref:`the surface in one picture
+<c-api-surface>`). It covers all 25 exported entries, the four device
+convert roles, the two host tools and the five exports without an
+outside caller.
 
 Where to go next
 ----------------

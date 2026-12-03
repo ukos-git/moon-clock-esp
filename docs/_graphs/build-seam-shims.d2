@@ -28,23 +28,25 @@
 #   (the knob IS an esp32s3); on the clocks the vendored BSPs expose the
 #   same name. It is unused on the codec-less knob, so its objects never
 #   link.
-# The sealed version is build-seam.d2.
+# The sealed version is build-seam.d2. The labels carry a name plus up
+# to three short lines; the target rule and the clock-lock exclusion
+# are in the page caption and prose.
 # FONTS: 12 pt = the page's 16 px body text at 1:1 — kept inside the
 # content column.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
 
 direction: down
 
-why: "ONE components/ tree — the\nknob builds the SAME components,\nso the shared REQUIRES\nnames resolve to its rows\n(no silent same-name shims)" {
+why: "one components/ tree\nthe shared REQUIRES names\nresolve to the knob's rows" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
-board: "components/board on KNOB_\nBOARD — knob_board (SH8601 +\ntouch + dial) + knob_include;\nchoice BOARD incl. BOARD_KNOB" {
+board: "board on KNOB_BOARD\nknob_board (SH8601, touch, dial)\n+ knob_include; BOARD_KNOB row" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-imu: "components/imu on KNOB_BOARD\n— imu_stub.c: fixed\nupright, no chip" {
+imu: "imu on KNOB_BOARD\nimu_stub.c: fixed\nupright, no chip" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-codec: "esp_codec_dev — a REAL managed\ndep in knob_board's yml\n(target == esp32s3 rule;\nEXCLUDED from the clock locks)" {
+codec: "esp_codec_dev\na real managed dependency\nin knob_board's manifest" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 

@@ -5,10 +5,11 @@
 #                            shim they all funnel through
 #   p4-port-seams-chips.d2  the P4's two chips — the JD9365 panel
 #                            and the ESP32-C6 radio over SDIO
-# The one identity that survives every split: the shim
-# (components/board) is the ONLY place "S3" and "P4" coexist as an
-# #if. The esp_wifi call leaves wifi_manager.c unchanged and arrives
-# at the C6 through esp_wifi_remote + esp_hosted. The build side is
+# The shim (components/board) is where the hardware differences meet
+# in an #if; the remaining CONFIG_BOARD_P4 branches are the panel-scale
+# constants in moon_ui.c plus a few in moon_tfcache.c, wifi.c and
+# main.cpp (named in the page prose). The esp_wifi call in wifi.c
+# arrives at the C6 through esp_wifi_remote + esp_hosted. The build side is
 # the 3-file defaults split (sdkconfig-merge.d2) with its own build
 # dir (-B build/p4) and own lock (dependencies.lock.p4) — a stray
 # board line in the wrong file is the CMakeLists' FATAL_ERROR.
@@ -18,16 +19,16 @@
 
 direction: down
 
-app: "ONE APP TREE — moon core,\nui, clock, wifi: above the\nshim, everything is\nboard-blind" {
+app: "one app tree\nmoon core, ui, clock, wifi\nabove the shim" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-shim: "THE SEAM — components/\nboard: the only place S3\nand P4 coexist as an #if\n(display init, brightness)" {
+shim: "the seam: components/board\nthe board shim\n(display start, brightness)" {
   style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
 }
-chips: "THE P4's TWO CHIPS — the\nJD9365 DSI panel, the\nESP32-C6 radio over SDIO" {
+chips: "the P4's two chips\nthe JD9365 DSI panel,\nthe ESP32-C6 radio over SDIO" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-build: "THE BUILD — 3-file\ndefaults split, -B\nbuild/p4, own lock" {
+build: "the build\n3-file defaults split,\n-B build/p4, own lock" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
 

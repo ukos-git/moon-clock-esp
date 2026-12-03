@@ -8,7 +8,8 @@ The P4 port, in code
    Page type: explanation.
 
 The P4 board (Waveshare ESP32-P4-WIFI6-Touch-LCD-XC, "4C") is a second *panel* for the same product.
-It has a 720×720 round IPS over MIPI-DSI, a different touch controller and, most important for the system's shape, **Wi-Fi on a different chip**.
+It has a 720×720 round IPS over MIPI-DSI and a different touch controller.
+Most important for the system's shape, its Wi-Fi runs on a different chip.
 This page walks through the code that carries the port: the board shim, the Kconfig split, the panel-conditional display path and the remote C6 radio.
 
 The two chips side by side
@@ -48,24 +49,27 @@ The two chips side by side
 
 The layering (:doc:`the architecture <architecture>`) is what makes a second panel a *port* rather than a *rewrite*.
 The moon core does not know which board it runs on, and the UI scales with the panel.
-The board shim is the only place where "S3" and "P4" meet in an ``#if``.
+The board shim is where the hardware differences meet in an ``#if``.
+The other ``CONFIG_BOARD_P4`` branches are the panel-scale constants and bus pacing in ``moon_ui.c``, plus a few in ``moon_tfcache.c`` (the SD card mount), ``wifi.c`` (the radio bring-up) and ``main.cpp`` (the display start).
 
 The three figures below show the whole port as seams.
-The first is the overview: one app tree sits above the P4's two chips, and the shim between them is the only place "S3" and "P4" meet in an ``#if``.
+The first is the overview: one app tree sits above the P4's two chips, with the board shim between them.
+The shim re-exports the active board's BSP header (display start, brightness) and normalizes the names that differ.
 The build side is the 3-file defaults split, with its own build dir and its own lock (:doc:`the merge <../devices/build-and-flash>`).
-The ``esp_wifi`` call leaves ``wifi_manager.c`` unchanged and reaches the C6 through ``esp_wifi_remote`` and ``esp_hosted``.
+The ``esp_wifi`` call in ``wifi.c`` reaches the C6 through ``esp_wifi_remote`` and ``esp_hosted``.
 
 .. figure:: ../_graphs/p4-port-seams.svg
-   :alt: The P4 port as seams. The board-independent app tree sits above, the shim is the only #if, and the JD9365 panel and the remote C6 over SDIO sit below.
+   :alt: The P4 port as seams. The app tree sits above, the board shim in the middle, and the JD9365 panel and the remote C6 over SDIO below.
    :align: center
 
-   The port as a black box, read top to bottom: the app tree, the shim, then the two chips. Each sealed box opens in one of the next two figures.
+   The port as a black box, read top to bottom: the app tree (moon core, ui, clock, wifi), the shim, then the two chips. The build box is the 3-file defaults split with ``-B build/p4`` and its own lock. Each sealed box opens in one of the next two figures.
 
 The second figure opens the app tree.
-The core keeps one ``#if`` (``MOON_PX`` 400/650).
+The moon disk size is one ``#if`` in ``moon_ui.c`` (``MOON_PX`` 400/650).
 The ui scales everything through ``UI_PX(x) = x·panel/466``, with baked font tiers (``fonts`` and ``fonts_p4``).
-The clock drops the PCF85063A (``CONFIG_CLOCK_USE_PCF85063A=n``, because the RTC is S3-side hardware) for a software minute tick plus an ``esp_timer`` countdown.
-``wifi_manager.c`` does not change; the C6 reaches it as the host ``esp_wifi`` API.
+The clock drops the PCF85063A (``CONFIG_CLOCK_USE_PCF85063A=n``, because the RTC is S3-side hardware).
+It uses a software minute tick plus an ``esp_timer`` countdown instead.
+``wifi.c`` calls the same host ``esp_wifi`` API, and the C6 answers it.
 
 .. figure:: ../_graphs/p4-port-seams-app.svg
    :alt: The app tree. The moon core, ui, clock and wifi components sit above the components/board gate and do not depend on the board.
@@ -74,16 +78,19 @@ The clock drops the PCF85063A (``CONFIG_CLOCK_USE_PCF85063A=n``, because the RTC
    The app tree. Each box is one component with the P4 difference it carries; all of them sit above the ``components/board`` gate and call down into it.
 
 The third figure opens the two chips.
-The panel is the JD9365 720×720 round IPS over MIPI-DSI DPI DMA, RGB888, with one framebuffer and tear mode ``NONE``, behind the XC BSP's ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH``.
-The radio is ``esp_wifi_remote`` 0.14.5 plus ``esp_hosted`` 1.4.7: RPC over SDIO, 4-bit at 40 MHz (CLK 18, CMD 19, D0–D3 14–17, slave reset GPIO 54) to the C6 slave.
-It runs STA only, with ``SOFTAP_SUPPORT=n`` on both sides.
+The panel is the JD9365 720×720 round IPS over MIPI-DSI DPI DMA, in RGB888.
+It runs one framebuffer with tear mode ``NONE``, behind the XC BSP's ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH``.
+The radio is ``esp_wifi_remote`` 0.14.5 plus ``esp_hosted`` 1.4.7, which present the same ``esp_wifi`` API.
+They run RPC over SDIO to the C6 slave: 4-bit at 40 MHz (CLK 18, CMD 19, D0–D3 14–17, slave reset GPIO 54).
+The C6 runs the Wi-Fi firmware in STA mode only, with ``SOFTAP_SUPPORT=n`` on both sides.
 Three component-manager guard keys (``int``, default 0; a bool would hard-error) silence the USB-transport clauses of the esp_hosted 3.1.0 registry.
+Those clauses would otherwise fail on the project's 1.4.7 sdkconfig.
 
 .. figure:: ../_graphs/p4-port-seams-chips.svg
-   :alt: The P4's two chips. The shim drives the JD9365 DSI panel, and wifi_manager feeds the remote C6 radio.
+   :alt: The P4's two chips. The shim drives the JD9365 DSI panel, and the wifi component feeds the remote C6 radio.
    :align: center
 
-   The two chips. The shim drives the panel box on one side and ``wifi_manager`` feeds the radio box on the other; each box lists its bus, pins and component versions.
+   The two chips. The shim drives the panel box on one side, and the ``wifi`` component's manager feeds the radio box on the other. Each box lists its bus and component versions; the SDIO pins are in the text above.
 
 The board shim
 --------------
@@ -92,7 +99,7 @@ The board shim
 It has one API with two implementations, selected by ``CONFIG_BOARD_P4``:
 
 .. code-block:: c
-   :caption: components/board/board_display.c (the whole display seam)
+   :caption: components/board/board_display.c (the display seam, abridged to the S3 and P4 rows)
 
    #include "board_display.h"
 
@@ -115,15 +122,18 @@ It has one API with two implementations, selected by ``CONFIG_BOARD_P4``:
 
 The shim encodes two facts.
 First, the P4 BSP's display API returns a *panel handle*, while the S3 BSP's returns the panel directly.
-The shim hides the difference, so ``moon_ui.c`` calls ``board_panel()`` and never knows which BSP it runs on.
-Second, the P4 has **no IO expander**: no PCF85063A and no ALM pin.
+The shim hides the difference.
+``moon_ui.c`` calls ``board_panel()`` and never knows which BSP it runs on.
+The knob adds a third row, the handle its own bring-up registers with ``board_panel_set``.
+Second, the P4 has no IO expander: no PCF85063A and no ALM pin.
 That is where the deep-sleep difference comes from (:doc:`the clock and sleep machine <clock-sleep>`).
-The P4's "deep sleep" is app-level and the crystal clock keeps running through it, so its alarm is a software one-shot, and a device with an alarm pending stays in light sleep.
+The P4's "deep sleep" is app-level, and the crystal clock keeps running through it.
+So its alarm is a software one-shot, and a device with an alarm pending stays in light sleep.
 
 The Kconfig split (three files)
 -------------------------------
 
-The build defaults are a **3-file split**, kept by hand (``idf.py save-defconfig`` does not generate them):
+The build defaults are a 3-file split, kept by hand (``idf.py save-defconfig`` does not generate them):
 
 .. code-block:: text
    :caption: The sdkconfig defaults split
@@ -133,13 +143,15 @@ The build defaults are a **3-file split**, kept by hand (``idf.py save-defconfig
    sdkconfig.defaults.esp32p4    P4-only (board select, flash, PSRAM)
 
 IDF appends the per-target file (``sdkconfig.defaults.<target>``) automatically when it exists, and the later file wins.
-The files are kept by hand because ``idf.py save-defconfig`` writes only the shared file; run with the split, it clobbers the board-specific lines.
+The files are kept by hand because ``idf.py save-defconfig`` writes only the shared file.
+Run with the split, it clobbers the board-specific lines.
 The root ``CMakeLists`` has a target/board ``FATAL_ERROR`` guard that catches a stray board line in the wrong file at build time.
 The P4's board select (``CONFIG_BOARD_P4=y``) lives in ``sdkconfig.defaults.esp32p4``.
 
 The P4 builds with its own build dir, its own dependency lock and its own live sdkconfig (``-B build/p4``, ``dependencies.lock.p4``, ``sdkconfig.p4``; all gitignored).
 The two targets pull different BSPs, and the lock must not mix them.
-The ``-D SDKCONFIG`` is required while the root ``sdkconfig`` pins ``IDF_TARGET=esp32s3``; after the first configure it becomes a cache entry, but keep passing it.
+The ``-D SDKCONFIG`` is required while the root ``sdkconfig`` pins ``IDF_TARGET=esp32s3``.
+After the first configure it becomes a cache entry, but keep passing it.
 
 .. code-block:: bash
    :caption: The two builds (run one after the other, never in parallel)
@@ -173,17 +185,21 @@ The UI scale factor
 
 The ``UI_PX`` macro in ``ui_px.h`` scales the LVGL screens with the panel.
 The ~70 pixel literals in ``screens.c`` are written in UI units, and the S3 build stays byte-identical at 466.
-The P4 gets its own font subset (``fonts_p4/``: 148/74/50 px) with **identical ``lv_font_t`` symbols**, selected by CMake's ``FONT_DIR`` on ``CONFIG_BOARD_P4``.
+The P4 gets its own font subset (``fonts_p4/``: 148/74/50 px) with identical ``lv_font_t`` symbols.
+CMake's ``FONT_DIR`` selects it on ``CONFIG_BOARD_P4``.
 The UI code therefore uses the same font names on both boards.
-Every face re-bakes the same glyph set as the S3 baseline: the regular icon face carries the clock glyph U+F017 of the hub ring's first entry on every board; see :ref:`the type sketch <type-family-ui>`, priced by :ref:`the glyph ladder <glyph-ladder-perf>`.
+Every face re-bakes the same glyph set as the S3 baseline.
+The regular icon face carries the clock glyph U+F017 of the hub ring's first entry on every board.
+:ref:`The type sketch <type-family-ui>` shows the faces, and :ref:`the glyph ladder <glyph-ladder-perf>` prices them.
 
 The P4's display path: the strips are *smaller*, not larger
 -----------------------------------------------------------
 
 The S3's constraint is the 32 KiB SPI DMA cap (:doc:`the display pipeline <display>`).
 The P4's constraint is different.
-Its PSRAM is **X16 and XIP**: both cores fetch *instructions* from the same PSRAM that the strip reads come out of.
-A long burst of strip reads from PSRAM can starve the DPI controller's FIFO ("can't fetch data from external memory fast enough, underrun"), so the P4 keeps its bursts short.
+Its PSRAM is X16 and XIP: both cores fetch *instructions* from the same PSRAM that the strip reads come out of.
+A long burst of strip reads from PSRAM can starve the DPI controller's FIFO ("can't fetch data from external memory fast enough, underrun").
+So the P4 keeps its bursts short.
 :doc:`/project/history` records the measurements that set the burst size.
 
 The display strip pitch is a *pacing* constant for the invalidations of the atomic displays:
@@ -207,10 +223,12 @@ Every flush goes through the LVGL adapter's own buffers, and ``moon_panel_draw_w
 The async-DSI retry (``moon_panel_draw_wait``)
 ----------------------------------------------
 
-The P4's DPI panel copies each strip with an **async DMA2D** and holds its draw semaphore until the copy lands.
-A ``draw_bitmap`` call that follows too closely returns ``ESP_ERR_INVALID_STATE`` ("previous draw operation is not finished"), and the strip is **dropped**.
+The P4's DPI panel copies each strip with an async DMA2D and holds its draw semaphore until the copy lands.
+A ``draw_bitmap`` call that follows too closely returns ``ESP_ERR_INVALID_STATE`` ("previous draw operation is not finished").
+The strip is then dropped.
 The S3's QSPI panel writes synchronously, so the first attempt always succeeds and the retry costs nothing there.
-The wrapper retries until the panel accepts the write (the listing is shortened; ``moon_panel_draw_wait`` has the full diagnostics):
+The wrapper retries until the panel accepts the write.
+The listing is shortened; ``moon_panel_draw_wait`` has the full diagnostics:
 
 .. code-block:: c
    :caption: components/ui/moon_ui.c (moon_panel_draw_wait)
@@ -239,39 +257,53 @@ The wrapper retries until the panel accepts the write (the listing is shortened;
 Callers must hold ``s_panel_mtx``.
 On the P4 the retry absorbs the async-DMA throughput floor, which shows up in the atomic flushes' back-to-back bursts.
 The rejects are the panel's *throughput* limit, not a bug.
-The panel runs a single framebuffer with tear mode ``NONE`` (:commit:`ee4e688e`); a triple-buffer flip could show a stale frame from a framebuffer's last visit.
-The retries keep the remaining throughput floor from dropping a frame; :doc:`/project/history` has the reject counts measured on the bench.
+The panel runs a single framebuffer with tear mode ``NONE`` (:commit:`ee4e688e`).
+A triple-buffer flip could show a stale frame from a framebuffer's last visit.
+The retries keep the remaining throughput floor from dropping a frame.
+:doc:`/project/history` has the reject counts measured on the bench.
 
 The byte-order seam
 -------------------
 
 The S3's QSPI io sends 16-bit pixels MSB-first (the *swapped* form).
-The P4's MIPI-DSI wants LVGL-native order: its adapter bridge does not swap, because ``lv_draw_sw_rgb565_swap`` fires only for the "OTHER" panel interface.
+The P4's MIPI-DSI wants LVGL-native order.
+Its adapter bridge does not swap, because ``lv_draw_sw_rgb565_swap`` fires only for the "OTHER" panel interface.
 Both facts are handled at the panel boundary, where the right bridge for each board pre-swaps LVGL's strips.
 The bridges are the port's entire colour-order concern (:doc:`the display pipeline <display>`).
 
 The remote C6 Wi-Fi
 -------------------
 
-The P4 has **no on-chip radio**.
-Wi-Fi runs on a separate **ESP32-C6** over **SDIO**, driven by ``esp_hosted`` (1.4.7) and ``esp_wifi_remote`` (0.14.5).
-This has two consequences:
+The P4 has no on-chip radio.
+Wi-Fi runs on a separate ESP32-C6 over SDIO, driven by ``esp_hosted`` (1.4.7) and ``esp_wifi_remote`` (0.14.5).
+This has three consequences:
 
-- The Wi-Fi API is the same (``esp_wifi_*``). The ``esp_wifi_remote`` shim presents the C6's radio through the host API, so ``wifi_manager.c`` does not depend on the board: it calls ``esp_wifi_init``/``esp_wifi_connect`` and does not know the radio is a different chip on an SDIO bus.
-- The scan (settings screen) and the on-demand sync (:doc:`the clock and sleep machine <clock-sleep>`) run the same background-task shape on both boards. With the remote radio, the SDIO bus is the bottleneck that the background task hides.
+- The Wi-Fi API is the same (``esp_wifi_*``).
+  The ``esp_wifi_remote`` shim presents the C6's radio through the host API.
+  The manager in ``wifi.c`` calls ``esp_wifi_init``/``esp_wifi_connect`` and does not know the radio is a different chip on an SDIO bus.
+- The remote radio is initialized once and never deinitialized.
+  The host-side netif attach cannot run twice, so ``wifi.c`` power-cycles the P4 radio with stop and start only (its ``CONFIG_BOARD_P4`` branches).
+  The S3 deinitializes and reinitializes its built-in radio freely.
+- The scan (settings screen) and the on-demand sync (:doc:`the clock and sleep machine <clock-sleep>`) run the same background-task shape on both boards.
+  With the remote radio, the SDIO bus is the bottleneck that the background task hides.
 
-The port's milestones (M0–M4) and their on-device acceptance runs are in :doc:`/project/history`; the full binary chronology is in :doc:`the binary-size chronology <../verification/binary>`.
+The port's milestones (M0–M4) and their on-device acceptance runs are in :doc:`/project/history`.
+The full binary chronology is in :doc:`the binary-size chronology <../verification/binary>`.
 
 What the port does not touch
 ----------------------------
 
-- **The moon core.** There is no ``#if defined(CONFIG_BOARD_P4)`` in ``components/moon``. The port lives entirely in ``moon_ui.c`` (the display path), ``board_display.c`` (the seam) and the build files.
-- **The atomic invariant.** The P4 obeys the same rule: one atomic whole-panel display, with one sanctioned exception, the fade's hardware brightness ramp. The compute watermark runs in 13-row strips on the P4, but the partial bake is never displayed (:doc:`the compute progress <compute-progress>`).
-- **The panel-io watchdog.** The same restart guard based on ``s_panel_mtx`` runs on the P4. Its DSI bus has its own stall modes, but the bounded-hold and watchdog discipline does not depend on the board.
+- **The moon core.** There is no ``#if defined(CONFIG_BOARD_P4)`` in the C sources of ``components/moon``.
+  The port lives in ``moon_ui.c`` (the display path), ``board_display.c`` (the seam), the few branches named above and the build files.
+- **The atomic invariant.** The P4 obeys the same rule: one atomic whole-panel display.
+  The one sanctioned exception is the fade's hardware brightness ramp.
+  The compute watermark runs in 13-row strips on the P4, but the partial bake is never displayed (:doc:`the compute progress <compute-progress>`).
+- **The panel-io watchdog.** The same restart guard based on ``s_panel_mtx`` runs on the P4.
+  Its DSI bus has its own stall modes, but the bounded-hold and watchdog discipline does not depend on the board.
 
 The P4 is the same *architecture* (portable core, panel-scaled UI, one seam) proven on a second panel, a second bus and a second, remote radio.
-That the port is a handful of ``#if`` branches and one extra build dir validates the layering (:doc:`the architecture <architecture>`).
-It is also what makes the performance comparison of the two boards meaningful: the same maths and the same invariants on two chips.
+The port is a handful of ``#if`` branches and one extra build dir, which validates the layering (:doc:`the architecture <architecture>`).
+It also makes the performance comparison of the two boards meaningful: the same maths and the same invariants on two chips.
 
 Where to go next
 ----------------

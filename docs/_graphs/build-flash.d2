@@ -12,8 +12,8 @@
 #   python3 assets/images/moon/get_assets.py re-verifies the committed
 #   sources (sha256-pinned) and bakes; the bake alone is
 #   cd assets/images/moon && .venv/bin/python -m moon.assets, writing
-#   components/moon/generated/{s3,p4}/moon_consts.h and
-#   assets/images/moon/moon_assets.bin (the root CMakeLists
+#   components/moon/generated/<target>/moon_consts.h and
+#   assets/images/moon/out/<target>/moon_assets.bin (the root CMakeLists
 #   FATAL_ERRORs on a width/manifest/partition mismatch — regenerate
 #   after touching the pipeline or MOON_ALBEDO_W);
 #   idf.py set-target merges the three sdkconfig.defaults files
@@ -21,7 +21,7 @@
 #   idf.py build — the component manager resolves dependencies.lock
 #   (the P4 build: -D IDF_TARGET=esp32p4 -B build/p4, lock
 #   dependencies.lock.p4);
-#   CHECK the binary size against the factory partition: 2048 K S3 /
+#   check the binary size against the factory partition: 2048 K S3 /
 #   9216 K P4 / 4096 K knob (the P4's 16 MB header warning from
 #   esptool is expected);
 #   identify the port: one board plugged, esptool chip_id (the knob and
@@ -35,25 +35,25 @@
 
 direction: down
 
-env: "source the export.sh —\nESP-IDF 5.5.1 in every\nbuild shell" {
+env: "source export.sh\nESP-IDF 5.5.1 in every\nbuild shell" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-assets: "the moon assets —\nget_assets.py bake\n(the NASA sources ship\nwith the repo, LFS):\ngenerated header + board\nblob (local, gitignored)" {
+assets: "the moon assets\nget_assets.py bake:\nheader + board blob\n(local, gitignored)" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-cfg: "set-target + the three\nsdkconfig.defaults merge\n(later file wins)" {
+cfg: "set-target + the\nsdkconfig.defaults merge\n(later file wins)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-build: "idf.py build — the\ncomponent manager reads\nthe target's lock" {
+build: "idf.py build\nthe component manager\nreads the target's lock" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-size: "check binary size vs the\nfactory partition\n(2048 K S3 / 9216 K P4 /\n4096 K knob)" {
+size: "check the binary size\nvs the factory partition\n2048 K S3 / 9216 K P4 /\n4096 K knob" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-port: "identify the port —\nplug one board, chip_id\n(the knob: partition table)" {
+port: "identify the port\nplug one board, chip_id\n(the knob: partition table)" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-flash: "idf.py flash -p <port> —\napp + storage SPIFFS +\nmoon_assets blob" {
+flash: "idf.py flash -p <port>\napp + storage SPIFFS +\nmoon_assets blob" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
 mon: "idf.py monitor -p <port>\n(serial console, 115200)" {

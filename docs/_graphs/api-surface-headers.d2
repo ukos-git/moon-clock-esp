@@ -7,7 +7,7 @@
 # moon_relief_build, moon_rotate, moon_rotate_rows
 # moon_gray565, moon_gray565_set_warm,
 # moon_gray565_set_event, moon_sin15, moon_cos15 .
-# moon_event.h — classify, any, signature, occ
+# moon_event.h — classify, new_moon_before, any, signature, occ
 # (any/signature/occ are STATIC INLINE in the header: "the bake hot
 # path and the host tools share it without a link dependency"
 # ). moon_assets.h — moon_albedo, moon_relief,
@@ -22,7 +22,8 @@
 # moon_render.c (set_warm, set_event, gray565, rotate
 # and rotate_rows building the LUT lazily via
 # g565_build and delegating to moon_rotate_range);
-# moon_fixp.c (sin15, cos15); moon_event.c (classify);
+# moon_fixp.c (sin15, cos15); moon_event.c (classify,
+# new_moon_before — the bracketed new-moon search, 2026-12-02);
 # the viewport = moon_viewport.c (IAU-2000 ERA + eraMoon98 + the
 # topocentric subtraction, golden-tested in viewport_test.c).
 # The dashed islands: the *_rows siblings have ZERO external callers
@@ -43,7 +44,7 @@ direction: right
 h_moon: "moon.h — 17\nentries " {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-h_event: "moon_event.h —\n4 entries " {
+h_event: "moon_event.h —\n5 entries " {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 h_assets: "moon_assets.h —\n3 entries" {
@@ -76,6 +77,9 @@ dusk: "the dusk pair —\nbench-only" {
 evclass: "classify —\ninline trio rides\nin the header" {
   style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
 }
+newmoon: "new-moon search\nmoon_new_moon_before" {
+  style: {fill: "#dfe6f1"; stroke: "#525252"; stroke-width: 1}
+}
 deinit: "moon_deinit —\ncalled nowhere" {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; stroke-width: 1; stroke-dash: 5}
 }
@@ -95,6 +99,7 @@ h_moon  ->  rot { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 h_moon  ->  rowsib { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
 h_moon  ->  dusk { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
 h_event  ->  evclass { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+h_event  ->  newmoon { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 h_assets  ->  esp_be { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 h_assets  ->  host_be { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 h_assets  ->  deinit { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

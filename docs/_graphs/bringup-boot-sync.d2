@@ -1,37 +1,46 @@
 # The FIRST-BOOT box, opened: the blocking sync resolves before the
-# panel exists, and both handshake outcomes leave the transient WiFi
-# screen on the one UI-tick hand-off. Every quoted line verified in
-# code before drawing: main/main.cpp (boot sync, "Airplane
-# before the panel ever wakes up" + the DTIM reasoning,
-# action_wake_screen "never shown at boot on the success
-# path"), components/wifi/wifi.c ("credentials not configured",
-# WIFI_CONNECTION_TIMEOUT_MS 8000), components/ui/actions.c
-# (CONFIG_CLOCK_NTP_TIMEOUT_MS 10000, action_start_wifi_sync
-# the background task, "the ~8+10 s handshake",
-# "a failure must not strand the device on the WiFi screen",
-# ui_tick_timer_cb, the s_wifi_sync_done drop). The
-# sync task's own anatomy is docs/_graphs/wifi-sync.d2 (ui/wifi);
+# panel exists, and only a failed sync shows the transient WiFi
+# screen. Verified in code before drawing:
+#   main/main.cpp app_main — wifi_manager_init (reads
+#   /spiffs/wifi_credentials.txt; "WiFi credentials not configured.
+#   Please set valid credentials." in components/wifi/wifi.c, connect
+#   bounded by WIFI_CONNECTION_TIMEOUT_MS 8000), then clock_init runs
+#   NTP only when WiFi came up (CONFIG_CLOCK_NTP_TIMEOUT_MS, default
+#   10000), then wifi_manager_deinit ("Airplane before the panel ever
+#   wakes up" — the DTIM beacon wakes steal QSPI DMA completions).
+#   Success: !clock_sntp_needs_sync() -> action_boot_clock_fresh(),
+#   then action_wake_screen consumes the flag and switches straight to
+#   the home (airplane) screen — no second sync, no WiFi screen.
+#   Failure: action_wake_screen -> action_start_wifi_sync
+#   (components/ui/actions.c): loads the transient WiFi screen (its
+#   wifi_clock container is LV_OBJ_FLAG_HIDDEN, create_screen_wifi in
+#   components/ui/screens.c: no time while the sync runs) and spawns
+#   the wifi_sync task ("the ~8+10 s handshake"). ui_tick_timer_cb
+#   claims s_wifi_sync_done and loads the home screen on BOTH outcomes
+#   ("a failure must not strand the device on the WiFi screen").
+# The sync task's own anatomy is docs/_graphs/wifi-sync.d2 (ui/wifi);
 # the beginner's journey around this box is
-# docs/_graphs/bringup-overview.d2 (this page). FONTS: 12 pt = the
+# docs/_graphs/bringup-overview.d2 (this page). The detail behind each
+# short label is in the page caption and prose. FONTS: 12 pt = the
 # page's 16 px body text at 1:1 — the graph is kept inside the
 # content column so it is never scaled down.
 # Rendered inline as SVG by d2 (the docs/_graphs D2 source; d2 on PATH).
 
 direction: down
 
-bootsync: "wifi_manager_init() reads\n/spiffs/wifi_credentials.txt —\nno file: 'WiFi credentials not\nconfigured. Please set valid\ncredentials.' Then clock_init runs\nNTP under the 10 s bound, and\nwifi_manager_deinit() lands\n'Airplane before the panel ever\nwakes up' (the DTIM theft, #29)" {
+bootsync: "boot sync, before the panel\nwifi_manager_init → NTP (≤ 10 s)\n→ wifi_manager_deinit" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-ok: "NTP fixed → action_wake_screen\nlands straight on the airplane\nscreen with the static-phase boot\nbake — the WiFi screen is never\nshown on this path" {
+ok: "NTP succeeded\naction_boot_clock_fresh →\nhome screen, no second sync" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-fail: "no credentials / NTP failed →\naction_start_wifi_sync loads the\ntransient WiFi screen and spawns\nthe background sync task — the\n'~8+10 s handshake' (8 s wifi\n+ 10 s NTP)" {
+fail: "no credentials or no fix\naction_start_wifi_sync →\nWiFi screen (time hidden)" {
   style: {fill: "#dfe6f1"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
 }
-drop: "the UI tick hands off the WiFi\nscreen on BOTH outcomes — 'a failure\nmust not strand the device on the\nWiFi screen'; the done flag is\nclaimed by the tick, not a poller" {
+drop: "the UI tick hands off\nto the home screen\non both outcomes" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
 
 bootsync  ->  ok: "NTP fixed" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
 bootsync  ->  fail: "no credentials /\nfix failed" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }
-fail  ->  drop { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
+fail  ->  drop: "~8 s connect\n+ 10 s NTP" { style: {stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2} }
