@@ -215,7 +215,7 @@ The third sketch opens the producers. The boot producer lists the
 stored hours and takes only the newest as the old frame, with a
 neutral tint and no playback in order. The hourly probe and spawn hold
 off meanwhile. A fetch hit tints through the LUT and publishes in
-218–276 ms on the S3 and 224–257 ms on the P4. It lands atomically
+209–263 ms on the S3 and 226–229 ms on the P4. It lands atomically
 over the old frame. A miss bakes in strip chunks, with the rows
 watermark driving the seconds arc. It then stores write-through, so
 the next fetch hits. The boot producer ends with its final now-bake

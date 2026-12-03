@@ -6,7 +6,7 @@
 # flash movie, ascending card frames, the B/W phase disc — retired
 # 2026-11-28; what is drawn here is what survives.)
 #   The hourly producer: fetch the hour -> HIT: tint the LUT and
-#   publish in 185-235 ms (the frame lands atomically over the old
+#   publish in 209-263 ms (the frame lands atomically over the old
 #   frame, no fade); MISS: bake, then WRITE-THROUGH
 #   store so the next hour-centre fetch hits. It re-runs the new-moon
 #   scan + evict every hour.
@@ -38,7 +38,7 @@ boot: "The boot producer:\nlist_hours → newest only,\nneutral tint, publish\na
 hold: "Boot presenting ⇒\nhourly probe/spawn\nholds off" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-hourly: "The hourly producer —\nhit: tint + publish,\n218–276 ms" {
+hourly: "The hourly producer —\nhit: tint + publish,\n209–263 ms" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
 final: "Then the now-bake\nfinal leg: one atomic\nflush; commit on show" {
