@@ -298,8 +298,9 @@ creator.
 The counts in the city:
 
 - **The four moon roots** carry 17 (modem-sleep, including the clock
-  widget), 4 (wifi, which has no seconds arc), 3 (light-sleep) and 4
-  (deep-sleep) objects. They are the only ``moon_screen_prepare`` call
+  widget), 4 (wifi — no seconds arc, and its clock container is hidden,
+  so no time while the sync runs), 3 (light-sleep) and 4 (deep-sleep)
+  objects. They are the only ``moon_screen_prepare`` call
   sites (``screens.c``). One moon image serves all four
   (``moon_ui_create_image``, ``moon_ui.c``; ``screens.c``:
   "s_images[] stays at the four moon screens"). The 12 settings

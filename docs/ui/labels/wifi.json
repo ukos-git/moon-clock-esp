@@ -10,20 +10,13 @@
     },
     {
       "id": 2,
-      "text": "Clock HH:MM",
-      "x": 140,
-      "y": 210,
-      "dir": "s"
-    },
-    {
-      "id": 3,
       "text": "WiFi indicator (grey = connecting)",
       "x": 185,
       "y": 320,
       "dir": "w"
     },
     {
-      "id": 4,
+      "id": 3,
       "text": "Tap anywhere → settings hub",
       "x": 420,
       "y": 40,

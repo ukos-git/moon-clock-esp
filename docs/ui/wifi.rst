@@ -8,8 +8,9 @@ The transient WiFi screen
    Page type: reference.
 
 The transient WiFi screen shows while the clock syncs its time over WiFi and NTP.
-It carries the same moon image and clock widget as the airplane screen, plus a connection indicator below the clock.
+It carries the same moon image as the airplane screen, plus a connection indicator.
 It has no seconds arc: the screen exists only while a sync runs, so a moon bake that lands meanwhile shows no progress bar (:doc:`the design history </project/history>`).
+And it shows no time at all (user 2026-12-03): the sync window is exactly when the wall clock may be out of sync on the RTC-less boards (the knob and the P4 — the adopted last-known snapshot, or 1970), so the shared clock widget is reparented into the screen's hidden ``wifi_clock`` container and carries no digits on glass for the screen's life (the flag is per-screen by construction — the widget reparents out on every leave).
 It drops back to the airplane screen when the sync completes.
 On the 2026-12-01 bench a sync with a reachable network showed the screen for ~2.4 s on the S3, ~4.5 s on the P4 and ~1.1 s on the knob; a failed join gives up after ``WIFI_CONNECTION_TIMEOUT_MS`` (8 s).
 
@@ -73,19 +74,20 @@ Elements
      - ``create_screen_wifi``
 
    * - 2
-     - Clock HH:MM
-     - The shared widget's parent container (``wifi_clock``). The widget itself is reparented here at the switch (layout contract 2).
-     - ``ui_clock_attach_to``
-
-   * - 3
      - WiFi indicator
-     - Below the clock at (185, 320). Grey means still connecting, white means connected. The tick recolours it when ``wifi_manager_is_connected()`` flips (a state compare, not a style set on every tick). It is not clickable, so a tap on it still opens the settings hub.
+     - At (185, 320). Grey means still connecting, white means connected. The tick recolours it when ``wifi_manager_is_connected()`` flips (a state compare, not a style set on every tick). It is not clickable, so a tap on it still opens the settings hub.
      - ``tick_screen_wifi``, ``event_handler_cb_home_tap``; option ``CLOCK_NTP_TIMEOUT_MS`` (the sync's bound)
 
-   * - 4
+   * - 3
      - Tap anywhere
      - Opens the settings hub (same root handler as the airplane screen).
      - ``event_handler_cb_home_tap``
+
+The screen also carries the ``wifi_clock`` container (the shared clock
+widget's parent on this screen, layout contract 2) — it is hidden for
+the screen's life, so the widget reparented into it at the switch
+(``ui_clock_attach_to``) carries no digits on glass: no time is shown
+while the sync runs.
 
 Implementation notes
 --------------------

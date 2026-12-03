@@ -470,10 +470,15 @@ void tick_screen_modem_sleep() {
  * hourly, manual from the settings hub's exit button) and dropped back
  * to the airplane screen when the sync completes. Like the airplane
  * (modem-sleep) screen it carries the shared moon image and the shared
- * clock widget, plus the connection indicator -- but NO seconds arc
+ * clock widget and the connection indicator -- but NO seconds arc
  * (user decision 2026-11-28: the arc is not shown during the sync, and
  * this screen exists only while a sync runs; the cost: a moon bake
- * landing while it covers the home shows no progress bar). The two
+ * landing while it covers the home shows no progress bar) and NO
+ * time either (user 2026-12-03: the wall clock during the sync
+ * window is exactly what may be out of sync on the RTC-less boards --
+ * the knob and the P4: the adopted last-known snapshot, or 1970 when
+ * there is none -- so the sync screen carries no time-derived
+ * content; see the wifi_clock container). The two
  * screens share the one moon image, so the switch between them is the
  * atomic whole-panel flush. */
 void create_screen_wifi() {
@@ -491,9 +496,21 @@ void create_screen_wifi() {
              * ui_clock_attach_to() reparents it here at the switch.
              * Only the container is created; the alias rows
              * (wifi_clock__clock & co = objects[18/19/20]) are
-             * assigned in create_screen_modem_sleep. */
+             * assigned in create_screen_modem_sleep.
+             *
+             * HIDDEN for the screen's life (user 2026-12-03: do not
+             * show the time during the WiFi screen -- it may be out
+             * of sync): the screen exists only while a WiFi + NTP
+             * sync runs, and on the RTC-less boards (the knob, the
+             * P4) the wall clock during that window is the adopted
+             * last-known snapshot or 1970. The flag is per-screen by
+             * construction -- ui_clock_attach_to reparents the widget
+             * OUT of this container on every leave, and a hidden
+             * parent hides the reparented-in widget while it is
+             * attached, so no attach/tick path needs to know. */
             lv_obj_t *obj = lv_obj_create(parent_obj);
             objects.wifi_clock = obj;
+            lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
             lv_obj_set_pos(obj, 0, 0);
             lv_obj_set_size(obj, UI_PANEL_PX, UI_PANEL_PX);
             lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
