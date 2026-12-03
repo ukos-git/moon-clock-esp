@@ -70,6 +70,8 @@ breathe_domain_by_extension = {"c": "c", "h": "c"}
 html_theme = "furo"
 # SWAP → "sphinx_rtd_theme" (sphinx-rtd-theme is in requirements.txt).
 html_static_path = ["_static"]
+# figures.css: the light plate behind the D2 figures in dark mode.
+html_css_files = ["figures.css"]
 # Furo's built-in per-page source buttons (the top-of-page "Edit"/"View"
 # links): with the VCS keys below, furo derives the per-page URL from the
 # source file's path relative to the docs root (every page is a hand-written

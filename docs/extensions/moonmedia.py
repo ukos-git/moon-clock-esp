@@ -424,17 +424,23 @@ def _d2_sources() -> list[tuple[Path, Path]]:
 
 
 def _strip_bg(svg: Path) -> None:
-    """Strip the two background rects d2 bakes into every SVG — a
-    ``fill-N7`` (``#FFFFFF``) rect with ``stroke-width="0"`` and a
-    classless ``fill="white"`` rect, both spanning the full canvas — so
-    the figure stays transparent on the furo dark-mode site (the same
-    transparency the Graphviz SVGs had before the D2 migration).
-    Legitimate shapes always carry a ``class`` and a non-zero stroke;
-    the backgrounds are the only full-canvas classless / fill-N7 rects,
-    so nothing a figure actually draws is ever removed."""
+    """Strip the background rect d2 bakes into every SVG (a ``fill-N7``
+    (``#FFFFFF``) rect with ``stroke-width="0"`` spanning the full
+    canvas), so the figure stays transparent on the furo dark-mode site.
+
+    A classless ``fill="white"`` rect outside any ``<mask>`` is a
+    background too and goes. The one inside the edge-label ``<mask>``
+    must stay: it is the mask's white reveal layer, and every
+    ``class="connection"`` path is drawn through that mask. Without it
+    the mask is black everywhere and every edge and arrowhead of the
+    figure disappears (only the edge labels survive)."""
     text = svg.read_text(encoding="utf-8")
     text = re.sub(r"<rect[^>]*fill-N7[^>]*/>", "", text)
-    text = re.sub(r'<rect[^>]*fill="white"[^>]*/>', "", text)
+    parts = re.split(r"(<mask\b.*?</mask>)", text, flags=re.S)
+    text = "".join(
+        p if p.startswith("<mask") else
+        re.sub(r'<rect[^>]*fill="white"[^>]*/>', "", p)
+        for p in parts)
     svg.write_text(text, encoding="utf-8")
 
 

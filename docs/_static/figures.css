@@ -1,0 +1,23 @@
+/* D2 figures in dark mode.
+ *
+ * The D2 SVGs are transparent (moonmedia._strip_bg drops d2's white
+ * background), and their edge labels and container titles are dark
+ * grey/blue text with no fill of their own. On furo's dark background
+ * (#131416) that text falls below 2:1 contrast. In dark mode the
+ * figures therefore sit on a light plate; light mode is unchanged.
+ * Every .svg figure on the site is a D2 render (Sphinx copies them to
+ * _images/, so the selector matches the extension, not the folder).
+ * Furo marks an explicit choice with body[data-theme], and "auto" falls
+ * back to the OS preference. */
+body[data-theme="dark"] img[src$=".svg"] {
+    background: #f8f8f6;
+    border-radius: 6px;
+    padding: 0.75rem;
+}
+@media (prefers-color-scheme: dark) {
+    body:not([data-theme="light"]) img[src$=".svg"] {
+        background: #f8f8f6;
+        border-radius: 6px;
+        padding: 0.75rem;
+    }
+}

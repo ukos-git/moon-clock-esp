@@ -90,7 +90,11 @@ Regeneration: ``make -C docs media`` (the ``media`` builder) re-renders every ``
 The four C4 views render into ``docs/_graphs/c4/``; the hand-authored
 figures render next to their sources in ``docs/_graphs/``.
 The same step strips each SVG's baked white background rect, so the
-figures stay transparent on the furo dark-mode site.
+figures sit on the page colour in light mode. It keeps the white rect
+inside the edge-label mask: every edge is drawn through that mask, and
+without the white layer the edges vanish. In dark mode
+``_static/figures.css`` puts each figure on a light plate, because the
+edge labels are dark text with no fill of their own.
 The pages embed the ``.svg`` with ``.. figure::``.
 
 The ``.svg`` files are gitignored build output, like every other
