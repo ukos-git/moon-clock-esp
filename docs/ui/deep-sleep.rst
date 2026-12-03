@@ -25,31 +25,39 @@ The P4 has no RTC chip at all (:doc:`the S3 board <../devices/s3>`, :doc:`the P4
 Screenshots
 -----------
 
-The three captures below show the deep-sleep screen on each family
-panel: the S3, the P4 and the knob. On the S3 and P4 captures the
-numbered badges match the Elements table; the knob capture is the raw
+The tabs below show the deep-sleep screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 tabs the
+numbered badges match the Elements table; the knob tab is the raw
 panel.
 
-.. figure:: ../img/screens/annot/deep-sleep_s3.png
-   :alt: The deep-sleep screen on the S3 panel, with numbered callouts on each element.
-   :align: center
+.. board-tabs::
 
-   S3, 466×466. The numbered badges match the Elements table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/deep-sleep_p4.png
-   :alt: The deep-sleep screen on the P4 panel, with numbered callouts on each element.
-   :align: center
+      .. figure:: ../img/screens/annot/deep-sleep_s3.png
+         :alt: The deep-sleep screen on the S3 panel, with numbered callouts on each element.
+         :align: center
 
-   P4, 720×720. The same ``UI_PX`` layout, scaled.
+         S3, 466×466. The numbered badges match the Elements table.
 
-.. figure:: ../img/screens/knob/deep_sleep.png
-   :alt: The deep-sleep screen on the knob's 360 px panel, the ladder's last-lit frame before the real deep sleep.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360. The ladder's last-lit frame (``power.c``):
-   the clock hidden, the panel RAM still holding this frame when the
-   backlight goes off and the real ``esp_deep_sleep_start`` (RTC TIMER
-   wake) follows.
+      .. figure:: ../img/screens/annot/deep-sleep_p4.png
+         :alt: The deep-sleep screen on the P4 panel, with numbered callouts on each element.
+         :align: center
+
+         P4, 720×720. The same ``UI_PX`` layout, scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/deep_sleep.png
+         :alt: The deep-sleep screen on the knob's 360 px panel, the ladder's last-lit frame before the real deep sleep.
+         :align: center
+
+         Knob, 360×360. The ladder's last-lit frame (``power.c``):
+         the clock hidden, the panel RAM still holding this frame when the
+         backlight goes off and the real ``esp_deep_sleep_start`` (RTC TIMER
+         wake) follows.
 
 Elements
 --------

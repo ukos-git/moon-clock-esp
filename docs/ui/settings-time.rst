@@ -28,32 +28,40 @@ The screen compiles unconditionally and the ring entry is unconditional
 too, so every board's uisim set shows the shared layout at its panel's
 scale.
 
-The three captures below show the manual time entry screen on each
-family panel: the S3, the P4 and the knob. On the S3 and P4 captures the
-numbered badges match the Elements table; the knob capture is the raw
+The tabs below show the manual time entry screen on each
+family panel: the S3, the P4 and the knob. On the S3 and P4 tabs the
+numbered badges match the Elements table; the knob tab is the raw
 panel.
 
-.. figure:: ../img/screens/annot/settings-time_s3.png
-   :alt: The manual time entry screen on the S3 panel (466 px), annotated with numbered badges.
-   :align: center
+.. board-tabs::
 
-   Manual time entry on the S3, 466×466: the shared layout at the S3's
-   scale. The badges are the numbers in the element table. The commit
-   writes the PCF85063A.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-time_p4.png
-   :alt: The manual time entry screen on the P4 panel (720 px), annotated with numbered badges.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-time_s3.png
+         :alt: The manual time entry screen on the S3 panel (466 px), annotated with numbered badges.
+         :align: center
 
-   Manual time entry on the P4, 720×720: the same ``UI_PX`` layout,
-   scaled.
+         Manual time entry on the S3, 466×466: the shared layout at the S3's
+         scale. The badges are the numbers in the element table. The commit
+         writes the PCF85063A.
 
-.. figure:: ../img/screens/knob/settings_time.png
-   :alt: The manual time entry screen on the knob's 360 px panel.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360: the same ``UI_PX`` layout at the knob's scale,
-   reached by the ring's clock icon (the knob's 8-icon ring).
+      .. figure:: ../img/screens/annot/settings-time_p4.png
+         :alt: The manual time entry screen on the P4 panel (720 px), annotated with numbered badges.
+         :align: center
+
+         Manual time entry on the P4, 720×720: the same ``UI_PX`` layout,
+         scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/settings_time.png
+         :alt: The manual time entry screen on the knob's 360 px panel.
+         :align: center
+
+         Knob, 360×360: the same ``UI_PX`` layout at the knob's scale,
+         reached by the ring's clock icon (the knob's 8-icon ring).
 
 Elements
 --------

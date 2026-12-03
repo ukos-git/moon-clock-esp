@@ -34,31 +34,39 @@ would be too small to grab reliably on a touch panel. Scrolling moves
 the working angle live: ``LV_EVENT_VALUE_CHANGED`` tips the preview
 card. ``LV_EVENT_RELEASED`` persists the value and re-pushes it.
 
-The three captures below show the display trim on each family panel: the
+The tabs below show the display trim on each family panel: the
 S3, the P4 and the knob. On the S3 and P4 captures the numbered badges
-match the Elements table; the knob capture is the raw panel.
+match the Elements table; the knob tab is the raw panel.
 
-.. figure:: ../img/screens/annot/settings-display_s3.png
-   :alt: The display trim on the S3 panel (466 px), annotated with numbered badges.
-   :align: center
+.. board-tabs::
 
-   The display trim on the S3, 466×466. The badges are the numbers in
-   the element table. The roller is centred on ``0``, a trim of 0°.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-display_p4.png
-   :alt: The display trim on the P4 panel (720 px), annotated with numbered badges.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-display_s3.png
+         :alt: The display trim on the S3 panel (466 px), annotated with numbered badges.
+         :align: center
 
-   The display trim on the P4, 720×720: the same ``UI_PX`` layout,
-   scaled.
+         The display trim on the S3, 466×466. The badges are the numbers in
+         the element table. The roller is centred on ``0``, a trim of 0°.
 
-.. figure:: ../img/screens/knob/settings_display.png
-   :alt: The display trim on the knob panel (360 px).
-   :align: center
+   .. board-tab:: P4
 
-   The display trim on the knob, 360×360. The shared ``screens.c`` is
-   compiled under ``CONFIG_BOARD_KNOB``. The dial steps the roller at
-   focus 0, one detent is 5°, and a tap commits.
+      .. figure:: ../img/screens/annot/settings-display_p4.png
+         :alt: The display trim on the P4 panel (720 px), annotated with numbered badges.
+         :align: center
+
+         The display trim on the P4, 720×720: the same ``UI_PX`` layout,
+         scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/settings_display.png
+         :alt: The display trim on the knob panel (360 px).
+         :align: center
+
+         The display trim on the knob, 360×360. The shared ``screens.c`` is
+         compiled under ``CONFIG_BOARD_KNOB``. The dial steps the roller at
+         focus 0, one detent is 5°, and a tap commits.
 
 Elements
 --------

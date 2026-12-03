@@ -32,29 +32,37 @@ Its background SNTP join at boot (``boot_arm_task``) shows no screen.
 Screenshots
 -----------
 
-The three captures below show the transient WiFi screen on each family
-panel: the S3, the P4 and the knob. On the S3 and P4 captures the
-numbered badges match the Elements table; the knob capture is the raw
+The tabs below show the transient WiFi screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 tabs the
+numbered badges match the Elements table; the knob tab is the raw
 panel.
 
-.. figure:: ../img/screens/annot/wifi_s3.png
-   :alt: The transient WiFi screen on the S3 panel, with numbered callouts on each element.
-   :align: center
+.. board-tabs::
 
-   S3, 466×466. The numbered badges match the Elements table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/wifi_p4.png
-   :alt: The transient WiFi screen on the P4 panel, with numbered callouts on each element.
-   :align: center
+      .. figure:: ../img/screens/annot/wifi_s3.png
+         :alt: The transient WiFi screen on the S3 panel, with numbered callouts on each element.
+         :align: center
 
-   P4, 720×720. The same ``UI_PX`` layout, scaled.
+         S3, 466×466. The numbered badges match the Elements table.
 
-.. figure:: ../img/screens/knob/wifi.png
-   :alt: The transient WiFi screen on the knob's 360 px panel, without callouts.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
-   The knob reaches it through the hourly gate or the keyboard commit, never through the background boot join.
+      .. figure:: ../img/screens/annot/wifi_p4.png
+         :alt: The transient WiFi screen on the P4 panel, with numbered callouts on each element.
+         :align: center
+
+         P4, 720×720. The same ``UI_PX`` layout, scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/wifi.png
+         :alt: The transient WiFi screen on the knob's 360 px panel, without callouts.
+         :align: center
+
+         Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
+         The knob reaches it through the hourly gate or the keyboard commit, never through the background boot join.
 
 Elements
 --------

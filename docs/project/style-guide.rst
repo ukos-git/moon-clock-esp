@@ -219,5 +219,31 @@ Alt text says in one or two sentences what the figure shows. The
 caption says how to read it. Longer discussion belongs in the body
 text.
 
+When the same screen or view is shown once per board, put the
+captures in per-board tabs rather than stacking them. The local
+``boardtabs`` extension (``docs/extensions/boardtabs.py``) provides
+the directive; the tabs work without JavaScript, and a reader's board
+choice carries across every tab set and page:
+
+.. code-block:: rst
+
+   .. board-tabs::
+
+      .. board-tab:: S3
+
+         .. figure:: ../img/screens/annot/alarm_s3.png
+            ...
+
+      .. board-tab:: P4
+
+         ...
+
+      .. board-tab:: Knob
+
+         ...
+
+Content that belongs to one board only (the knob's dial capture, for
+example) goes inside that board's tab.
+
 Every page ends with two or three links under **Where to go next**,
 one layer deeper or sideways.

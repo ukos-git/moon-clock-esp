@@ -37,31 +37,39 @@ re-gather the day tick picks up -- the knob's gray scratch is
 producer-owned, so the re-rotation rides the normal atomic swap instead
 of an in-place re-fill, :doc:`../implementation/knob-display`).
 
-The three captures below show the timezone screen on each family panel:
-the S3, the P4 and the knob. On the S3 and P4 captures the numbered
-badges match the Elements table; the knob capture is the raw panel.
+The tabs below show the timezone screen on each family panel:
+the S3, the P4 and the knob. On the S3 and P4 tabs the numbered
+badges match the Elements table; the knob tab is the raw panel.
 
-.. figure:: ../img/screens/annot/settings-tz_s3.png
-   :alt: The timezone screen on the S3 panel (466 px), annotated with numbered badges.
-   :align: center
+.. board-tabs::
 
-   The timezone screen on the S3, 466×466. The badges are the numbers
-   in the element table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-tz_p4.png
-   :alt: The timezone screen on the P4 panel (720 px), annotated with numbered badges.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-tz_s3.png
+         :alt: The timezone screen on the S3 panel (466 px), annotated with numbered badges.
+         :align: center
 
-   The timezone screen on the P4, 720×720: the same ``UI_PX`` layout,
-   scaled.
+         The timezone screen on the S3, 466×466. The badges are the numbers
+         in the element table.
 
-.. figure:: ../img/screens/knob/settings_tz.png
-   :alt: The timezone screen on the knob panel (360 px).
-   :align: center
+   .. board-tab:: P4
 
-   The timezone screen on the knob, 360×360, as a raw panel capture
-   (:doc:`the UI index <index>`). The shared ``screens.c`` is compiled
-   under ``CONFIG_BOARD_KNOB``.
+      .. figure:: ../img/screens/annot/settings-tz_p4.png
+         :alt: The timezone screen on the P4 panel (720 px), annotated with numbered badges.
+         :align: center
+
+         The timezone screen on the P4, 720×720: the same ``UI_PX`` layout,
+         scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/settings_tz.png
+         :alt: The timezone screen on the knob panel (360 px).
+         :align: center
+
+         The timezone screen on the knob, 360×360, as a raw panel capture
+         (:doc:`the UI index <index>`). The shared ``screens.c`` is compiled
+         under ``CONFIG_BOARD_KNOB``.
 
 Elements
 --------

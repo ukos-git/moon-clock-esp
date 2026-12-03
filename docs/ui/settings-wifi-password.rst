@@ -63,33 +63,41 @@ The centre
    the circle-xmark glyph for discard, so the standard circle-xmark
    exit button is deliberately left out.
 
-The three captures below show the wheel keyboard on each family panel:
-the S3, the P4 and the knob. On the S3 and P4 captures the numbered
-badges match the Elements table; the knob capture is the raw panel.
+The tabs below show the wheel keyboard on each family panel:
+the S3, the P4 and the knob. On the S3 and P4 tabs the numbered
+badges match the Elements table; the knob tab is the raw panel.
 
-.. figure:: ../img/screens/annot/settings-wifi-password_s3.png
-   :alt: The wheel keyboard for the WiFi password on the S3 panel (466 px), annotated with numbered badges.
-   :align: center
+.. board-tabs::
 
-   The wheel keyboard on the S3, 466×466. The badges are the numbers in
-   the element table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-wifi-password_p4.png
-   :alt: The wheel keyboard for the WiFi password on the P4 panel (720 px), annotated with numbered badges.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-wifi-password_s3.png
+         :alt: The wheel keyboard for the WiFi password on the S3 panel (466 px), annotated with numbered badges.
+         :align: center
 
-   The wheel keyboard on the P4, 720×720: the same ``UI_PX`` layout,
-   scaled.
+         The wheel keyboard on the S3, 466×466. The badges are the numbers in
+         the element table.
 
-.. figure:: ../img/screens/knob/settings_wifi_password.png
-   :alt: The wheel keyboard for the WiFi password on the knob panel (360 px).
-   :align: center
+   .. board-tab:: P4
 
-   The wheel keyboard on the knob, 360×360. The shared ``screens.c`` is
-   compiled under ``CONFIG_BOARD_KNOB``. At 360 px the press partition
-   of the character catch keeps the ring from stealing presses meant
-   for the mode arc. :doc:`The knob display <../implementation/knob-display>`
-   has the details.
+      .. figure:: ../img/screens/annot/settings-wifi-password_p4.png
+         :alt: The wheel keyboard for the WiFi password on the P4 panel (720 px), annotated with numbered badges.
+         :align: center
+
+         The wheel keyboard on the P4, 720×720: the same ``UI_PX`` layout,
+         scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/settings_wifi_password.png
+         :alt: The wheel keyboard for the WiFi password on the knob panel (360 px).
+         :align: center
+
+         The wheel keyboard on the knob, 360×360. The shared ``screens.c`` is
+         compiled under ``CONFIG_BOARD_KNOB``. At 360 px the press partition
+         of the character catch keeps the ring from stealing presses meant
+         for the mode arc. :doc:`The knob display <../implementation/knob-display>`
+         has the details.
 
 :doc:`The round keyboard <../keyboard>` is the wheel's own design
 record: the geometry, the functionality and the operable 1:1 widget.

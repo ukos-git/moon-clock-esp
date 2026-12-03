@@ -23,29 +23,37 @@ The timeout is the ``idle_timeout_sec`` setting, seeded by ``CLOCK_IDLE_TIMEOUT_
 Screenshots
 -----------
 
-The three captures below show the airplane screen on each family panel:
-the S3, the P4 and the knob. On the S3 and P4 captures the numbered
-badges match the Elements table; the knob capture is the raw panel.
+The tabs below show the airplane screen on each family panel:
+the S3, the P4 and the knob. On the S3 and P4 tabs the numbered
+badges match the Elements table; the knob tab is the raw panel.
 
-.. figure:: ../img/screens/annot/modem-sleep_s3.png
-   :alt: The airplane screen on the S3 panel, with numbered callouts on each element.
-   :align: center
+.. board-tabs::
 
-   S3, 466×466. The numbered badges match the Elements table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/modem-sleep_p4.png
-   :alt: The airplane screen on the P4 panel, with numbered callouts on each element.
-   :align: center
+      .. figure:: ../img/screens/annot/modem-sleep_s3.png
+         :alt: The airplane screen on the S3 panel, with numbered callouts on each element.
+         :align: center
 
-   P4, 720×720. The same ``UI_PX`` layout, scaled.
+         S3, 466×466. The numbered badges match the Elements table.
 
-.. figure:: ../img/screens/knob/modem_sleep.png
-   :alt: The airplane screen on the knob's 360 px panel, without callouts.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
-   The moon sits at the seam's geometry (r 150 at cy 180), with the limb inside the seconds arc.
-   The knob project's battery gauge is not part of the simulator set.
+      .. figure:: ../img/screens/annot/modem-sleep_p4.png
+         :alt: The airplane screen on the P4 panel, with numbered callouts on each element.
+         :align: center
+
+         P4, 720×720. The same ``UI_PX`` layout, scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/modem_sleep.png
+         :alt: The airplane screen on the knob's 360 px panel, without callouts.
+         :align: center
+
+         Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
+         The moon sits at the seam's geometry (r 150 at cy 180), with the limb inside the seconds arc.
+         The knob project's battery gauge is not part of the simulator set.
 
 Elements
 --------

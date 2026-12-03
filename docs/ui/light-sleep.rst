@@ -30,31 +30,39 @@ The tick period here is ``UI_LIGHT_SLEEP_TICK_MS``, against 10 ms while awake.
 Screenshots
 -----------
 
-The three captures below show the light-sleep screen on each family
-panel: the S3, the P4 and the knob. On the S3 and P4 captures the
-numbered badges match the Elements table; the knob capture is the raw
+The tabs below show the light-sleep screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 tabs the
+numbered badges match the Elements table; the knob tab is the raw
 panel.
 
-.. figure:: ../img/screens/annot/light-sleep_s3.png
-   :alt: The light-sleep screen on the S3 panel, with numbered callouts on each element.
-   :align: center
+.. board-tabs::
 
-   S3, 466×466. The numbered badges match the Elements table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/light-sleep_p4.png
-   :alt: The light-sleep screen on the P4 panel, with numbered callouts on each element.
-   :align: center
+      .. figure:: ../img/screens/annot/light-sleep_s3.png
+         :alt: The light-sleep screen on the S3 panel, with numbered callouts on each element.
+         :align: center
 
-   P4, 720×720. The same ``UI_PX`` layout, scaled.
+         S3, 466×466. The numbered badges match the Elements table.
 
-.. figure:: ../img/screens/knob/light_sleep.png
-   :alt: The light-sleep screen on the knob's 360 px panel, the ladder's last-lit frame.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360. The ladder's last-lit frame: the family screen at the
-   clock's dimmed alpha, loaded by the ladder itself (``power.c``)
-   just before the real LCD backlight ramps down (LEDC, GPIO 47) to the
-   same 25 % rung.
+      .. figure:: ../img/screens/annot/light-sleep_p4.png
+         :alt: The light-sleep screen on the P4 panel, with numbered callouts on each element.
+         :align: center
+
+         P4, 720×720. The same ``UI_PX`` layout, scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/light_sleep.png
+         :alt: The light-sleep screen on the knob's 360 px panel, the ladder's last-lit frame.
+         :align: center
+
+         Knob, 360×360. The ladder's last-lit frame: the family screen at the
+         clock's dimmed alpha, loaded by the ladder itself (``power.c``)
+         just before the real LCD backlight ramps down (LEDC, GPIO 47) to the
+         same 25 % rung.
 
 Elements
 --------

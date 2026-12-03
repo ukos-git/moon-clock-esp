@@ -38,30 +38,38 @@ Re-entering the screen re-applies the lock (the per-entry refresh).
 Screenshots
 -----------
 
-The three captures below show the idle-timeout screen on each family
-panel: the S3, the P4 and the knob. On the S3 and P4 captures the
-numbered badges match the Elements table; the knob capture is the raw
+The tabs below show the idle-timeout screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 tabs the
+numbered badges match the Elements table; the knob tab is the raw
 panel.
 
-.. figure:: ../img/screens/annot/settings-light-sleep_s3.png
-   :alt: The idle-timeout screen on the S3 panel, with numbered callouts on the caption, the roller, the power-off toggle and the exit.
-   :align: center
+.. board-tabs::
 
-   S3, 466×466. The numbered badges match the Elements table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-light-sleep_p4.png
-   :alt: The idle-timeout screen on the P4 panel, with numbered callouts on each element.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-light-sleep_s3.png
+         :alt: The idle-timeout screen on the S3 panel, with numbered callouts on the caption, the roller, the power-off toggle and the exit.
+         :align: center
 
-   P4, 720×720. The same ``UI_PX`` layout, scaled.
+         S3, 466×466. The numbered badges match the Elements table.
 
-.. figure:: ../img/screens/knob/settings_light_sleep.png
-   :alt: The idle-timeout screen on the knob's 360 px panel, without callouts.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
-   On the knob the same ``idle_timeout_sec`` key sets its own LEDC backlight dim, and the power-off toggle skips that dim rung.
-   The dial layer refuses steps on the locked roller.
+      .. figure:: ../img/screens/annot/settings-light-sleep_p4.png
+         :alt: The idle-timeout screen on the P4 panel, with numbered callouts on each element.
+         :align: center
+
+         P4, 720×720. The same ``UI_PX`` layout, scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/settings_light_sleep.png
+         :alt: The idle-timeout screen on the knob's 360 px panel, without callouts.
+         :align: center
+
+         Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
+         On the knob the same ``idle_timeout_sec`` key sets its own LEDC backlight dim, and the power-off toggle skips that dim rung.
+         The dial layer refuses steps on the locked roller.
 
 Elements
 --------

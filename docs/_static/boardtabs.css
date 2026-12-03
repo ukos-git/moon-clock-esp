@@ -1,0 +1,47 @@
+/* Per-board tabs (docs/extensions/boardtabs.py).
+ *
+ * Each tab is input + label + panel, all siblings in the flex tab set:
+ * the labels line up on the first row (order 1), and the panels take the
+ * full width below them (order 2). Only the panel that follows the
+ * checked input shows. The input stays focusable (not display:none), so
+ * the arrow keys still move between the boards. */
+.board-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 1rem 0 1.5rem;
+}
+.board-tabs > input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+.board-tabs > label {
+    order: 1;
+    padding: 0.4rem 1.1rem;
+    margin-bottom: -1px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-foreground-secondary);
+    border-bottom: 2px solid transparent;
+}
+.board-tabs > label:hover {
+    color: var(--color-foreground-primary);
+}
+.board-tabs > input:checked + label {
+    color: var(--color-foreground-primary);
+    border-bottom-color: var(--color-brand-primary);
+}
+.board-tabs > input:focus-visible + label {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+}
+.board-tabs > .board-tab-panel {
+    order: 2;
+    display: none;
+    width: 100%;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-background-border);
+}
+.board-tabs > input:checked + label + .board-tab-panel {
+    display: block;
+}

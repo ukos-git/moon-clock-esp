@@ -29,40 +29,48 @@ On the knob, a dial detent moves a focus cursor round the ring and a tap commits
 Screenshots
 -----------
 
-The first three captures below show the hub on each family panel: the
-S3, the P4 and the knob at rest. On the S3 and P4 captures the
-numbered badges match the Elements table. The fourth capture shows the
-knob's dial cursor after one detent.
+The tabs below show the hub on each family panel: the S3, the P4 and
+the knob at rest. On the S3 and P4 captures the numbered badges match
+the Elements table. The knob tab also shows the dial cursor after one
+detent.
 
-.. figure:: ../img/screens/annot/settings-hub_s3.png
-   :alt: The settings hub on the S3 panel, with numbered callouts on the exit and each ring icon.
-   :align: center
+.. board-tabs::
 
-   S3, 466×466. The numbered badges match the Elements table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-hub_p4.png
-   :alt: The settings hub on the P4 panel, with numbered callouts on the exit and each ring icon.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-hub_s3.png
+         :alt: The settings hub on the S3 panel, with numbered callouts on the exit and each ring icon.
+         :align: center
 
-   P4, 720×720. The same ``UI_PX`` layout, scaled.
+         S3, 466×466. The numbered badges match the Elements table.
 
-.. figure:: ../img/screens/knob/settings_hub.png
-   :alt: The settings hub on the knob's 360 px panel at rest: eight icons and a white centre exit.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360, at rest: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
-   Eight icons, like the P4 and the S3; the centre exit is white.
+      .. figure:: ../img/screens/annot/settings-hub_p4.png
+         :alt: The settings hub on the P4 panel, with numbered callouts on the exit and each ring icon.
+         :align: center
 
-The knob's EC1 encoder moves a cursor over the same shared handlers
-(:ref:`dial-semantics-knob <dial-semantics-knob>`). The next capture
-is the hub after one clockwise detent (``screens_dial_step(+1)``).
+         P4, 720×720. The same ``UI_PX`` layout, scaled.
 
-.. figure:: ../img/screens/knob/settings_hub_dial.png
-   :alt: The settings hub on the knob after one clockwise dial detent, with one ring icon white and the others grey.
-   :align: center
+   .. board-tab:: Knob
 
-   The same hub after one clockwise dial detent.
-   The focused ring icon is white and the unfocused ones grey; when the centre exit is the cursor, it carries the focus ring.
+      .. figure:: ../img/screens/knob/settings_hub.png
+         :alt: The settings hub on the knob's 360 px panel at rest: eight icons and a white centre exit.
+         :align: center
+
+         Knob, 360×360, at rest: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``.
+         Eight icons, like the P4 and the S3; the centre exit is white.
+
+      The knob's EC1 encoder moves a cursor over the same shared handlers
+      (:ref:`dial-semantics-knob <dial-semantics-knob>`). The next capture
+      is the hub after one clockwise detent (``screens_dial_step(+1)``).
+
+      .. figure:: ../img/screens/knob/settings_hub_dial.png
+         :alt: The settings hub on the knob after one clockwise dial detent, with one ring icon white and the others grey.
+         :align: center
+
+         The same hub after one clockwise dial detent.
+         The focused ring icon is white and the unfocused ones grey; when the centre exit is the cursor, it carries the focus ring.
 
 Elements
 --------

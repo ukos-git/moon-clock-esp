@@ -25,28 +25,36 @@ The "Mo-Fr" summary above the time states the range in words.
 Screenshots
 -----------
 
-The three captures below show the real-alarm screen on each family
-panel: the S3, the P4 and the knob. On the S3 and P4 captures the
-numbered badges match the Elements table; the knob capture is the raw
+The tabs below show the real-alarm screen on each family
+panel: the S3, the P4 and the knob. On the S3 and P4 tabs the
+numbered badges match the Elements table; the knob tab is the raw
 panel.
 
-.. figure:: ../img/screens/annot/settings-alarm-time_s3.png
-   :alt: The real-alarm screen on the S3 panel, with numbered callouts on the day arc, both handles, the rollers, the range summary and the exit.
-   :align: center
+.. board-tabs::
 
-   S3, 466×466. The numbered badges match the Elements table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-alarm-time_p4.png
-   :alt: The real-alarm screen on the P4 panel, with numbered callouts on each element.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-alarm-time_s3.png
+         :alt: The real-alarm screen on the S3 panel, with numbered callouts on the day arc, both handles, the rollers, the range summary and the exit.
+         :align: center
 
-   P4, 720×720. The same ``UI_PX`` layout, scaled.
+         S3, 466×466. The numbered badges match the Elements table.
 
-.. figure:: ../img/screens/knob/settings_alarm_time.png
-   :alt: The real-alarm screen on the knob's 360 px panel, without callouts.
-   :align: center
+   .. board-tab:: P4
 
-   Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``, as a raw panel capture (:doc:`the UI index <index>`).
+      .. figure:: ../img/screens/annot/settings-alarm-time_p4.png
+         :alt: The real-alarm screen on the P4 panel, with numbered callouts on each element.
+         :align: center
+
+         P4, 720×720. The same ``UI_PX`` layout, scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/settings_alarm_time.png
+         :alt: The real-alarm screen on the knob's 360 px panel, without callouts.
+         :align: center
+
+         Knob, 360×360: the shared ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``, as a raw panel capture (:doc:`the UI index <index>`).
 
 Elements
 --------

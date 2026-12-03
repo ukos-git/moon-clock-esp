@@ -86,31 +86,39 @@ exit. The bottom row of :doc:`the UI index <index>` lists the computed
 geometry per panel: the roller box, the cursor row and the band the
 placeholder shares (``docs/tools/gen_roller_screens.py``).
 
-The three captures below show the network list on each family panel: the
+The tabs below show the network list on each family panel: the
 S3, the P4 and the knob. On the S3 and P4 captures the numbered badges
-match the Elements table; the knob capture is the raw panel.
+match the Elements table; the knob tab is the raw panel.
 
-.. figure:: ../img/screens/annot/settings-wifi_s3.png
-   :alt: The network list on the S3 panel (466 px), annotated with numbered badges.
-   :align: center
+.. board-tabs::
 
-   The network list on the S3, 466×466. The badges are the numbers in
-   the element table.
+   .. board-tab:: S3
 
-.. figure:: ../img/screens/annot/settings-wifi_p4.png
-   :alt: The network list on the P4 panel (720 px), annotated with numbered badges.
-   :align: center
+      .. figure:: ../img/screens/annot/settings-wifi_s3.png
+         :alt: The network list on the S3 panel (466 px), annotated with numbered badges.
+         :align: center
 
-   The network list on the P4, 720×720: the same ``UI_PX`` layout,
-   scaled.
+         The network list on the S3, 466×466. The badges are the numbers in
+         the element table.
 
-.. figure:: ../img/screens/knob/settings_wifi.png
-   :alt: The network list on the knob panel (360 px).
-   :align: center
+   .. board-tab:: P4
 
-   The network list on the knob, 360×360. The shared ``screens.c`` is
-   compiled under ``CONFIG_BOARD_KNOB``. Here the roller shows four rows
-   (three on the clocks) at its narrower 300 px width.
+      .. figure:: ../img/screens/annot/settings-wifi_p4.png
+         :alt: The network list on the P4 panel (720 px), annotated with numbered badges.
+         :align: center
+
+         The network list on the P4, 720×720: the same ``UI_PX`` layout,
+         scaled.
+
+   .. board-tab:: Knob
+
+      .. figure:: ../img/screens/knob/settings_wifi.png
+         :alt: The network list on the knob panel (360 px).
+         :align: center
+
+         The network list on the knob, 360×360. The shared ``screens.c`` is
+         compiled under ``CONFIG_BOARD_KNOB``. Here the roller shows four rows
+         (three on the clocks) at its narrower 300 px width.
 
 Elements
 --------
