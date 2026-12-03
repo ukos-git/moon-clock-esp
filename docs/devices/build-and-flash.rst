@@ -159,6 +159,9 @@ Its defaults file is passed explicitly:
      -B build/knob app-flash -p <port>
 
 ``app-flash`` keeps the knob's SPIFFS Wi-Fi credentials, and a full flash resets them (:doc:`the Knob board <knob>`).
+``app-flash`` writes only the app, so a new knob, or one that still runs another firmware, needs one full ``flash`` first.
+That first flash writes the bootloader, the partition table, the ``storage`` image and the ``moon_assets`` blob.
+The same holds after a re-bake of the Moon assets: ``app-flash`` does not carry the new ``moon_assets`` blob.
 
 How the default configuration is merged
 ---------------------------------------

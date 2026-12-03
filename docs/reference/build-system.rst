@@ -171,6 +171,7 @@ Without the guard, the build would silently resolve the S3 BSP and misdrive the 
 The knob's live config is ``sdkconfig.knob`` (gitignored like the clock's).
 Its defaults file is passed explicitly (``-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.knob"``), because the auto-append would give it the S3's per-target file.
 By convention the knob is flashed with ``app-flash``, not a full flash, so its SPIFFS Wi-Fi credentials survive.
+The first flash of a new knob is the exception: it must be a full ``flash``, which writes the partition table and the ``moon_assets`` blob that ``app-flash`` skips.
 
 **Do not run two builds in parallel.**
 This project rule applies to every ``idf.py`` build.

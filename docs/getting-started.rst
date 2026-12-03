@@ -13,9 +13,8 @@ board, and connect the clock to Wi-Fi. The commands are for Linux and
 have been checked on a fresh copy of the project.
 
 The steps use the **ESP32-S3-Touch-AMOLED-1.75**, the default board.
-The 4C board needs slightly different build commands, shown in step 5.
-For the knob board, follow :doc:`its own page <devices/knob>` from
-step 5 on.
+The 4C and the knob boards need slightly different build commands,
+shown in step 5.
 
 What you need
 -------------
@@ -83,6 +82,11 @@ environment the first time, so it only needs ``python3``:
 
    python3 assets/images/moon/get_assets.py
 
+It takes about a minute. The last lines list the three files it made
+(``out/s3``, ``out/p4`` and ``out/knob``). A line ending in
+``assets/fonts: 0/4 foundry faces: MISSING`` is expected: those fonts
+are only needed to build these docs, not the clock.
+
 You can skip this step. The clock then still builds and runs, but it
 has no Moon picture. The build prints a warning to remind you.
 
@@ -107,6 +111,15 @@ which name disappeared. Then check which chip is on that port:
 chip). ``ESP32-P4`` means the 4C board. Do this check every time you
 plug in more than one board: the names can change.
 
+Because the AMOLED board and the knob report the same chip, this
+check cannot tell them apart. If you have both, plug in only one of
+them at a time.
+
+On the knob, the USB-C plug has a right way round. If the check
+reports ``ESP32-U4WDH``, or the board appears as ``/dev/ttyUSB*``,
+you are talking to the knob's second chip: turn the plug over
+(:doc:`the knob page <devices/knob>`).
+
 5. Build and flash
 ------------------
 
@@ -119,6 +132,15 @@ the project folder:
    idf.py flash -p /dev/ttyACM0       # use the port from step 4
    idf.py monitor -p /dev/ttyACM0     # show the board's log; Ctrl+] quits
 
+The build prints many lines with ``warning`` in them, among them a
+repeated ``LV_CONF_MINIMAL has been removed``. These come from the
+graphics library and are expected. The build has worked when it ends
+with ``Project build complete``.
+
+After the first build, ``git status`` may list ``dependencies.lock``
+as changed. That is a side effect of downloading the libraries the
+first time: the next build puts the file back. Do not commit it.
+
 For the **4C board**, every command needs three extra settings: the
 chip, a separate build folder, and a separate configuration file:
 
@@ -129,6 +151,28 @@ chip, a separate build folder, and a separate configuration file:
 
 :doc:`The 4C page <devices/p4>` explains why.
 
+For the **knob board**, the build selects the board with a flag and
+two configuration files:
+
+.. code-block:: bash
+
+   idf.py -D KNOB_BOARD=ON -D SDKCONFIG=sdkconfig.knob \
+     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.knob" \
+     -B build/knob build
+   idf.py -D KNOB_BOARD=ON -D SDKCONFIG=sdkconfig.knob \
+     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.knob" \
+     -B build/knob flash -p /dev/ttyACM0
+
+Use ``flash`` for the first time on every board. It writes everything
+the clock needs: the program, the partition table, the Moon maps and an
+empty settings store.
+
+**Flashing again later.** A full ``flash`` also empties the settings
+store, so the clock forgets your Wi-Fi network and alarm. To update
+only the program and keep your settings, use ``app-flash`` in place of
+``flash`` (same extra settings on the 4C and the knob). Use the full
+``flash`` again only after you re-ran step 3.
+
 6. First start
 --------------
 
@@ -136,6 +180,12 @@ After flashing, the board restarts on its own. It tries to set its
 clock over Wi-Fi, but it does not know your network yet, so this
 fails. You see a Wi-Fi screen for a few seconds (at most about
 9 seconds), then the home screen with the Moon. The time is wrong until the next step.
+
+If you watch the log (``idf.py monitor``), it shows red error lines
+such as ``Failed to open /spiffs/wifi_credentials.txt`` and ``Please
+flash SPIFFS with your credentials file``. On a first start they are
+expected: the next step gives the clock its Wi-Fi network from the
+screen, so you do not need to flash a credentials file.
 
 7. Connect to Wi-Fi
 -------------------

@@ -341,6 +341,7 @@ Build it from the repo root; ``dependencies.lock.knob`` and ``sdkconfig.knob`` a
    idf.py -D KNOB_BOARD=ON -D SDKCONFIG=sdkconfig.knob -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.knob" -B build/knob build
 
 Flash with ``app-flash``, which preserves SPIFFS, after ``esptool.py --port <port> chip_id`` identifies the board.
+A new knob needs one full ``flash`` (the same flags, ``flash -p <port>``) first: ``app-flash`` writes neither the partition table nor the ``moon_assets`` blob.
 While the AMOLED is unplugged, the knob is the bench's only ESP32-S3.
 
 Moon assets and the boot frame
