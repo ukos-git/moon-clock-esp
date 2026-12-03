@@ -136,7 +136,13 @@ The DRV2605 haptics (LRA) also sits on the bus, but the firmware never drives it
 
    Read left to right from the MCU to each input; edge labels carry the GPIO numbers, and the dashed box is the unused DRV2605.
 
-Several parts are wired but untouched: the PDM mic (CLK 45, DATA 46), SDMMC (CMD 3, CLK 4, D0–D3 5/6/42/2; pins only, no socket), I²S to the CH445P mux and the PCM5100APWR DAC, and native USB D+/D− 19/20 (the 303a:1001 flash path).
+Several parts are wired but the firmware does not use them:
+
+- the PDM mic (CLK 45, DATA 46);
+- SDMMC (CMD 3, CLK 4, D0–D3 5/6/42/2; pins only, no socket);
+- I²S to the CH445P mux and the PCM5100APWR DAC;
+- native USB D+/D− 19/20 (the 303a:1001 flash path).
+
 Across the inter-MCU UART (TX 38 / RX 48 ↔ 23 / 18) sits the ESP32-U4WDH, a classic-ESP32 peer at dual 240 MHz with 4 MB flash.
 It has its own EC2 (A 19 / B 22), its own I²S (25/26/27) and the CH340-family bridge U10 (1a86:7523) on its UART0, the working USB side in one plug orientation.
 
@@ -289,10 +295,13 @@ It is laid out at 360 px through ``UI_PX()`` with the generated ``fonts_knob/`` 
 
 The ``fonts_knob/`` tier is 74/37/25 px, the S3's 96/48/32 baselines scaled by 360/466.
 It has 238 glyphs at the smallest bill, 47 KiB.
-The regular icon set carries the clock glyph of the hub ring's first entry, which the knob draws (manual time entry is live on the knob); the three tiers are the same glyph set re-baked at their panel ratios (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
+The regular icon set carries the clock glyph of the hub ring's first entry, which the knob draws, because manual time entry is live on the knob.
+The three tiers are the same glyph set re-baked at their panel ratios (:ref:`the type sketch <type-family-ui>`, :ref:`the glyph ladder <glyph-ladder-perf>`).
 
 The legacy own-screen build (``KNOB_UI_ENABLE=n``) shows a K7 caption row instead ("Nov 8 17:29").
-The caption reads local wall time in the CLOCK's zone — the clock component applies the settings store's timezone at ``clock_init`` and the caption inherits the process TZ, so the knob's caption and the shared home row always agree (the knob's own ``KNOB_TZ`` key retired in December 2026; on the family app the shared TIMEZONE screen owns the zone, phase P2).
+The caption reads local wall time in the clock's zone.
+The clock component applies the settings store's timezone at ``clock_init``, and the caption inherits the process TZ, so the knob's caption and the shared home row always agree.
+On the family app the shared TIMEZONE screen owns the zone (phase P2); the knob has no zone key of its own (:doc:`/project/history`).
 
 Around the home screen the firmware runs four pieces:
 
@@ -417,7 +426,9 @@ A small boot-arm task owns the sequence:
 While awake, the knob gets two fixes: the boot fix and the late fix.
 The clocks' hourly on-demand refresh (``clock_sntp_needs_sync``) is app-layer and comes with the shared screens.
 A bench board parked awake with ``POWER_SLEEP_ALLOW=n`` runs on its last fix.
-The server is the clock's ``CLOCK_NTP_SERVER`` (default ``pool.ntp.org``); the knob has no separate NTP key of its own — the fix rides the clock's ``clock_sntp`` since the P0 seam (the ``knob_time`` component dissolved in December 2026, leaving only the pre-seam NVS-snapshot migration in ``main/main_knob.c``).
+The server is the clock's ``CLOCK_NTP_SERVER`` (default ``pool.ntp.org``).
+The knob has no NTP key of its own: the fix runs through the clock's ``clock_sntp`` (the P0 seam).
+Only the pre-seam NVS-snapshot migration is knob code, a static function in ``main/main_knob.c``.
 
 Bench builds set ``KNOB_TIME_USE_TEST_EPOCH`` to freeze ``KNOB_MOON_TEST_EPOCH`` as "now" without SNTP.
 That keeps the K7b and K7c acceptance epochs reproducible.

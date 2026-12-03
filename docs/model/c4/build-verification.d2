@@ -13,7 +13,7 @@
 
 direction: down
 
-nasa: "NASA lunar dataset — [Software System]\nThe SVS 4720 kit + 36 SVS 5415\ngate/quarter frames and mooninfo_2025.json.\nCommitted via LFS, sha256-pinned,\nstatic, public domain." {
+nasa: "NASA lunar dataset — [Software System]\nThe SVS 4720 kit, 36 SVS 5415 frames\nand mooninfo_2025.json. Public domain,\nsha256-pinned in the repo." {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#374151"; stroke-dash: 5; stroke-width: 1}
 }
 moon_clock: "Moon phase clock — [Software System]" {
@@ -44,13 +44,13 @@ moon_clock: "Moon phase clock — [Software System]" {
     genc: "moon_assets_gen.c — [Component: C]\nThe compiled-in fallback texture; a\nmoonmedia staleness input." {
       style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
     }
-    kconf: "Kconfig MOON_ALBEDO_W — [Component: Kconfig]\nThe per-board albedo width the build\ncarries: 864 S3/knob, 2048 P4 (the\ndefault … if BOARD_P4 pattern)." {
+    kconf: "Kconfig MOON_ALBEDO_W — [Component: Kconfig]\nThe per-board albedo width:\n864 S3/knob, 2048 P4." {
       style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
     }
-    guards: "Configure guards — [Component: CMake]\nThe root CMakeLists' three FATAL_ERRORs,\nrun by all three boards: the width is\neven; the manifest's alb_w equals it;\ncombined_bytes fits the moon_assets\npartition row." {
+    guards: "Configure guards — [Component: CMake]\nThree FATAL_ERRORs in the root CMakeLists,\nrun by all three boards: the width is even,\nthe manifest agrees, the blob fits." {
       style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
     }
-    partition: "moon_assets partition — [Component: esptool]\nidf.py flash lands the blob with\nesptool_py_flash_to_partition; a missing\nblob is a WARNING only — the app boots\nwithout the moon." {
+    partition: "moon_assets partition — [Component: esptool]\nidf.py flash writes the blob here. A\nmissing blob only warns; the app boots\nwithout the moon." {
       style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
     }
 

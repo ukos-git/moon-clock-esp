@@ -11,7 +11,7 @@ direction: down
 owner: "The owner — [Person]\nRuns the clock on the desk: reads the\nphase, sets the alarm by touch or dial." {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
-nasa: "NASA lunar dataset — [Software System]\nThe SVS 4720 kit + 36 SVS 5415\ngate/quarter frames and mooninfo_2025.json.\nCommitted via LFS, sha256-pinned,\nstatic, public domain." {
+nasa: "NASA lunar dataset — [Software System]\nThe SVS 4720 kit, 36 SVS 5415 frames\nand mooninfo_2025.json. Public domain,\nsha256-pinned in the repo." {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#374151"; stroke-dash: 5; stroke-width: 1}
 }
 ntp: "NTP time service — [Software System]\nThe time source the clock syncs against\nover Wi-Fi, then stops using." {
@@ -22,7 +22,7 @@ moon_clock: "Moon phase clock — [Software System]" {
   firmware: "Device firmware — [Container: ESP-IDF, FreeRTOS, LVGL]\nThe ESP-IDF 5.5.1 + LVGL 9.6 app. One tree,\nthree builds (S3 / P4 / knob); the moon core\ncompiles unchanged into the host simulator too." {
     style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 1}
   }
-  bake: "Asset bake — [Container: Python, CMake]\nThe Python moon.assets CLI and the build end\nthat referees it: one LROC albedo + LOLA DEM\ndataset baked to a per-board texture blob,\nchecked by the three FATAL_ERROR guards,\nflashed to the moon_assets partition; the\nimage gate grades the same bytes." {
+  bake: "Asset bake — [Container: Python, CMake]\nBakes one NASA dataset into a per-board\ntexture blob; three CMake guards check it\nbefore it is flashed." {
     style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
   }
   gate: "Image gate — [Container: Python]\ncheck_gate.py: renders the device's own C\nmoon code on the host and grades it against\nNASA (MAE limits, per board)." {
@@ -34,7 +34,7 @@ moon_clock: "Moon phase clock — [Software System]" {
   doc_site: "Docs site — [Container: Sphinx, Python, D2]\nThe Sphinx/furo site: the moonmedia builder\nregenerates every figure and screenshot from\nthe live sources." {
     style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
   }
-  housing: "Housing pipeline — [Container: Blender (bpy), Python]\nThe pure-bpy Blender builder of the\n3D-printed universal housing (one chassis +\nfour seats), with the two STL audits as the\ngate." {
+  housing: "Housing pipeline — [Container: Blender (bpy), Python]\nBuilds the 3D-printed housing (one\nchassis, four seats); two STL audits\nare the gate." {
     style: {fill: "#dfe6f1"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
   }
 }

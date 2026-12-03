@@ -102,7 +102,8 @@ How the picture is computed
 - **Tint (warm LUT)**: the display's gray→RGB565 warm cast (R ×1.038 / B ×0.933).
   It is the art pass's one display setting (``moon_gray565``, :doc:`the artistic pass <science/art-pass>` and :doc:`rotation and the LUT <implementation/rotate-lut>`).
 - **Image gate (gate)**: the automated test that checks the drawing against NASA's pictures.
-  It runs the C core on a PC for the 32-frame set and image-diffs each frame against NASA SVS 5415 (at most 12 mean absolute error per frame) and against the Python prototype (at most 2 per frame) (:doc:`the image gate <verification/image-gate>`).
+  It runs the C core on a PC for the 32-frame set and image-diffs each frame against two references (:doc:`the image gate <verification/image-gate>`).
+  Against NASA SVS 5415 the limit is 12 mean absolute error per frame; against the Python prototype it is 2.
 
 Putting frames on the screen
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -121,7 +122,8 @@ Putting frames on the screen
 - **Compute progress**: while a new Moon is being computed, the seconds ring shows how far the work has got, and the old picture stays on screen.
   The producer bakes in strip chunks and publishes a rows-completed watermark.
   The home screen's **seconds arc** reads it as a progress bar (``progress * 60 / 100``; a plain LVGL invalidate that fast-forwards back to the real seconds on the next tick — the arc never snaps, :doc:`the animation pipelines <implementation/animations>`).
-  The transient Wi-Fi screen carries no arc (no arc during the sync, user decision 2026-11-28), so a bake that lands while it covers the home shows no progress bar — the old frame stays up the whole bake either way.
+  The transient Wi-Fi screen carries no arc, so a bake that lands while it covers the home shows no progress bar.
+  The old frame stays up for the whole bake either way.
   Where the panel would otherwise be dark, the last known frame stands in: the newest stored hour at boot, or the knob's saved frame.
   On the knob's very first boot a caption says a Moon is being computed; a clock without a card boots black.
   Every image that lands is one atomic whole-panel flush, and the partial bounce buffer is never displayed, so there is no heal path (:doc:`the compute progress <implementation/compute-progress>`).

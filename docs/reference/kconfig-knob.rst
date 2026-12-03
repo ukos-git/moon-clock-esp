@@ -7,7 +7,12 @@ Knob component Kconfig
    After this page they can: look up every knob option, see which shared clock/UI keys the knob pins, and change a value.
    Page type: reference.
 
-These options control the knob's own moon view and its time bridge (the bench frozen-epoch key, dissolved from the ``knob_time`` component into ``knob_ui`` in December 2026), its power ladder and deep sleep (the ``power`` component), its UI umbrella (``KNOB_UI_ENABLE``) and its battery fuel gauge (the ``battery`` component, eight of the twenty-six keys).
+These options control the knob's own build. There are twenty-six keys:
+
+- the moon view and the bench frozen-epoch key (``knob_ui``);
+- the power ladder and deep sleep (the ``power`` component);
+- the UI umbrella (``KNOB_UI_ENABLE``);
+- the battery fuel gauge (the ``battery`` component, eight keys).
 
 The options live in the ``battery``, ``power`` and ``knob_ui`` components' ``Kconfig`` files under ``components/`` — the knob build (``-D KNOB_BOARD=ON``, an esp32s3 target of this project) is the one that compiles them (:doc:`the build system <build-system>`).
 The physics has one source, the generated ``components/moon/generated/knob/moon_consts.h`` (:doc:`the moon constants <moon-consts>`).
@@ -40,7 +45,8 @@ This list names only the keys the knob pins or reads:
 * ``CLOCK_NTP_SERVER``: default ``pool.ntp.org``.
   The boot arm's time fix goes to this server.
 * ``CLOCK_NTP_TIMEOUT_MS``: pinned ``20000`` in ``sdkconfig.defaults.knob``.
-  The boot arm's fix window — the knob's 20 s window the ``knob_time`` component used to own as its own key, on the family key since it dissolved (the caption's zone likewise retired its ``KNOB_TZ`` key and inherits this zone from the clock).
+  The boot arm's fix window: the knob uses the family key with a 20 s window and has no time key of its own.
+  The caption likewise takes its zone from the clock (:doc:`/project/history`).
 * ``CLOCK_DEFAULT_TIMEZONE``: the ``clock_sntp`` TZ fallback; the settings drive the zone otherwise.
   The remaining clock keys compile at their defaults.
 * ``UI_SCREEN_SWITCH_FADE``: the render seam paces its LEDC fade and dim ramps at this many ms.

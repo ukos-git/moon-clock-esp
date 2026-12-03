@@ -207,7 +207,9 @@ The orange path is the wake-up caveat.
 The RTC's ALM output lands on pin 3 of the TCA9554, which the running CPU polls every 1.3 s.
 It is not wired to an ESP wake input, so a true ``esp_deep_sleep`` could never be woken by a timer or alarm on this board.
 The product's deep sleep is app-level (backlight off, CPU still running), so the alarm still fires through that poll (:doc:`the clock and sleep machine <../implementation/clock-sleep>`).
-The IMU's motion door is the contrast: the QMI8658C's Wake-on-Motion output rides INT2, which *is* wired to a CPU GPIO (GPIO21, CHANGE edge + pull-up), so the dark-sleep tilt wake is a real interrupt — no expander, no poll (:doc:`the clock and sleep machine <../implementation/clock-sleep>`).
+The IMU's motion wake is the contrast.
+The QMI8658C's Wake-on-Motion output rides INT2, which *is* wired to a CPU GPIO (GPIO21, CHANGE edge + pull-up).
+The dark-sleep tilt wake is therefore a real interrupt, with no expander and no polling (:doc:`the clock and sleep machine <../implementation/clock-sleep>`).
 Its sibling INT1 sits on the expander's EXIO6 and is unused.
 
 The table below is the full GPIO assignment from the Waveshare datasheet.

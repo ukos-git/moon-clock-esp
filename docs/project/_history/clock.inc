@@ -36,3 +36,11 @@ Every boot ran a second Wi-Fi sync
    :commit:`ebe9d039` adds ``action_boot_clock_fresh``.
    ``main.cpp`` calls it when the boot NTP succeeded, and the boot wake goes straight to the home screen.
    See :doc:`/reference/build-system`.
+
+The knob's own time component and timezone key
+   Until 2026-12-02 the knob carried a ``knob_time`` component with its own boot-sync window, and its caption read a private ``KNOB_TZ`` zone.
+   :commit:`a7a20357` dissolved ``knob_time``.
+   Its one-time NVS migration became a static function in ``main/main_knob.c``, the bench frozen-epoch key moved to ``knob_ui`` (``KNOB_TIME_USE_TEST_EPOCH``), and the boot-sync window became the family key ``CLOCK_NTP_TIMEOUT_MS``, pinned to 20000 in ``sdkconfig.defaults.knob``.
+   ``KNOB_TZ`` retired with the legacy own-screen build: the caption inherits the clock's zone.
+   The same commit renamed ``knob_battery`` and ``knob_power`` to the device-neutral ``battery`` and ``power``.
+   See :doc:`/devices/knob`.
