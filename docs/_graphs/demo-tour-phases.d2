@@ -23,34 +23,34 @@
 
 direction: down
 
-arm: "arm — armed on schedule;\nno boot-animation gate" {
+arm: "arm\narmed on schedule;\nno boot-animation gate" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
-moons: "moons — five screens on a\nrotation: modem-sleep,\nWiFi, light-sleep,\ndeep-sleep, alarm\n(s_moon_order)" {
+moons: "moons\nfive moon screens on a\nrotation (s_moon_order)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-hub: "hub_walk — scripted taps:\nhome → hub → every icon →\nexits, dwell per step" {
+hub: "hub_walk\nhome → hub → every icon\n→ exits, a dwell per step" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-wifi: "wifi — hub icon → settings\nwifi → scan → the AP\nroller row" {
+wifi: "wifi\nhub icon → wifi screen\n→ scan → the AP row" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-wheel: "wheel — keyboard drive +\nregister tour: ABC + A,\n123 + 1, back to abc;\nDISCARD only — never\ncommits a credential" {
+wheel: "wheel\nregister tour, discard only;\nnever commits a credential" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-back: "back — wifi exit →\nhub exit → home" {
+back: "back\nwifi exit → hub exit → home" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
-home: "home — lands home; drains\nan owed on-demand sync first" {
+home: "home\nlands home; drains an\nowed on-demand sync" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
-roll: "roll — the synthetic tilt\nscript (clock orientation\nroll)" {
+roll: "roll\nthe synthetic tilt script" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-sync: "sync — one bounded on-demand\nsync (home_drain_sync,\n45 s cap)" {
+sync: "sync\none bounded on-demand sync\n(home_drain_sync, 45 s cap)" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
-alarm: "alarm — LAST: the real ring\nscript; dismiss is the real\naction_wake_screen flow,\nthen the wake-sync drain\ncloses the cycle" {
+alarm: "alarm, last\nreal ring; real dismiss via\naction_wake_screen;\nwake-sync drain ends the cycle" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
 }
 

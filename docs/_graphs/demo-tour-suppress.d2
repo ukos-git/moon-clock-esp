@@ -28,22 +28,22 @@ direction: down
 gate: "actions.c gates\neverything below on\naction_demo_active()" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
 }
-idle: "the idle lifecycle belongs to\nthe tour — monitor off at ARM,\nidle timer held every second;\nboot producer shares that gate" {
+idle: "idle lifecycle\nmonitor off at arm,\nidle timer held every second" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-deep: "the deep-sleep transition\nreturns early — and disarms\nthe source countdown" {
+deep: "deep sleep\nreturns early and disarms\nthe source countdown" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-alarmgate: "scheduled alarms dropped in\naction_alarm_triggered; the\nalarm phase rings deliberately\nvia action_demo_allow_alarm(true)" {
+alarmgate: "alarms\nscheduled alarms dropped in\naction_alarm_triggered" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-handoff: "sync-done airplane hand-off\nskipped — the flag stays\nunclaimed until\naction_sync_demo_done claims it" {
+handoff: "sync hand-off\nskipped; the flag waits for\naction_sync_demo_done" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-hourly: "the hourly sync trigger is\nskipped — no yanking the\nscript away mid-take" {
+hourly: "hourly sync\ntrigger skipped" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-fmt: "the shared clock widget shows\nMM:SS — a live odometer for\nthe recording" {
+fmt: "clock format\nthe shared clock widget\nshows MM:SS" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
 

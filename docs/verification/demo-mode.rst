@@ -57,7 +57,8 @@ Hit-testing, the wheel's sticky-sector reveal and every ``LV_EVENT_CLICKED`` han
 The tour checks the touch entry, not a ``loadScreen`` shortcut.
 
 Each tap is a 90 ms press and a 60 ms release, which LVGL reads as a ``SHORT_CLICKED``.
-After each tap the tour waits 900 ms for the click handler and the fade-to-black screen switch to finish, then checks it is on the expected screen.
+After each tap the tour waits 900 ms for the click handler and the fade-to-black screen switch to finish.
+It then checks that it is on the expected screen.
 If it is not, it logs ``loadScreen fallback`` and loads the expected screen itself.
 See :ref:`input-chain-ui <input-chain-ui>` for how the second indev sits in the input chain.
 
@@ -90,8 +91,8 @@ The phases run in this order, and each one logs a marker on entry:
      - the background scan, row hit-testing, the SSID prefill
    * - ``wheel``
      - types ``demo``, tours all four registers (ABC + ``A``, 123 +
-       ``1``, back to abc), two centre backspaces, then DISCARD (clear)
-       and DISCARD again (exit)
+       ``1``, back to abc), two centre backspaces, then discard (clear)
+       and discard again (exit)
      - the sweep press/release commit-on-release, the mode arc, the
        centre backspace (``SHORT_CLICKED`` at the 90 ms tap), the
        discard ladder
@@ -119,23 +120,26 @@ The phases run in this order, and each one logs a marker on entry:
        cycle (audible on both boards), the wake flow
 
 The alarm runs last in the cycle on purpose.
-On the S3, the alarm's wake/dismiss window was where the panel's lost-DMA-completion race fired (lost DMA completion, then ``PANEL IO STUCK``, then a controlled reboot by the panel watchdog).
+On the S3, the panel's lost-DMA-completion race fired in the alarm's wake/dismiss window.
+The sequence was a lost DMA completion, then ``PANEL IO STUCK``, then a controlled reboot by the panel watchdog.
 With the alarm at the end of the cycle, the ``roll`` and ``sync`` phases stay comparable on every cycle even if that watchdog recovery runs.
 The race was traced to the wake path's WiFi-init storm and closed by the sync-storm panel-traffic hold (:ref:`display-lost-dma`, :commit:`3b61fa9d`).
 :ref:`The lost-completion record <lost-completion-record>` on the on-device verification page has the captures.
-The order dates from the 2026-11-08 bench take, which showed the race firing about 29 s into the alarm phase (:commit:`bc4d0b0b`); the root cause was found on 2026-11-12.
+The order dates from the 2026-11-08 bench take, which showed the race firing about 29 s into the alarm phase (:commit:`bc4d0b0b`).
+The root cause was found on 2026-11-12.
 
 Where the tour taps
 ^^^^^^^^^^^^^^^^^^^
 
-The screen roots carry the base orientation (``UI_ORI_BASE_V10``, 90° on all three panels) and the roll steps, which are always multiples of 90° about the panel centre.
+The screen roots carry the base orientation (``UI_ORI_BASE_V10``, 90° on all three panels) and the roll steps.
+The roll steps are always multiples of 90° about the panel centre.
 The centre of a widget's bounding box (AABB) is therefore safe to tap at any rotation.
 The wheel's annulus and sector points live in the wheel's local space, the space its handlers' inverse transform expects.
 The tour maps them into display coordinates through the wheel screen root's own ``lv_obj_transform_point`` matrix.
 
 Two widgets are never tapped on purpose:
 
-- the wheel's circle-CHECK commit key, which would write ``spiffs/wifi_credentials.txt`` and start a connect;
+- the wheel's circle-check commit key, which would write ``spiffs/wifi_credentials.txt`` and start a connect;
 - the alarm screen's deactivate-all master, which would really disarm the alarms.
 
 The tour edits only the pomodoro and real-alarm entry screens, and those edits only re-seed the rollers' current values.
@@ -151,25 +155,31 @@ Look for the alarm at the tail of the cycle, the order explained above.
    :alt: The demo tour as one box: arm, the scripted phases, the alarm that rings last, and the loop back through s_cycle.
    :align: center
 
-   Read top to bottom: the arm step hands over to the scripted phases, the alarm rings last, and the dashed back edge is the loop to the next cycle. The side box is the tap mechanism every phase uses.
+   Read top to bottom: the arm step hands over to the scripted phases, and the alarm rings last.
+   The dashed back edge is the loop to the next cycle, which keeps the alarm's stall window at the cycle's tail (:commit:`bc4d0b0b`).
+   The side box is the tap mechanism every phase uses: a hit-tested second POINTER indev beside the BSP's.
 
 The second figure opens the box phase by phase, in the order of the table above.
 The five-screen moon rotation follows ``s_moon_order`` (modem-sleep, WiFi, light-sleep, deep-sleep, alarm).
-The wheel walks the keyboard register tour (ABC + A, 123 + 1, back to abc) with DISCARD only, so the tour never commits a credential.
+The wheel walks the keyboard register tour (ABC + A, 123 + 1, back to abc).
+It uses discard only, so the tour never commits a credential.
 The sync phase runs one bounded on-demand sync (``home_drain_sync``, 45 s cap).
 
 .. figure:: ../_graphs/demo-tour-phases.svg
    :alt: The scripted phases as a chain (moons, hub walk, WiFi, wheel, back, home, roll, sync, alarm), looping via s_cycle.
    :align: center
 
-   Each box is one phase, named by its ``phase=`` marker; the arrows give the order, and the last edge loops back to the next cycle.
+   Each box is one phase, named by its ``phase=`` marker.
+   The arrows give the order, and the last edge loops back to the next cycle.
+   The alarm's dismiss is the real ``action_wake_screen`` flow.
 
 What the tour switches off
 --------------------------
 
 The tour owns the display until reset.
 The action layer (``components/ui/actions.c``) refuses anything that would take the display away while ``action_demo_active()`` is true.
-The figure below lists the six changes, and the list after it states them one by one; the boot producer shares the idle gate.
+The figure below lists the six changes, and the list after it states them one by one.
+The boot producer shares the idle gate.
 
 .. figure:: ../_graphs/demo-tour-suppress.svg
    :alt: The six behaviours actions.c changes while the demo is active: idle, deep sleep, alarms, the sync hand-off, the hourly sync and the MM:SS clock.
@@ -180,7 +190,7 @@ The figure below lists the six changes, and the list after it states them one by
 * The deep-sleep transition returns early and disarms the source countdown.
 * ``action_alarm_triggered`` drops scheduled alarms.
   The alarm phase opens this gate with ``action_demo_allow_alarm(true)`` while it rings on purpose.
-* The hourly on-demand sync and the sync-complete hand-off are skipped.
+* The hourly on-demand sync and the sync-complete airplane hand-off are skipped, so neither can take the script away mid-take.
   The flag stays unclaimed until the tour claims it with ``action_sync_demo_done``.
 * The idle monitor is switched off at ``arm`` and the idle timer is held every second, so no sleep countdown expires during a take.
 * The shared clock widget shows MM:SS, a live odometer for the recording.
@@ -282,7 +292,7 @@ The boards ran a binary that predated the 900 ms tap settle and the alarm-last o
 
 * Both boards armed 78 s apart.
   The tour walked the script the same way on both panels.
-  The hub walk took 16 tap steps on the S3 and 18 on the P4 (the P4 has the CLOCK icon).
+  The hub walk took 16 tap steps on the S3 and 18 on the P4 (the P4 has the clock icon).
   The WiFi scan returned 2 APs on the S3 and 3 on the P4 (radio visibility), and row 0 was tapped on each.
   The wheel typed ``demo``/``A``/``1`` plus backspaces and ran the discard ladder.
   The P4 completed six full cycles without a reboot.
@@ -294,7 +304,8 @@ The boards ran a binary that predated the 900 ms tap settle and the alarm-last o
   :ref:`The lost-completion record <lost-completion-record>` follows it from this take to the fix.
 * The take logged zero ``ESP_ERR_NO_MEM`` on either board and zero WDT lines on the P4.
   The S3's intermittent, non-fatal ``task_wdt`` IDLE0-starvation bursts came from the boot sweep, which the firmware no longer runs (:doc:`/project/history`).
-* The knob was not on the bench for this take (a sleeping knob has no serial node until the dial is turned); it is build-gated with the clocks.
+* The knob was not on the bench for this take, because a sleeping knob has no serial node until the dial is turned.
+  It is build-gated with the clocks.
 
 Where to go next
 ----------------

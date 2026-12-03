@@ -32,20 +32,20 @@
 
 direction: down
 
-arm: "armed on schedule — the\nboot-animation gate retired\n2026-11-13; then the tour\nowns the display until reset" {
+arm: "arm\narmed on schedule; the tour\nowns the display until reset" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
-phases: "THE SCRIPTED PHASES —\nmoons → hub → wifi →\nwheel → back → home →\nroll → sync (9 steps)" {
+phases: "the scripted phases\nmoons → hub → wifi → wheel\n→ back → home → roll → sync" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-alarm: "ALARM LAST (bc4d0b0b) —\nthe real ring script, the\nreal dismiss, then the\nwake-sync drain" {
+alarm: "alarm, last\nreal ring, real dismiss,\nthen the wake-sync drain" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 2}
 }
-taps: "EVERY TAP is the REAL\ntouch path — a hit-tested\nPOINTER indev beside the\nBSP's (press 90 + release 60 ms)" {
+taps: "every tap: the real touch path\na hit-tested POINTER indev\n(press 90 + release 60 ms)" {
   style: {fill: "#efece4"; stroke: "#8a8a8a"; font-color: "#3f3f3f"; stroke-width: 1}
 }
 
 arm  ->  phases { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 phases  ->  alarm { style: {stroke: "#8a8a8a"; stroke-width: 1} }
-alarm  ->  phases: "s_cycle++ · moon index reset —\nthe stall window stays at the\ncycle's tail" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
+alarm  ->  phases: "s_cycle++ ·\nmoon index reset" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1; stroke-dash: 5} }
 phases  --  taps { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

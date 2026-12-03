@@ -10,7 +10,8 @@ On-device verification
 The host gate proves the math renders correctly; this page proves the device runs correctly.
 A frame that is pixel-perfect on x86 can still tear in half on the panel if the panel write interleaves with a re-bake.
 A 2 s bake that fits a 5 s watchdog (WDT) window in the simulator can still starve a FreeRTOS task on the S3 (the Waveshare ESP32-S3-Touch-AMOLED-1.75).
-A build passes on the device when a capture of a defined flow shows three things: every pipeline reached its endpoint, ran at its budgeted rate, and logged zero failure lines.
+A build passes on the device when a capture of a defined flow shows three things.
+Every pipeline reached its endpoint, ran at its budgeted rate, and logged zero failure lines.
 The page also records the incidents that only the device (not the simulator) caught.
 
 .. contents:: On this page
@@ -87,7 +88,11 @@ Before you start, identify the board's port (see the board-identification steps 
    Check for the light-sleep lines in `Light sleep and deep sleep`_.
 4. Wait out the deep-sleep countdown (60 s by default) and check for the deep-sleep lines.
 5. Wake the board (touch, tilt or alarm; see :doc:`the clock and sleep machine <../implementation/clock-sleep>`).
-   Watch the panel: the transient WiFi screen must be up with its grey indicator during the sync (it carries no seconds arc), the indicator must turn white on connect, and the airplane screen's seconds arc must be running once the sync lands (see `Wake`_).
+   Watch the panel (see `Wake`_):
+
+   - During the sync, the transient WiFi screen must be up with its grey indicator. It carries no seconds arc.
+   - The indicator must turn white on connect.
+   - Once the sync lands, the airplane screen's seconds arc must be running.
 6. Count the failure lines over the whole capture:
 
    .. code-block:: bash
@@ -122,7 +127,9 @@ The host half proves the math renders (:doc:`the image gate <image-gate>`); this
    :alt: The device verification machine as five boxes: the capture, the line grammar, the acceptance triple, the four surfaces and the rule that all four must agree.
    :align: center
 
-   Read top to bottom: each box feeds the next, from the serial capture to the verdict. The last box is the page's rule.
+   Read top to bottom: each box feeds the next, from the serial capture to the verdict.
+   The capture is read line by line at 115200 baud on the esp-idf monitor.
+   The last box is the page's rule: a number without the eye's sign-off is a hypothesis.
 
 The second figure opens the capture: the defined flow the acceptance is read on, and the grammar that maps its lines onto the triple.
 Each stage logs from a named site:
@@ -148,7 +155,9 @@ The count of failure lines over the window must be 0.
    :alt: The boot-to-wake capture as five stages, with their log lines feeding the three line classes and the acceptance verdict.
    :align: center
 
-   The left column is the flow, top to bottom (boot, idle, light sleep, deep sleep, wake). Each stage feeds the line class it proves; the three classes meet in the verdict box with its two one-sided outcomes.
+   The left column is the flow, top to bottom (boot, idle, light sleep, deep sleep, wake).
+   Each stage feeds the line class it proves, and the three classes meet in the verdict box with its two one-sided outcomes.
+   The failure box abbreviates its list; the full set (any WDT, ``PANEL IO STUCK``, ``panel draw not accepted``, ``ESP_ERR_NO_MEM``) is in the text above.
 
 The third figure is the four verification surfaces: the log, the WDT and bus lock, the panel's scanout, and the eye.
 Each incident of `The incidents the device caught`_ hangs off the only surface that could see it.
@@ -269,7 +278,8 @@ The panel's scanout, not the CPU's write, is a verification surface: the write c
 Faint lines appeared at the 25-px band edges of the burn-in spin, a direct-write flow since removed (:doc:`/project/history`).
 The serial log could not show them, because the write path was correct; the panel's per-strip QSPI window re-latch was not.
 The eye caught them.
-A diagnostic build (``TEST_SPIN_BANDS=1``) rendered the spin's 25-row strips as 16 distinct gray bands through the same write path as the moon, and the bands confirmed the lines sat at the band edges.
+A diagnostic build (``TEST_SPIN_BANDS=1``) rendered the spin's 25-row strips as 16 distinct gray bands through the same write path as the moon.
+The bands confirmed that the lines sat at the band edges.
 The fix (:commit:`4d361afe`) writes the moon as one continuous 400×400 window.
 It was verified with a 120 s sustained-spin window on the S3.
 The lesson outlived the spin: a correct write path does not prove a correct picture.
@@ -329,7 +339,8 @@ The alarm-last re-take (14:16, 28 min, warm caches) confirmed the containment an
 The P4 ran three full cycles ending ``sync`` then ``alarm`` with no reboot.
 The S3 completed ``dusk`` and ``dark`` every cycle, but the stall fired 29.7 s and 30.6 s after ``dusk`` entry instead of about 29 s after ``alarm`` entry.
 Six times out of six it landed about 30 s into a panel-ramp window.
-The alarm-ring and dusk windows share one ingredient: the 0x51 hardware brightness ramp running at the same time as panel flushes (dusk dims 100 → 25 %, the alarm wake ramps back up).
+The alarm-ring and dusk windows share one ingredient: the 0x51 hardware brightness ramp running at the same time as panel flushes.
+Dusk dims 100 → 25 %, and the alarm wake ramps back up.
 That made the #96 family the lead for the follow-up.
 The cycle-0 montages cover moons, hub_walk, wifi, wheel, back, dusk, dark and home.
 
@@ -353,7 +364,8 @@ The fix is the sync-storm panel-traffic hold (:ref:`display-lost-dma`).
 It arms at sync kickoff, after quiescing the bus.
 Until the sync task has taken the radio fully down, every routine panel write is dropped, never blocked.
 The hold has a 15 s self-healing cap and a 4 s radio tail, and it repaints the whole screen on release.
-The screen-switch frame is exempt at both drop seams (the switch-frame pass, :commit:`4d6914f5`): a screen switch means a person is there, and freezing its frame stranded the panel (see :ref:`display-lost-dma`).
+The screen-switch frame is exempt at both drop seams (the switch-frame pass, :commit:`4d6914f5`).
+A screen switch means a person is there, and freezing its frame stranded the panel (see :ref:`display-lost-dma`).
 
 The hammer then caught two more thieves in the same window, plus a leak:
 
@@ -385,7 +397,8 @@ Fix: the scan session borrows the sync-storm hold through ``moon_ui_panel_traffi
 The generic UI tick's ``screens_wifi_scan_hold_poll`` owns the release, so the hold follows the scan, not the screen; leaving mid-scan must not cut the guard.
 The release keeps the proven 4 s teardown tail, and its whole-screen repaint heals the storm's drops (:ref:`display-lost-dma`).
 
-After the fix, both the natural exit (dwell longer than the scan) and the hard mid-scan exit run hold on, scan done, release stamped 4000 ms, hold off with a repaint queued.
+After the fix, two exits were captured: the natural exit (dwell longer than the scan) and the hard mid-scan exit.
+Both run hold on, scan done, release stamped 4000 ms, hold off with a repaint queued.
 They log zero ``co5300`` failures, zero dropped strips, no WDT and no hang-watch dump.
 
 Side finding: the hook's first reading ("the LVGL task wedges after release") was the hook's own bug.
@@ -407,7 +420,8 @@ Fix: ``moon_flush_wait_cb`` (:ref:`display-lost-dma`) gates on ``s_panel_mtx`` w
 A free mutex means the flush has landed, LVGL clears ``disp->flushing`` itself when the callback returns, and the healthy path never calls it.
 
 The previous binary produced an ~80 s task-WDT storm in the failing-boot-sync window; with the fix the same boot condition completes.
-Three flash-reset cold boots (5-frame sweep, marginal bench AP, so the sync timed out and the trigger window fired 3/3) each ran hold on then off, spin started, hook timers alive.
+Three flash-reset cold boots ran with a 5-frame sweep on a marginal bench AP, so the sync timed out and the trigger window fired 3/3.
+Each boot ran hold on then off, spin started, hook timers alive.
 They logged zero task WDT, zero flush-wait timeouts (the 2 s cap never needed to fire) and zero aborts.
 
 The same captures' CPU statistics (``TEST_CPU_STATS_SEC``) showed touch had headroom all along: the unresponsiveness was the wedged state, which is now bounded.
@@ -489,7 +503,8 @@ Instrumenting before trusting the restart path exposed the mechanism in three st
 
 *Capture 7: the probe's shape.*
 The 2-byte probe pixel came from a ``static const`` buffer in flash (DROM).
-It was the only color write on the bus that ``spi_master`` heap-bounces per write, and the only write whose io color callback never fired, at any site in any boot (strips 19/19 per frame, probe 0/2).
+It was the only color write on the bus that ``spi_master`` heap-bounces per write.
+It was also the only write whose io color callback never fired, at any site in any boot (strips 19/19 per frame, probe 0/2).
 Every earlier "probe accepted" was real, but its own completion never existed.
 The probe became a DMA-capable DRAM full-width row (932 B, single chunk, the exact strip shape).
 The boot-time arm test was rewritten to demand the row's own increment; the old test accepted any ambient increment, rode on ambient LVGL flushes, and proved nothing.
@@ -498,7 +513,8 @@ The boot-time arm test was rewritten to demand the row's own increment; the old 
 A live panel hold made ``moon_panel_draw_wait`` return OK without touching the bus.
 A drain probe under a hold was therefore "accepted" while nothing was queued.
 Four boots logged ``accepted under live hold (phantom accept)`` and then the frozen counter, at exactly the hold-managed sites (switch fade-in, screen switch).
-The drain now does nothing under a live hold: the flush it follows was itself dropped, so there is no hand to consume, and the hold's heal repaint owns recovery.
+The drain now does nothing under a live hold.
+The flush it follows was itself dropped, so there is no hand to consume, and the hold's heal repaint owns recovery.
 Otherwise it submits strictly, so a hold that starts mid-drain can never phantom-accept.
 
 *Capture 9: task dependence, then the ISR's view.*
@@ -507,7 +523,9 @@ Drains on the UI-tick task (the sweep frames) always passed.
 The spin-task park and the LVGL-task switch drains froze for the full poll window, while the ambient counter advanced between sites.
 An RTC-FAST mirror (bus-side, outside both cores' DCache) plus a throttled ISR-side log settled it: at a frozen site the mirror was dead too.
 That ruled out cache blindness in the poller; the callback really never ran.
-Holding ``s_panel_mtx`` across the whole submit-and-witness window (no drain call site holds it, audited; a healthy hold is about 40 ms, a full anomaly about 620 ms, against the watchdog's 3 s + 3 s) still reproduced it at the serialized sites.
+Holding ``s_panel_mtx`` across the whole submit-and-witness window still reproduced the freeze at the serialized sites.
+An audit showed that no drain call site holds it.
+A healthy hold is about 40 ms and a full anomaly about 620 ms, against the watchdog's 3 s + 3 s.
 Capture 10 restarted at ``sweep frame`` and ``switch fade-in``, one loss per boot under the test hammer.
 
 That placed the family inside the driver, below anything the public API can reach.

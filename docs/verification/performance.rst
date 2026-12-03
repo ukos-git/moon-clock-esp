@@ -83,9 +83,9 @@ constant-projection reference (:doc:`the dark side
 
 The host is an AMD Ryzen 9 9950X3D (Zen 5, 16 cores, AVX-512) running
 Linux 7.0. Its numbers measure compute only. Host RAM has no 32 KiB DMA
-cap, no staging copy and load latency on the order of nanoseconds, so
-the host C bake measures the algorithm, not the memory system. That is
-the split this page needs. The host says how much work a bake is; the
+cap and no staging copy, and its load latency is on the order of
+nanoseconds. The host C bake therefore measures the algorithm, not the
+memory system. That is the split this page needs. The host says how much work a bake is; the
 device says what the work costs on the silicon it ships on.
 
 The six engines
@@ -130,9 +130,9 @@ resample. Below, ``N`` is the bake's pixel count (``size²``).
   (:doc:`the geometry <../science/geometry>`) costs nothing measurable.
 - **relief cache build (once, at boot)**: one pass over the DEM
   (2,097,152 px), so **O(N_dem)** and independent of disk size. It
-  takes ~16 ms on the host, 2.9 s on the S3 (with the 4-wide unroll),
-  1.0 s on the P4 and ~12 ms in the JS port (device numbers: bench
-  2026-12-01).
+  takes ~16 ms on the host and ~12 ms in the JS port. On the devices
+  it takes 2.9 s on the S3 (with the 4-wide unroll) and 1.0 s on the
+  P4 (bench 2026-12-01).
 - **bake**: one lighting evaluation per output pixel, so **O(N)** in
   pixels and **O(size²)** in the disk's linear size. Sampling the base
   asset is **O(1) per pixel whatever the asset resolution**. A
@@ -165,9 +165,12 @@ The first figure below puts all six engines on one log-log chart of
 bake time against disk size. Look for the parallel lines: every engine
 rises at the same quadratic slope, and only the offset between them
 differs. The host data is the 2026-11-15 run (median of 5). The device
-points are the 2026-12-02 bench on the current firmware, one native-size
-bake per board: the S3 at 400 px (~1.4 s), the P4 at 650 px (~1.6 s)
-and the knob at 360 px (0.62 s).
+points are the 2026-12-02 bench on the current firmware, one
+native-size bake per board:
+
+- the S3 at 400 px (~1.4 s);
+- the P4 at 650 px (~1.6 s);
+- the knob at 360 px (0.62 s).
 
 .. figure:: ../_static/figs/perf_engines.png
    :alt: Log-log chart of single-frame bake time against disk size for
@@ -176,7 +179,7 @@ and the knob at 360 px (0.62 s).
    :figclass: align-center
 
    Bake time (ms, log) against disk size (px, log). Filled markers on
-   lines are host engines, the legend giving each measured slope.
+   lines are host engines, and the legend gives each measured slope.
    Hollow markers are device captures: circles S3, squares P4, diamond
    knob. The dashed grey line is the ``size²`` reference.
 
@@ -225,8 +228,9 @@ The two plots show five facts.
    FPU change will make it faster; only the load pattern (the cache,
    the unroll) can.
 3. **The P4's vector unit puts it in a different class.** The P4 bakes
-   650 px in ~1.6 s, about the time the S3 takes for 400 px (~1.4 s), at
-   2.6× the pixel count: 3.8 µs per pixel against the S3's 8.8. The RISC-V
+   650 px in ~1.6 s, about the time the S3 takes for 400 px (~1.4 s).
+   That is 2.6× the pixel count, at 3.8 µs per pixel against the S3's
+   8.8. The RISC-V
    vector unit amortizes the per-pixel FPU operations, and the X16
    PSRAM has the bandwidth for the loads.
 4. **JS and Python are both slower than the C core.** The JS port (V8,
@@ -305,9 +309,9 @@ beats its November capture.
 
 The figure below draws the table as two charts. On the left, the
 knob bar sits between the S3's and the P4's, and the P4 bar sits 2.3×
-to the left of the S3's. On the right, the relief build tracks the DEM cell count,
-the **O(N_dem)** signature; the P4 builds the same grid as the S3 in a
-third of the time. The generator is ``docs/tools/gen_perf_variants.py``:
+to the left of the S3's. On the right, the relief build tracks the DEM
+cell count, the **O(N_dem)** signature. The P4 builds the same grid as
+the S3 in a third of the time. The generator is ``docs/tools/gen_perf_variants.py``:
 it quotes the device constants and re-reads ``perf_data.json`` for the
 host row, so figure and table cannot drift apart.
 
@@ -392,8 +396,8 @@ The device runs three moon paths:
 
 - **The static bake** at native resolution, on boot, wake, the day tick
   and the hourly producer's TF-miss path. It takes ~1.4 s on the S3,
-  1.6 s on the P4 and 0.6 s on the knob, set by the PSRAM load-latency
-  floor of the 864/2048 albedo (the per-variant table above).
+  1.6 s on the P4 and 0.6 s on the knob. The PSRAM load-latency floor
+  of the 864/2048 albedo sets these times (the per-variant table above).
 - **The orbit re-bake**, at ~1.7–2.4 s (2026-12-01, before the ``-O2``
   build; not re-measured since).
 - **The hourly refresh.** It keeps the old frame up the whole time
@@ -474,12 +478,13 @@ boot black. The knob has no SD socket. It keeps its saved frame
 caption, until the fresh bake lands.
 
 The device's own sources set the bound on the wait. The generator,
-``docs/tools/gen_perf_boot.py``, parses the wait constants from
-``components/ui/moon_ui.c`` and ``sdkconfig.defaults.knob`` (the knob's
-``CLOCK_NTP_TIMEOUT_MS`` pin, since the ``knob_time`` component dissolved
-in December 2026) at figure time and quotes the 2026-12-02 bench beside
-them, so figure and source cannot drift apart. Bench times count from the boot producer's
-start.
+``docs/tools/gen_perf_boot.py``, parses the wait constants at figure
+time from ``components/ui/moon_ui.c`` and ``sdkconfig.defaults.knob``.
+The knob's constant is the ``CLOCK_NTP_TIMEOUT_MS`` pin in that file,
+since the ``knob_time`` component dissolved in December 2026. The
+generator quotes the 2026-12-02 bench beside the constants, so figure
+and source cannot drift apart. Bench times count from the boot
+producer's start.
 
 - ``BOOT_CLOCK_WAIT_MS`` (**30 s**, a ``#define`` in ``moon_ui.c``)
   bounds the producer's wait for a trustworthy clock. The producer
@@ -488,7 +493,7 @@ start.
   fix therefore costs one extra bake, never a black panel for more than
   the minute.
 - The old-frame leg costs the ~**1 s** SD mount probe (on a card-less
-  boot, paid once) plus the stored-hour decode: the old frame is up
+  boot, paid once) plus the stored-hour decode. The old frame is up
   **318–323 ms** (S3) and **258 ms** (P4) after the producer starts.
   The cache policy (a cold new-moon search, 1.0 s on the S3) runs after
   it, so it never delays the old frame.
@@ -505,13 +510,17 @@ start.
   and never touches the SD bus.
 
 The figure below prices these legs. The left chart shows what the user
-sees while the now-frame bakes: the old frame after about 0.3 s, the
-card-less S3's boot black after the probe timeout, and the knob's saved
-frame or pre-frame caption after about one 50 ms tick. The right chart
-sets the boot paths against the 30 s wait line. Look at the two
-"now-frame lands" bars: the bake itself is about 1.5 s, and the two
-lunation searches before it set most of the rest, which the old frame
-covers.
+sees while the now-frame bakes:
+
+- the old frame, after about 0.3 s;
+- the card-less S3's boot black, after the probe timeout;
+- the knob's saved frame or pre-frame caption, after about one 50 ms
+  tick.
+
+The right chart sets the boot paths against the 30 s wait line. Look
+at the two "now-frame lands" bars. The bake itself is about 1.5 s. The
+two lunation searches before it set most of the rest, and the old
+frame covers that time.
 
 .. figure:: ../_static/figs/perf_boot.png
    :alt: Two bar charts: the cost of what the user sees while the frame
@@ -557,8 +566,8 @@ figure states the bound and stops there.
   new-moon floor the producers set (:doc:`the animation pipelines
   <../implementation/animations>`, *The TF hour cache*).
 - **The knob never stores.** It has no SD socket, so every frame takes
-  the bake path (the knob rows of the boot ladder); it appears only in
-  the figure's footnote. The whole subsystem exists only with
+  the bake path (the knob rows of the boot ladder). The knob appears
+  only in the figure's footnote. The whole subsystem exists only with
   ``UI_MOON_TFCACHE=y`` (the default), so the figure shows the default
   build. :ref:`The write ladder <write-ladder-perf>` below covers how
   often the card is written: 48 media operations a day on the clock
@@ -569,11 +578,15 @@ The figure below draws both sides. On the left, compare the solid
 resident pair with the hatched lazy pair: the lazy decode buffer is the
 largest bar on both boards. On the right, the raw month and the
 on-card worst case stay in the hundreds of MiB. The generator,
-``docs/tools/gen_perf_cache.py``, parses the cap, the synodic window,
-the out-capacity formula, the decode-buffer comment, the ``MOON_PX``
-pair and the ``UI_MOON_TFCACHE``/``JPEG_Q`` Kconfig values from the
-live sources at figure time. The card itself is only bounded, never
-touched.
+``docs/tools/gen_perf_cache.py``, parses these values from the live
+sources at figure time:
+
+- the cap and the synodic window;
+- the out-capacity formula and the decode-buffer comment;
+- the ``MOON_PX`` pair;
+- the ``UI_MOON_TFCACHE``/``JPEG_Q`` Kconfig values.
+
+The card itself is only bounded, never touched.
 
 .. figure:: ../_static/figs/perf_cache.png
    :alt: Two bar charts per board: the per-frame codec buffers in KiB,
@@ -594,9 +607,10 @@ event costs. Eight timers carry the product:
 - the 10 ms LVGL adapter park and UI tick;
 - the 50 ms moon tick, the rhythm of the compute strip loop (its
   per-strip row count drives the seconds-arc progress bar);
-- the 50 ms WoM event consumer (the sleep-side of the tilt wake: one
-  volatile flag read per 50 ms while the QMI8658C is armed, a static
-  check while it is not — the interrupt, not this timer, is the wake);
+- the 50 ms WoM event consumer, the sleep side of the tilt wake. It
+  reads one volatile flag per 50 ms while the QMI8658C is armed, and
+  makes a static check while it is not. The interrupt, not this timer,
+  is the wake;
 - the 1 Hz idle trio (idle check, tilt monitor, seconds increment);
 - the 1300 ms RTC interrupt poll.
 
@@ -610,9 +624,9 @@ firmware. The boot's bounded waits are on :ref:`the patience ladder
 <patience-ladder-perf>` and in the boot-path figure.
 
 The figure below draws seven of the eight timers; the WoM event
-consumer has no row. Read the right chart as rates: the adapter parks
-the LVGL task at 100 Hz, the moon tick lands at exactly 20 Hz (the rate
-at which the compute strip loop's row count moves), and the RTC poll
+consumer has no row. Read the right chart as rates. The adapter parks
+the LVGL task at 100 Hz. The moon tick lands at exactly 20 Hz, the
+rate at which the compute strip loop's row count moves. The RTC poll
 runs below 1 Hz. The generator is ``docs/tools/gen_perf_pacing.py``.
 
 .. figure:: ../_static/figs/perf_pacing.png
@@ -667,10 +681,10 @@ The knob's 20 s fix window is what the "last known" NVS arming races
 against.
 
 The figure below draws the eleven deadlines and then divides each by
-``HOURLY_BUDGET_MS``. In the right chart, the panel-bus guards up to the
-traffic-hold tail are fractions of a producer cycle (0.4–0.8×), so a
-stall response costs less than one hour's refresh; only the 15 s
-traffic-hold cap reaches 3×. The hourly budget sits at 1× and the boot
+``HOURLY_BUDGET_MS``. In the right chart, the panel-bus guards up to
+the traffic-hold tail are fractions of a producer cycle (0.4–0.8×). A
+stall response therefore costs less than one hour's refresh. Only the
+15 s traffic-hold cap reaches 3×. The hourly budget sits at 1× and the boot
 clock-wait at 6×. The radio waits take 2× to 4×, which is why the
 syncs run on background tasks instead of the UI tick (:doc:`the
 wake-freeze fix <../implementation/clock-sleep>`, *The wake paths*).
@@ -737,10 +751,11 @@ design: brightness animates, pixels never half-move. The generator is
 The static footprint (how much memory)
 ---------------------------------------
 
-This axis is bytes. It covers the three resources whose ceilings caused
-both NO_MEM families: the 32 KiB SPI-DMA staging cap, and the 64 KiB
-LVGL pool that a panel-sized rotated layer does not fit into. Every bar
-is **parsed or derived from the live sources at figure time**:
+This axis is bytes. It covers three resources, and their ceilings
+caused both NO_MEM families. One ceiling is the 32 KiB SPI-DMA staging
+cap. The other is the 64 KiB LVGL pool, which a panel-sized rotated
+layer does not fit into. Every bar is **parsed or derived from the live
+sources at figure time**:
 
 - the allocators and ``MOON_PX`` from ``components/ui/moon_ui.c``;
 - the 25-row double buffer from the vendored S3 BSP;
@@ -826,10 +841,15 @@ same machine with ``PREV_RAMP_MS`` (300) and exactly one pass; looping
 is the only thing the ring adds.
 
 The right chart draws the four baked loops as scores over one 1000 ms
-lap, with frequencies and timings read from ``loop_gen_all``. They are
-the alternating A5/E5 two-tone; three 200 ms bursts of the 2 kHz
-square; the 880 Hz bell with four amplitude-weighted partials under a
-350 ms exponential decay; and the C5–E5–G5–C6 arpeggio. They are baked
+lap, with frequencies and timings read from ``loop_gen_all``:
+
+- the alternating A5/E5 two-tone;
+- three 200 ms bursts of the 2 kHz square;
+- the 880 Hz bell, with four amplitude-weighted partials under a
+  350 ms exponential decay;
+- the C5–E5–G5–C6 arpeggio.
+
+They are baked
 once at init into 4 × 22 050 samples × 2 B = 172 KiB of PSRAM, as the
 boot log's own line says. On the knob the whole ladder collapses to
 silence: the same header, four "Silent" names, and no codec to open
@@ -913,16 +933,15 @@ The ladder makes visible how the two families invert the render path.
 - **The clocks put the producers above the renderer.** The core-1
   producers (re-bake, hourly, the boot producer) sit at
   ``configMAX_PRIORITIES − 3`` = 22, pinned to core 1. That is sixteen
-  levels above the LVGL worker's 6. The renderer can afford to wait,
-  because the producer rebuilds the frame off-panel while the old frame
-  or the boot black stays up, and the finished frame lands as one
-  atomic flush (:doc:`the animation pipelines
-  <../implementation/animations>`). This band prevents the bug class of
-  a bake that an LVGL redraw could starve. The sky-event worker takes
-  the band below, "below the bake tasks in priority" in the code's own
-  comment. It relies on the parsed fact that its comment cites: IDLE1
-  is not WDT-watched on the clocks, so the worker's day search (about
-  2 s on the S3) can never trip the watchdog.
+  levels above the LVGL worker's 6. The renderer can afford to wait.
+  The producer rebuilds the frame off-panel while the old frame or the
+  boot black stays up, and the finished frame lands as one atomic flush
+  (:doc:`the animation pipelines <../implementation/animations>`). This
+  band prevents the bug class of a bake that an LVGL redraw could
+  starve. The sky-event worker takes the band below, "below the bake
+  tasks in priority" in the code's own comment. Its comment cites a
+  parsed fact: IDLE1 is not WDT-watched on the clocks. The worker's day
+  search (about 2 s on the S3) therefore can never trip the watchdog.
 - **The knob puts the renderer above its producer.** ``knob_lvgl``
   (10) outranks ``knob_swap`` (7), which outranks ``knob_bake`` (5).
   The producer fills a back buffer that nobody waits on. The swap task
@@ -942,10 +961,11 @@ The ladder makes visible how the two families invert the render path.
   clocks it preempts the LVGL worker (+4), which is why the wake path
   runs the sync on that background task instead of on the UI tick. The
   scan (5) sits below both renderers on both families.
-- **The guard tier always runs but never disturbs.** The panel-io
-  watchdog (3, pinned to core 0), the alarm ring player (4), the two
-  dial tasks and the power supervisor (4–5) all outrank IDLE (0) and
-  rank below every renderer. They can always preempt the idle tasks,
+- **The guard tier always runs but never disturbs.** It holds the
+  panel-io watchdog (3, pinned to core 0), the alarm ring player (4),
+  the two dial tasks and the power supervisor (4–5). All of them
+  outrank IDLE (0) and rank below every renderer. They can always
+  preempt the idle tasks,
   which the parsed 5 s TWDT baselines watch. A ring, a turn of the dial
   or a stuck-bus probe still never delays a frame.
 - **One band belongs to no app task.** The ``esp_timer`` daemon shares
@@ -968,14 +988,14 @@ Other pages show the same task set from other sides:
   :ref:`the crew sketch <task-roster-arch>`;
 - the memory each row commits: :ref:`the static footprint
   <static-footprint-perf>` above;
-- the locks those tasks queue behind (two keys on the clocks, one
-  reentrant-wrapped key on the knob, zero queues anywhere):
-  :ref:`the guard ladder <guard-ladder-perf>` and its twin
-  :ref:`the guards sketch <guards-arch>`.
+- the locks those tasks queue behind: :ref:`the guard ladder
+  <guard-ladder-perf>` and its twin :ref:`the guards sketch
+  <guards-arch>`. The clocks have two keys, the knob one
+  reentrant-wrapped key, and no board has a queue.
 
 In the figure below, the clocks' producers sit at the top of the left
-column and the knob's producer near the bottom of the right one; the
-right chart turns that into one signed number per task. The clocks'
+column, and the knob's producer sits near the bottom of the right one.
+The right chart turns that into one signed number per task. The clocks'
 producers clear their renderer by +16, the knob's producer sits −5
 below its own.
 
@@ -1023,9 +1043,9 @@ story: the GT911's INT is NC, so nothing wakes it early.
 
 The three teal rows are the same 2000 ms with three different intents.
 
-- The 90° step's visible cost is the code's own sentence: "the 1 s
-  window lags the step changes by ~1 s, and the sustained confirmation
-  needs a second ~1 s on top". The row is derived as ``2 ×
+- The code states the 90° step's visible cost in its own sentence:
+  "the 1 s window lags the step changes by ~1 s, and the sustained
+  confirmation needs a second ~1 s on top". The row is derived as ``2 ×
   ORI_SAMPLE_MS × ORI_WINDOW``.
 - The wake needs two consecutive above-bar samples at the 1 Hz
   monitor.
@@ -1070,14 +1090,14 @@ bus. It has nine rows, three per board:
   the P4's 845,000). The knob has no such row, because it has no SD
   socket;
 - the single DMA transaction the bus really sees (7,456 / 72,000 /
-  12,960 B; the S3's is one 8-row chunk of its 25-row strip, the knob's
-  its 18-row internal-RAM strip).
+  12,960 B). On the S3 it is one 8-row chunk of its 25-row strip; on
+  the knob it is its 18-row internal-RAM strip.
 
 The right panel shows the raw wire floor of the QSPI x4 panels: 4 lanes
 × the parsed 40 MHz ÷ 8 = 20 MB/s. That gives the S3's whole panel
 21.7 ms, the S3's hourly disk 16.0 ms and the knob's whole panel
-13.0 ms. The 33 ms beat they are compared with
-is parsed from all three generated headers and asserted equal. The P4
+13.0 ms. The generator parses the 33 ms beat they are compared with
+from all three generated headers and asserts it equal. The P4
 row is deliberately **not plotted**. Its MIPI-DSI lane rate lives in the
 target-gated XC BSP, which is absent from the shared
 ``managed_components/`` tree, and inventing a number would make the
@@ -1085,16 +1105,15 @@ figure lie.
 
 The figure's real content is the cap line. The transactions of both
 QSPI boards land under the family's 32 KiB SPI-DMA cap, by
-construction
-(``SPI_LL_DMA_MAX_BIT_LEN = 1<<18``, the vendored BSP's own comment at
-``esp32_s3_touch_amoled_1_75.c``).
+construction. The cap is ``SPI_LL_DMA_MAX_BIT_LEN = 1<<18``, in the
+vendored BSP's own comment in ``esp32_s3_touch_amoled_1_75.c``.
 
 - The S3's ``max_transfer_sz`` is the literal ``BSP_LCD_H_RES * 8 *
   BSP_LCD_BITS_PER_PIXEL / 8`` in the BSP source, and
   ``buffer_height`` is 25. The generator asserts that the chunk is no
-  taller than the strip.
-  So a 25-row strip streams as four CS-held chunks, each with its own
-  small internal-RAM DMA bounce: the post-Wi-Fi NO_MEM fix of
+  taller than the strip. A 25-row strip therefore streams as four
+  CS-held chunks, each with its own small internal-RAM DMA bounce. This
+  is the post-Wi-Fi NO_MEM fix of
   `issue #8 <https://github.com/ukos-git/moon-clock-esp/issues/8>`__.
 - The knob's ``max_transfer_sz`` formula
   (``knob_board_display.c``) carries the clock board's lesson in
@@ -1119,10 +1138,10 @@ below counts the pixels those bytes carry, the currency the O(N)
 statements use. :ref:`The storage ladder <storage-ladder-perf>` shows
 the same bytes at rest in their partition rows.
 
-In the figure below, look at the dashed red cap line on the left: both
-QSPI transactions sit under it, the P4's DPI transaction deliberately
+In the figure below, look at the dashed red cap line on the left. Both
+QSPI transactions sit under it; the P4's DPI transaction deliberately
 does not. On the right, the S3 spends two-thirds of one read-timer beat
-on its whole panel, the knob a third.
+on its whole panel, and the knob a third.
 
 .. figure:: ../_static/figs/perf_bus.png
    :alt: Bytes per panel refresh for all three boards against the 32 KiB
@@ -1131,8 +1150,8 @@ on its whole panel, the knob a third.
    :figclass: align-center
 
    **Left:** bytes per refresh (KiB), three rows per board: blue the
-   full frame, violet the hourly disk flush, teal one DMA transaction;
-   dashed red is the 32 KiB cap, dotted means cited, italic means no
+   full frame, violet the hourly disk flush, teal one DMA transaction.
+   Dashed red is the 32 KiB cap, dotted means cited, italic means no
    such leg. **Right:** raw wire time (ms) against the dashed 33 ms
    beat.
 
@@ -1175,8 +1194,8 @@ under their locks.
 The pixel view shows three facts that the byte view cannot.
 
 - **The flush outruns the bake.** The whole-panel screen-switch flush
-  touches 1.36× (S3) and 1.23× (P4) the pixels the bake has
-  computed, because the clock row, the alarm row and the seconds arc
+  touches 1.36× (S3) and 1.23× (P4) the pixels the bake has computed.
+  The reason is that the clock row, the alarm row and the seconds arc
   cross the bus with every moon. On the knob the ratio is 1.00 by
   construction: ``MOON_SIZE`` is the panel, so the moon square is the
   screen.
@@ -1193,11 +1212,17 @@ The pixel view shows three facts that the byte view cannot.
   the relief gradient cache.
 
 The figure below draws one published frame per board on the left. The
-rows are the bake square, the gray→RGB565 gather, the hourly disk
-flush (the bus ladder's violet bar ÷ 2), the whole-panel flush with the
-moon image's share of it, the single DMA transaction, and one compute
-step: one ``MOON_COMPUTE_ROWS`` strip, 4,000 px on the S3, 8,450 on the
-P4 and one row on the knob. The knob has two *no such legs*: its bake
+rows are:
+
+- the bake square;
+- the gray→RGB565 gather;
+- the hourly disk flush (the bus ladder's violet bar ÷ 2);
+- the whole-panel flush, with the moon image's share of it;
+- the single DMA transaction;
+- one compute step: one ``MOON_COMPUTE_ROWS`` strip, 4,000 px on the
+  S3, 8,450 on the P4 and one row on the knob.
+
+The knob has two *no such legs*: its bake
 writes RGB565 straight into the back buffer, and it has no card. The
 right chart is the pixel universe each bake samples from: albedo
 texels, the relief pack with its factor over the bake, the bake square
@@ -1210,8 +1235,8 @@ and the panel. The generator is ``docs/tools/gen_perf_pixels.py``.
    :figclass: align-center
 
    **Left:** pixels per stage (log), board colours S3 blue, P4
-   vermillion, knob violet, with teal for flushes and DMA transactions;
-   dashed bars are one compute step, dotted is cited, italic is no such
+   vermillion, knob violet, with teal for flushes and DMA transactions.
+   Dashed bars are one compute step, dotted is cited, italic is no such
    leg. **Right:** source pixels (log); amber is the asset, grey the
    panel.
 
@@ -1242,8 +1267,8 @@ The left panel has ten occupancy bars, each the fraction of its
 reservation in use. The right panel shows the ``moon_assets`` row, the
 product's tightest budget, with the three what-ifs its CSV comments
 keep. As in the rest of the family, nothing is recalled. The CSV
-comments are **re-derived, not trusted**: the layout rule (u8 albedo,
-int8 DEM) re-checks every byte figure they print, and the generator
+comments are **re-derived, not trusted**. The layout rule (u8 albedo,
+int8 DEM) re-checks every byte figure they print. The generator
 refuses to draw until comment and arithmetic agree. The check has
 caught a real slip: a P4 comment gave a 2560-wide albedo as
 "2,228,224 B", where its own numbers (5,373,952 total − 2,097,152
@@ -1287,7 +1312,8 @@ The data side shows three facts that the app-side budget cannot.
 
 - **The tightest flash budget in the product is not the app.** The S3
   ``moon_assets`` row runs at **94.2 %**, with 151,040 B free under a
-  2,621,440 B ceiling, while the S3 app keeps 17 % free. The headroom
+  2,621,440 B ceiling. The S3 app, by contrast, keeps 17 % free. The
+  headroom
   is exactly the price of the next albedo width: 1024×512 − 864×432 =
   524,288 − 373,248 = 151,040 B. The next width in the root guard's own
   even-width set therefore fills the row **to the byte**. The figure
@@ -1301,7 +1327,7 @@ The data side shows three facts that the app-side budget cannot.
   lets the whole flash layout fit.
 - **The knob's row is sized in advance for the clock's proven bake.**
   Its own 864×432 albedo plus the clock's 2048×1024 DEM would weigh
-  exactly 2,470,400 B, the S3's shipped blob to the byte. That is the
+  exactly 2,470,400 B: the S3's shipped blob, to the byte. That is the
   whole meaning of the CSV comment "2560K is sized for the proven
   2048x1024-DEM bake too, so the table never has to change". The
   comment's own reason is that a partition change means a full flash
@@ -1311,9 +1337,9 @@ The data side shows three facts that the app-side budget cannot.
 The chip reservations close the ledger: S3 16384 K of 16 MB, P4
 32768 K of 32 MB and knob 16384 K of 16 MB. All three comment totals
 are re-derived from the rows. The rows leave the rest of each chip
-unallocated: S3 11648 K, P4 18304 K and knob 9088 K, re-derived as
-chip − 64 K prefix − rows. binary.rst's widening rule therefore has the
-whole leftover to grow into on every board.
+unallocated: S3 11648 K, P4 18304 K and knob 9088 K. Each leftover is
+re-derived as chip − 64 K prefix − rows. binary.rst's widening rule
+therefore has the whole leftover to grow into on every board.
 
 The two amber and orange segments are the same bytes that the
 sharpness funnel samples per pixel and that the pixel ladder's relief
@@ -1329,10 +1355,10 @@ The write ladder (how often the media are written, and how big one write is)
 ----------------------------------------------------------------------------
 
 This ladder counts how often the media are written. The storage ladder
-counts bytes at rest in the flash, the hour-cache footprint counts
-capacity, and the bus ladder counts bytes the display moves; none of
-them counts write frequency. This one counts scheduled flash writes
-per day per board, and the size of a single write, across the four
+counts bytes at rest in the flash. The hour-cache footprint counts
+capacity, and the bus ladder counts bytes the display moves. None of
+them counts write frequency. This ladder counts scheduled flash writes
+per day per board, and the size of a single write. It covers the four
 media the firmware owns: TF card, NVS, spiffs and the coredump
 partition. Nothing was measured on a card or in NVS. Every number is
 parsed from the live sources or is arithmetic on parsed numbers, and
@@ -1361,8 +1387,8 @@ the generator's parsers fail when a source drifts.
   fires once per fresh or wiped folder.
 - **The most frequent write is the cheapest, and the RTC decides who
   pays it.** The NVS epoch snapshot runs every 15 minutes
-  (``CLOCK_NVS_SAVE_INTERVAL_SEC`` 900, ``clock_sntp.c``; the code's
-  comment says "one commit per quarter hour"). The minute tick
+  (``CLOCK_NVS_SAVE_INTERVAL_SEC`` 900, ``clock_sntp.c``). The code's
+  comment says "one commit per quarter hour". The minute tick
   (``clock_interrupt.c``) is its only caller. That makes **96
   commits/day** of an 8-byte ``int64`` (``nvs_set_i64`` +
   ``nvs_commit``), plus one forced save per SNTP sync, on the RTC-less
@@ -1421,26 +1447,40 @@ The human-paced writers (five screen actions, one provisioning commit,
 one TEST demo) are call-site counts, not frequencies. They deliberately
 add zero to the day bar.
 
-The figure below stacks the scheduled writes per day on the left: the
-hourly store (24), eviction unlinks (~24 once the window is full),
-meta at the new-moon crossing (~1/synodic ≈ 0.03), and the 15-min NVS
-epoch commit (96, RTC-less boards only). The totals are S3 48, P4 144
-and knob 96. The two zero legs are annotated where their bars are
-missing (the RTC ``#if``, the ``KNOB_BOARD`` source exclusion). The
-right chart sizes one write each: the 8-byte NVS value, the 87 B
-credentials write, the 287 B settings rewrite, the ~82 B meta rewrite
-(from both boards' asserted templates), the 64 K coredump partition
-bound, and the encoder's file bound ``S²+S²/2+1024``: 241,024 B at
-400 px and 634,774 B at 650. alarm.txt gets a zero stub: its writer
-exists in ``clock_alarm_scheduler.c`` but has no caller.
+The figure below stacks the scheduled writes per day on the left:
 
-The generator, ``docs/tools/gen_perf_writes.py``, parses from the live
-sources at figure time the caps, the fprintf templates, every
-call-site count (1 store, 5+1 settings writers, 1 credentials writer,
-0 alarm writers, 1 ``maybe_save`` caller), the Kconfig defaults, the
-``CLOCK_USE_PCF85063A`` state across all three sdkconfig layers, and
-the partition rows. Nothing touches a card, an NVS partition or a
-spiffs image.
+- the hourly store (24);
+- eviction unlinks (~24 once the window is full);
+- meta at the new-moon crossing (~1/synodic ≈ 0.03);
+- the 15-min NVS epoch commit (96, RTC-less boards only).
+
+The totals are S3 48, P4 144 and knob 96. The two zero legs are
+annotated where their bars are missing (the RTC ``#if``, the
+``KNOB_BOARD`` source exclusion). The right chart sizes one write
+each:
+
+- the 8-byte NVS value;
+- the 87 B credentials write;
+- the 287 B settings rewrite;
+- the ~82 B meta rewrite (from both boards' asserted templates);
+- the 64 K coredump partition bound;
+- the encoder's file bound ``S²+S²/2+1024``: 241,024 B at 400 px and
+  634,774 B at 650.
+
+alarm.txt gets a zero stub: its writer exists in
+``clock_alarm_scheduler.c`` but has no caller.
+
+The generator, ``docs/tools/gen_perf_writes.py``, parses these values
+from the live sources at figure time:
+
+- the caps and the fprintf templates;
+- every call-site count (1 store, 5+1 settings writers, 1 credentials
+  writer, 0 alarm writers, 1 ``maybe_save`` caller);
+- the Kconfig defaults;
+- the ``CLOCK_USE_PCF85063A`` state across all three sdkconfig layers;
+- the partition rows.
+
+Nothing touches a card, an NVS partition or a spiffs image.
 
 .. figure:: ../_static/figs/perf_writes.png
    :alt: Scheduled flash writes per day per board as stacked bars, and
@@ -1487,17 +1527,21 @@ The figure has three panels.
 - **Left:** one stacked bar per board of the components under project
   control. The same steel **shared-4** (``clock``, ``wifi``, ``moon``,
   ``ui``) sits under all three bars. On top come the app, the
-  board-side pair, the vendored BSP, the five knob-native components and
-  the registry set each lock resolves: 29 / 31 / 20 parts. The IDF core
+  board-side pair, the vendored BSP, the five knob-native components
+  and the registry set each lock resolves. The totals are 29 / 31 / 20
+  parts. The IDF core
   set is target-specific and deliberately not counted.
 - **Middle:** the seam's prices in lines of code. The knob build never
   compiles the four ``UI_BOARD_SRCS`` translation units (``moon_ui.c``,
-  ``demo.c``, ``moon_tfcache.c``, ``alarm_audio.c``: **~5,400** lines,
-  the figure printing the live count). Against them stand the knob's
-  answers to the board-specific names: the clock's 38-line
-  ``board_display.c``, the knob's ~520-line ``knob_board`` bring-up,
-  the ~30-line ``imu_stub.c``, and **0** in-tree lines for
-  ``esp_codec_dev``, which is a real managed dependency.
+  ``demo.c``, ``moon_tfcache.c``, ``alarm_audio.c``). They hold
+  **~5,400** lines, and the figure prints the live count. Against them
+  stand the knob's answers to the board-specific names:
+
+  - the clock's 38-line ``board_display.c``;
+  - the knob's ~520-line ``knob_board`` bring-up;
+  - the ~30-line ``imu_stub.c``;
+  - **0** in-tree lines for ``esp_codec_dev``, which is a real managed
+    dependency.
 - **Right:** who names what. The ``board``/``imu``/``esp_codec_dev``
   matrix is read from the four shared ``REQUIRES`` literals: ``clock``
   names ``board``, ``ui`` names all three, ``wifi`` and ``moon`` name
@@ -1522,9 +1566,9 @@ In the figure below, the left chart shows that the shared-4 is
 identical under every bar: the seam only moves the ends. The S3
 carries the vendored AMOLED BSP in-tree; its managed name is shadowed,
 and the 25-row patch lives there. The P4's bar changes through
-``EXCLUDE_COMPONENTS`` instead: the vendored BSP and ``knob_board`` are
-removed, and the XC BSP, ``esp_hosted`` and ``esp_wifi_remote`` come
-back as managed entries (the managed part grows from 21 to 24). The
+``EXCLUDE_COMPONENTS`` instead. The vendored BSP and ``knob_board`` are
+removed. The XC BSP, ``esp_hosted`` and ``esp_wifi_remote`` come back
+as managed entries, so the managed part grows from 21 to 24. The
 knob keeps the same ``board`` and ``imu`` components, which compile
 their ``KNOB_BOARD`` rows (``knob_board`` + ``knob_include``,
 ``imu_stub.c``); the vendored S3 BSP is excluded from its tree.
@@ -1555,9 +1599,9 @@ exactly one per build.
 
 The census shows three facts that the byte view cannot.
 
-- **The knob drops ~5,400 lines and answers them with ~600, and the
-  answers live in the shared tree itself.** The dropped side is the
-  four ``UI_BOARD_SRCS`` files, each of which the knob answers
+- **The knob drops ~5,400 lines and answers them with ~600, all
+  inside the shared tree itself.** The dropped side is the
+  four ``UI_BOARD_SRCS`` files. The knob answers each of them
   elsewhere. ``knob_moon_render.c`` answers the whole ~3,400-line UI, a
   ``"Silent"`` stub the audio, and nothing at all the TF cache and the
   demo (the knob has no SD socket and no demos). The answering side is:
@@ -1582,9 +1626,9 @@ The census shows three facts that the byte view cannot.
   ways: hosted never on the S3, co5300 never on the P4, sh8601 never on
   a clock lock.
 - **The clock's whole named "board" is 38 lines, and the purest cost
-  of the early pass compiles to 0.** The name ``board`` that ``clock``
-  and ``ui`` list in ``REQUIRES`` is answered by a 38-line component
-  over the BSP; its ``KNOB_BOARD`` row dispatches to ``knob_board`` +
+  of the early pass compiles to 0.** ``clock`` and ``ui`` list the name
+  ``board`` in ``REQUIRES``. A 38-line component over the BSP answers
+  it, and its ``KNOB_BOARD`` row dispatches to ``knob_board`` +
   ``knob_include``. ``esp_codec_dev`` is the limiting case. The name
   must exist for the requirements pass (build.cmake sees neither
   project variables nor ``CONFIG_`` symbols). On the knob it exists as
@@ -1593,10 +1637,10 @@ The census shows three facts that the byte view cannot.
 
 The census is the ledger behind the seam sketches. ``build-seam.d2``
 (:doc:`the build system <../reference/build-system>`) shows where the
-names resolve. ``build-flash.d2`` (:doc:`build and flash any
-board <../devices/build-and-flash>`) shows what the command carries. The census counts
-how many parts each image assembles from, and the knob's answers are
-the only segments that compile to nothing.
+names resolve. ``build-flash.d2`` (:doc:`build and flash any board
+<../devices/build-and-flash>`) shows what the command carries. The
+census counts how many parts each image assembles from. The knob's
+answers are the only segments that compile to nothing.
 
 .. _sharing-ladder-perf:
 
@@ -1618,30 +1662,38 @@ alone compiles every moon source three times.
   units (cited, hatched) stop at 6, because the firmwares and uisims
   link it and the sim and bench do not. The four ``UI_BOARD_SRCS`` top
   out at **2**.
-- **Right:** the same model read per image. The repo-owned translation
-  units per link image are recomputed from the rows and asserted: S3
-  **50**, P4 **50**, knob **58**, each sim **20**, each bench **20**,
-  each uisim **32** (+412 vendored).
+- **Right:** the same model read per image. The generator recomputes
+  the repo-owned translation units per link image from the rows and
+  asserts them: S3 **50**, P4 **50**, knob **58**, each sim **20**,
+  each bench **20**, each uisim **32** (+412 vendored).
 
 Every count is parsed at figure time from
 ``components/moon/CMakeLists.txt``, ``host_sim/CMakeLists.txt``,
 ``host_sim/uisim/build.sh``, the four shared component ``CMakeLists``
-and the knob's component listing. The parser asserts three things.
-The three core source lists must be **name-for-name equal**; this makes
-the "shared verbatim" invariant mechanical, and if a host list drifts
-from the component list, the figure refuses to draw. The throwaway
-probes must stay off the build, and the two proven ones must also be
-tracked in git. The font tiers must have 7 files each, with identical
-names.
+and the knob's component listing. The parser asserts three things:
+
+- The three core source lists must be **name-for-name equal**. This
+  makes the "shared verbatim" invariant mechanical. If a host list
+  drifts from the component list, the figure refuses to draw.
+- The throwaway probes must stay off the build, and the two proven
+  ones must also be tracked in git.
+- The font tiers must have 7 files each, with identical names.
 
 In the figure below, the left chart's colours say who owns each
-source: blue the portable core, the founding invariant and the only
-bar that reaches the line; light blue the shared UI; slate the
-clock-side device translation units; amber the four the knob drops;
-violet the knob's own 12 (the board-selected ``main_knob.c`` plus the
-eleven knob_* translation units); teal the host tools' own files; grey
-the cited 412-unit LVGL walk (``drivers/`` excluded, counted from the
-uisim's own find); and a dashed ghost at zero for the throwaway probes.
+source:
+
+- blue: the portable core, the founding invariant and the only bar
+  that reaches the line;
+- light blue: the shared UI;
+- slate: the clock-side device translation units;
+- amber: the four the knob drops;
+- violet: the knob's own 12 (the board-selected ``main_knob.c`` plus
+  the eleven knob_* translation units);
+- teal: the host tools' own files;
+- grey: the cited 412-unit LVGL walk (``drivers/`` excluded, counted
+  from the uisim's own find);
+- a dashed ghost at zero: the throwaway probes.
+
 The right chart sums the same rows per link image, never by hand:
 three firmwares, three gates, three benches, three screenshot rigs.
 
@@ -1660,8 +1712,8 @@ The ladder shows three facts that the census's part view cannot.
 
 - **The core is the only code in every image, and the figure guards
   it.** 17 of the 50 repo-owned translation units in a device image
-  belong to ``components/moon/core``: six maths files and eleven
-  public-domain ERFA files. They are the only repo-owned files compiled
+  belong to ``components/moon/core``. They are six maths files and
+  eleven public-domain ERFA files. They are the only repo-owned files compiled
   into all twelve images. The parser reads the core list from three
   places: the component's ``SRCS``, ``host_sim/CMakeLists.txt``'s
   ``MOON_CORE_SRCS`` and the uisim's ``build.sh``. It fails unless the
@@ -1679,8 +1731,8 @@ The ladder shows three facts that the census's part view cannot.
   carries the biggest menu and the biggest single-use image.
 - **Screenshots are the most expensive host artefact, and dead code
   costs exactly zero.** Each uisim panel compiles 32 repo-owned
-  translation units plus the 412-unit vendored LVGL (cited), so the
-  docs' three panel sets cost 1,236 vendored compiles. ``moon_sim`` and
+  translation units plus the 412-unit vendored LVGL (cited). The docs'
+  three panel sets therefore cost 1,236 vendored compiles. ``moon_sim`` and
   ``moon_bench``, which produce the image gate's numbers, link no LVGL
   at all. The throwaway probes (``dark_test.c``, ``newmoon_test.c``
   and the tz wave's ``viewport_test.c``) draw the dashed ghost bar at
@@ -1714,8 +1766,8 @@ A configuration option is the product's cheapest component and its
 most numerous, and an option can be silent in four different ways.
 
 **Left: what each menu hands over.** The shared 60 entries sit under
-every bar: UI 44, CLOCK 9, MOON 1 and BOARD 6, every name parsed from
-the five first-party Kconfigs. The knob does not re-declare the board
+every bar: UI 44, CLOCK 9, MOON 1 and BOARD 6. The generator parses
+every name from the five first-party Kconfigs. The knob does not re-declare the board
 ``choice``. The shared ``components/board`` menu carries ``BOARD_S3``,
 ``BOARD_KNOB`` and ``BOARD_P4`` plus the three ``esp_hosted`` registry
 guards. On top of the shared entries, the S3 carries the vendored
@@ -1815,12 +1867,16 @@ The ladder shows three facts that no other ladder can.
   five ``knob_*`` component menus, while **24 of the 60 shared entries
   it inherits are clock-private** (amber). More than a quarter of the
   knob's menu compiles to nothing in the knob build.
-- **Silence comes in four kinds.** 24 entries are read only by the
-  other build's files (amber). 5 are dead letters that no file reads. 2
-  are configure-time only: a CMake guard is their sole reader (the
-  ``MOON_ALBEDO_W`` fit check, the ``BOARD_S3`` mismatch check). 3 are
-  read by no C at all and exist to answer the esp_hosted registry's
-  ``if:`` clauses. A Kconfig entry can be documented, configured and
+- **Silence comes in four kinds.**
+
+  - 24 entries are read only by the other build's files (amber).
+  - 5 are dead letters that no file reads.
+  - 2 are configure-time only: a CMake guard is their sole reader (the
+    ``MOON_ALBEDO_W`` fit check, the ``BOARD_S3`` mismatch check).
+  - 3 are read by no C at all. They exist to answer the esp_hosted
+    registry's ``if:`` clauses.
+
+  A Kconfig entry can be documented, configured and
   stamped into ``sdkconfig`` at the same time, and still be inert in
   four different ways.
 - **The user's configurability is seven keys wide.** Everything else
@@ -1883,7 +1939,7 @@ cadence: one division, nothing new measured). Of ~156,000 checks a
 day, the ~153,000 fastest re-derive the ephemeris, which is fresh by
 construction. The only rows that can actually **age** are the ADC
 (1,440/day), the radio (on demand) and the NVS snapshot (96/day). That
-is why the P4 marks its one stale row: the unsynced clock sits at
+is why the P4 marks its one stale row. The unsynced clock sits at
 ``LV_OPA_50`` until a fix lands (:doc:`the chain of trust
 <../implementation/clock-sleep>`).
 
@@ -1927,10 +1983,10 @@ chosen neighbour moves the picture by less than a pixel.
 The bake's header comment justifies NN with a density number: "the
 per-board equirect texture is >= 1 texel per screen px on the disk, so
 NN is sub-pixel-accurate". This figure audits that claim and restates
-it accurately. The density that holds is the disk **average**. At the
-disk centre, the worst place because orthographic projection stretches
-texels widest there, the density dips below 1 for two of the six
-source legs. What actually guarantees sub-pixel accuracy is the
+it accurately. The density that holds is the disk **average**. The
+disk centre is the worst place, because orthographic projection
+stretches texels widest there. At the centre, the density dips below 1
+for two of the six source legs. What actually guarantees sub-pixel accuracy is the
 half-texel **pick error**, which stays inside the pixel on every leg of
 every board.
 
@@ -1947,8 +2003,8 @@ Every value is parsed at figure time by parsers that fail with
 ``SystemExit``:
 
 - ``MOON_ALB_W``/``MOON_ALB_H``/``MOON_DEM_W``/``MOON_DEM_H`` from all
-  three generated ``moon_consts.h``, asserted equal to the widths the
-  bake comment itself quotes;
+  three generated ``moon_consts.h``. They are asserted equal to the
+  widths the bake comment itself quotes;
 - the ``MOON_PX`` pair from ``moon_ui.c``, with the ``MOON_R =
   MOON_PX/2`` shape assert;
 - the knob's shared-home disk radius, parsed from
@@ -1958,8 +2014,8 @@ Every value is parsed at figure time by parsers that fail with
   ``CONFIG_BSP_LCD_TYPE_720_720_4_INCH`` and ``KNOB_LCD_H_RES``;
 - the two NN rounding lines, asserted present in ``moon_bake.c``:
   ``int col = (int)(colf + 0.5f)`` and its row twin ``(int)(row_frac *
-  alb_h + 0.5f)``. The pick-error bound is that half-texel rounding, so
-  if the sampler ever changes, the generator refuses to plot.
+  alb_h + 0.5f)``. The pick-error bound is that half-texel rounding. If
+  the sampler ever changes, the generator refuses to plot.
 
 The six bars give the verdict at the centre:
 
@@ -1969,14 +2025,14 @@ The six bars give the verdict at the centre:
 - knob albedo **0.92**, knob relief **1.09**.
 
 Three legs clear the bar at the centre, two miss it, and one holds by a
-hair. But the pick error, half a texel at centre scale or ``pi·R/W``
-px, is **0.73/0.31/0.50/0.50/0.55/0.46 px: all six sub-pixel**. That is
+hair. The pick error is half a texel at centre scale, or ``pi·R/W`` px.
+It is **0.73/0.31/0.50/0.50/0.55/0.46 px: all six sub-pixel**. That is
 the accurate form of the comment's guarantee. The code comment says
 exactly this, with the "ON AVERAGE" qualifier and the pick-error
-sentence, and cites this generator. It is also why the gate re-checks
-"the NN/bilinear and table/atan2 differences against the Python model"
-after any change to the sampler: when a density number is argued
-rather than plotted, the validated model is the backstop.
+sentence, and cites this generator. The same reasoning is why the gate
+re-checks "the NN/bilinear and table/atan2 differences against the
+Python model" after any change to the sampler. When a density number
+is argued rather than plotted, the validated model is the backstop.
 
 The figure below draws the funnel. On the left, every board narrows
 from source to screen. On the right, compare each bar with the dashed
@@ -2027,7 +2083,7 @@ edges from ``screens.c``**:
 
 - the home tap, ``event_handler_cb_home_tap``. It is registered on
   exactly the two home roots and opens the hub only while
-  ``!clock_is_idle()``; the wake tap is deliberately a second tap;
+  ``!clock_is_idle()``. The wake tap is deliberately a second tap;
 - the unconditional ``ring[]`` table: 8 icons on every board, the
   clock entry first;
 - the alarm screen's two ``user_data`` entries;
@@ -2035,37 +2091,44 @@ edges from ``screens.c``**:
 - all ten bottom-exit buttons.
 
 An **accounting rule** applies: any literal ``loadScreen(SCREEN_ID_*)``
-in ``screens.c`` outside this set causes a ``SystemExit``, so
-unexplained navigation cannot appear silently. The four machine-only
+in ``screens.c`` outside this set causes a ``SystemExit``. Unexplained
+navigation therefore cannot appear silently. The four machine-only
 views (alarm, transient sync, light-sleep, deep-sleep) become italic
-**"no tap leg"** rows, citing their ``actions.c`` drivers, following
-the bus ladder's *no such leg* precedent. You cannot tap into the alarm
+**"no tap leg"** rows that cite their ``actions.c`` drivers. This
+follows the bus ladder's *no such leg* precedent. You cannot tap into the alarm
 view; you tap your way out of it (touch stops the ring and returns
 home).
 
 The per-panel bars are cross-checked against the **drift-gated
 reachability matrix** of :doc:`the UI index <../ui/index>` (17/17/17).
-The exact set of absent screens is asserted: none — every board
-reaches all 17 screens. The knob's two sleep views are machine
-rows too — the ladder loads the family screens as its last-lit frames
-(``power.c``), then dims the real backlight or runs the real
+The exact set of absent screens is asserted, and it is empty: every
+board reaches all 17 screens. The knob's two sleep views are machine
+rows too. The ladder loads the family screens as its last-lit frames
+(``power.c``). It then dims the real backlight or runs the real
 ``esp_deep_sleep_start`` after them. On the knob a "tap" is a
 dial-click; ``docs/_graphs/input-chain.d2`` shows who reads the finger.
 
 **Depth never exceeds 3**: nothing in the product hides behind a fourth
-tap. Everything the finger can reach is the hub (1), a ring icon (2) or
-one of three leaves at level 3: the alarm screen's two entries
-(``settings-pomodoro``, ``settings-alarm-time``) and the wheel
-(``settings-wifi-password``).
+tap. Everything the finger can reach is one of these:
+
+- the hub (1);
+- a ring icon (2);
+- one of three leaves at level 3: the alarm screen's two entries
+  (``settings-pomodoro``, ``settings-alarm-time``) and the wheel
+  (``settings-wifi-password``).
 
 The parser also asserts one fact the plot does not draw, and that fact
 turns depth into a bill. **Every screen's bottom-exit button goes to
-its BFS parent.** In the parsed exit table, pomodoro and alarm-time
-exit to the alarm screen, the wheel exits to the scan screen, every
-other screen exits to the hub, and the hub's central disk exits to
-home. Going up therefore costs exactly what going down cost, and a
-round trip to any screen is exactly ``2·depth`` taps: 2 to the hub, 4
-to a settings screen, 6 to the wheel. ``settings-time`` has a bar on
+its BFS parent.** The parsed exit table reads:
+
+- pomodoro and alarm-time exit to the alarm screen;
+- the wheel exits to the scan screen;
+- every other screen exits to the hub;
+- the hub's central disk exits to home.
+
+Going up therefore costs exactly what going down cost. A round trip to
+any screen is exactly ``2·depth`` taps: 2 to the hub, 4 to a settings
+screen, 6 to the wheel. ``settings-time`` has a bar on
 every panel.
 
 The right chart prices the wheel as a function of the password. It is
@@ -2118,22 +2181,25 @@ This ladder counts the population: the LVGL objects that exist at boot,
 before a finger has touched anything. The ladders above price work:
 the finger's labour, movement, bytes, milliseconds. The generator
 counts the population from ``screens.c``. There are seventeen detached
-roots and **265 object instances** — identical on all three boards. ``create_screens()``
-(``screens.c``) builds them exactly once, inside ``ui_init``
-(``ui.c``), before the first ``loadScreen``.
+roots and **265 object instances**, identical on all three boards.
+``create_screens()`` (``screens.c``) builds them exactly once, inside
+``ui_init`` (``ui.c``), before the first ``loadScreen``.
 
 The ladder then prices the build-once model that makes visiting them
-free. The code's own comment at ``screens.c`` is the contract:
-*"The widgets are created once (loadScreen never destroys them), so the
-pointers live here."* The awake home **shows 17** objects; the other
+free. The code's own comment in ``screens.c`` is the contract:
+
+   *"The widgets are created once (loadScreen never destroys them), so
+   the pointers live here."*
+
+The awake home **shows 17** objects; the other
 248 are hidden. A screen visit costs **zero creations and zero
 destructions**. ``loadScreen`` (``ui.c``) swaps roots, and the
 sub-screens pay only an entry refresh.
 
-The graph is not drawn by hand; the generator **parses the census from
+The graph is not drawn by hand: the generator **parses the census from
 the live sources**. Its parsers are also docs-side twins of the UI's
-structural rules: they fail with ``SystemExit`` when a screen, a ticker
-or a registry entry appears or vanishes.
+structural rules. They fail with ``SystemExit`` when a screen, a
+ticker or a registry entry appears or vanishes.
 
 * The 17 ``SCREEN_ID_*`` ids are read in enum order (``screens.h``).
   There is exactly one ``create_screen_*`` per id, and each is rooted at
@@ -2153,12 +2219,12 @@ or a registry entry appears or vanishes.
   container plus a glyph, the hub icon one label, the roller helper one
   roller. ``create_user_widget_clock`` counts toward the home. It is the
   single clock widget, called exactly once, from the airplane creator
-  (layout contract 2); ``ui_clock_attach_to`` reparents it onto every
+  (layout contract 2). ``ui_clock_attach_to`` reparents it onto every
   moon root (``screens.c``).
 * Object creation inside a loop is priced by the parsed bound:
   ``WHEEL_N_SECTORS`` 12 (``screens.c``), literal bounds, and the
-  hub's ``sizeof(ring)`` loop at the parsed 8-entry ring table. **Any loop
-  bound the generator cannot model causes a SystemExit**, so an
+  hub's ``sizeof(ring)`` loop at the parsed 8-entry ring table. **Any
+  loop bound the generator cannot model causes a SystemExit**, so an
   unmodelled loop cannot ship a bar.
 * The structural tables re-derive the tap ladder's own. There are
   exactly 10 ``settings_sub_screen_prepare`` exits and exactly 11 cases
@@ -2178,21 +2244,27 @@ in/out labels). The wheel is not a roller either. The round keyboard is
 assembled by hand from arcs and boxes, and the family's 14
 ``lv_roller`` instances all live on the list screens.
 
-Everything else is small: the home has 17 objects (13 of them the
-shared clock widget), the hub 11 (8 of them ring labels), and the
-lightest screen, the alarm view, 3. The awake user of a home screen
+Everything else is small:
+
+- the home has 17 objects (13 of them the shared clock widget);
+- the hub has 11 (8 of them ring labels);
+- the lightest screen, the alarm view, has 3.
+
+The awake user of a home screen
 sees 17 of the 265, so **under seven percent of the objects are ever
 on screen at once**. That is what the build-once model buys. Paying for
 all objects once at boot beats building and tearing down a screen per
 visit, because the visit then costs nothing.
 
 In the right chart of the figure below, the panels' bills are
-identical, because there is only one ``screens.c`` and the hub's ring
-table is unconditional, 8 entries on every board. Every board totals 265. The ledger
-box states the lifecycle the parsers proved:
-0 created and 0 destroyed per visit, an entry refresh on the 11
-sub-screens, tick dispatch to the current screen only, and four roots
-sharing one moon image.
+identical. There is only one ``screens.c``, and the hub's ring table is
+unconditional, with 8 entries on every board. Every board totals 265.
+The ledger box states the lifecycle the parsers proved:
+
+- 0 created and 0 destroyed per visit;
+- an entry refresh on the 11 sub-screens;
+- tick dispatch to the current screen only;
+- four roots sharing one moon image.
 
 The left chart sorts the screens by their object budget: the wheel's
 bar dwarfs every other. Its loop-bound multipliers are parsed at
@@ -2237,9 +2309,9 @@ times**:
 The 21 ``lv_font_conv`` files have identical ``lv_font_t`` symbol
 names, so the tier is a CMake directory choice and no consumer ever
 names a panel. The ladder prices what the 21 files carry: **238
-glyphs in every tier — 87 KiB of raw 4 bpp raster on the S3, 222 KiB
-on the P4, 47 KiB on the knob**. That is the same text at three
-densities. It also prices what the firmware statically asks them to
+glyphs in every tier**. They take **87 KiB of raw 4 bpp raster on the
+S3, 222 KiB on the P4 and 47 KiB on the knob**. That is the same text
+at three densities. It also prices what the firmware statically asks them to
 paint.
 
 Nothing in the bill is recalled. Every number is parsed from the 21
@@ -2261,8 +2333,8 @@ The parsers fail with ``SystemExit`` on any mismatch:
   - digits ``0-9 : -`` (12) and digits ``+ .`` (13);
   - the two SSID faces, the full printable 0x20–0x7E (95 each);
   - the weekday face, **derived from the two weekday tables
-    themselves** (``s_day_abbr`` at ``actions.c`` and
-    ``ALARM_DAY_ABBR`` at ``screens.c``, plus ``-``), and asserted
+    themselves**: ``s_day_abbr`` in ``actions.c`` and
+    ``ALARM_DAY_ABBR`` in ``screens.c``, plus ``-``. It is asserted
     equal to the 12 baked codepoints in both directions;
   - the icon faces, from the decoded UTF-8 of the ``GLYPH_*`` defines
     (escape bytes checked against their own ``U+XXXX`` comments).
@@ -2284,7 +2356,7 @@ The parsers fail with ``SystemExit`` on any mismatch:
 **2.6×** the S3's, where the pure density square (720/466)² predicts
 2.39×. The knob pays **54 %** of the S3's bill, where (360/466)²
 predicts 60 %. 4 bpp rasters follow the square of density, but not
-exactly, because each glyph box is rounded at bake time.
+exactly: each glyph box is rounded at bake time.
 The same-face pairs scale as expected: the 48 SSID face costs 34.0 /
 78.4 / 20.4 KiB at 48 / 74 / 37 px.
 
@@ -2297,11 +2369,11 @@ holds its 88 register characters inside 95. The digits faces and the
 48 SSID face have no static stub, because their content is formatted
 at runtime (marked in italic).
 
-No tier carries a glyph it never draws: the parsed per-board asked
+No tier carries a glyph it never draws. The parsed per-board asked
 sets are **3 · 3 · 3** on all boards, against carried sets of
-**3 · 3 · 3**. The regular icon face is uniform across the tiers: the
-ring's clock entry (``screens.c``) is live code on every board, so
-the clock U+F017 is asked and carried everywhere.
+**3 · 3 · 3**. The regular icon face is uniform across the tiers. The
+ring's clock entry (``screens.c``) is live code on every board, so the
+clock U+F017 is asked and carried everywhere.
 
 In the left chart, compare the three bars of each face: the P4 bar is
 always the longest, the knob bar the shortest.
@@ -2350,10 +2422,10 @@ time:
   period (``lv_indev.c``), so every touch chip answers 2,618,181
   reads a day;
 - the tilt monitor's 1 s ask, against the QMI8658C's parsed 1000 Hz
-  ODR — while the panel is dark the monitor skips: the chip sits in its
-  own Wake-on-Motion mode (in-chip 128 Hz, zero host asks) and the tilt
-  wake is the INT2 interrupt on GPIO21 instead (:doc:`the clock and
-  sleep machine <../implementation/clock-sleep>`);
+  ODR. While the panel is dark the monitor skips. The chip then sits in
+  its own Wake-on-Motion mode (in-chip 128 Hz, zero host asks), and the
+  tilt wake is the INT2 interrupt on GPIO21 instead (:doc:`the clock
+  and sleep machine <../implementation/clock-sleep>`);
 - the clocks' ``RTC_POLL_INTERVAL_MS`` 1300, which drives the
   expander-INT and PCF-CTRL2 double read;
 - the encoder's nominal ``ENC_POLL_MS`` 3, clamped to one tick at the
@@ -2390,14 +2462,16 @@ printed rate. Open dots are **zero legs with a parsed reason**:
   knob.
 
 The same 1.3 s metronome appears three times, with three different
-meanings. On the S3 it is 66,461 two-read I2C interrogations; on the P4
-a compiled-out timer callback; on the knob a software minute tick with
-no chip behind it.
+meanings:
 
-The figure does not draw the alarm ring player, which is event-driven
-(:ref:`the ring ladder <loudness-ladder-perf>` covers when it runs),
-the ``esp_timer`` daemon's own housekeeping, or any quiet sleep
-window. The bars are rates while awake. Every figure number fails with
+- on the S3, 66,461 two-read I2C interrogations;
+- on the P4, a compiled-out timer callback;
+- on the knob, a software minute tick with no chip behind it.
+
+The figure does not draw three things: the alarm ring player, which is
+event-driven (:ref:`the ring ladder <loudness-ladder-perf>` covers
+when it runs), the ``esp_timer`` daemon's own housekeeping, and any
+quiet sleep window. The bars are rates while awake. Every figure number fails with
 its source:
 
 - the CST9217 driver is lock-only (asserted in ``dependencies.lock``,
@@ -2448,7 +2522,7 @@ The ladder makes the study's own trade, **certainty over speed**,
 visible as one ratio. The wheel's wall-clock entry bill comes from the
 report's own back-of-envelope estimate: 16 characters in 30–60 s ⇒
 **16–32 CPM**. That is roughly **6.5×** slower than the corpus's
-fastest published class (watch trace, 29–33 WPM ⇒ 145–165 CPM), and
+fastest published class (watch trace, 29–33 WPM ⇒ 145–165 CPM). It is
 roughly **4.0×** slower than watch QWERTY tap (18–20 WPM ⇒ 90–100 CPM).
 In return it has the one property no measured method has: a double
 entry is structurally impossible, because a character commits only on
@@ -2457,11 +2531,14 @@ release.
 Every bar is parsed at figure time from three tracked sources.
 
 - **The dated record**, ``docs/research/circular-keyboard-alternatives.md``:
-  the 18–20/14–15 pair, the trace 29–33, the Crownboard 2.3 %/0.53 %
-  pair, the 37,370-volunteer 36.2 WPM/2.3 % phone anchor, the CHI 2025
-  dwell ceiling, the in-car "> 94 % for all methods", the 0.7–1.5 s
-  motion pair and its wall-clock pair, and the A–M table whose verdict
-  cells colour the bars.
+
+  - the 18–20/14–15 pair, the trace 29–33, and the Crownboard
+    2.3 %/0.53 % pair;
+  - the 37,370-volunteer 36.2 WPM/2.3 % phone anchor;
+  - the CHI 2025 dwell ceiling;
+  - the in-car "> 94 % for all methods";
+  - the 0.7–1.5 s motion pair and its wall-clock pair;
+  - the A–M table, whose verdict cells colour the bars.
 - **The operable record**: the lab's ``CARDS``/``OFF`` tables, ranked
   and classed, with their Speed rows re-checked against the report's
   own numbers. The widget timings ``const T = 700`` / ``< 400`` /
@@ -2507,9 +2584,9 @@ The right panel prices the error side. The wheel's diamond is a
 **structural zero**: double entry is impossible, and no real-glass
 benchmark exists, so the cell is an italic note, not a number. QWERTY
 carries its 14–15 % WER band. Every method the corpus never measured
-is an open circle with its parsed reason, including the IMU twist ("a
-twist *is* a roll change") and the T9 decode ("passwords defeat the
-word list"). The in-car study's "> 94 %" accuracy note is the panel's
+is an open circle with its parsed reason. Two examples are the IMU
+twist ("a twist *is* a roll change") and the T9 decode ("passwords
+defeat the word list"). The in-car study's "> 94 %" accuracy note is the panel's
 footer, not a row. Accuracy was never what set the methods apart; the
 dial's case rests on glance and distraction. The two context ghosts
 (phone 2.3 %, handwriting 25 % WER) are never added to a row's
@@ -2566,15 +2643,19 @@ vendored BSP.
 The wait-site bars tell the sharper story. All sixteen image-key takes
 use ``portMAX_DELAY``: a publish block is a memcpy plus a gather, never
 a bus access, so there is nothing to time out on. The panel key
-carries the **entire timeout policy of the app**: the 2 s flush-wait
-gate, the 500 ms quiesce, the drain verify's audited hold without
-timeout, and the watchdog's single bounded 3 s probe. The drain hold
-measured ~53 ms on the 2026-11-15 bench. Behind a multi-strip flush the
+carries the **entire timeout policy of the app**:
+
+- the 2 s flush-wait gate;
+- the 500 ms quiesce;
+- the drain verify's audited hold without timeout;
+- the watchdog's single bounded 3 s probe.
+
+The drain hold measured ~53 ms on the 2026-11-15 bench. Behind a multi-strip flush the
 witness always ends in the immediate heal (:doc:`the display pipeline
 <../implementation/display>`). Against that hold the 3 s probe leaves
 **~55× headroom**.
 
-The graph is not drawn by hand; the generator **parses the whole census
+The graph is not drawn by hand: the generator **parses the whole census
 from the live sources**. Its parsers are the gate: they fail with
 ``SystemExit`` when a guard appears, vanishes or changes its timing.
 
@@ -2606,28 +2687,40 @@ from the live sources**. Its parsers are the gate: they fail with
   ``power.c`` (``power_set_lvgl_lock``) rides the same
   wrapper. A raw take there would park the supervisor on its own
   non-recursive lock inside the seam's re-take, so the ladder is
-  regression-asserted mutex-raw-free. The wrapper's
-  **18 entries** are recounted across five files: 7 in ``knob_ui.c``;
-  five in ``main_knob.c`` (the park loop, the transient-WiFi arm, the
-  two modem-sleep swaps, the alarm wake); the dial; the two seam legs;
-  and the ladder's three rung legs. The seam is asserted
+  regression-asserted mutex-raw-free. The wrapper's **18 entries** are
+  recounted across five files:
+
+  - 7 in ``knob_ui.c``;
+  - five in ``main_knob.c``: the park loop, the transient-WiFi arm, the
+    two modem-sleep swaps and the alarm wake;
+  - the dial;
+  - the two seam legs;
+  - the ladder's three rung legs.
+
+  The seam is asserted
   **mutex-free**: the ``moon_ui_init`` seam carries no lock.
 * The two event groups are pinned to their waits. ``WaitBits`` is
   bounded by ``pdMS_TO_TICKS(timeout_ms)``; callers pass 10000 from
   ``clock.c`` and ``actions.c``, and 20000/2000 on the knob. The join
   waits 8000 ms.
-* All four fences sit in ``knob_ui.c``: the s_pub publish fence and
-  the owner-clear of the producer's progress count (both in
-  ``bake_publish``), the observer re-gather's publish (the
-  ``moon_regather`` path), and the swap reader's (in ``swap_task``).
-  The row-count fence its predecessor owed is gone: the seam reads
-  only the completed-row count, never a partial prefix.
+* All four fences sit in ``knob_ui.c``:
+
+  - the s_pub publish fence (in ``bake_publish``);
+  - the owner-clear of the producer's progress count (also in
+    ``bake_publish``);
+  - the observer re-gather's publish (the ``moon_regather`` path);
+  - the swap reader's (in ``swap_task``).
+
+  No row-count fence is needed: the seam reads only the completed-row
+  count, never a partial prefix.
 * The notify pair is at ``moon_event_classify_here`` and ``moon_event_task``.
-* The compiled-out facts come from the build, not from prose: four
-  ``UI_BOARD_SRCS`` entries emptied by ``if(KNOB_BOARD)``, the S3
-  header carrying ``CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH 1`` where the P4
-  header lacks the symbol, and the orbit gate unset in all three
-  ``sdkconfig.h`` files (the ghost leg stays a ghost).
+* The compiled-out facts come from the build, not from prose:
+
+  - four ``UI_BOARD_SRCS`` entries emptied by ``if(KNOB_BOARD)``;
+  - the S3 header carrying ``CONFIG_BSP_LCD_TRANS_QUEUE_DEPTH 1``,
+    where the P4 header lacks the symbol;
+  - the orbit gate unset in all three ``sdkconfig.h`` files (the ghost
+    leg stays a ghost).
 
 **The clocks hold two keys, the knob holds one, and nobody holds a
 queue.** The image key is the wide bar, with sixteen sites that all
@@ -2635,9 +2728,9 @@ wait forever. The family's invariant, one atomic whole-panel
 ``lv_refr_now``, requires a publish block that cannot half-fail. Every
 bounded wait in the firmware lives on the panel key, and all of them
 exist for one reason: the wedge where a GPSPI DMA completion gets lost.
-The drain witness turns that wedge into an audited hold (~60× headroom
-against the ~50 ms heal the code states), and the watchdog turns it
-into a restart that names the holder.
+The drain witness turns that wedge into an audited hold, with ~60×
+headroom against the ~50 ms heal the code states. The watchdog turns
+it into a restart that names the holder.
 
 The right chart of the figure below is the presence matrix: what is
 compiled on each board.
@@ -2652,9 +2745,9 @@ compiled on each board.
   family hands off through fences and flags.
 
 In the left chart, the solid violet bars are the forever waits and the
-hatched red segments the bounded ones: every hatched segment on a
+hatched red segments the bounded ones. Every hatched segment on a
 mutex row sits on ``s_panel_mtx``. The red note prices the watchdog's
-~60× headroom; the grey note records that the knob's one wrapper take
+~60× headroom. The grey note records that the knob's one wrapper take
 serves 18 entries.
 
 .. figure:: ../_static/figs/perf_locks.png
@@ -2693,8 +2786,9 @@ that belonged to removed pipelines.
    <../implementation/core-c>`) is the largest single win. It takes the
    bake from ~3.3 s to ~1.3 s (S3, 466 px, the 2026-11 measurement) by
    turning six dependent PSRAM loads per pixel into one packed 2-byte
-   load. That is worth ~2 s per frame on the S3. On the host, where loads are free, the
-   same cache is worth the 31 % the A/B plot measures.
+   load. That is worth ~2 s per frame on the S3. On the host, where
+   loads are free, the same cache is worth the 31 % the A/B plot
+   measures.
 2. **The TF hour cache** (:doc:`the animation pipelines
    <../implementation/animations>`, :commit:`ce3c2e1b`). A warm hit
    lands the hourly frame in 209–263 ms instead of the ~1.4 s bake, ~6×
@@ -2709,10 +2803,11 @@ that belonged to removed pipelines.
    full PSRAM-bound bake per frame, which the hour cache and the
    dedicated core make affordable.
 5. **The 25-row strips and the 8-row chunks** (:doc:`the display
-   pipeline <../implementation/display>`). This is not a speed
-   decision (it is the NO_MEM fix) but a throughput one: the 320 KB
-   moon stream stages in 7,456 B chunks that fit the internal heap,
-   even after a Wi-Fi session, and stay under the 32 KiB SPI-DMA cap.
+   pipeline <../implementation/display>`). This is the NO_MEM fix, and
+   it is a throughput decision rather than a speed one. The 320 KB
+   moon stream stages in 7,456 B chunks. The chunks fit the internal
+   heap, even after a Wi-Fi session, and stay under the 32 KiB SPI-DMA
+   cap.
 
 The limit is the S3's bake, at ~1.5 s, and the product accepts it.
 The alternatives (faster silicon, a smaller disk, a coarser relief)

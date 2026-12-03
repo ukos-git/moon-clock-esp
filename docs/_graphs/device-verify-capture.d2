@@ -41,31 +41,31 @@
 
 direction: down
 
-boot: "boot — the BAKE PAIR:\nthe phase+geo line, then\nthe rgb565 line\n(moon_ui.c)" {
+boot: "boot\nthe bake pair: phase+geo,\nthen rgb565 (moon_ui.c)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-idle: "idle — monitoring on, then\nthe 60 s timeout\n(clock_idle.c)" {
+idle: "idle\nmonitoring on, then the\n60 s timeout (clock_idle.c)" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-lsl: "light sleep — switch,\nseconds pause, dim to 25 %,\nRTC countdown armed at\nENTRY (actions.c)" {
+lsl: "light sleep\nswitch, seconds pause, dim\nto 25 %, RTC countdown armed" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-deep: "deep sleep — backlight off,\nUI tick + seconds timers\npaused (actions.c)" {
+deep: "deep sleep\nbacklight off, UI tick +\nseconds timers paused" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
-wake: "wake — the phase shows\nSTATIC; SIGNATURE: the\nWiFi indicator grey → white,\nthen airplane + seconds arc" {
+wake: "wake (a signature)\nWiFi indicator grey → white,\nthen airplane + seconds arc" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-progress: "PROGRESS — the pairs prove\nthe endpoints were reached" {
+progress: "progress\nthe pairs prove the\nendpoints were reached" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-timing: "TIMING — shown delta\n~304 ms display-paced,\nnot the ~2 s bake" {
+timing: "timing\nshown delta ~304 ms,\nnot the ~2 s bake" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
-failure: "FAILURE — any WDT, PANEL IO\nSTUCK, draw-not-\naccepted, NO_MEM;\nthe window's count must be 0" {
+failure: "failure\nWDT, PANEL IO STUCK,\nNO_MEM, …: count must be 0" {
   style: {fill: "#f4e8e6"; stroke: "#b91c1c"; font-color: "#7a1a1a"; stroke-width: 2}
 }
-verdict: "endpoint ∧ rate ∧ zero\nfailures → ACCEPTED;\nprogress not timing = perf\nregression; timing + WDT\n= lifecycle bug" {
+verdict: "verdict\nall three → accepted;\nprogress, no timing → perf regression;\ntiming + WDT → lifecycle bug" {
   style: {fill: "#dbe7f6"; stroke: "#2b5fb0"; font-color: "#1e3f70"; stroke-width: 2}
 }
 

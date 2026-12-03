@@ -111,7 +111,8 @@ The ``final_400x400`` crops are pixel-aligned to the C frames, so the MAE needs 
    Read left to right: the three image sources on the left flow into the two MAE comparisons on the right.
 
 The third figure opens the thresholds and the verdict.
-C vs Python (per-frame MAE ≤ 2, current mean 1.03) is the porting-fidelity gate; C vs NASA (≤ 12, mean 6.68) is the model-accuracy gate.
+C vs Python (per-frame MAE ≤ 2, current mean 1.03) is the porting-fidelity gate.
+C vs NASA (≤ 12, mean 6.68) is the model-accuracy gate.
 All three implementations render one geometry (400×400, r 199.3, c 199.3/199.5) with ``--neutral`` and ``dark_zero = 0``.
 SSIM (mean 0.908) is reported, not gated.
 ``check_gate.py --target s3|p4|knob`` compares each board with its own texture; exit 2 means a stale simulator binary.
@@ -120,7 +121,9 @@ SSIM (mean 0.908) is reported, not gated.
    :alt: The two MAE thresholds, the shared render geometry, the reported SSIM and the per-board check_gate verdict.
    :align: center
 
-   The two threshold boxes feed the per-board verdict along the red edges. Dashed edges are inputs or report-only: the shared geometry above both comparisons, and the SSIM box.
+   The two threshold boxes feed the per-board verdict along the red edges.
+   Dashed edges are inputs or report-only: the shared geometry above both comparisons, and the SSIM box.
+   The art path renders outside the shared geometry, and each board passes only when both comparisons hold on its own texture.
 
 The 32-frame set and the render configuration
 ---------------------------------------------
@@ -238,7 +241,8 @@ At a crescent most of the disk is dark in both images, so the error stays in the
 The C-Python error is small and does not depend on phase: 0.6–1.31, mean 1.03.
 The Python prototype uses the same low-order ephemeris, because PyERFA's ``builtin`` backend has the same models the C core vendors.
 The two implementations therefore share the subsolar offset, and the C-Python comparison measures the port alone.
-The mean of about 1 gray level is the floor set by float64-to-float32 and by the relief cache's quantization: the 0.003-rad slope quantization, the 257-entry atan table and the 8-bit albedo.
+The mean of about 1 gray level is a floor.
+The float64-to-float32 step and the relief cache's quantization set it: the 0.003-rad slope quantization, the 257-entry atan table and the 8-bit albedo.
 That floor is the best the device path can reach against its own reference; the C-NASA column is the model's accuracy.
 
 The SSIM column (content-windowed, reported for context) follows the same structure: 0.95 at the crescent, 0.84–0.87 near full.
