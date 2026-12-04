@@ -876,12 +876,12 @@ The job runs ``sphinx-build -b media`` with both opt-in legs:
 It then runs the ``-W`` html build, so a missing media file is a warning and a warning is a failure.
 
 The job caches (``actions/cache``) the ESP-IDF toolchain (~1.5 GB) and the three device build trees.
-The cache also holds the resolved vendor components and the two gitignored P4/knob dependency locks.
+The cache also holds the resolved vendor components, the two gitignored P4/knob dependency locks and the three live configs (``sdkconfig``, ``sdkconfig.p4``, ``sdkconfig.knob``), which the config, locks and writes figs read at the repo root.
 The build-tree key is a content hash of the whole firmware input: ``main/``, ``components/``, the root ``CMakeLists.txt``, the ``sdkconfig`` defaults and the locks.
 The knob's inputs are inside ``components/``, since it is the third build of the same tree.
 
 A push that does not change the firmware restores the previous run's tree and skips the device builds entirely.
-A canary step then asserts that the restored tree holds the three ``.bin`` files, the generated ``sdkconfig.h`` and the vendor headers the figs parse.
+A canary step then asserts that the restored tree holds the three ``.bin`` files, the generated ``sdkconfig.h``, the three live configs and the vendor headers the figs parse.
 Those headers are the CI union: the S3 co5300 and pcf85063a, the P4-only gt911 and the knob-only sh8601.
 A failure there means the key's input globs need widening.
 A firmware change rebuilds everything and saves the fresh tree for the next identical push.

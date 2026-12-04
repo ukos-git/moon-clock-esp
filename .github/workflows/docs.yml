@@ -111,7 +111,10 @@ jobs:
       # mtimes; skipping is what makes a non-firmware push fast). The knob's
       # components now live under components/, so the knob build's inputs
       # are already inside the hashFiles globs. A canary step verifies the
-      # artifacts exist after a skip.
+      # artifacts exist after a skip. The three live sdkconfigs ride along:
+      # gen_perf_config/locks/writes read them at the repo root, and a hit
+      # without them failed the Media step (run 47293309741); the key's v2
+      # retires the caches saved before they were included.
       - name: Cache the device build trees + resolved components
         id: devbuilds
         uses: actions/cache@v4
@@ -121,7 +124,10 @@ jobs:
             managed_components
             dependencies.lock.p4
             dependencies.lock.knob
-          key: idf551-devbuilds-${{ runner.os }}-${{ hashFiles('dependencies.lock', 'main/**', 'components/**', 'CMakeLists.txt', 'sdkconfig.defaults*') }}
+            sdkconfig
+            sdkconfig.p4
+            sdkconfig.knob
+          key: idf551-devbuilds-v2-${{ runner.os }}-${{ hashFiles('dependencies.lock', 'main/**', 'components/**', 'CMakeLists.txt', 'sdkconfig.defaults*') }}
       - name: Device builds (the figs' inputs)
         if: steps.devbuilds.outputs.cache-hit != 'true'
         # P4 + knob FIRST, S3 LAST: the root managed_components/ keeps
@@ -192,6 +198,7 @@ jobs:
                    build/knob/moon-phase.bin \
                    build/config/sdkconfig.h build/p4/config/sdkconfig.h \
                    build/knob/config/sdkconfig.h \
+                   sdkconfig sdkconfig.p4 sdkconfig.knob \
                    managed_components/espressif__esp_lcd_co5300 \
                    managed_components/espressif__esp_lcd_touch_gt911 \
                    managed_components/espressif__esp_lcd_sh8601 \
