@@ -13,6 +13,10 @@ links. This extension adds, per HTML page (the HTML builder only):
   ``og:site_name`` / ``og:image``), the image being the committed hero
   photo, so a shared link renders with the clock's home screen.
 - a self-referencing ``<link rel="canonical">``.
+- on the homepage only, a JSON-LD block (``WebSite`` plus an
+  ``FAQPage`` whose three questions the site already answers: does the
+  clock need the internet, which boards it runs on, and how accurate
+  the moon picture is).
 
 and once per build, written into the output directory:
 
@@ -22,7 +26,9 @@ and once per build, written into the output directory:
 - ``robots.txt`` — allows crawling, disallows ``/_static/``, points at
   the sitemap;
 - ``favicon.ico`` — a 48 × 48 centre crop of the committed hero photo
-  (the clock's home screen: the Moon at the middle of the panel).
+  (the clock's home screen: the Moon at the middle of the panel);
+- ``404.html`` — the GitHub Pages custom 404 (served with a real 404
+  status, ``noindex``, links back to the front page and the search).
 
 The per-page tags reach the template through the existing
 ``_templates/page.html`` override (the same ``extrahead`` hook that
@@ -52,6 +58,92 @@ OG_IMAGE = "_static/photos/sim_home.webp"
 # boundary before the limit.
 _MAX_DESC = 159
 _SITEMAP_SKIP = ("search.html", "genindex.html", "404.html")
+
+# Structured data for the homepage. The FAQ answers restate what the
+# site already says (the front page, the board table, the image gate),
+# so the snippet a rich result shows cannot promise anything the page
+# does not answer.
+_JSON_LD = """
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "The Moon Phase Clock",
+      "url": "https://ukos-git.github.io/moon-clock-esp/",
+      "description": "A small round desk clock that shows the Moon as it looks right now: a microcontroller computes where the Sun, the Earth and the Moon are, then draws the Moon pixel by pixel from NASA maps of the lunar surface.",
+      "image": "https://ukos-git.github.io/moon-clock-esp/_static/photos/sim_home.webp"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does the Moon Phase Clock need the internet to show the moon?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It syncs the time over Wi-Fi, then turns the radio off. The phase, the crater shadows and the Moon's tilt are all computed on the microcontroller from NASA maps of the lunar surface that ship with the firmware."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which boards does the Moon Phase Clock run on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Three Waveshare boards: the ESP32-S3-Touch-AMOLED-1.75 with a 466 x 466 round AMOLED, the ESP32-P4-WIFI6-Touch-LCD-XC with a 720 x 720 round LCD, and the ESP32-S3-Knob-Touch-LCD-1.8 with a 360 x 360 round LCD and a turning dial."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How accurate is the moon picture?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An automated test (the image gate) renders the moon on a PC with the device's own code and image-diffs it against NASA's own computer-rendered moon. On average the two differ by about 7 brightness steps out of 255."
+          }
+        }
+      ]
+    }
+  ]
+}
+"""
+
+_404_HTML = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Page not found - The Moon Phase Clock</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #f8f8f6; color: #232427;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #131416; color: #e8e8e6; }
+    a { color: #c9c9c9; }
+  }
+  a { color: #525252; }
+  main { max-width: 42ch; padding: 2em; text-align: center; }
+  h1 { font-size: 1.5em; font-weight: 650; }
+  code { font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Page not found</h1>
+  <p>That page does not exist here (or moved). The clock is on
+     <a href="/">the front page</a>; everything else is under
+     <a href="/how-it-works.html">How the clock works</a>,
+     <a href="/devices/index.html">The boards</a> or
+     <a href="/implementation/index.html">The firmware</a>.</p>
+</main>
+</body>
+</html>
+"""
 
 
 def _truncate(text: str) -> str:
@@ -116,6 +208,8 @@ def _page_context(app, pagename, templatename, context, doctree) -> None:
         f'<meta property="og:image" content="{esc(BASE_URL + OG_IMAGE)}">',
         f'<link rel="canonical" href="{esc(url)}">',
     ]
+    if pagename == "index":
+        tags.append('<script type="application/ld+json">' + _JSON_LD + "</script>")
     context["seometa_html"] = "\n".join("    " + tag for tag in tags)
 
 
@@ -153,6 +247,11 @@ def _build_finished(app, exception) -> None:
         f"Sitemap: {BASE_URL}sitemap.xml\n",
         encoding="utf-8",
     )
+
+    # 404.html — GitHub Pages serves it with a real 404 status for any
+    # missing path; it is a noindex page, so it is also skipped from the
+    # sitemap (see _SITEMAP_SKIP).
+    (outdir / "404.html").write_text(_404_HTML, encoding="utf-8")
 
     # favicon.ico — the Moon at the middle of the home screen.
     hero = Path(app.confdir) / OG_IMAGE

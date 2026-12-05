@@ -867,11 +867,15 @@ Every page gets a ``<meta name="description">`` from its first body
 paragraph, Open Graph tags (the image is the committed hero photo, so a
 shared link renders with the clock's home screen), and a self-referencing
 canonical pointing at the GitHub Pages URL.
-Once per build the extension writes three static files into the output
+The homepage also gets a JSON-LD block (``WebSite`` plus an ``FAQPage``
+whose three questions the site already answers: does the clock need the
+internet, which boards it runs on, and how accurate the moon picture is).
+Once per build the extension writes four static files into the output
 directory: ``sitemap.xml`` (every generated page except the developer tools
 under ``_static/``), ``robots.txt`` (allow crawling, disallow
-``/_static/``, point at the sitemap), and ``favicon.ico`` (a 48 × 48 centre
-crop of the hero photo).
+``/_static/``, point at the sitemap), ``favicon.ico`` (a 48 × 48 centre
+crop of the hero photo) and ``404.html`` (the GitHub Pages custom 404,
+served with a real 404 status and ``noindex``).
 They land with the Pages deploy because the workflow uploads the output
 directory itself, so no workflow step is needed.
 
