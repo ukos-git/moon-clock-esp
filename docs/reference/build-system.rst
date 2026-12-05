@@ -861,6 +861,20 @@ A reader who prefers to skip the mechanism can browse through ``make -C docs ser
 That serves one http origin at ``127.0.0.1:8123`` (``DOCS_PORT=`` moves it), with storage shared as designed.
 The script then only re-affirms what the storage already knows.
 
+The same ``extrahead`` hook renders the search metadata the ``seometa``
+extension puts in the page context (``docs/extensions/seometa.py``).
+Every page gets a ``<meta name="description">`` from its first body
+paragraph, Open Graph tags (the image is the committed hero photo, so a
+shared link renders with the clock's home screen), and a self-referencing
+canonical pointing at the GitHub Pages URL.
+Once per build the extension writes three static files into the output
+directory: ``sitemap.xml`` (every generated page except the developer tools
+under ``_static/``), ``robots.txt`` (allow crawling, disallow
+``/_static/``, point at the sitemap), and ``favicon.ico`` (a 48 × 48 centre
+crop of the hero photo).
+They land with the Pages deploy because the workflow uploads the output
+directory itself, so no workflow step is needed.
+
 GitHub Pages (the CI build + deploy)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

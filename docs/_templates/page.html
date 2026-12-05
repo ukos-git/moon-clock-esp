@@ -14,9 +14,15 @@
 
     See the script header for why the carry exists at all (Firefox
     partitions localStorage per file:// document; documented on the
-    build-system reference page). -#}
+    build-system reference page).
+
+    The same hook also renders ``seometa_html`` (the search metadata the
+    ``seometa`` extension puts in the page context: the meta description
+    from the page's ``.. brief:`` comment, the Open Graph tags, and the
+    self-referencing canonical; see docs/extensions/seometa.py). -#}
 {% extends "!page.html" %}
 {% block extrahead %}
     {{ super() }}
+    {{ seometa_html | default("", true) }}
     <script src="{{ pathto('_static/theme_sync.js', 1) }}"></script>
 {% endblock %}

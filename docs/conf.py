@@ -56,6 +56,7 @@ extensions = [
     "moonmedia",
     "moonlevel",
     "boardtabs",
+    "seometa",
 ]
 
 # Breathe (the Doxygen XML → Sphinx C API reference): the XML is produced
