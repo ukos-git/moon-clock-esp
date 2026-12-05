@@ -61,32 +61,26 @@ display without settings. This clock avoids all three — the moon is computed o
 the chip and rendered in real time from NASA maps of the surface (shipped with
 the repo, public domain), and every setting lives on the device.
 
-| Project                                                                                                            | Display                                       | Moon data                                               | Moon image                                                                                     | On-device settings                                       |
-| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| **Moon Phase Clock (this project)**                                                                                | 466 × 466 / 720 × 720 / 360 × 360 round touch | Local ephemeris — runs offline, no moon API             | Real-time: albedo + DEM crater shadows along the day/night line, the Moon's tilt for your city | Full menu: Wi-Fi, time, time zone, display, alarm, sleep |
-| [LazydaysCr/moon-phase-clock](https://github.com/LazydaysCr/moon-phase-clock)                                      | 240 × 240 round                               | NASA Dial-a-Moon API, polled every 15 s at boot         | 30 pre-rendered frames                                                                         | Wi-Fi and layout compiled in                             |
-| [WhiteDennis/MoonPhaseClock](https://github.com/WhiteDennis/MoonPhaseClock)                                        | 240 × 240 round                               | NASA Dial-a-Moon API (+ moonrise/set)                   | 30 pre-rendered frames                                                                         | Location and time zone in source                         |
-| [travcunn/moon-clock](https://github.com/travcunn/moon-clock)                                                      | 7.5″ e-ink, GPS for the time                  | Local math, no Wi-Fi needed                             | One dithered photo per day                                                                     | None                                                     |
-| [pablocabovianco/moon-phase-display](https://github.com/pablocabovianco/moon-phase-display)                        | 13.3″ e-ink                                   | Local (Julian day), one NTP wake a day                  | 29 Blender frames baked from NASA albedo + DEM                                                 | Time zone is a `#define`                                 |
-| [480 × 480 moon lamp (mircemk)](https://hackaday.io/project/206579-esp32-moon-lamp-that-shows-the-real-moon-phase) | 480 × 480 round RGB                           | Real-time on the chip: phase, libration, tilt, parallax | The phase on a high-res texture                                                                | Rotary encoder (manual phase)                            |
-| [osresearch/moon-watch](https://github.com/osresearch/moon-watch)                                                  | Hybrid watch face (JS)                        | Local (suncalc.js)                                      | Pre-rendered 160 × 160 tiles                                                                   | A button cycles three modes                              |
-| [E-ink moon phase display (Tarr)](https://hackaday.io/project/174149-moon-phase-display)                           | 4.2″ 3-color e-ink, battery                   | A year of NASA hourly data shipped on the board         | Pre-baked from that data, one update a day                                                     | None                                                     |
-| [an4v/3D-Printed-Lunar-Phase-Clock](https://github.com/an4v/3D-Printed-Lunar-Phase-Clock)                          | 3D-printed moon + OLED                        | Day-of-year mapping                                     | LEDs through the print                                                                         | None                                                     |
-| [ofilis/esp32display](https://github.com/ofilis/esp32display)                                                      | 4.2″ e-ink (ESPHome)                          | Home Assistant server entity                            | A moon icon                                                                                    | YAML on a PC                                             |
+| Project                                                                                                            | Display                     | Moon phase, computed locally | Rendered in real time | Crater shadows (albedo + DEM)  | Moon's tilt (libration) | Location / time zone aware | On-device settings menu    |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------- | ---------------------------- | --------------------- | ------------------------------ | ----------------------- | -------------------------- | -------------------------- |
+| **Moon Phase Clock (this project)**                                                                                | 466 / 720 / 360 round touch | ✓                            | ✓                     | ✓                              | ✓                       | ✓                          | ✓                          |
+| [LazydaysCr/moon-phase-clock](https://github.com/LazydaysCr/moon-phase-clock)                                      | 240 × 240 round             | ✗ (Dial-a-Moon API)          | ✗                     | ✗                              | ✗                       | ✗                          | ✗                          |
+| [WhiteDennis/MoonPhaseClock](https://github.com/WhiteDennis/MoonPhaseClock)                                        | 240 × 240 round             | ✗ (Dial-a-Moon API)          | ✗                     | ✗                              | ✗                       | ⚠ (Sydney hardcoded)      | ✗                          |
+| [travcunn/moon-clock](https://github.com/travcunn/moon-clock)                                                      | 7.5″ e-ink, GPS             | ✓                            | ✗                     | ✗                              | ✗                       | ✓ (GPS)                    | ✗                          |
+| [pablocabovianco/moon-phase-display](https://github.com/pablocabovianco/moon-phase-display)                        | 13.3″ e-ink                 | ✓                            | ✗                     | ✓ (baked into 29 daily stills) | ✗                       | ✗                          | ✗                          |
+| [480 × 480 moon lamp (mircemk)](https://hackaday.io/project/206579-esp32-moon-lamp-that-shows-the-real-moon-phase) | 480 × 480 round RGB         | ✓                            | ✓                     | ⚠                             | ✓                       | ✓ (configured in code)     | ⚠ (rotary encoder)        |
+| [osresearch/moon-watch](https://github.com/osresearch/moon-watch)                                                  | Watch face (JS)             | ✓                            | ✗                     | ✗                              | ✗                       | ✓ (the phone's location)   | ⚠ (a button cycles modes) |
+| [E-ink moon phase display (Tarr)](https://hackaday.io/project/174149-moon-phase-display)                           | 4.2″ 3-color e-ink          | ✓                            | ✗                     | ⚠ (NASA stills, dithered)     | ✗                       | ✗                          | ✗                          |
+| [an4v/3D-Printed-Lunar-Phase-Clock](https://github.com/an4v/3D-Printed-Lunar-Phase-Clock)                          | 3D-printed moon + OLED      | ✓ (day-of-year mapping)      | ✗                     | ✗                              | ✗                       | ✗                          | ✗                          |
+| [ofilis/esp32display](https://github.com/ofilis/esp32display)                                                      | 4.2″ e-ink (ESPHome)        | ✗ (Home Assistant server)    | ✗                     | ✗                              | ✗                       | ✗                          | ✗                          |
 
-Notes on the closest comparisons:
-
-- The **LazydaysCr / WhiteDennis** pair is the same form factor (LVGL, round
-  display) but the moon data is fetched, not computed: the screen is blank
-  until the first Dial-a-Moon fetch succeeds.
-- **pablocabovianco** is offline but discrete: 29 dithered stills from the same
-  NASA albedo/DEM source family, one per day, no on-device UI.
-- The **mircemk lamp** is the closest renderer — it computes phase, libration
-  and the observer's position on the chip — but it is a lamp: no time or date,
-  no settings, one encoder.
-- The **osresearch watch face** does the astronomy locally (suncalc.js), but
-  the phase graphic is a crop of a pre-rendered tile sheet and every setting
-  lives on the phone.
+✓ yes · ✗ no, or only compiled into the source · ⚠ partial or not stated. The
+mircemk lamp is the only other project that computes the phase, the tilt and
+the observer position on the chip — but it is a lamp: no time display and no
+settings menu. The LazydaysCr / WhiteDennis pair is the same form factor (LVGL,
+round display) but the screen is blank until the first Dial-a-Moon fetch
+succeeds; pablocabovianco and Tarr run offline on one dithered image per day;
+ofilis gets the moon from a Home Assistant server.
 
 ## Build & flash
 
