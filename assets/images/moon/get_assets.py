@@ -111,6 +111,52 @@ SOURCES = {
         66_378_634),
 }
 
+# --- Mars bake inputs (Phase 2, multi-body) ---------------------------------
+# The MOLA MEGDR topography DEM + the Viking albedo tiles, pinned by sha256 +
+# exact size (verified 2026-12-12). Fetch-on-demand into mars-kit/ (gitignored
+# like the foundry faces), NOT committed: the clean USGS Viking global mosaic
+# is 12.7 GB, so the ASU mirror's 8 tiles stand in -- 4 longitude x 2
+# hemisphere equirect, north row on top (confirmed seamless), which the bake
+# downsamples to the board textures. The DEM is the MOLA MEGDR 16 px/deg
+# topography grid (5760x2880 int16, Mars Equirectangular central-meridian
+# 180, ~3704 m/px; the int16 extremes are fill -- real topography is about
+# -10.7..+21 km), the same 5760x2880 shape as the Moon's ldem_16. Provenance
+# + URLs: assets/images/moon/README.md.
+MARS_KIT_DIR = os.path.join(HERE, "mars-kit")
+MARS_DEM_BASE = ("https://pds-geosciences.wustl.edu/mgs/urn-nasa-pds-"
+                 "mgs_mola_topography_derived/meg016/")
+MARS_ASU_BASE = "https://mars.asu.edu/data/mdim_color/large/"
+MARS_SOURCES = {                  # rel mars-kit/ -> (url, sha256, B)
+    "meg016_topography.img": (
+        MARS_DEM_BASE + "megt90n000eb.img",
+        "d18d9b9ab8c5516d02e157dd2cde0f1d0d160c21940e953ba22391269a545e7b",
+        33_177_600),
+    "asu/mars45n045.png": (MARS_ASU_BASE + "mars45n045.png",
+        "a835bde75cda21436bfc79e40f6a70961761a005b083f2f8535d6695f4539254",
+        33_736_115),
+    "asu/mars45n135.png": (MARS_ASU_BASE + "mars45n135.png",
+        "8711a0893721c4b669f5530c5f69b3a55c2548bef63659515936d3c4602c4aeb",
+        30_453_073),
+    "asu/mars45n225.png": (MARS_ASU_BASE + "mars45n225.png",
+        "c543dc9ac550891ac88ed9b56c0020885cc5589b5fb69e5452cf56237f1a1266",
+        31_386_468),
+    "asu/mars45n315.png": (MARS_ASU_BASE + "mars45n315.png",
+        "50885a8faaea544bed8f3886e60499f7288d898d7786dee3ae80bf02940598b8",
+        32_844_803),
+    "asu/mars45s045.png": (MARS_ASU_BASE + "mars45s045.png",
+        "5a79b576aa640817a3e26e46d21628f7c704f5f789b8988fb237d6c6fc631d4a",
+        36_450_823),
+    "asu/mars45s135.png": (MARS_ASU_BASE + "mars45s135.png",
+        "bd2ffb15d412585140e437117c8c840dd582ee99633fbbd8dc024a9860167e0c",
+        37_665_725),
+    "asu/mars45s225.png": (MARS_ASU_BASE + "mars45s225.png",
+        "70da041d3edfe6eb8c3fa4ed3f03257b158c0da9eb47cf979a690b0f3fafc88d",
+        36_428_462),
+    "asu/mars45s315.png": (MARS_ASU_BASE + "mars45s315.png",
+        "a33c3fd202b90908d7a6dffde15c4c2a258250ebacb4fe1f17921c92847bf81d",
+        37_373_839),
+}
+
 # --- foundry faces (docs/tools/gen_perf_glyphs.py's glyph census) ----------
 # The four source faces the figure sets its panels in. assets/fonts/ is
 # gitignored, so they are acquired, never committed. Montserrat is pinned to
@@ -539,6 +585,16 @@ def ensure_fonts(force: bool) -> None:
             print(f"  extracted {os.path.relpath(dest, HERE)} ({size:,} B)")
 
 
+def ensure_mars_kit(force: bool) -> None:
+    """mars-kit/ -- the Mars bake inputs (Phase 2): the MOLA MEGDR topography
+    DEM + the 8 Viking albedo tiles. Fetch-only; nothing here is committed
+    (the clean USGS Viking mosaic is 12.7 GB -- the ASU mirror's tiles stand
+    in, downsampled by the bake). See MARS_SOURCES for the pins + geometry."""
+    for rel, (url, sha, size) in MARS_SOURCES.items():
+        fetch(url, os.path.join(MARS_KIT_DIR, rel), sha256=sha, size=size,
+              force=force)
+
+
 # --- entry point -------------------------------------------------------------
 
 def main() -> int:
@@ -553,6 +609,9 @@ def main() -> int:
     ap.add_argument("--fonts", action="store_true",
                     help="also fetch the four foundry faces into "
                          "assets/fonts/ (docs glyph census prerequisite)")
+    ap.add_argument("--mars", action="store_true",
+                    help="also fetch the Mars bake inputs (MOLA MEGDR DEM + "
+                         "the Viking albedo tiles) into mars-kit/")
     ap.add_argument("--gate-frames", type=int, default=GATE_FRAMES,
                     help="frame count of the gate set (default: "
                          f"{GATE_FRAMES}, matching check_gate.py)")
@@ -585,6 +644,10 @@ def main() -> int:
     if args.fonts:
         print("foundry faces for the docs glyph census ...")
         ensure_fonts(args.force)
+
+    if args.mars:
+        print("Mars bake inputs (MOLA MEGDR DEM + Viking ASU tiles) ...")
+        ensure_mars_kit(args.force)
 
     print("\nnow in place:")
     for t in args.target:
