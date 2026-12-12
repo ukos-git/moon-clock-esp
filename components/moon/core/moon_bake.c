@@ -408,16 +408,21 @@ static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) 
         /* DEM texel for the gradient cache: the old per-pixel gather's
          * same equirect mapping, from the theta (deg) / row_frac
          * (normalized) above. */
-        float dcf = (theta + MOON_TEX_LON_OFFSET) * ((float)MOON_DEM_W / 360.0f);
-        if (dcf >= (float)MOON_DEM_W)
-            dcf -= (float)MOON_DEM_W;
+        /* The relief cache carries its own dims (multi-body plan, Phase 2):
+         * the bake is dimension-agnostic, the cache knows its shape.
+         * Loop-invariant -- the compiler hoists the two internal-RAM loads
+         * out of the per-pixel loop. */
+        const int dem_w = c->grel->dem_w, dem_h = c->grel->dem_h;
+        float dcf = (theta + MOON_TEX_LON_OFFSET) * ((float)dem_w / 360.0f);
+        if (dcf >= (float)dem_w)
+            dcf -= (float)dem_w;
         int dc = (int)(dcf + 0.5f);
-        if (dc >= MOON_DEM_W)
-            dc = MOON_DEM_W - 1;
-        int dr = (int)(row_frac * (float)MOON_DEM_H + 0.5f);
-        if (dr >= MOON_DEM_H)
-            dr = MOON_DEM_H - 1;
-        int i = dr * MOON_DEM_W + dc;
+        if (dc >= dem_w)
+            dc = dem_w - 1;
+        int dr = (int)(row_frac * (float)dem_h + 0.5f);
+        if (dr >= dem_h)
+            dr = dem_h - 1;
+        int i = dr * dem_w + dc;
         /* Packed cell: glon (east) low byte, glat (north) high byte --
          * ONE 2-byte PSRAM load for both slopes (was two 1-byte loads). */
         uint16_t gp = c->grel->pack[i];
@@ -680,7 +685,9 @@ void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon
     const float dlon = 2.0f * (float)M_PI / (float)map_w;
     const float cosd = cosf(dlon), sind = sinf(dlon);
     const float deg2rad = (float)M_PI / 180.0f;
-    const float dem_scale = (float)MOON_DEM_W / (float)map_w;
+    const int dem_w = grel ? grel->dem_w : 0;
+    const int dem_h = grel ? grel->dem_h : 0;
+    const float dem_scale = (float)dem_w / (float)map_w;
     for (int y = y0; y < y1; y++) {
         const float rf = ((float)y + 0.5f) / (float)map_h; /* the cell's row fraction */
         const float lat = 90.0f - 180.0f * rf;             /* row 0 = north */
@@ -692,9 +699,9 @@ void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon
          * row_frac -> DEM-row mapping, at the cell centers. */
         int dr = 0;
         if (grel) {
-            dr = (int)(rf * (float)MOON_DEM_H + 0.5f);
-            if (dr >= MOON_DEM_H)
-                dr = MOON_DEM_H - 1;
+            dr = (int)(rf * (float)dem_h + 0.5f);
+            if (dr >= dem_h)
+                dr = dem_h - 1;
         }
         /* Texture column 0 is theta - 180 (MOON_TEX_LON_OFFSET): the
          * recurrence starts at the cell-center theta of column 0
@@ -717,7 +724,7 @@ void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon
                  * mapping at this cell's theta center: (x + 0.5) *
                  * DEM_W / map_w. */
                 const int dc = (int)((x + 0.5f) * dem_scale + 0.5f);
-                const uint16_t gp = grel->pack[dr * MOON_DEM_W + dc];
+                const uint16_t gp = grel->pack[dr * dem_w + dc];
                 const float glon = (float)(int8_t)(gp & 0xFF) * MOON_GREL_INV;
                 const float glat = (float)(int8_t)(gp >> 8) * MOON_GREL_INV;
                 const float gs = glon * (cl * S1 - sl * S0) + glat * (S2 - sinlat * a);

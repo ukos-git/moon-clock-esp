@@ -82,6 +82,11 @@ float moon_viewport_rot_deg(int64_t utc_epoch, float lat_deg, float lon_deg);
  * Lambert. */
 typedef struct {
     const uint16_t *pack; /* packed glon (low) / glat (high) slope cells */
+    int dem_w, dem_h;     /* the cache's own dimensions: pack is dem_w x dem_h
+                             cells. The bake indexes the relief cache through
+                             these (not a compile-time constant), so the relief
+                             path is body/board-agnostic -- the cache carries
+                             its shape (multi-body plan, Phase 2). */
 } moon_grel_t;
 
 /** Bake one lit 8-bit grayscale frame (size x size, row-major) from an

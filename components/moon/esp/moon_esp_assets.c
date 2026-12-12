@@ -131,6 +131,8 @@ const moon_grel_t *moon_relief(void) {
         free(dem_tmp); /* transient: the DEM is never kept */
         relief_built = true;
         s_grel.pack = psram_gpack;
+        s_grel.dem_w = MOON_DEM_W;
+        s_grel.dem_h = MOON_DEM_H;
     }
     return &s_grel;
 }

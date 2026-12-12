@@ -37,6 +37,8 @@ const moon_grel_t *moon_relief(void) {
             return NULL;
         moon_relief_build(MOON_DEM, MOON_DEM_W, MOON_DEM_H, gpack);
         s_grel.pack = gpack;
+        s_grel.dem_w = MOON_DEM_W;
+        s_grel.dem_h = MOON_DEM_H;
     }
     return &s_grel;
 }
