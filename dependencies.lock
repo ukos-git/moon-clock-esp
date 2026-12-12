@@ -339,15 +339,15 @@ dependencies:
       type: service
     version: 2.0.0
   waveshare/pcf85063a:
-    component_hash: 1b1ac80637e2b3b0ae343184fbaf613b360834c0313bd9cad8f3a810d11e0b4b
+    component_hash: 61a541e6d9db63e3a96cacb906fc8d455e2341d700a63021fcfbacd7a3a7e081
     dependencies:
     - name: idf
+      require: private
       version: '>=5.3.2'
     source:
-      git: https://github.com/ukos-git/Waveshare-ESP32-components.git
-      path: sensor/pcf85063a
-      type: git
-    version: a415ab9f850f597fd58549f6574221f6a3607ab1
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 2.1.0
 direct_dependencies:
 - espressif/esp_codec_dev
 - espressif/esp_io_expander
@@ -360,6 +360,6 @@ direct_dependencies:
 - lvgl/lvgl
 - waveshare/esp_lcd_touch_cst9217
 - waveshare/pcf85063a
-manifest_hash: 0b777d75063ddf3623a2a64355077099306e9cdc07fbfa9b1123804d6bf08700
+manifest_hash: 4397116e883c8d664ed584520c6103bbdafd7fc88edfc91afde7fed9bc413b6f
 target: esp32s3
 version: 2.0.0

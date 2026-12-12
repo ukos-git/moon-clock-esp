@@ -15,6 +15,8 @@ dependencies:
   #   # All dependencies of `main` are public by default.
   #   public: true
   espressif/esp_io_expander: '*'
-  waveshare/pcf85063a:
-    git: https://github.com/ukos-git/Waveshare-ESP32-components.git
-    path: sensor/pcf85063a
+  # Upstream now publishes this on the Espressif component registry
+  # (waveshare/pcf85063a, "PCF85063A, adapted by the Waveshare team"); the
+  # ukos-git/Waveshare-ESP32-components fork it was sourced from is gone
+  # (404 as of 2026-12-12), so the registry is the source of record.
+  waveshare/pcf85063a: '^2.1.0'
