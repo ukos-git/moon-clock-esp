@@ -24,6 +24,7 @@ endif()
 idf_component_register(
     SRCS
         core/moon_astro.c
+        core/mars_astro.c
         core/moon_viewport.c
         core/moon_bake.c
         core/moon_render.c
@@ -40,6 +41,8 @@ idf_component_register(
         core/erfa/ir.c
         core/erfa/rxp.c
         core/erfa/rxpv.c
+        core/erfa/plan94.c
+        core/erfa/anpm.c
         esp/moon_esp_assets.c
     INCLUDE_DIRS
         include

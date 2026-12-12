@@ -61,6 +61,9 @@ set(MOON_CORE_SRCS
     ${MOON_CORE}/core/erfa/ir.c
     ${MOON_CORE}/core/erfa/rxp.c
     ${MOON_CORE}/core/erfa/rxpv.c
+    ${MOON_CORE}/core/erfa/plan94.c
+    ${MOON_CORE}/core/erfa/anpm.c
+    ${MOON_CORE}/core/mars_astro.c
     ${MOON_HOST}/../components/moon/host/moon_host_assets.c
     ${MOON_ASSETS_GEN}
 )

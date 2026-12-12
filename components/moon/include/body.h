@@ -1,0 +1,56 @@
+/* Multi-body display: the body selector and the body model.
+ *
+ * The portable core (core/) renders ANY body whose geometry is a
+ * moon_geom_t (body-frame sun/earth vectors + camera basis) and whose
+ * texture is an equirect albedo + int8 relief DEM. What differs per
+ * body is (a) the ephemeris + body frame (moon_geometry / mars_geometry,
+ * one TU per body) and (b) the bake/render constants (radius, DEM
+ * quantization, earthshine coefficients, texture offset, tone LUT),
+ * bundled here as body_model_t.
+ *
+ * Phase 1 introduces the selector + the model type; Phase 2
+ * parameterizes moon_bake.c / moon_render.c to take a
+ * `const body_model_t *` (the Moon model is built from the exact
+ * MOON_* #defines it uses today, so the Moon's per-pixel math -- and
+ * its rendered PNGs -- stay byte-identical).
+ */
+#ifndef BODY_H
+#define BODY_H
+
+#include <stdint.h>
+
+#include "moon.h" /* moon_geom_t -- the shared geometry struct */
+
+/** The displayable bodies. The UI's single `s_body` global selects one;
+ * the producers read it to pick the geometry function, the asset seam
+ * and the body model. */
+typedef enum {
+    BODY_MOON = 0,
+    BODY_MARS = 1,
+} body_id_t;
+
+/** Per-body bake/render constants (the body-dependent half of what
+ * moon_consts.h carries for the Moon). The bake caches these in locals
+ * OUTSIDE the per-pixel loop, so the hot loop's math is identical for
+ * every body. */
+typedef struct {
+    float radius_m;  /* mean radius (m) -- the surface-point scale */
+    int dem_steps;   /* DEM int8 quantization steps (254)          */
+    float dem_min_m; /* DEM low bound (m)                          */
+    float dem_max_m; /* DEM high bound (m)                         */
+    float es_a;      /* earthshine R = A x + B x^2 + C x^3, x = max(0, -d);
+                        0,0,0 = no earthshine (other bodies: pure dark side) */
+    float es_b;
+    float es_c;
+    float tex_lon_offset;          /* texture column-0 longitude offset (deg) */
+    const unsigned char *tone_lut; /* 256-entry 8-bit tone LUT */
+} body_model_t;
+
+/** UTC epoch seconds -> Martian body-frame geometry (core/mars_astro.c;
+ * the planetary ephemeris eraEpv00 + eraPlan94, the same moon_geom_t as
+ * the Moon). The shadow fields stay 0 -- Mars has no eclipse events and
+ * always bakes with bev = NULL. Gated by host_sim/check_mars_gate.py
+ * against the committed JPL DE ground truth (marsinfo.json). */
+void mars_geometry(int64_t utc_epoch, moon_geom_t *g);
+
+#endif /* BODY_H */

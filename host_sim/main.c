@@ -18,6 +18,11 @@
  * device-identical bakes (moon_ui.c: r = MOON_PX/2; the knob's r < size/2,
  * knob_ui_set_disk_geom). --pgm writes the RAW bake output (the exact gray
  * the device stores, no LUT/rotation) instead of the RGB565-decoded PNG.
+ *
+ * Bodies: --body mars selects the Martian geometry path (mars_geometry);
+ * it requires --geom, which prints one JSON line per instant (the Mars
+ * gate's C side, host_sim/check_mars_gate.py) and skips the bake -- the
+ * Mars textures land in Phase 2 of the multi-body plan.
  */
 #include <math.h>
 #include <stdio.h>
@@ -25,6 +30,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "body.h"
 #include "moon.h"
 #include "moon_assets.h"
 #include "moon_consts.h"
@@ -71,27 +77,33 @@ static void iso_from_epoch(int64_t e, char *out, size_t n) {
 }
 
 /* --- one frame ---------------------------------------------------------- */
-static int g_darkzero = 0; /* --darkzero: the device's night side (the computed
-                            * backlit surface, dark_zero = 1) */
-static int g_event = 0;    /* --event: classify the instant's sky events
-                            * (moon_event.c) and bake the blood occlusion +
-                            * the tinted LUT (the device's daily path,
-                            * host-verified this way) */
-static int g_neutral = 0;  /* --neutral: the neutral gray->565 LUT (no warm
-                            * display tint) -- the image gate runs with this so
-                            * its metrics validate the physics, not the tint */
-static float g_radius = 0; /* --radius F: explicit bake disk radius (the
-                            * device-identical geometry; 0 = the per-size
-                            * defaults below) */
-static int g_pgm = 0;      /* --pgm: write the raw bake output (P5 gray)
-                            * instead of the RGB565-decoded PNG */
-static int g_pole_deg = 0; /* --pole: camera basis rotation about the body
-                            * pole (+z), deg. The pole stays at the
-                            * top of the disk; the light source S
-                            * stays put, so the terminator sweeps the
-                            * disk. (It mirrored the device's dusk
-                            * spin until that was removed
-                            * 2026-11-13; kept as a general probe.) */
+static int g_darkzero = 0;  /* --darkzero: the device's night side (the computed
+                             * backlit surface, dark_zero = 1) */
+static int g_event = 0;     /* --event: classify the instant's sky events
+                             * (moon_event.c) and bake the blood occlusion +
+                             * the tinted LUT (the device's daily path,
+                             * host-verified this way) */
+static int g_neutral = 0;   /* --neutral: the neutral gray->565 LUT (no warm
+                             * display tint) -- the image gate runs with this so
+                             * its metrics validate the physics, not the tint */
+static float g_radius = 0;  /* --radius F: explicit bake disk radius (the
+                             * device-identical geometry; 0 = the per-size
+                             * defaults below) */
+static int g_pgm = 0;       /* --pgm: write the raw bake output (P5 gray)
+                             * instead of the RGB565-decoded PNG */
+static int g_pole_deg = 0;  /* --pole: camera basis rotation about the body
+                             * pole (+z), deg. The pole stays at the
+                             * top of the disk; the light source S
+                             * stays put, so the terminator sweeps the
+                             * disk. (It mirrored the device's dusk
+                             * spin until that was removed
+                             * 2026-11-13; kept as a general probe.) */
+static int g_body_mars = 0; /* --body mars: the Martian geometry path
+                             * (mars_geometry) instead of the Moon's. */
+static int g_geom = 0;      /* --geom: print the geometry as one JSON line
+                             * per input instant and SKIP the bake (no
+                             * assets touched) -- the Mars gate's C side
+                             * (host_sim/check_mars_gate.py). */
 
 /* Camera basis rotation about the body pole (+z): each basis vector's
  * x/y components are rotated (right -> up for +phi), z invariant. */
@@ -159,11 +171,34 @@ static int bake_to_png(const uint8_t *frame, int size, int center, int rot_deg, 
     return 1;
 }
 
+/* --geom: one JSON line per instant (the Mars gate's C side; angles deg,
+ * distance km -- %.9g round-trips the float32 fields exactly). */
+static void geom_json(const char *iso, const moon_geom_t *g) {
+    printf("{\"utc\":\"%s\",\"subsolar_lon\":%.9g,\"subsolar_lat\":%.9g,"
+           "\"subearth_lon\":%.9g,\"subearth_lat\":%.9g,\"posangle\":%.9g,"
+           "\"phase_angle_deg\":%.9g,\"illum\":%.9g,\"distance_km\":%.9g}\n",
+           iso, g->subsolar_lon, g->subsolar_lat, g->subearth_lon, g->subearth_lat, g->posangle, g->phase_angle_deg,
+           g->illum, g->distance_km);
+}
+
 static int render_one(const char *iso, int rot_deg, int pole_deg, int size, const char *out_path, int idx) {
     int64_t epoch;
     if (!parse_iso(iso, &epoch)) {
         fprintf(stderr, "bad time '%s'\n", iso);
         return 0;
+    }
+
+    moon_geom_t g;
+    if (g_body_mars)
+        mars_geometry(epoch, &g);
+    else
+        moon_geometry(epoch, &g);
+    if (pole_deg) {
+        pole_geometry(&g, (float)pole_deg * 0.017453292519943295f);
+    }
+    if (g_geom) {
+        geom_json(iso, &g);
+        return 1;
     }
 
     int radius, center;
@@ -188,12 +223,6 @@ static int render_one(const char *iso, int rot_deg, int pole_deg, int size, cons
     static uint8_t *frame;
     if (!frame)
         frame = malloc((size_t)size * size);
-
-    moon_geom_t g;
-    moon_geometry(epoch, &g);
-    if (pole_deg) {
-        pole_geometry(&g, (float)pole_deg * 0.017453292519943295f);
-    }
 
     float fr, fc, fcy;
     if (g_radius > 0.0f) {
@@ -286,6 +315,23 @@ int main(int argc, char **argv) {
             g_neutral = 1;
         else if (!strcmp(argv[i], "--event"))
             g_event = 1;
+        else if (!strcmp(argv[i], "--body") && i + 1 < argc) {
+            if (!strcmp(argv[i + 1], "mars"))
+                g_body_mars = 1;
+            else if (strcmp(argv[i + 1], "moon")) {
+                fprintf(stderr, "unknown --body '%s' (moon|mars)\n", argv[i + 1]);
+                return 1;
+            }
+            i++;
+        } else if (!strcmp(argv[i], "--geom"))
+            g_geom = 1;
+    }
+
+    if (g_body_mars && !g_geom) {
+        /* Phase 1: the Mars path is geometry-only (no textures yet --
+         * the bake parameterization + assets land in Phase 2). */
+        fprintf(stderr, "--body mars needs --geom (Mars assets arrive in Phase 2)\n");
+        return 1;
     }
 
     if (g_neutral)
@@ -355,7 +401,8 @@ int main(int argc, char **argv) {
     if (!iso) {
         fprintf(stderr, "usage: moon_sim (--utc ISO | --list FILE | --frames N "
                         "--start S --end E) [--out DIR] [--size N] [--rot D] "
-                        "[--pole P] [--darkzero] [--neutral] [--event]\n");
+                        "[--pole P] [--darkzero] [--neutral] [--event] "
+                        "[--body moon|mars] [--geom]\n");
         return 1;
     }
     ok = render_one(iso, rot, g_pole_deg, size, out, -1);

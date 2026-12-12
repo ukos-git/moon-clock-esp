@@ -1,0 +1,482 @@
+[
+ {
+  "time": "01 Jan 2025 00:00 UT",
+  "phase": 98.74,
+  "diameter": 14.2,
+  "distance": 98246147.9,
+  "j2000": {
+   "ra": 8.3169,
+   "dec": 23.6234
+  },
+  "subsolar": {
+   "lon": -47.9887,
+   "lat": 9.9071
+  },
+  "subearth": {
+   "lon": -35.1574,
+   "lat": 12.6658
+  },
+  "posangle": 352.0471,
+  "phase_angle_deg": 12.8797
+ },
+ {
+  "time": "01 Feb 2025 00:00 UT",
+  "phase": 98.68,
+  "diameter": 13.7,
+  "distance": 102293673.4,
+  "j2000": {
+   "ra": 7.497,
+   "dec": 26.1391
+  },
+  "subsolar": {
+   "lon": -112.1378,
+   "lat": 15.2068
+  },
+  "subearth": {
+   "lon": -123.4087,
+   "lat": 7.9732
+  },
+  "posangle": 344.9491,
+  "phase_angle_deg": 13.1921
+ },
+ {
+  "time": "01 Mar 2025 00:00 UT",
+  "phase": 93.82,
+  "diameter": 10.8,
+  "distance": 128977868.4,
+  "j2000": {
+   "ra": 7.2477,
+   "dec": 25.8949
+  },
+  "subsolar": {
+   "lon": 155.2912,
+   "lat": 19.1859
+  },
+  "subearth": {
+   "lon": 128.2904,
+   "lat": 7.2762
+  },
+  "posangle": 342.8672,
+  "phase_angle_deg": 28.7939
+ },
+ {
+  "time": "01 Apr 2025 00:00 UT",
+  "phase": 90.48,
+  "diameter": 8.2,
+  "distance": 170383156.5,
+  "j2000": {
+   "ra": 7.7056,
+   "dec": 24.0595
+  },
+  "subsolar": {
+   "lon": 91.7706,
+   "lat": 22.5254
+  },
+  "subearth": {
+   "lon": 56.2311,
+   "lat": 10.6844
+  },
+  "posangle": 346.6445,
+  "phase_angle_deg": 35.9401
+ },
+ {
+  "time": "01 May 2025 00:00 UT",
+  "phase": 89.91,
+  "diameter": 6.6,
+  "distance": 212684892.5,
+  "j2000": {
+   "ra": 8.5411,
+   "dec": 20.8903
+  },
+  "subsolar": {
+   "lon": 19.134,
+   "lat": 24.5315
+  },
+  "subearth": {
+   "lon": -19.3497,
+   "lat": 15.7562
+  },
+  "posangle": 354.0206,
+  "phase_angle_deg": 37.0499
+ },
+ {
+  "time": "01 Jun 2025 00:00 UT",
+  "phase": 90.86,
+  "diameter": 5.5,
+  "distance": 253586022.8,
+  "j2000": {
+   "ra": 9.5722,
+   "dec": 15.9646
+  },
+  "subsolar": {
+   "lon": -43.5331,
+   "lat": 25.1921
+  },
+  "subearth": {
+   "lon": -81.6427,
+   "lat": 20.9602
+  },
+  "posangle": 3.8093,
+  "phase_angle_deg": 35.2
+ },
+ {
+  "time": "01 Jul 2025 00:00 UT",
+  "phase": 92.46,
+  "diameter": 4.9,
+  "distance": 287984195.2,
+  "j2000": {
+   "ra": 10.6331,
+   "dec": 9.7266
+  },
+  "subsolar": {
+   "lon": -115.5758,
+   "lat": 24.3709
+  },
+  "subearth": {
+   "lon": -150.7091,
+   "lat": 24.671
+  },
+  "posangle": 14.2854,
+  "phase_angle_deg": 31.877
+ },
+ {
+  "time": "01 Aug 2025 00:00 UT",
+  "phase": 94.33,
+  "diameter": 4.4,
+  "distance": 316875328.6,
+  "j2000": {
+   "ra": 11.7685,
+   "dec": 2.1745
+  },
+  "subsolar": {
+   "lon": -177.9909,
+   "lat": 21.9851
+  },
+  "subearth": {
+   "lon": 152.1145,
+   "lat": 26.0624
+  },
+  "posangle": 24.9172,
+  "phase_angle_deg": 27.5466
+ },
+ {
+  "time": "01 Sep 2025 00:00 UT",
+  "phase": 96.14,
+  "diameter": 4.1,
+  "distance": 338477132.0,
+  "j2000": {
+   "ra": 12.962,
+   "dec": -5.8941
+  },
+  "subsolar": {
+   "lon": 119.4927,
+   "lat": 18.09
+  },
+  "subearth": {
+   "lon": 96.0688,
+   "lat": 24.2669
+  },
+  "posangle": 33.6084,
+  "phase_angle_deg": 22.6642
+ },
+ {
+  "time": "01 Oct 2025 00:00 UT",
+  "phase": 97.66,
+  "diameter": 4.0,
+  "distance": 352489216.4,
+  "j2000": {
+   "ra": 14.2126,
+   "dec": -13.432
+  },
+  "subsolar": {
+   "lon": 47.2896,
+   "lat": 13.0115
+  },
+  "subearth": {
+   "lon": 30.1804,
+   "lat": 19.397
+  },
+  "posangle": 38.2687,
+  "phase_angle_deg": 17.6124
+ },
+ {
+  "time": "01 Nov 2025 00:00 UT",
+  "phase": 98.87,
+  "diameter": 3.9,
+  "distance": 360384191.8,
+  "j2000": {
+   "ra": 15.649,
+   "dec": -19.8942
+  },
+  "subsolar": {
+   "lon": -15.2442,
+   "lat": 6.6284
+  },
+  "subearth": {
+   "lon": -26.5162,
+   "lat": 11.6357
+  },
+  "posangle": 37.6904,
+  "phase_angle_deg": 12.1998
+ },
+ {
+  "time": "01 Dec 2025 00:00 UT",
+  "phase": 99.64,
+  "diameter": 3.9,
+  "distance": 362600579.7,
+  "j2000": {
+   "ra": 17.1944,
+   "dec": -23.6368
+  },
+  "subsolar": {
+   "lon": -86.9886,
+   "lat": -0.3362
+  },
+  "subearth": {
+   "lon": -93.3409,
+   "lat": 2.3718
+  },
+  "posangle": 31.4508,
+  "phase_angle_deg": 6.9039
+ },
+ {
+  "time": "01 Jan 2026 00:00 UT",
+  "phase": 99.98,
+  "diameter": 3.9,
+  "distance": 360632458.0,
+  "j2000": {
+   "ra": 18.8996,
+   "dec": -23.7513
+  },
+  "subsolar": {
+   "lon": -148.2769,
+   "lat": -7.8661
+  },
+  "subearth": {
+   "lon": -149.8757,
+   "lat": -7.7976
+  },
+  "posangle": 20.0116,
+  "phase_angle_deg": 1.5854
+ },
+ {
+  "time": "01 Feb 2026 00:00 UT",
+  "phase": 99.89,
+  "diameter": 3.9,
+  "distance": 355858489.3,
+  "j2000": {
+   "ra": 20.6021,
+   "dec": -19.6872
+  },
+  "subsolar": {
+   "lon": 151.7985,
+   "lat": -15.0309
+  },
+  "subearth": {
+   "lon": 155.2273,
+   "lat": -17.0386
+  },
+  "posangle": 5.4468,
+  "phase_angle_deg": 3.8586
+ },
+ {
+  "time": "01 Mar 2026 00:00 UT",
+  "phase": 99.47,
+  "diameter": 4.0,
+  "distance": 350254255.3,
+  "j2000": {
+   "ra": 22.0623,
+   "dec": -13.0599
+  },
+  "subsolar": {
+   "lon": 64.3048,
+   "lat": -20.4138
+  },
+  "subearth": {
+   "lon": 72.8175,
+   "lat": -23.0751
+  },
+  "posangle": 351.3526,
+  "phase_angle_deg": 8.341
+ },
+ {
+  "time": "01 Apr 2026 00:00 UT",
+  "phase": 98.71,
+  "diameter": 4.1,
+  "distance": 343335957.2,
+  "j2000": {
+   "ra": 23.5843,
+   "dec": -3.8323
+  },
+  "subsolar": {
+   "lon": 7.5069,
+   "lat": -24.2391
+  },
+  "subearth": {
+   "lon": 21.8121,
+   "lat": -25.6741
+  },
+  "posangle": 336.7772,
+  "phase_angle_deg": 13.0421
+ },
+ {
+  "time": "01 May 2026 00:00 UT",
+  "phase": 97.73,
+  "diameter": 4.2,
+  "distance": 335918460.6,
+  "j2000": {
+   "ra": 1.0064,
+   "dec": 5.4806
+  },
+  "subsolar": {
+   "lon": -58.4019,
+   "lat": -25.1416
+  },
+  "subearth": {
+   "lon": -39.4388,
+   "lat": -23.5559
+  },
+  "posangle": 326.3148,
+  "phase_angle_deg": 17.3347
+ },
+ {
+  "time": "01 Jun 2026 00:00 UT",
+  "phase": 96.5,
+  "diameter": 4.3,
+  "distance": 326740968.5,
+  "j2000": {
+   "ra": 2.4804,
+   "dec": 14.028
+  },
+  "subsolar": {
+   "lon": -115.1621,
+   "lat": -23.1124
+  },
+  "subearth": {
+   "lon": -92.956,
+   "lat": -17.441
+  },
+  "posangle": 321.5426,
+  "phase_angle_deg": 21.5614
+ },
+ {
+  "time": "01 Jul 2026 00:00 UT",
+  "phase": 95.13,
+  "diameter": 4.4,
+  "distance": 315141625.0,
+  "j2000": {
+   "ra": 3.942,
+   "dec": 20.1023
+  },
+  "subsolar": {
+   "lon": 176.6739,
+   "lat": -18.8493
+  },
+  "subearth": {
+   "lon": -158.9045,
+   "lat": -9.3
+  },
+  "posangle": 323.1826,
+  "phase_angle_deg": 25.5004
+ },
+ {
+  "time": "01 Aug 2026 00:00 UT",
+  "phase": 93.56,
+  "diameter": 4.7,
+  "distance": 298837621.2,
+  "j2000": {
+   "ra": 5.4699,
+   "dec": 23.3278
+  },
+  "subsolar": {
+   "lon": 116.2849,
+   "lat": -12.9501
+  },
+  "subearth": {
+   "lon": 143.0112,
+   "lat": -0.1724
+  },
+  "posangle": 330.1278,
+  "phase_angle_deg": 29.4112
+ },
+ {
+  "time": "01 Sep 2026 00:00 UT",
+  "phase": 91.91,
+  "diameter": 5.1,
+  "distance": 276776029.3,
+  "j2000": {
+   "ra": 6.9472,
+   "dec": 23.3304
+  },
+  "subsolar": {
+   "lon": 54.2034,
+   "lat": -6.3535
+  },
+  "subearth": {
+   "lon": 83.8498,
+   "lat": 8.4155
+  },
+  "posangle": 340.3407,
+  "phase_angle_deg": 33.0431
+ },
+ {
+  "time": "01 Oct 2026 00:00 UT",
+  "phase": 90.45,
+  "diameter": 5.6,
+  "distance": 249158999.8,
+  "j2000": {
+   "ra": 8.2526,
+   "dec": 20.8537
+  },
+  "subsolar": {
+   "lon": -18.6199,
+   "lat": 0.1156
+  },
+  "subearth": {
+   "lon": 14.4357,
+   "lat": 15.2778
+  },
+  "posangle": 351.3625,
+  "phase_angle_deg": 35.9966
+ },
+ {
+  "time": "01 Nov 2026 00:00 UT",
+  "phase": 89.5,
+  "diameter": 6.5,
+  "distance": 214311578.9,
+  "j2000": {
+   "ra": 9.4133,
+   "dec": 16.8801
+  },
+  "subsolar": {
+   "lon": -82.5417,
+   "lat": 6.4821
+  },
+  "subearth": {
+   "lon": -46.1799,
+   "lat": 20.167
+  },
+  "posangle": 2.2604,
+  "phase_angle_deg": 37.8139
+ },
+ {
+  "time": "01 Dec 2026 00:00 UT",
+  "phase": 89.89,
+  "diameter": 7.9,
+  "distance": 176158785.0,
+  "j2000": {
+   "ra": 10.2947,
+   "dec": 13.0793
+  },
+  "subsolar": {
+   "lon": -156.2549,
+   "lat": 12.0651
+  },
+  "subearth": {
+   "lon": -118.8514,
+   "lat": 22.4811
+  },
+  "posangle": 10.8403,
+  "phase_angle_deg": 37.0869
+ }
+]

@@ -115,12 +115,64 @@ TONE_LUT = (
     243, 243, 243, 243,
 )
 
+# --- Mars (multi-body plan, Phase 1) ----------------------------------------
+# The IAU_Mars body frame (pole + prime meridian), NOT empirically fitted --
+# taken from the IAU 2009 Working Group report (Archival et al. 2011,
+# A&A 523:A85, table 2), cross-checked against the JPL NAIF PCK
+# mars_iau2000_v1.tpc (fetched 2026-12-05). The pole's secular terms
+# (-0.1061 / -0.0609 deg/century) stay folded out (< 0.003 deg over
+# 2020..2035, same treatment as the Moon's nodal residual). Unlike the
+# Moon's frame (fitted against NASA SVS ground truth), the Mars frame is
+# a published constant; the geometry gate validates the ephemeris +
+# port against the committed JPL DE truth (marsinfo.json), and Phase 2
+# validates the prime meridian empirically by texture placement
+# (Syrtis Major landmark).
+MARS_POLE_RA_ICRF = 317.68143
+MARS_POLE_DEC_ICRF = 52.88650
+MARS_PRIME_MER_W0 = 176.630
+MARS_PRIME_MER_RATE_DEG_DAY = 350.89198226  # sidereal day 24h 37m 22.66s
+MARS_J2000_JD = 2451545.0
+# CGI radius convention (3389.5 km), matching MOON_RADIUS_M's convention
+# (the NAIF equatorial 3396.19 km differs by 0.2% -- only matters for
+# out-of-scope Phobos/Deimos transit math).
+MARS_RADIUS_M = 3_389_500.0
+MARS_POSANGLE_SIGN = 1.0
+# Texture origin longitude: PLACEHOLDER -- calibrated in Phase 2 by
+# feature placement against the Viking mosaic (the Moon's 180 is an
+# LROC-specific convention; a USGS Mars mosaic may sit at 0 or 180).
+MARS_TEXTURE_LON_OFFSET_DEG = 0.0
+
 # --- Validation gate --------------------------------------------------------
 # The latitude floor (~0.55 deg) is the 18.6-yr nodal precession of the pole,
 # not a bug; longitude/phase/posangle are tight. Gate each geometry field.
 GEO_SUBSOLAR_TOL_DEG = 0.6
 GEO_SUBEARTH_TOL_DEG = 0.6
 GEO_POSANGLE_TOL_DEG = 2.0
+
+# Mars geometry gate (host_sim/check_mars_gate.py), two legs:
+#   Leg A (port): C mars_geometry vs the Python twin (moon/mars_astro.py,
+#   erfa.plan94 -- the SAME model the C vendors), so the residual is only
+#   the float32 body-frame port: tight.
+#   Leg B (accuracy): C vs the committed JPL DE440 truth (marsinfo.json);
+#   eraPlan94 (IERS 1994, Simon et al. 1994) is a ~0.0025 deg theory, so
+#   the tolerances carry a wide margin over the expected residual while
+#   still catching any structural error (a wrong np would miss by
+#   degrees; a wrong unit by orders of magnitude).
+MARS_PORT_TOL_DEG = 0.01      # Leg A: subsolar/subearth/posangle (deg)
+MARS_PORT_TOL_ILLUM = 1e-5    # Leg A: illumination fraction
+MARS_PORT_TOL_DIST_KM = 64.0  # Leg A: distance -- the C stores it as a
+                              # float32 (ulp ~32 km at Mars's far distance;
+                              # 0.5 ulp rounding is the whole residual)
+MARS_DE_TOL_SUBSOLAR_DEG = 0.05   # Leg B: subsolar/subearth lon+lat (deg)
+MARS_DE_TOL_POSANGLE_DEG = 0.1    # Leg B: posangle (deg)
+MARS_DE_TOL_PHASE_DEG = 0.1       # Leg B: phase angle (deg)
+MARS_DE_TOL_ILLUM = 0.0002        # Leg B: illum (the JSON rounds phase to
+                                  # 2 decimals -> 1e-4 quantization floor)
+MARS_DE_TOL_DIST_KM = 15000.0     # Leg B: distance -- the observed IERS-1994
+                                  # radial residual is ~5.6 thousand km (0.001 deg
+                                  # radial, consistent with the ~0.0025 deg
+                                  # theory); structural errors (wrong np, wrong
+                                  # unit, sign flip) are >= 100x above this
 
 # MAE: per-frame, over the whole disk (radiometric, 0..255).
 MAE_MAX = 12.0

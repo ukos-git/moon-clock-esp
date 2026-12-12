@@ -35,6 +35,8 @@ assets/images/moon/**/__pycache__/
 !assets/images/moon/requirements.txt
 !assets/images/moon/README.md
 !assets/images/moon/get_assets.py
+!assets/images/moon/get_marsinfo.py
+!assets/images/moon/marsinfo.json
 !assets/images/moon/alpha_mask.py
 !assets/images/moon/term_compare.py
 !assets/images/moon/term_local.py
