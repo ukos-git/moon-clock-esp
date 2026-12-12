@@ -1420,7 +1420,7 @@ static void moon_bake_progress(int owner, const moon_geom_t *g, const uint8_t *a
         if (y1 > MOON_PX)
             y1 = MOON_PX;
         moon_bake_rows(g, alb, grel, s_hourly_gray, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2),
-                       MOON_ALB_W, MOON_ALB_H, y, y1, /*dark_zero=*/1, /*dk_sup=*/0.0f, bev);
+                       MOON_ALB_W, MOON_ALB_H, y, y1, /*dark_zero=*/1, /*dk_sup=*/0.0f, bev, /*model=*/NULL);
         xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
         s_compute_pub = (uint32_t)y1; /* the mutex orders the watermark against
                                        * the screens' reads (the orbit rule) */
@@ -1555,7 +1555,7 @@ static void moon_bake_epoch(int64_t epoch) {
     xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
     moon_bake(&g, alb, grel, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), MOON_ALB_W,
               MOON_ALB_H, 1, 0.0f, /* dk_sup 0.0f = the plain d < 0 terminator */
-              bev);                /* the blood-moon umbra occlusion (NULL on ordinary days) */
+              bev, NULL);          /* the blood-moon umbra occlusion (NULL on ordinary days) */
     xSemaphoreGive(s_rgb_mtx);
     s_frame_stale = false; /* a complete, consistent frame is in s_frame */
     int64_t t2 = esp_timer_get_time();
@@ -2127,7 +2127,7 @@ static void moon_orbit_task(void *arg) {
          * bake yielding often, so a cancel is honored quickly. */
         xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
         moon_bake_rows(&g, alb, grel, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), MOON_ALB_W,
-                       MOON_ALB_H, y, y + 1, 1, 0.0f, bev); /* dark_zero (T3); dk_sup 0.0f = the plain d < 0
+                       MOON_ALB_H, y, y + 1, 1, 0.0f, bev, NULL); /* dark_zero (T3); dk_sup 0.0f = the plain d < 0
                                                               terminator (the true orbit phase); bev = the
                                                               blood-moon occlusion (same phase as the last
                                                               static bake) */

@@ -254,7 +254,7 @@ static int render_one(const char *iso, int rot_deg, int pole_deg, int size, cons
         fprintf(stderr, "event: blood=%d harvest=%d blue=%d super=%d micro=%d dist=%.0fkm\n", ev.blood, ev.harvest,
                 ev.blue, ev.super_moon, ev.micro_moon, g.distance_km);
     }
-    moon_bake(&g, alb, grel, frame, size, fr, fc, fcy, MOON_ALB_W, MOON_ALB_H, g_darkzero, 0.0f, bev);
+    moon_bake(&g, alb, grel, frame, size, fr, fc, fcy, MOON_ALB_W, MOON_ALB_H, g_darkzero, 0.0f, bev, NULL);
 
     char p[512];
     if (g_pgm) {

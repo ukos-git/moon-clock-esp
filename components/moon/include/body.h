@@ -9,10 +9,12 @@
  * bundled here as body_model_t.
  *
  * Phase 1 introduces the selector + the model type; Phase 2
- * parameterizes moon_bake.c / moon_render.c to take a
- * `const body_model_t *` (the Moon model is built from the exact
- * MOON_* #defines it uses today, so the Moon's per-pixel math -- and
- * its rendered PNGs -- stay byte-identical).
+ * parameterizes moon_bake.c to take a `const body_model_t *` (NULL =
+ * the Moon default, built from the exact MOON_* #defines it uses
+ * today, so the Moon's per-pixel math -- and its rendered PNGs -- stay
+ * byte-identical). moon_render.c needs no model: its gray->RGB565 tint
+ * is body-agnostic (moon_gray565_set_warm/_event), it carries no
+ * MOON_* constant.
  */
 #ifndef BODY_H
 #define BODY_H
@@ -32,19 +34,32 @@ typedef enum {
 /** Per-body bake/render constants (the body-dependent half of what
  * moon_consts.h carries for the Moon). The bake caches these in locals
  * OUTSIDE the per-pixel loop, so the hot loop's math is identical for
- * every body. */
-typedef struct {
-    float radius_m;  /* mean radius (m) -- the surface-point scale */
-    int dem_steps;   /* DEM int8 quantization steps (254)          */
-    float dem_min_m; /* DEM low bound (m)                          */
-    float dem_max_m; /* DEM high bound (m)                         */
-    float es_a;      /* earthshine R = A x + B x^2 + C x^3, x = max(0, -d);
-                        0,0,0 = no earthshine (other bodies: pure dark side) */
-    float es_b;
-    float es_c;
-    float tex_lon_offset;          /* texture column-0 longitude offset (deg) */
+ * every body.
+ *
+ * Tagged `struct body_model_t` (not an anonymous typedef): moon.h
+ * forward-declares `typedef struct body_model_t body_model_t;` so its
+ * bake/reproject/relief prototypes can take a `const body_model_t *`
+ * without including this header (which includes moon.h -- a cycle).
+ *
+ * Field types match the MOON_* literals they default from, so the
+ * Moon's per-pixel math is BIT-identical whether a model is passed or
+ * not: es_a/es_b/es_c, dem_min_m/dem_max_m and tex_lon_offset are
+ * `double` because their MOON_* constants are double literals and the
+ * bake evaluates them in double precision (a `float` field would round
+ * differently and break the PNG byte-diff); radius_m is `float` (used
+ * as `(float)MOON_RADIUS_M`); dem_steps is `int`. */
+struct body_model_t {
+    float radius_m;   /* mean radius (m) -- the surface-point scale */
+    int dem_steps;    /* DEM int8 quantization steps (254)          */
+    double dem_min_m; /* DEM low bound (m)                         */
+    double dem_max_m; /* DEM high bound (m)                        */
+    double es_a;      /* earthshine R = A x + B x^2 + C x^3, x = max(0, -d);
+                         0,0,0 = no earthshine (other bodies: pure dark side) */
+    double es_b;
+    double es_c;
+    double tex_lon_offset;         /* texture column-0 longitude offset (deg) */
     const unsigned char *tone_lut; /* 256-entry 8-bit tone LUT */
-} body_model_t;
+};
 
 /** UTC epoch seconds -> Martian body-frame geometry (core/mars_astro.c;
  * the planetary ephemeris eraEpv00 + eraPlan94, the same moon_geom_t as

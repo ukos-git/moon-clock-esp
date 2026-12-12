@@ -820,7 +820,7 @@ static bool bake_frame(uint16_t *out, int size, float radius, int cx, int cy, in
     }
     for (int y = 0; y < size; y++) {
         moon_bake_rows(&g, alb, grel, s_gray, size, radius, (float)cx, (float)cy, MOON_ALB_W, MOON_ALB_H, y, y + 1,
-                       /*dark_zero=*/1, /*dk_sup=*/0.0f, bev);
+                       /*dark_zero=*/1, /*dk_sup=*/0.0f, bev, /*model=*/NULL);
         if (pub_rows) {
             *pub_rows = (uint32_t)(y + 1);
         }

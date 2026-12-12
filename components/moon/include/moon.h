@@ -27,6 +27,13 @@
 
 #include "moon_event.h"
 
+/* The per-body bake constants (body.h). Forward-declared here so the
+ * bake/reproject/relief prototypes below can take a `const
+ * body_model_t *` without including body.h (which includes this header
+ * -- a cycle). A NULL model = the Moon default (built from the MOON_*
+ * defines in moon_bake.c); body.h completes the type. */
+typedef struct body_model_t body_model_t;
+
 /** Body-frame geometry for one UTC instant (moon_consts.h for the math). */
 typedef struct {
     float S[3];         /* Moon->Sun, unit, body frame (pole = +z) */
@@ -124,20 +131,25 @@ typedef struct {
  * micro) -- when bev->blood the lit Lambert is multiplied per pixel
  * by (1 - 0.85 * the pixel's umbra occlusion) BEFORE the tone LUT (the
  * eclipse "bite" lands in the right place on the disk); NULL is
- * byte-identical to the pre-event bake. */
+ * byte-identical to the pre-event bake. model (body.h, NULL = the Moon
+ * default): the per-body bake constants -- radius, DEM quantization,
+ * earthshine coefficients, texture-lon offset, tone LUT. NULL builds the
+ * Moon model from the exact MOON_* defines moon_bake.c defaults to, so
+ * the Moon's math (and its rendered PNGs) stay byte-identical; another
+ * body passes its own model. */
 void moon_bake(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *frame, int size,
                float radius, float cx, float cy, int alb_w, int alb_h, int dark_zero, float dk_sup,
-               const moon_bake_ev_t *bev);
+               const moon_bake_ev_t *bev, const body_model_t *model);
 
 /** Row-range bake: identical per-pixel math as moon_bake() for rows
  * [y0, y1). The device boot animation bakes row by row and converts each
  * row to RGB565 immediately, so the display can show finished rows (as
  * progressive strips) while the rest of the frame is still being
  * computed -- the frame "sweeps" in instead of popping in.
- * dark_zero / dk_sup / bev: see moon_bake. */
+ * dark_zero / dk_sup / bev / model: see moon_bake. */
 void moon_bake_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *frame, int size,
                     float radius, float cx, float cy, int alb_w, int alb_h, int y0, int y1, int dark_zero, float dk_sup,
-                    const moon_bake_ev_t *bev);
+                    const moon_bake_ev_t *bev, const body_model_t *model);
 
 /** Constant-projection pass (the light-sleep dusk): the renderer's color
  * depends only on the body direction and the epoch's fixed body-frame
@@ -185,16 +197,16 @@ void moon_bake_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel
  * dk_kill, so no static kill bound can remove them without also killing
  * the start-pose crescent). The re-project lerps the two maps per pixel
  * (moon_reproject_rows map_dark + lit_w). NULL = the lit map only
- * (every non-dusk caller). */
+ * (every non-dusk caller). model: see moon_bake. */
 void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *map,
                          uint8_t *map_dark, int map_w, int map_h, int y0, int y1, int dark_zero, float dk_sup,
-                         const moon_bake_ev_t *bev);
+                         const moon_bake_ev_t *bev, const body_model_t *model);
 
 /** Build the whole shade map (see moon_bake.c): one-time per epoch.
- * dark_zero / dk_sup / bev / map_dark: see moon_shade_map_rows. */
+ * dark_zero / dk_sup / bev / map_dark / model: see moon_shade_map_rows. */
 void moon_shade_map_build(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *map,
                           uint8_t *map_dark, int map_w, int map_h, int dark_zero, float dk_sup,
-                          const moon_bake_ev_t *bev);
+                          const moon_bake_ev_t *bev, const body_model_t *model);
 
 /** Re-project the pre-shaded map (moon_shade_map_build) through the camera
  * basis g into an 8-bit frame (size x size, row-major, 0 outside the
@@ -215,11 +227,14 @@ void moon_shade_map_build(const moon_geom_t *g, const uint8_t *albedo, const moo
  * nearest-neighbor samples -- since the companion is identical to the lit
  * map in the backlit cells, the lerp moves exactly the lit cells (the
  * "earth ray" rim arc eases to black over the spin). The plain gather is
- * map_dark = NULL (exact, no rounding). */
+ * map_dark = NULL (exact, no rounding). model (NULL = the Moon default;
+ * only tex_lon_offset is read here -- the map already carries the color):
+ * see moon_bake. */
 void moon_reproject_rows(const uint8_t *map, const uint8_t *map_dark, int map_w, int map_h, const moon_geom_t *g,
-                         uint8_t *frame, int size, float radius, float cx, float cy, int y0, int y1, float lit_w);
+                         uint8_t *frame, int size, float radius, float cx, float cy, int y0, int y1, float lit_w,
+                         const body_model_t *model);
 void moon_reproject(const uint8_t *map, int map_w, int map_h, const moon_geom_t *g, uint8_t *frame, int size,
-                    float radius, float cx, float cy);
+                    float radius, float cx, float cy, const body_model_t *model);
 
 /** Build one output ROW r of the relief gradient cache from the three
  * DEM window rows the caller holds (row_n = DEM[r-1 clamped], row_m =
@@ -227,17 +242,19 @@ void moon_reproject(const uint8_t *map, int map_w, int map_h, const moon_geom_t 
  * packed uint16 cells to gpack (glon low byte / glat high byte). The
  * whole-array moon_relief_build is a loop over this. Pure C, identical
  * math on host and device (the host gate image-diffs the built cache
- * against NASA). */
+ * against NASA). model (NULL = the Moon default): the DEM quantization
+ * bounds + radius; see moon_bake. */
 void moon_relief_row(const int8_t *row_n, const int8_t *row_m, const int8_t *row_s, int dem_w, int dem_h, int r,
-                     uint16_t *gpack);
+                     uint16_t *gpack, const body_model_t *model);
 
 /** Build the relief gradient cache (see moon_bake.c): the DEM's
  * 4-neighbor central-difference slopes, quantized to int8, packed into
  * ONE MOON_DEM_W x MOON_DEM_H uint16 array (glon = longitude/east in
  * the low byte, glat = latitude/north in the high byte). Phase-
  * independent: build once at boot, bake forever (this is what makes
- * the wake-sweep frames cheap). */
-void moon_relief_build(const int8_t *dem, int dem_w, int dem_h, uint16_t *pack);
+ * the wake-sweep frames cheap). model (NULL = the Moon default): see
+ * moon_bake. */
+void moon_relief_build(const int8_t *dem, int dem_w, int dem_h, uint16_t *pack, const body_model_t *model);
 
 /** In-plane rotation of the baked 8-bit frame into an RGB565 output
  * (size x size). cos15/sin15 are Q15.15 in int32 (cos(0) = 32768);

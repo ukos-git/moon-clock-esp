@@ -70,11 +70,34 @@
  * re-checks the NN/bilinear and table/atan2 differences against the
  * Python model after any change here.)
  */
+#include "body.h"
 #include "moon.h"
 #include "moon_consts.h"
 
 #include <math.h>
 #include <stddef.h>
+
+/* The Moon's body model, built from the exact MOON_* defines the bake used
+ * as compile-time constants before the body_model_t parameterization
+ * (multi-body plan, Phase 2). resolve_model(NULL) returns it, so every
+ * Moon caller (the gate, the device, the UI) keeps the identical values
+ * -- and, because the field types match the literals (double es /
+ * DEM-bounds / tex-offset, float radius -- see body.h), the identical
+ * per-pixel math: the Moon's rendered PNGs stay byte-identical. A non-NULL
+ * model (Mars, Phase 3) is used as-is. */
+static const body_model_t s_moon_model = {
+    .radius_m = (float)MOON_RADIUS_M,
+    .dem_steps = MOON_DEM_STEPS,
+    .dem_min_m = MOON_DEM_MIN_M,
+    .dem_max_m = MOON_DEM_MAX_M,
+    .es_a = MOON_ES_A,
+    .es_b = MOON_ES_B,
+    .es_c = MOON_ES_C,
+    .tex_lon_offset = MOON_TEX_LON_OFFSET,
+    .tone_lut = MOON_TONE_LUT,
+};
+
+static const body_model_t *resolve_model(const body_model_t *model) { return model != NULL ? model : &s_moon_model; }
 
 #define MOON_TBL_N 257 /* 256 intervals; i = t*256 for t in [0,1] */
 
@@ -139,10 +162,15 @@ static __attribute__((always_inline)) inline float atan2_deg(float x, float y) {
     return y >= 0.0f ? a : 360.0f - a;
 }
 
-/* Phase-independent earthshine, 8-bit units (constants.MOON_ES_*). */
-static __attribute__((always_inline)) inline float earthshine(float d) {
+/* Phase-independent earthshine, 8-bit units. The coefficients ride in from
+ * the body model (es_a/es_b/es_c; the Moon's are constants.MOON_ES_*), so
+ * the hot loop reads them from the bake context instead of a compile-time
+ * global. double -- matching the MOON_ES_* literals -- so the Moon's
+ * computation is bit-identical (see body.h). 0,0,0 (another body, no
+ * earthshine) collapses the polynomial to 0. */
+static __attribute__((always_inline)) inline float earthshine(float d, double es_a, double es_b, double es_c) {
     float x = -d > 0.0f ? -d : 0.0f;
-    return MOON_ES_A * x + MOON_ES_B * x * x + MOON_ES_C * x * x * x;
+    return es_a * x + es_b * x * x + es_c * x * x * x;
 }
 
 /* Relief-gradient quantization: slopes stored as int8 in units of
@@ -265,12 +293,16 @@ static __attribute__((always_inline)) inline void relief_cell(const int8_t *row_
  * at most rounding-boundary cells by one quantization step = 0.003 slope
  * = 0.3% of L; the image-diff gate re-checks it). */
 void moon_relief_row(const int8_t *row_n, const int8_t *row_m, const int8_t *row_s, int dem_w, int dem_h, int r,
-                     uint16_t *gpack) {
+                     uint16_t *gpack, const body_model_t *model) {
+    const body_model_t *m = resolve_model(model);
     const int W = dem_w;
-    const float mps = (MOON_DEM_MAX_M - MOON_DEM_MIN_M) / (float)MOON_DEM_STEPS; /* m per int8 step */
+    /* mps / two_r from the body model (the Moon's are the MOON_DEM_* /
+     * MOON_RADIUS_M defines): same double-precision subtraction + float
+     * radius as before, so the quantization is bit-identical (body.h). */
+    const float mps = (m->dem_max_m - m->dem_min_m) / (float)m->dem_steps; /* m per int8 step */
     const float dlon = (2.0f * 3.14159265f) / (float)dem_w;
     const float dlat = 3.14159265f / (float)dem_h;
-    const float two_r = 2.0f * (float)MOON_RADIUS_M;
+    const float two_r = 2.0f * m->radius_m;
     /* Cell center latitude (row 0 = north = +90 deg); rho = cos(lat)
      * = sin((r+0.5)*pi/dem_h), with the bake's 0.05 longitude-arc
      * floor (polar cap). Per-row reciprocals (not per-cell divisions):
@@ -314,12 +346,13 @@ void moon_relief_row(const int8_t *row_n, const int8_t *row_m, const int8_t *row
  * byte / glat high byte). Pure C (no allocation): the caller (asset
  * backend) owns the array; the whole-array build is just a loop over
  * moon_relief_row. */
-void moon_relief_build(const int8_t *dem, int dem_w, int dem_h, uint16_t *pack) {
+void moon_relief_build(const int8_t *dem, int dem_w, int dem_h, uint16_t *pack, const body_model_t *model) {
+    const body_model_t *m = resolve_model(model);
     for (int r = 0; r < dem_h; r++) {
         const int8_t *row_m = dem + (size_t)r * dem_w;
         const int8_t *row_n = dem + (size_t)(r > 0 ? r - 1 : 0) * dem_w;
         const int8_t *row_s = dem + (size_t)(r + 1 < dem_h ? r + 1 : dem_h - 1) * dem_w;
-        moon_relief_row(row_n, row_m, row_s, dem_w, dem_h, r, pack + (size_t)r * dem_w);
+        moon_relief_row(row_n, row_m, row_s, dem_w, dem_h, r, pack + (size_t)r * dem_w, m);
     }
 }
 
@@ -350,6 +383,14 @@ typedef struct {
                       rim-sliver kill, see moon_shade_map_rows) */
     const moon_event_t *bev; /* pre-calculated sky event (moon_event.h); NULL = no event, byte-identical
                                 (the blood moon's per-pixel umbra occlusion, see below) */
+    /* Body-model fields (resolved once per row in moon_bake_rows, outside
+     * the per-pixel loop): earthshine coefficients, texture-lon offset,
+     * tone LUT. NULL model = the Moon default (s_moon_model, built from the
+     * MOON_* defines), so these hold the same values the compile-time
+     * constants had -- the Moon's per-pixel math is unchanged. */
+    double es_a, es_b, es_c;
+    double tex_lon_offset;
+    const unsigned char *tone_lut;
 } bake_ctx_t;
 
 static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) {
@@ -413,7 +454,7 @@ static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) 
          * Loop-invariant -- the compiler hoists the two internal-RAM loads
          * out of the per-pixel loop. */
         const int dem_w = c->grel->dem_w, dem_h = c->grel->dem_h;
-        float dcf = (theta + MOON_TEX_LON_OFFSET) * ((float)dem_w / 360.0f);
+        float dcf = (theta + c->tex_lon_offset) * ((float)dem_w / 360.0f);
         if (dcf >= (float)dem_w)
             dcf -= (float)dem_w;
         int dc = (int)(dcf + 0.5f);
@@ -461,7 +502,7 @@ static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) 
      * side needs it as much as the lit side; the dark_zero = 0 earthshine
      * branch ignores it, so that path stays bit-identical to the old
      * albedo-skipping dark pixel). */
-    float colf = (theta + MOON_TEX_LON_OFFSET) * c->per_deg;
+    float colf = (theta + c->tex_lon_offset) * c->per_deg;
     if (colf >= (float)c->alb_w) /* theta + 180 < 540: one wrap max */
         colf -= (float)c->alb_w;
     int col = (int)(colf + 0.5f);
@@ -487,7 +528,7 @@ static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) 
             idx = 0;
         else if (idx > 255)
             idx = 255;
-        float litv = MOON_TONE_LUT[idx] + earthshine(d);
+        float litv = c->tone_lut[idx] + earthshine(d, c->es_a, c->es_b, c->es_c);
         float darkv = (float)moon_backlit_night(A, lns);
         float t = lns <= -MOON_TERM_SOFT  ? 0.0f
                   : lns >= MOON_TERM_SOFT ? 1.0f
@@ -507,7 +548,7 @@ static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) 
             return;
         }
         /* dark_zero = 0: the earthshine dark side (the validated model). */
-        float out = MOON_TONE_LUT[0] + earthshine(d);
+        float out = c->tone_lut[0] + earthshine(d, c->es_a, c->es_b, c->es_c);
         c->row[x] = (uint8_t)(out < 0.0f ? 0.0f : (out > 255.0f ? 255.0f : out + 0.5f));
         return;
     }
@@ -519,7 +560,7 @@ static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) 
         idx = 0;
     else if (idx > 255)
         idx = 255;
-    float out = MOON_TONE_LUT[idx] + earthshine(d);
+    float out = c->tone_lut[idx] + earthshine(d, c->es_a, c->es_b, c->es_c);
     c->row[x] = (uint8_t)(out < 0.0f ? 0.0f : (out > 255.0f ? 255.0f : out + 0.5f));
 }
 
@@ -542,9 +583,10 @@ static __attribute__((always_inline)) inline void bake_px(bake_ctx_t *c, int x) 
  * load latency. */
 void moon_bake_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *frame, int size,
                     float radius, float cx, float cy, int alb_w, int alb_h, int y0, int y1, int dark_zero, float dk_sup,
-                    const moon_bake_ev_t *bev) {
+                    const moon_bake_ev_t *bev, const body_model_t *model) {
     if (!s_tbl_init)
         tables_build();
+    const body_model_t *m = resolve_model(model);
     const float per_deg = (float)alb_w / 360.0f;
     for (int y = y0; y < y1; y++) {
         bake_ctx_t c;
@@ -561,6 +603,11 @@ void moon_bake_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel
         c.dark_zero = dark_zero;
         c.dk_sup = dk_sup;
         c.bev = bev;
+        c.es_a = m->es_a;
+        c.es_b = m->es_b;
+        c.es_c = m->es_c;
+        c.tex_lon_offset = m->tex_lon_offset;
+        c.tone_lut = m->tone_lut;
         for (int x0 = 0; x0 < size; x0 += 4) {
             int n = size - x0;
             bake_px(&c, x0);
@@ -576,8 +623,8 @@ void moon_bake_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel
 
 void moon_bake(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *frame, int size,
                float radius, float cx, float cy, int alb_w, int alb_h, int dark_zero, float dk_sup,
-               const moon_bake_ev_t *bev) {
-    moon_bake_rows(g, albedo, grel, frame, size, radius, cx, cy, alb_w, alb_h, 0, size, dark_zero, dk_sup, bev);
+               const moon_bake_ev_t *bev, const body_model_t *model) {
+    moon_bake_rows(g, albedo, grel, frame, size, radius, cx, cy, alb_w, alb_h, 0, size, dark_zero, dk_sup, bev, model);
 }
 
 /* ---------------- constant-projection pass (the light-sleep dusk) ------
@@ -680,7 +727,13 @@ void moon_bake(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *g
  * spin advances. NULL = the lit map only (every non-dusk caller). */
 void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *map,
                          uint8_t *map_dark, int map_w, int map_h, int y0, int y1, int dark_zero, float dk_sup,
-                         const moon_bake_ev_t *bev) {
+                         const moon_bake_ev_t *bev, const body_model_t *model) {
+    /* The map carries the complete color, so only the earthshine + tone LUT
+     * are body-dependent here (the texture-lon offset is applied at the
+     * re-project, not in the map build). Resolved once, outside the loops. */
+    const body_model_t *m = resolve_model(model);
+    const double es_a = m->es_a, es_b = m->es_b, es_c = m->es_c;
+    const unsigned char *tone_lut = m->tone_lut;
     const float S0 = g->S[0], S1 = g->S[1], S2 = g->S[2];
     const float dlon = 2.0f * (float)M_PI / (float)map_w;
     const float cosd = cosf(dlon), sind = sinf(dlon);
@@ -752,12 +805,12 @@ void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon
                 if (dark_zero) {
                     out = (float)moon_backlit_night((float)arow[x], lns); /* the computed night side */
                 } else {
-                    out = MOON_TONE_LUT[0] + earthshine(d);
+                    out = tone_lut[0] + earthshine(d, es_a, es_b, es_c);
                 }
             } else {
                 lit = 1;
                 const int idx = (int)((float)arow[x] * L + 0.5f);
-                out = MOON_TONE_LUT[idx > 255 ? 255 : idx] + earthshine(d);
+                out = tone_lut[idx > 255 ? 255 : idx] + earthshine(d, es_a, es_b, es_c);
             }
             mrow[x] = (uint8_t)(out < 0.0f ? 0.0f : (out > 255.0f ? 255.0f : out + 0.5f));
             /* The dusk's lit-fade companion (see moon_reproject_rows): the
@@ -779,8 +832,8 @@ void moon_shade_map_rows(const moon_geom_t *g, const uint8_t *albedo, const moon
  * map_dark: see moon_shade_map_rows. */
 void moon_shade_map_build(const moon_geom_t *g, const uint8_t *albedo, const moon_grel_t *grel, uint8_t *map,
                           uint8_t *map_dark, int map_w, int map_h, int dark_zero, float dk_sup,
-                          const moon_bake_ev_t *bev) {
-    moon_shade_map_rows(g, albedo, grel, map, map_dark, map_w, map_h, 0, map_h, dark_zero, dk_sup, bev);
+                          const moon_bake_ev_t *bev, const body_model_t *model) {
+    moon_shade_map_rows(g, albedo, grel, map, map_dark, map_w, map_h, 0, map_h, dark_zero, dk_sup, bev, model);
 }
 
 /* One pixel of the re-projection: bake_px WITHOUT the lighting -- the
@@ -799,18 +852,21 @@ typedef struct {
     uint8_t *row;
     float radius, cx, v;
     float per_deg;
-    float lit_w; /* lit-side weight (1.0f = the lit map; 0.0f = the dark
-                    companion): only the LIT cells differ between the two
-                    maps (the dark cells are identical in both), so the lerp
-                    moves exactly the lit crescent. The dusk's "earth ray"
-                    complete-kill: the lit crescent slides along the disk's
-                    limb while the pole spins and lingers as a bright rim
-                    arc through the late frames -- the fade drives it to
-                    black over the spin (lit_w 1 -> 0, eased, the first half
-                    of the frames) so it is GONE by the endpoint (the final
-                    frame is the dk_kill bake, which the fade does not
-                    touch). lit_w = 1.0f and map_dark = NULL are the
-                    unmodified gather. */
+    double tex_lon_offset; /* body model: the texture column-0 longitude offset
+                              (deg); the re-project reads only this (the map
+                              carries the complete color) */
+    float lit_w;           /* lit-side weight (1.0f = the lit map; 0.0f = the dark
+                              companion): only the LIT cells differ between the two
+                              maps (the dark cells are identical in both), so the lerp
+                              moves exactly the lit crescent. The dusk's "earth ray"
+                              complete-kill: the lit crescent slides along the disk's
+                              limb while the pole spins and lingers as a bright rim
+                              arc through the late frames -- the fade drives it to
+                              black over the spin (lit_w 1 -> 0, eased, the first half
+                              of the frames) so it is GONE by the endpoint (the final
+                              frame is the dk_kill bake, which the fade does not
+                              touch). lit_w = 1.0f and map_dark = NULL are the
+                              unmodified gather. */
 } reproj_ctx_t;
 
 static __attribute__((always_inline)) inline void reproject_px(reproj_ctx_t *c, int x) {
@@ -834,7 +890,7 @@ static __attribute__((always_inline)) inline void reproject_px(reproj_ctx_t *c, 
      * (the visible disk there is fully d < dk_sup, all backlit in both). */
     float theta = atan2_deg(rx, ry);
     float row_frac = row_frac_interp(rz);
-    float colf = (theta + MOON_TEX_LON_OFFSET) * c->per_deg;
+    float colf = (theta + c->tex_lon_offset) * c->per_deg;
     if (colf >= (float)c->map_w)
         colf -= (float)c->map_w;
     int col = (int)(colf + 0.5f);
@@ -877,9 +933,11 @@ static __attribute__((always_inline)) inline void reproject_px(reproj_ctx_t *c, 
  * exactly the lit cells (the companion is identical there). The plain
  * gather is map_dark = NULL (or lit_w = 1.0f with it). */
 void moon_reproject_rows(const uint8_t *map, const uint8_t *map_dark, int map_w, int map_h, const moon_geom_t *g,
-                         uint8_t *frame, int size, float radius, float cx, float cy, int y0, int y1, float lit_w) {
+                         uint8_t *frame, int size, float radius, float cx, float cy, int y0, int y1, float lit_w,
+                         const body_model_t *model) {
     if (!s_tbl_init)
         tables_build();
+    const body_model_t *m = resolve_model(model);
     const float per_deg = (float)map_w / 360.0f;
     for (int y = y0; y < y1; y++) {
         reproj_ctx_t c;
@@ -893,6 +951,7 @@ void moon_reproject_rows(const uint8_t *map, const uint8_t *map_dark, int map_w,
         c.cx = cx;
         c.v = (cy - (float)y) / radius; /* v up: row 0 is top */
         c.per_deg = per_deg;
+        c.tex_lon_offset = m->tex_lon_offset;
         c.lit_w = lit_w;
         for (int x0 = 0; x0 < size; x0 += 4) {
             int n = size - x0;
@@ -908,6 +967,6 @@ void moon_reproject_rows(const uint8_t *map, const uint8_t *map_dark, int map_w,
 }
 
 void moon_reproject(const uint8_t *map, int map_w, int map_h, const moon_geom_t *g, uint8_t *frame, int size,
-                    float radius, float cx, float cy) {
-    moon_reproject_rows(map, NULL, map_w, map_h, g, frame, size, radius, cx, cy, 0, size, 1.0f);
+                    float radius, float cx, float cy, const body_model_t *model) {
+    moon_reproject_rows(map, NULL, map_w, map_h, g, frame, size, radius, cx, cy, 0, size, 1.0f, model);
 }

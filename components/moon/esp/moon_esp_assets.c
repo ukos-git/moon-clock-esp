@@ -98,7 +98,7 @@ static void build_relief_whole(int8_t *dem_tmp) {
         ESP_LOGE(TAG, "esp_partition_read failed (DEM, %u bytes)", (unsigned)dem_sz);
         return;
     }
-    moon_relief_build(dem_tmp, W, H, psram_gpack);
+    moon_relief_build(dem_tmp, W, H, psram_gpack, NULL);
     ESP_LOGI(TAG, "relief gradient cache built (%d KB packed) in %lld ms", (W * H * (int)sizeof(uint16_t)) / 1024,
              (long long)(esp_timer_get_time() - t0) / 1000);
 }

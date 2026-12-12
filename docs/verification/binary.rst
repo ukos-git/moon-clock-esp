@@ -8,14 +8,14 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,737,264 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
-The P4 binary is 1,898,336 B against 9216 K (80 % free), and the knob's is 1,500,192 B against 4096 K (64 % free).
+Today the S3 binary is 1,736,832 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
+The P4 binary is 1,898,384 B against 9216 K (80 % free), and the knob's is 1,499,664 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
 --------------------
 
-The sizes below come from the bench build trees, measured on 2026-12-02.
+The sizes below come from the bench build trees, measured on 2026-12-12.
 The three trees are configured at the ``0.2.0`` commitizen checkpoint.
 While the now-frame bakes, the boot shows the newest stored TF hour, or black when there is none (:doc:`the compute progress <../implementation/compute-progress>`).
 ``esp_new_jpeg`` stays linked into the app, because the TF hour cache decodes gray JPEGs with it.
@@ -41,19 +41,19 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,737,264 B (0x1a8230)
+     - 1,736,832 B (0x1a8080)
      - 2,097,152 B (2048 K)
-     - 359,888 B (17 %)
+     - 360,320 B (17 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,898,336 B (0x1cf760)
+     - 1,898,384 B (0x1cf790)
      - 9,437,184 B (9216 K)
-     - 7,538,848 B (80 %)
+     - 7,538,800 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,500,192 B (0x16e420)
+     - 1,499,664 B (0x16e210)
      - 4,194,304 B (4096 K)
-     - 2,694,112 B (64 %)
+     - 2,694,640 B (64 %)
 
 The S3's 17 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).

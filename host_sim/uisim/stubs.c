@@ -462,7 +462,7 @@ lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
         moon_geom_t g;
         moon_geometry(utc_epoch, &g);
         moon_bake(&g, moon_albedo(), moon_relief(), s_gray, MOON_PX, MOON_R, MOON_PX / 2.0f, MOON_PX / 2.0f, MOON_ALB_W,
-                  MOON_ALB_H, 1, 0.0f, NULL);
+                  MOON_ALB_H, 1, 0.0f, NULL, NULL);
         /* Observer view (mirrors moon_ui.c's fill leg): the north-up
          * bake is gathered through the parallactic angle of the stored
          * zone's reference city at the frame's epoch -- what the clock
