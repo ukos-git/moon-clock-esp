@@ -143,7 +143,7 @@ EXPECTED = {
            "UI_MOON_ORBIT_MAX_DEG", "UI_MOON_ORBIT_STEP_DEG",
            "UI_MOON_ORBIT_DEADZONE_DEG", "UI_MOON_ORBIT_LPF_ALPHA",
            "UI_MOON_OBSERVER_ENABLE", "UI_MOON_OBSERVER_SIGN",
-           "UI_MOON_OBSERVER_DEADBAND_DEG",
+           "UI_MOON_OBSERVER_DEADBAND_DEG", "UI_MARS_ENABLE",
            "UI_SCREEN_SWITCH_FADE"],
     "CLOCK": ["CLOCK_USE_PCF85063A", "CLOCK_TIME_FORMAT_24H", "CLOCK_TIME_FORMAT_12H",
               "CLOCK_DEFAULT_TIMEZONE", "CLOCK_NTP_SERVER",
@@ -316,7 +316,8 @@ def category(name: str, menu: str) -> str:
 CAT = {"alive": "alive", "clock-only": "silent", "dead": "dead",
        "configure": "configure", "registry": "registry", "s3-only": "s3-only"}
 EXPECTED_CAT = {
-    # 44 UI (the compute-progress repurpose retired UI_MOON_HOURLY_FADE_MS,
+    # 45 UI (the multi-body seam added UI_MARS_ENABLE; the compute-progress
+    # repurpose retired UI_MOON_HOURLY_FADE_MS,
     # UI_MOON_BAKE_REVEAL and TEST_BAKE_REVEAL_TRACE; the WoM wake added
     # four): nineteen are read by files every build compiles (actions.c,
     # screens.c, settings_store.c, and — fade — even the knob's own
@@ -343,6 +344,9 @@ EXPECTED_CAT = {
     # the knob reads the fade flag too: knob_moon_render.c gates its own
     # fade-to-black on it (shared-home parity)
     "UI_SCREEN_SWITCH_FADE": "alive",
+    # the BODY roller's #if gate in screens.c compiles on all three boards
+    # (the knob resolves the symbol to n and never shows the row)
+    "UI_MARS_ENABLE": "alive",
     # the observer view's three knobs: the knob's own producer (knob_ui.c)
     # gathers at the zone's city angle under it since 3c24316f
     "UI_MOON_OBSERVER_ENABLE": "alive", "UI_MOON_OBSERVER_SIGN": "alive",

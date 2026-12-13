@@ -1765,8 +1765,8 @@ build census counts. It has three panels:
 A configuration option is the product's cheapest component and its
 most numerous, and an option can be silent in four different ways.
 
-**Left: what each menu hands over.** The shared 60 entries sit under
-every bar: UI 44, CLOCK 9, MOON 1 and BOARD 6. The generator parses
+**Left: what each menu hands over.** The shared 61 entries sit under
+every bar: UI 45, CLOCK 9, MOON 1 and BOARD 6. The generator parses
 every name from the five first-party Kconfigs. The knob does not re-declare the board
 ``choice``. The shared ``components/board`` menu carries ``BOARD_S3``,
 ``BOARD_KNOB`` and ``BOARD_P4`` plus the three ``esp_hosted`` registry
@@ -1792,8 +1792,8 @@ ten Kconfig files.
   registry's if-clause parser;
 - pale-grey dots: read by nobody anywhere.
 
-**23 of the 44 UI entries and 1 of the 9 CLOCK entries compile to
-silence on the knob**, so 24 of the 60 entries the knob inherits are
+**23 of the 45 UI entries and 1 of the 9 CLOCK entries compile to
+silence on the knob**, so 24 of the 61 entries the knob inherits are
 clock-private. Five entries are dead letters across the whole repo:
 
 - the two ``CLOCK_TIME_FORMAT_*`` entries. The 12/24 h choice is made
@@ -1862,9 +1862,9 @@ parsed at figure time, and the generator refuses to draw when:
 The ladder shows three facts that no other ladder can.
 
 - **The menu is inverted against the product.** The smallest screen
-  (the knob, 360 px) carries the biggest menu: 88 entries against the
-  S3's 72 and the P4's 60. It adds 28 knob-native entries across its
-  five ``knob_*`` component menus, while **24 of the 60 shared entries
+  (the knob, 360 px) carries the biggest menu: 89 entries against the
+  S3's 73 and the P4's 61. It adds 28 knob-native entries across its
+  five ``knob_*`` component menus, while **24 of the 61 shared entries
   it inherits are clock-private** (amber). More than a quarter of the
   knob's menu compiles to nothing in the knob build.
 - **Silence comes in four kinds.**
