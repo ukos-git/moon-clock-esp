@@ -516,11 +516,6 @@ def _media_pipeline(app) -> None:
     _run(["bash", "host_sim/uisim/build.sh", "run", "--tour"], "build.sh run --tour")
     _copy_panel(s3_dir)
 
-    print("moonmedia: uisim S3 (466) — Mars home (the body seam)")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--body", "mars", "modem_sleep"],
-         "build.sh run --body mars modem_sleep")
-    _copy_mars_home(s3_dir, "home_s3.png")
-
     # The device composites read the uisim frames from out/ directly and
     # composite the 466 S3 set into the product photo — so they must run
     # while out/ still holds the S3 frames, BEFORE the P4 run overwrites
@@ -538,6 +533,14 @@ def _media_pipeline(app) -> None:
         _run([PY, "docs/gen_media.py"], "gen_media.py")
     else:
         print("moonmedia: skipping the mp4 set (set MEDIA_VIDEOS=1 to include it)")
+
+    # The Mars home capture runs AFTER the composites and the film: it
+    # overwrites out/modem_sleep.png, and those two read the S3 frames
+    # from out/ directly.
+    print("moonmedia: uisim S3 (466) — Mars home (the body seam)")
+    _run(["bash", "host_sim/uisim/build.sh", "run", "--body", "mars", "modem_sleep"],
+         "build.sh run --body mars modem_sleep")
+    _copy_mars_home(s3_dir, "home_s3.png")
 
     print("moonmedia: uisim P4 (720) — base screens")
     _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "720"], "build.sh run --panel 720")
