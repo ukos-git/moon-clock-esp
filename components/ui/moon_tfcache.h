@@ -38,6 +38,18 @@
  *     non-authoritative line -- it never invalidates the folder), so a
  *     boot without a trustworthy clock still prunes/serves on the last
  *     known new moon.
+ *   - The Mars day cache (multi-body): the SAME folder, DAY-keyed files
+ *     "d<day>.jpg" (key = epoch / 86400, baked at the day centre). The
+ *     "d" prefix is what keeps the two key spaces apart inside one
+ *     folder -- the Moon's "<hour>.jpg" format stays frozen, and a
+ *     folder-level body tag is not an option (wipe_sibling_folders()
+ *     would drop the other body's cache on every init). The day legs
+ *     (fetch_day / store_day / evict_days / list_days) are disjoint
+ *     from the hour legs by filename parse; their eviction floor is the
+ *     NEWER of one Martian synodic cycle back (~780 day frames) and the
+ *     opposition floor handed through tfcache_set_mars_floor() (also a
+ *     non-authoritative meta.txt line). Threading contract unchanged:
+ *     core-1 producer tasks only, one caller at a time.
  *
  * Threading: fetch()/store()/list_hours()/evict() run on the core-1
  * producer tasks -- the hourly refresh's producer (moon_hourly_task) and
@@ -104,6 +116,32 @@ bool tfcache_fetch(int64_t hour, uint8_t *gray_out, int S);
  * or failed (stats counted); a card-gone error flips ready to false.
  * Records enc/write time. Called from the hourly producer task only. */
 bool tfcache_store(int64_t hour, const uint8_t *gray, int S);
+
+/* The Mars day cache: the same folder, "d<day>.jpg" keys (day = epoch /
+ * 86400). Same contract as the hour legs above (miss = bake and store;
+ * write-through; silent fallback), same core-1 producer threading. */
+bool tfcache_fetch_day(int64_t day, uint8_t *gray_out, int S);
+bool tfcache_store_day(int64_t day, const uint8_t *gray, int S);
+
+/* Evict "d<day>.jpg" files below the Mars cache floor: the newer of one
+ * synodic cycle back from newest_day and the opposition floor set via
+ * tfcache_set_mars_floor(). The hour legs never touch day files and the
+ * day legs never touch hour files. */
+void tfcache_evict_days(int64_t newest_day);
+
+/* The MARS OPPOSITION at or before "now", as a day key (epoch / 86400);
+ * -1 = no trustworthy clock. Persisted into meta.txt (non-authoritative)
+ * and applied as a floor by evict_days()/list_days(): the Mars cache
+ * holds at most one synodic period of day frames, cleared at each
+ * opposition. Call from a core-1 producer (the scan is cheap: one
+ * golden-section bracket over the mean ephemeris). */
+void tfcache_set_mars_floor(int64_t day);
+
+/* Enumerate the cached days into out[] ASCENDING, clamped to the same
+ * Mars floor as evict_days() (a clock jump never replays
+ * pre-opposition survivors). Returns the count (0 = cold folder; size
+ * out[] for TF_MAX_DAYS = 800). */
+int tfcache_list_days(int64_t *out, int max);
 
 /* Evict files below the cache floor: the newer of one synodic cycle back
  * from newest_hour (hour * 3600) and the new-moon floor set via

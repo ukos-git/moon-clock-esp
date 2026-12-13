@@ -71,6 +71,8 @@ static const char *TAG = "tfcache";
 #define CACHE_ROOT BSP_SD_MOUNT_POINT "/moon_cache"
 #define SYNODIC_S ((int64_t)(29.53 * 86400)) /* one synodic cycle, seconds */
 #define TF_MAX_HOURS 709                     /* ceil(29.53 d / 1 h) + slack */
+#define TF_MAX_DAYS 800                      /* ceil(779.94 d / 1 d) + slack (the Mars day cache) */
+#define MARS_SYNODIC_D 780                   /* one Martian synodic cycle in days (779.94) */
 #define PROBE_TOL 24                         /* gray round-trip max |diff|  */
 
 static volatile bool s_ready;
@@ -103,6 +105,14 @@ static int64_t s_nm_hour = -1;    /* NEW MOON floor (producers set it; -1  \
                                    * "cleared on each new moon". Rides      \
                                    * meta.txt as a NON-authoritative line. \
                                    */
+static int64_t s_mars_day = -1;   /* MARS opposition floor (producers set  \
+                                   * it; -1 = unknown). The DAY-key evict/ \
+                                   * list clamp to it -- "cleared at each  \
+                                   * opposition". Rides meta.txt as a      \
+                                   * NON-authoritative line (mars_floor).  \
+                                   */
+static int64_t s_max_day;         /* newest DAY key stored this boot       */
+static int64_t s_last_evict_day;  /* day basis of the last day eviction    */
 static int s_albedo_w;            /* init args, kept so the floor change    \
                                    * can rewrite meta.txt                   \
                                    */
@@ -144,6 +154,13 @@ static int mkdir_p(const char *path) {
 
 static void hour_path(int64_t hour, char *out, size_t n) { snprintf(out, n, "%s/%lld.jpg", s_dir, (long long)hour); }
 
+/* The Mars day cache's key space: "d<day>.jpg". The "d" prefix is what
+ * keeps day keys from colliding with the Moon's bare "<hour>.jpg" hour
+ * keys inside the SAME folder -- a folder-level body tag is not an
+ * option, wipe_sibling_folders() would drop the other body's cache on
+ * every init. The Moon's hour format stays frozen. */
+static void day_path(int64_t day, char *out, size_t n) { snprintf(out, n, "%s/d%lld.jpg", s_dir, (long long)day); }
+
 /* Recursive delete, depth-bounded (the cache tree is 2 levels). */
 static void rmrf(const char *path, int depth) {
     if (depth <= 0)
@@ -179,6 +196,21 @@ static bool parse_hour_name(const char *name, int64_t *hour) {
     return true;
 }
 
+/* Parse "d<day>.jpg" -> day (false on any other name). The two parsers
+ * are disjoint by construction: an hour name never starts with "d" and
+ * a day name never parses as a bare number -- so the hour legs (evict,
+ * list, count) and the day legs never touch each other's files. */
+static bool parse_day_name(const char *name, int64_t *day) {
+    if (name[0] != 'd')
+        return false;
+    char *end = NULL;
+    long long v = strtoll(name + 1, &end, 10);
+    if (end == name + 1 || strcmp(end, ".jpg") != 0)
+        return false;
+    *day = (int64_t)v;
+    return true;
+}
+
 /* Number of "<hour>.jpg" hours cached in path (the warm-folder verdict).
  * Cheap: one FAT readdir of a folder bounded by TF_MAX_HOURS entries, and
  * only ever on the exists path of init. */
@@ -210,37 +242,45 @@ static void meta_write(const char *dir, int bake_px, int albedo_w, bool relief) 
         ESP_LOGW(TAG, "meta write open failed (%d)", errno);
         return;
     }
-    /* The new_moon line rides along but is NOT one of the six
-     * authoritative keys: it is cache policy state, never a reason to
-     * wipe the folder (meta_matches ignores unknown keys). */
-    fprintf(f, "calcver=%s\ntarget=%s\nbake_px=%d\nmoon_albedo_w=%d\nrelief=%d\njpeg_q=%d\nnew_moon=%lld\n",
-            MOON_CALC_VER, CONFIG_IDF_TARGET, bake_px, albedo_w, relief ? 1 : 0, CONFIG_UI_MOON_TFCACHE_JPEG_Q,
-            (long long)s_nm_hour);
+    /* The new_moon and mars_floor lines ride along but are NOT part of
+     * the six authoritative keys: they are cache policy state, never a
+     * reason to wipe the folder (meta_matches ignores unknown keys). */
+    fprintf(
+        f,
+        "calcver=%s\ntarget=%s\nbake_px=%d\nmoon_albedo_w=%d\nrelief=%d\njpeg_q=%d\nnew_moon=%lld\nmars_floor=%lld\n",
+        MOON_CALC_VER, CONFIG_IDF_TARGET, bake_px, albedo_w, relief ? 1 : 0, CONFIG_UI_MOON_TFCACHE_JPEG_Q,
+        (long long)s_nm_hour, (long long)s_mars_day);
     fclose(f);
 }
 
-/* The persisted new-moon floor from meta.txt (-1 when absent/older file
- * -- the synodic cap then alone bounds the window). */
-static int64_t meta_read_new_moon(const char *dir) {
+/* The persisted floor line from meta.txt (-1 when absent/older file --
+ * the synodic cap then alone bounds the window). */
+static int64_t meta_read_floor(const char *dir, const char *key) {
     char path[128];
     snprintf(path, sizeof(path), "%s/meta.txt", dir);
     FILE *f = fopen(path, "r");
     if (!f)
         return -1;
-    int64_t hour = -1;
+    int64_t val = -1;
     char line[80];
+    const size_t klen = strlen(key);
     while (fgets(line, sizeof(line), f)) {
-        if (!strncmp(line, "new_moon=", 9)) {
+        if (!strncmp(line, key, klen) && line[klen] == '=') {
             char *end = NULL;
-            long long v = strtoll(line + 9, &end, 10);
-            if (end != line + 9)
-                hour = (int64_t)v;
+            long long v = strtoll(line + klen + 1, &end, 10);
+            if (end != line + klen + 1)
+                val = (int64_t)v;
             break;
         }
     }
     fclose(f);
-    return hour;
+    return val;
 }
+
+/* The persisted new-moon floor (hour key) and the Mars opposition floor
+ * (day key) from meta.txt. */
+static int64_t meta_read_new_moon(const char *dir) { return meta_read_floor(dir, "new_moon"); }
+static int64_t meta_read_mars_floor(const char *dir) { return meta_read_floor(dir, "mars_floor"); }
 
 /* true when an existing meta.txt matches the live values exactly (all
  * six keys present); false also on a missing/unreadable/partial file --
@@ -469,9 +509,11 @@ esp_err_t tfcache_init(int bake_px, int moon_px, int albedo_w, bool relief) {
         rmrf(s_dir, 3);
         exists = false;
     }
-    /* The persisted new-moon floor survives a boot WITHOUT a trustworthy
-     * clock: a fresh folder (wipe/creation) restarts with none. */
+    /* The persisted floors (new moon / Mars opposition) survive a boot
+     * WITHOUT a trustworthy clock: a fresh folder (wipe/creation)
+     * restarts with none. */
     s_nm_hour = exists ? meta_read_new_moon(s_dir) : -1;
+    s_mars_day = exists ? meta_read_mars_floor(s_dir) : -1;
     if (!exists) {
         if (mkdir_p(s_dir) != 0 || mkdir_p(CACHE_ROOT) != 0) {
             tfcache_disable("mkdir fail");
@@ -539,11 +581,9 @@ void tfcache_disable(const char *reason) {
     ESP_LOGW(TAG, "cache off for this boot: %s (the hourly refresh bakes on-device)", reason ? reason : "?");
 }
 
-bool tfcache_fetch(int64_t hour, uint8_t *gray_out, int S) {
-    if (!s_ready || S != s_px || !s_enc_out)
-        return false;
-    char path[128];
-    hour_path(hour, path, sizeof(path));
+/* The decode leg, key-agnostic: the hour and day fetches share it
+ * (stat + size check + read + JPEG decode into gray_out). */
+static bool tfcache_fetch_path(const char *path, uint8_t *gray_out, int S) {
     struct stat st;
     if (stat(path, &st) != 0) {
         s_st.misses++;
@@ -615,7 +655,26 @@ bool tfcache_fetch(int64_t hour, uint8_t *gray_out, int S) {
     return ok;
 }
 
-bool tfcache_store(int64_t hour, const uint8_t *gray, int S) {
+bool tfcache_fetch(int64_t hour, uint8_t *gray_out, int S) {
+    if (!s_ready || S != s_px || !s_enc_out)
+        return false;
+    char path[128];
+    hour_path(hour, path, sizeof(path));
+    return tfcache_fetch_path(path, gray_out, S);
+}
+
+bool tfcache_fetch_day(int64_t day, uint8_t *gray_out, int S) {
+    if (!s_ready || S != s_px || !s_enc_out)
+        return false;
+    char path[128];
+    day_path(day, path, sizeof(path));
+    return tfcache_fetch_path(path, gray_out, S);
+}
+
+/* The encode+write leg, key-agnostic: the hour and day stores share it
+ * (gray -> JPEG in the probed format + the write; the callers own the
+ * key-space bookkeeping and the auto-evict cadence). */
+static bool tfcache_write_path(const char *path, const uint8_t *gray, int S) {
     if (!s_ready || S != s_px || !s_enc_in || !s_enc_out)
         return false;
     int in_bytes;
@@ -655,11 +714,9 @@ bool tfcache_store(int64_t hour, const uint8_t *gray, int S) {
     s_st.enc_us += esp_timer_get_time() - t0;
     if (!ok) {
         s_st.put_fails++;
-        ESP_LOGD(TAG, "encode failed (hour %lld)", (long long)hour);
+        ESP_LOGD(TAG, "encode failed (%s)", path);
         return false;
     }
-    char path[128];
-    hour_path(hour, path, sizeof(path));
     t0 = esp_timer_get_time();
     FILE *f = fopen(path, "wb");
     if (!f) {
@@ -679,10 +736,31 @@ bool tfcache_store(int64_t hour, const uint8_t *gray, int S) {
     }
     s_st.puts++;
     s_st.bytes_written += out_len;
+    return true;
+}
+
+bool tfcache_store(int64_t hour, const uint8_t *gray, int S) {
+    char path[128];
+    hour_path(hour, path, sizeof(path));
+    if (!tfcache_write_path(path, gray, S))
+        return false;
     if (hour > s_max_hour) {
         s_max_hour = hour;
         if (s_max_hour - s_last_evict_hour > 24) /* one scan per day of new hours */
             tfcache_evict(s_max_hour);
+    }
+    return true;
+}
+
+bool tfcache_store_day(int64_t day, const uint8_t *gray, int S) {
+    char path[128];
+    day_path(day, path, sizeof(path));
+    if (!tfcache_write_path(path, gray, S))
+        return false;
+    if (day > s_max_day) {
+        s_max_day = day;
+        if (s_max_day - s_last_evict_day > 1) /* one scan per day of new days */
+            tfcache_evict_days(s_max_day);
     }
     return true;
 }
@@ -736,6 +814,56 @@ void tfcache_set_new_moon_floor(int64_t hour) {
     ESP_LOGI(TAG, "new-moon floor: hour %lld", (long long)hour);
 }
 
+/* The Mars day cache floor (day key): the NEWER of one synodic cycle
+ * back from newest_day and the opposition floor the producers supply.
+ * "Cleared at each opposition, at most one synodic period (~780 day
+ * frames)" -- both caps in one place. */
+static int64_t mars_cache_floor(int64_t newest_day) {
+    int64_t floor_day = newest_day - MARS_SYNODIC_D;
+    if (s_mars_day >= 0 && s_mars_day > floor_day)
+        floor_day = s_mars_day;
+    return floor_day;
+}
+
+void tfcache_evict_days(int64_t newest_day) {
+    if (!s_ready)
+        return;
+    int64_t floor_day = mars_cache_floor(newest_day);
+    int64_t t0 = esp_timer_get_time();
+    DIR *d = opendir(s_dir);
+    if (!d) {
+        tfcache_disable("dir gone");
+        return;
+    }
+    struct dirent *e;
+    char path[192];
+    int64_t day;
+    while ((e = readdir(d)) != NULL) {
+        if (!parse_day_name(e->d_name, &day) || day >= floor_day)
+            continue;
+        snprintf(path, sizeof(path), "%.90s/%.60s", s_dir, e->d_name); /* day keys are <= 16 chars */
+        if (unlink(path) == 0)
+            s_st.evict_del++;
+    }
+    closedir(d);
+    s_st.evict_us += esp_timer_get_time() - t0;
+    s_last_evict_day = newest_day;
+}
+
+void tfcache_set_mars_floor(int64_t day) {
+    if (day == s_mars_day)
+        return; /* the value is stable within a cycle: the producers may
+                 * call it every day, the meta rewrite only ever fires on
+                 * the opposition crossing */
+    s_mars_day = day;
+    if (s_ready)
+        meta_write(s_dir, s_px, s_albedo_w, s_relief); /* persists the policy
+                                                        * across boots (the
+                                                        * line is not an
+                                                        * authoritative key) */
+    ESP_LOGI(TAG, "mars floor: day %lld", (long long)day);
+}
+
 static int cmp_hour(const void *a, const void *b) {
     int64_t ha = *(const int64_t *)a, hb = *(const int64_t *)b;
     return (ha > hb) - (ha < hb);
@@ -773,6 +901,45 @@ int tfcache_list_hours(int64_t *out, int max) {
         if (out[i] >= floor_hour)
             out[kept++] = out[i];
     qsort(out, (size_t)kept, sizeof(out[0]), cmp_hour);
+    return kept;
+}
+
+static int cmp_day(const void *a, const void *b) {
+    int64_t da = *(const int64_t *)a, db = *(const int64_t *)b;
+    return (da > db) - (da < db);
+}
+
+int tfcache_list_days(int64_t *out, int max) {
+    if (!s_ready || !out || max <= 0)
+        return 0;
+    int n = 0;
+    int64_t newest = -1;
+    DIR *d = opendir(s_dir);
+    if (!d) {
+        tfcache_disable("dir gone");
+        return 0;
+    }
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        int64_t day;
+        if (!parse_day_name(e->d_name, &day))
+            continue;
+        if (day > newest)
+            newest = day;
+        if (n < max)
+            out[n++] = day;
+    }
+    closedir(d);
+    if (n == 0)
+        return 0;
+    /* Clamp to the Mars floor once the newest key is known (a clock jump
+     * must never replay pre-opposition / older-than-one-cycle survivors). */
+    int64_t floor_day = mars_cache_floor(newest);
+    int kept = 0;
+    for (int i = 0; i < n; i++)
+        if (out[i] >= floor_day)
+            out[kept++] = out[i];
+    qsort(out, (size_t)kept, sizeof(out[0]), cmp_day);
     return kept;
 }
 

@@ -1166,7 +1166,10 @@ static volatile bool s_hourly_start;          /* the probe armed a cycle; the ti
 static volatile bool s_hourly_baking;         /* core-1 producer running */
 static volatile bool s_hourly_done;           /* producer filled s_rgb: the tick shows it */
 static volatile bool s_hourly_failed;         /* producer could not produce: old frame stays up */
-static volatile int64_t s_hourly_epoch;       /* the hour-centre epoch being produced */
+static volatile int64_t s_hourly_epoch;       /* the hour/day-centre epoch being produced */
+static volatile bool s_hourly_force;          /* the Mars ev_change arm: force the bake
+                                               * (a stored day frame carries the OLD event
+                                               * tint; a fetch hit here would show it) */
 static volatile int s_hourly_event_sig;       /* signature to commit on show (s_baked_event) */
 static volatile int s_hourly_src;             /* 1 = TF hour cache, 0 = baked (log only) */
 static volatile int64_t s_hourly_deadline_ms; /* esp_timer ms; the 5 s budget */
@@ -1810,7 +1813,15 @@ static void moon_hourly_task(void *arg) {
     (void)arg;
     bool produced = false;
     const int64_t epoch = s_hourly_epoch;
-    const int64_t hour = epoch / 3600;
+#if CONFIG_UI_MARS_ENABLE
+    /* The Mars cycle rides this producer at the DAY centre (the day tick
+     * arms it): the TF key space is then days, not hours (the Mars day
+     * cache). */
+    const bool mars = (s_body == BODY_MARS);
+#else
+    const bool mars = false;
+#endif
+    const int64_t key = mars ? epoch / 86400 : epoch / 3600; /* TF key: day | hour */
     int64_t t0 = esp_timer_get_time();
     /* Classify the hour-centre instant: this sets the gray->RGB565 tint LUT
      * the publish below reads AND yields the blood-moon occlusion for a
@@ -1829,24 +1840,44 @@ static void moon_hourly_task(void *arg) {
                         * refresh otherwise) -- never on the boot task
                         * itself */
         s_tf_ready = true;
-        tfcache_init(MOON_PX, MOON_PX, MOON_ALB_W, moon_relief() != NULL);
+        int abw, abh;
+        body_alb_dims(&abw, &abh); /* the body's albedo width rides meta.txt */
+        tfcache_init(MOON_PX, MOON_PX, abw, body_relief() != NULL);
         if (tfcache_ready())
             tfcache_fetch_buf_alloc();
     }
     if (tfcache_ready()) {
-        /* Cache policy every hour (user 2026-11-14): everything older
-         * than the last NEW MOON is cleared, on top of the
-         * one-synodic-month cap. The ephemeris scan runs HERE (core 1)
-         * so a board that never reboots still prunes at the new-moon
-         * crossing -- memoized across the synodic month (see
+        /* Cache policy every cycle (user 2026-11-14 for the hours; the
+         * Mars day cache rides the same legs with day keys): everything
+         * older than the body's floor is cleared, on top of the
+         * one-synodic-cycle cap. The ephemeris scan runs HERE (core 1)
+         * so a board that never reboots still prunes at the crossing --
+         * the Moon's is memoized across the synodic month (see
          * new_moon_epoch_cached: the old ~8.2 s scan on EVERY cycle blew
-         * the 5 s budget every hour, bench 2026-11-14); the meta rewrite
-         * behind the setter fires only on the crossing itself. */
-        tfcache_set_new_moon_floor(new_moon_epoch_cached(epoch) / 3600);
-        tfcache_evict(hour);
+         * the 5 s budget every hour, bench 2026-11-14); the Mars
+         * opposition scan is one golden-section bracket (cheap -- called
+         * straight); the meta rewrite behind the setters fires only on
+         * the crossing itself. */
+#if CONFIG_UI_MARS_ENABLE
+        if (mars) {
+            tfcache_set_mars_floor(mars_opposition_before(epoch) / 86400);
+            tfcache_evict_days(key);
+        } else
+#endif
+        {
+            tfcache_set_new_moon_floor(new_moon_epoch_cached(epoch) / 3600);
+            tfcache_evict(key);
+        }
     }
-    if (tfcache_ready() && tfcache_fetch(hour, s_hourly_gray, MOON_PX))
-        fetched = true; /* gray8 is LUT-independent; the tint LUT above covers it */
+    if (tfcache_ready() && !s_hourly_force) {
+#if CONFIG_UI_MARS_ENABLE
+        if (mars)
+            fetched = tfcache_fetch_day(key, s_hourly_gray, MOON_PX);
+        else
+#endif
+            fetched = tfcache_fetch(key, s_hourly_gray, MOON_PX);
+    }
+    /* gray8 is LUT-independent; the tint LUT above covers it */
 #endif
     if (!fetched) {
         moon_geom_t g;
@@ -1879,8 +1910,16 @@ static void moon_hourly_task(void *arg) {
         }
 #if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
         if (tfcache_ready()) {
-            tfcache_store(hour, s_hourly_gray, MOON_PX); /* write-through */
-            tfcache_evict(hour);                         // drop hours older than the window
+#if CONFIG_UI_MARS_ENABLE
+            if (mars) {
+                tfcache_store_day(key, s_hourly_gray, MOON_PX); /* write-through */
+                tfcache_evict_days(key);                        // drop days older than the window
+            } else
+#endif
+            {
+                tfcache_store(key, s_hourly_gray, MOON_PX); /* write-through */
+                tfcache_evict(key);                         // drop hours older than the window
+            }
         }
 #endif
     }
@@ -1898,7 +1937,7 @@ static void moon_hourly_task(void *arg) {
     produced = true;
     s_hourly_baking = false;
     s_hourly_done = produced; /* the tick's done leg shows + commits on show */
-    ESP_LOGI(TAG, "hourly frame: hour %lld src=%s %lldms", (long long)hour, fetched ? "tf" : "bake",
+    ESP_LOGI(TAG, "hourly frame: %s %lld src=%s %lldms", mars ? "day" : "hour", (long long)key, fetched ? "tf" : "bake",
              (long long)((esp_timer_get_time() - t0) / 1000));
     vTaskDelete(NULL);
 }
@@ -2311,6 +2350,7 @@ static bool boot_publish(int64_t center) {
 }
 
 #define BOOT_MAX_HOURS 709       /* mirrors tfcache's TF_MAX_HOURS cap */
+#define BOOT_MAX_DAYS 800        /* mirrors tfcache's TF_MAX_DAYS cap (the Mars day cache) */
 #define BOOT_CLOCK_WAIT_MS 30000 /* cold-boot clock wait (the day-tick is the backstop) */
 
 /* The core-1 boot producer: the first frame + the live now-bake (the
@@ -2319,16 +2359,16 @@ static bool boot_publish(int64_t center) {
  * core 1 (IDLE1 unwatched), the hourly/rebake priority. It NEVER
  * touches the panel -- every frame goes out through s_rgb_mtx and the
  * tick's atomic show. Sequence:
- *   1. The OLD frame: the newest stored TF hour (the hourly refresh's
- *      cache -- one synodic month of neutral hour frames), published as
- *      ONE atomic whole-panel show (the 2026-11-14 old-frame-then-
- *      atomic posture: a complete historic frame, never a partial
- *      one). The card mounts LAZILY here (a card-less boot pays ~1 s
- *      of probe timeout -- the only boot path that touches the SD
- *      bus); with no card / no stored hour the panel keeps its boot
- *      black. The cache policy rides on it (new-moon floor + evict,
- *      memoized; it prunes the card for the NEXT boot and persists
- *      into meta.txt).
+ *   1. The OLD frame: the newest stored TF frame (the Moon's hour cache
+ *      -- one synodic month of neutral hour frames; the Mars day cache's
+ *      newest day), published as ONE atomic whole-panel show (the
+ *      2026-11-14 old-frame-then-atomic posture: a complete historic
+ *      frame, never a partial one). The card mounts LAZILY here (a
+ *      card-less boot pays ~1 s of probe timeout -- the only boot path
+ *      that touches the SD bus); with no card / no stored frame the
+ *      panel keeps its boot black. The cache policy rides on it (the
+ *      body's floor + evict, memoized for the Moon; it prunes the card
+ *      for the NEXT boot and persists into meta.txt).
  *   2. The NOW-frame: the current phase baked into the SAME bounce
  *      (moon_bake_progress strips + the rows watermark the seconds
  *      arc reads as the progress bar -- the compute section). No
@@ -2347,39 +2387,54 @@ static void moon_boot_bake_task(void *arg) {
     const int64_t t0 = esp_timer_get_time();
     bool have_old = false;
 #if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
-    /* 1. the old frame (the newest stored hour). MOON-ONLY: the TF
-     * cache is the hourly refresh's Moon-hour cache (the Mars day cache
-     * lands with the Phase 4 media sweep) -- a Mars boot skips this leg
-     * (the panel keeps its boot black until the now-frame lands, the
-     * card-less posture) and leaves the cache uninitialized (the hourly
-     * producer, Moon-only, mounts it lazily on its next cycle). */
-    if (s_body == BODY_MOON && !s_tf_ready) { /* lazy: the card mounts on
-                                               * the first producer to run
-                                               * -- never on the boot task
-                                               * itself */
+    /* 1. the old frame (the newest stored TF frame -- the Moon's hour
+     * cache, the Mars day cache; one key space per body, "d"-prefixed
+     * days beside the bare hour files). The card mounts LAZILY here (a
+     * card-less boot pays ~1 s of probe timeout -- the only boot path
+     * that touches the SD bus); with no card / no stored frame the panel
+     * keeps its boot black. */
+    if (!s_tf_ready) { /* lazy: the card mounts on the first producer to
+                        * run -- never on the boot task itself */
         s_tf_ready = true;
-        tfcache_init(MOON_PX, MOON_PX, MOON_ALB_W, moon_relief() != NULL);
+        int abw, abh;
+        body_alb_dims(&abw, &abh); /* the body's albedo width rides meta.txt */
+        tfcache_init(MOON_PX, MOON_PX, abw, body_relief() != NULL);
         if (tfcache_ready())
             tfcache_fetch_buf_alloc();
     }
-    if (s_body == BODY_MOON && tfcache_ready() && s_hourly_gray) {
-        int64_t *hours = heap_caps_malloc(BOOT_MAX_HOURS * sizeof(int64_t), MALLOC_CAP_SPIRAM);
-        const int n = hours ? tfcache_list_hours(hours, BOOT_MAX_HOURS) : 0;
+    if (tfcache_ready() && s_hourly_gray) {
+        bool mars = false;
+#if CONFIG_UI_MARS_ENABLE
+        mars = (s_body == BODY_MARS);
+#endif
         int64_t newest = 0;
-        for (int i = 0; i < n; i++)
-            if (hours[i] > newest)
-                newest = hours[i];
-        free(hours);
+        if (mars) {
+            int64_t *days = heap_caps_malloc(BOOT_MAX_DAYS * sizeof(int64_t), MALLOC_CAP_SPIRAM);
+            const int n = days ? tfcache_list_days(days, BOOT_MAX_DAYS) : 0;
+            for (int i = 0; i < n; i++)
+                if (days[i] > newest)
+                    newest = days[i];
+            free(days);
+        } else {
+            int64_t *hours = heap_caps_malloc(BOOT_MAX_HOURS * sizeof(int64_t), MALLOC_CAP_SPIRAM);
+            const int n = hours ? tfcache_list_hours(hours, BOOT_MAX_HOURS) : 0;
+            for (int i = 0; i < n; i++)
+                if (hours[i] > newest)
+                    newest = hours[i];
+            free(hours);
+        }
         if (newest > 0) {
             moon_gray565_set_event(NULL); /* neutral LUT: stored grays are
                                            * event-independent; the final
                                            * publish re-sets the bake's LUT */
-            if (tfcache_fetch(newest, s_hourly_gray, MOON_PX) && boot_publish(newest * 3600 + 1800)) {
+            const bool got = mars ? tfcache_fetch_day(newest, s_hourly_gray, MOON_PX)
+                                  : tfcache_fetch(newest, s_hourly_gray, MOON_PX);
+            if (got && boot_publish(mars ? newest * 86400 + 43200 : newest * 3600 + 1800)) {
                 have_old = true;
-                ESP_LOGI(TAG, "boot: old frame up (stored hour %lld, %lld ms)", (long long)newest,
+                ESP_LOGI(TAG, "boot: old frame up (stored %s %lld, %lld ms)", mars ? "day" : "hour", (long long)newest,
                          (long long)((esp_timer_get_time() - t0) / 1000));
             } else {
-                ESP_LOGW(TAG, "boot: stored hour %lld unfetchable; boot black", (long long)newest);
+                ESP_LOGW(TAG, "boot: stored %s %lld unfetchable; boot black", mars ? "day" : "hour", (long long)newest);
             }
             /* Cache policy at the crossing (the hourly producer's leg,
              * memoized): prune for the next boot + persist into meta.
@@ -2392,8 +2447,16 @@ static void moon_boot_bake_task(void *arg) {
              * cannot pull the frame. */
             int64_t now0 = 0;
             if (clock_get_utc_epoch(&now0) == ESP_OK) {
-                tfcache_set_new_moon_floor(new_moon_epoch_cached(now0) / 3600);
-                tfcache_evict(now0 / 3600);
+#if CONFIG_UI_MARS_ENABLE
+                if (mars) {
+                    tfcache_set_mars_floor(mars_opposition_before(now0) / 86400);
+                    tfcache_evict_days(now0 / 86400);
+                } else
+#endif
+                {
+                    tfcache_set_new_moon_floor(new_moon_epoch_cached(now0) / 3600);
+                    tfcache_evict(now0 / 3600);
+                }
             }
         }
     }
@@ -3374,12 +3437,38 @@ void moon_ui_day_tick(void) {
      * (the blood bite rides the hour-centre bake). Taking the hour here
      * skips the competing day/event re-bake for it. */
     const bool hourly = moon_hourly_probe(now);
-    if (!new_day && !ev_change && !hourly)
+#if CONFIG_UI_MARS_ENABLE
+    /* Mars: the daily cycle IS the cadence (multi-body plan §4) -- the
+     * day rollover or the event-signature change arms the hourly
+     * machinery's producer at the DAY CENTRE epoch; its TF legs are
+     * day-keyed (the Mars day cache). An ev_change-only arm force-bakes:
+     * a stored day frame carries the OLD event tint, and a fetch hit here
+     * would show it instead of the new one. The gates mirror the hourly
+     * probe's (a moon screen, awake, no other pipeline); without the
+     * bounce or with a gate up the cycle falls through to the plain
+     * deferred re-bake, exactly like the Moon's non-hourly path. */
+    const bool mars_daily = (s_body == BODY_MARS) && (new_day || ev_change) && s_hourly_gray && s_moon_screen &&
+                            !clock_is_idle() && !s_orbit_baking && !s_orbit_sweeping && !s_rebake_baking &&
+                            !s_fade_pending && !s_fade_busy;
+    if (mars_daily)
+        s_hourly_force = !new_day;
+#endif
+    if (!new_day && !ev_change && !hourly
+#if CONFIG_UI_MARS_ENABLE
+        && !mars_daily
+#endif
+    )
         return;
     ESP_LOGI(TAG, "deferring moon re-bake (new day=%d event sig=%d->%d)", new_day, s_baked_event,
              moon_event_signature(&ev));
     s_baked_day = day;
-    if (!hourly)
+#if CONFIG_UI_MARS_ENABLE
+    if (mars_daily) {
+        s_hourly_epoch = day * 86400 + 43200; /* the day centre: the stable TF day key */
+        s_hourly_start = true;                /* the tick's start leg spawns the producer */
+    } else
+#endif
+        if (!hourly)
         moon_rebake_request(now);
 }
 
@@ -3596,6 +3685,8 @@ static void fade_ramp(int from_pct, int to_pct, int ms) {
  * cycle, or the sleep hand-off): nothing to do -- s_rgb still holds the
  * last complete frame, which is exactly what the panel shows. */
 static void moon_hourly_finish(int show_new) {
+    s_hourly_force = false; /* the force-bake flag lives for one cycle (a
+                             * failed one must not leak it into the next) */
     if (!show_new)
         return;
     moon_invalidate_all();
