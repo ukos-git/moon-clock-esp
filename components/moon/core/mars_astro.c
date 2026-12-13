@@ -20,6 +20,7 @@
  * eclipse events; the shadow_* fields are zeroed and Mars always bakes
  * with bev = NULL).
  */
+#include "body.h"
 #include "erfa.h" /* eraEpv00, eraPlan94 (vendored, public domain) */
 #include "mars_consts.h"
 #include "moon.h"
@@ -201,4 +202,26 @@ void mars_geometry(int64_t utc_epoch, moon_geom_t *g) {
     g->phase_angle_deg = (float)(acos(cos_i) * RAD2DEG);
     g->illum = (float)((1.0 + cos_i) / 2.0);
     g->distance_km = (float)(sqrt(mg[0] * mg[0] + mg[1] * mg[1] + mg[2] * mg[2]) * AU_KM);
+}
+
+/* The Mars bake/render model (body.h): built from the exact MARS_*
+ * defines of the generated mars_consts.h -- the Mars mirror of the
+ * Moon's s_moon_model in moon_bake.c. The field types match the literals
+ * (double es / DEM bounds / tex offset, float radius), so the bake
+ * evaluates them exactly as the Mars bake's own constants. ES = 0 (no
+ * earthshine: another body's dark side is pure black); the tone LUT is
+ * the neutral identity (mars_consts.h). */
+const body_model_t *mars_body_model(void) {
+    static const body_model_t m = {
+        .radius_m = (float)MARS_RADIUS_M,
+        .dem_steps = MARS_DEM_STEPS,
+        .dem_min_m = MARS_DEM_MIN_M,
+        .dem_max_m = MARS_DEM_MAX_M,
+        .es_a = MARS_ES_A,
+        .es_b = MARS_ES_B,
+        .es_c = MARS_ES_C,
+        .tex_lon_offset = MARS_TEX_LON_OFFSET,
+        .tone_lut = MARS_TONE_LUT,
+    };
+    return &m;
 }

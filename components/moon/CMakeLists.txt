@@ -30,6 +30,7 @@ idf_component_register(
         core/moon_render.c
         core/moon_fixp.c
         core/moon_event.c
+        core/mars_event.c
         core/erfa/moon98.c
         core/erfa/epv00.c
         core/erfa/s2pv.c
@@ -44,6 +45,7 @@ idf_component_register(
         core/erfa/plan94.c
         core/erfa/anpm.c
         esp/moon_esp_assets.c
+        esp/mars_esp_assets.c
     INCLUDE_DIRS
         include
         ${MOON_GEN_DIR}

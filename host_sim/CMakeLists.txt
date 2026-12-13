@@ -21,6 +21,7 @@ if(NOT MOON_ASSETS_TARGET MATCHES "^(s3|p4|knob)$")
     message(FATAL_ERROR "MOON_ASSETS_TARGET must be s3, p4 or knob (got '${MOON_ASSETS_TARGET}')")
 endif()
 set(MOON_ASSETS_GEN ${CMAKE_CURRENT_SOURCE_DIR}/../assets/images/moon/out/${MOON_ASSETS_TARGET}/moon_assets_gen.c)
+set(MARS_ASSETS_GEN ${CMAKE_CURRENT_SOURCE_DIR}/../assets/images/moon/out/mars/${MOON_ASSETS_TARGET}/mars_assets_gen.c)
 set(MOON_CONSTS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../components/moon/generated/${MOON_ASSETS_TARGET})
 if(NOT EXISTS ${MOON_ASSETS_GEN} OR NOT IS_DIRECTORY ${MOON_CONSTS_DIR})
     message(FATAL_ERROR
@@ -28,6 +29,14 @@ if(NOT EXISTS ${MOON_ASSETS_GEN} OR NOT IS_DIRECTORY ${MOON_CONSTS_DIR})
         "(need ${MOON_ASSETS_GEN} and ${MOON_CONSTS_DIR}/).\n"
         "Regenerate with: assets/images/moon/.venv/bin/python -m moon.assets --target ${MOON_ASSETS_TARGET}\n"
         "(fresh clone: python3 assets/images/moon/get_assets.py --target ${MOON_ASSETS_TARGET})")
+endif()
+# The Mars host assets are OPTIONAL (the mars-kit sources are fetched on
+# demand -- get_assets.py --mars; a fresh clone has no mars_assets_gen.c):
+# mars_host_assets.c always compiles (NULL stubs without the define), and
+# the real arrays + MARS_HOST_ASSETS join the source list when the bake
+# has run. The Mars geometry gate never needs them (it skips the bake).
+if(EXISTS ${MARS_ASSETS_GEN})
+    add_compile_definitions(MARS_HOST_ASSETS=1)
 endif()
 
 set(CMAKE_C_STANDARD 11)
@@ -50,6 +59,7 @@ set(MOON_CORE_SRCS
     ${MOON_CORE}/core/moon_render.c
     ${MOON_CORE}/core/moon_fixp.c
     ${MOON_CORE}/core/moon_event.c
+    ${MOON_CORE}/core/mars_event.c
     ${MOON_CORE}/core/erfa/moon98.c
     ${MOON_CORE}/core/erfa/epv00.c
     ${MOON_CORE}/core/erfa/s2pv.c
@@ -66,7 +76,11 @@ set(MOON_CORE_SRCS
     ${MOON_CORE}/core/mars_astro.c
     ${MOON_HOST}/../components/moon/host/moon_host_assets.c
     ${MOON_ASSETS_GEN}
+    ${MOON_CORE}/host/mars_host_assets.c
 )
+if(EXISTS ${MARS_ASSETS_GEN})
+    list(APPEND MOON_CORE_SRCS ${MARS_ASSETS_GEN})
+endif()
 
 set(MOON_CORE_INCS
     ${MOON_CORE}/include
@@ -106,3 +120,11 @@ add_executable(scan_test scan_test.c ${MOON_CORE_SRCS_NO_EVENT})
 target_include_directories(scan_test PRIVATE ${MOON_CORE_INCS})
 target_link_libraries(scan_test PRIVATE m)
 add_test(NAME lunation_searches COMMAND scan_test)
+
+# The Mars opposition searches (mars_event.c) against the 2000..2060
+# census: every census opposition comes back within the 1-hour lattice,
+# and the super/micro bounds fire on exactly their derived oppositions.
+add_executable(mars_event_test mars_event_test.c ${MOON_CORE_SRCS})
+target_include_directories(mars_event_test PRIVATE ${MOON_CORE_INCS})
+target_link_libraries(mars_event_test PRIVATE m)
+add_test(NAME mars_opposition_census COMMAND mars_event_test)

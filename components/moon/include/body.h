@@ -68,4 +68,12 @@ struct body_model_t {
  * against the committed JPL DE ground truth (marsinfo.json). */
 void mars_geometry(int64_t utc_epoch, moon_geom_t *g);
 
+/** The Mars bake/render model, built from the exact MARS_* defines of
+ * the generated mars_consts.h (core/mars_astro.c; the Mars mirror of the
+ * Moon's s_moon_model in moon_bake.c -- the Moon keeps its NULL-default
+ * path, so this is the one model callers pass explicitly). Field types
+ * match the MARS_* literals (double es / DEM bounds / tex offset, float
+ * radius), so the per-pixel math is the Mars bake's own. */
+const body_model_t *mars_body_model(void);
+
 #endif /* BODY_H */
