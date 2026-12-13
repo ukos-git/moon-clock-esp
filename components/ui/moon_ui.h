@@ -6,6 +6,7 @@
 #include "esp_err.h"
 #include "lvgl.h"
 
+#include "body.h" /* body_id_t -- the multi-body selector */
 #include "screens.h"
 
 #ifdef __cplusplus
@@ -74,6 +75,23 @@ void moon_ui_bake_now(int64_t utc_epoch);
  * at produce time).
  */
 void moon_ui_tz_changed(void);
+
+/**
+ * The displayed body changed (the settings roller's commit; LVGL task):
+ * arm a core-1 switch cycle -- the OUTGOING body's assets are freed
+ * first (exclusive PSRAM loading: the two bodies' albedo + relief cache
+ * never coexist), the incoming body's load + a current-instant bake run
+ * with the OLD frame up (the hourly-refresh posture: no 0x51 traffic,
+ * no black window), and the finished frame lands as ONE atomic
+ * whole-panel flush, committing the body on show (commit-on-show: a
+ * failed switch -- no partition, no PSRAM, no clock -- keeps the old
+ * body and the old frame). One cycle at a time; a commit while one
+ * runs is ignored (the store keeps the value; the done leg re-arms
+ * from it). No-op before moon_ui_start (the boot seeds the body from
+ * the settings store directly) and with UI_MARS_ENABLE=n (a Moon-only
+ * build keeps the Moon).
+ */
+void moon_ui_set_body(body_id_t body);
 
 /** Start the moon: the core-1 boot producer (the newest stored TF hour,
  *  then the live now-frame) or, in demo mode / on a task-create

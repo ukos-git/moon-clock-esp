@@ -148,16 +148,20 @@ A bad or missing value falls back to the Kconfig-seeded default, through an ``#i
    * - ``display_rotation_deg``
      - 0–359
      - ``SETTINGS_DISPLAY_ROT_DEFAULT`` (0)
+   * - ``body``
+     - ``moon``/``mars``
+     - ``moon`` (in-code default: a file written before the key existed, or carrying an unknown value, keeps the Moon)
 
-These seven keys are the whole user layer:
+These eight keys are the whole user layer:
 
 - two timeout counters;
 - two kill switches that turn each timer off entirely (the sleep screens' power-off toggles);
-- the timezone, the alarm sound and the display rotation.
+- the timezone, the alarm sound and the display rotation;
+- the displayed body (the multi-body selector, :doc:`../reference/kconfig-ui`'s ``UI_MARS_ENABLE``).
 
 An older file may still carry ``boot_anim_enable`` and ``dusk_anim_enable`` lines from the removed boot sweep and dusk; the parser skips unknown lines, and the next save drops them (:doc:`/project/history`).
 
-A host test guards the save format: ``host_sim/settings_test.c`` (CMake target ``settings_test``, run by ``ctest``) saves all seven keys with non-default values, loads them back and compares.
+A host test guards the save format: ``host_sim/settings_test.c`` (CMake target ``settings_test``, run by ``ctest``) saves all eight keys with non-default values, loads them back and compares (and checks the ``body`` key's validation: an unknown value falls back to the Moon).
 A save line whose key disagrees with its argument fails it.
 
 :ref:`The configuration ladder <config-ladder-perf>` draws the table as a dot matrix (writer, seed origin, validated range, still read).

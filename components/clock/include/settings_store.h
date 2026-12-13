@@ -103,6 +103,17 @@ int settings_display_rotation_deg(void);
 /** Set the display rotation trim (normalised into 0..359; negative wraps). */
 void settings_set_display_rotation_deg(int deg);
 
+/** The displayed body: "moon" or "mars" (the multi-body selector,
+ * persisted as ``body = moon|mars``). Default "moon" -- a settings.txt
+ * written before the key existed (or carrying an unknown value) keeps
+ * the Moon. The store keeps the NAME (the clock component does not
+ * depend on the moon component's body_id_t); the UI maps it. */
+const char *settings_body(void);
+
+/** Set the displayed body ("moon" or "mars"; any other value is
+ * ignored). */
+void settings_set_body(const char *body);
+
 #ifdef __cplusplus
 }
 #endif

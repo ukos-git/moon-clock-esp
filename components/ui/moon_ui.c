@@ -159,6 +159,11 @@
 #include "freertos/queue.h"
 #include "moon_tfcache.h" /* the hourly producer's fetch/store (hour keys) */
 #endif
+#if CONFIG_UI_MARS_ENABLE
+#include "mars_assets.h" /* the Mars asset seam (device: the partition) */
+#include "mars_consts.h" /* MARS_ALB_W/H -- the Mars arm's bake dims */
+#include "mars_event.h"  /* the Mars event classifier */
+#endif
 
 static const char *TAG = "moon_ui";
 
@@ -289,6 +294,14 @@ static volatile bool s_moon_screen = true; /* the active screen carries a moon i
 static lv_timer_t *s_tick;
 static bool s_ready;
 static bool s_started; /* moon_ui_start() called; ticks may run */
+
+/* The displayed body (multi-body, Phase 3): BODY_MOON by default;
+ * moon_ui_init seeds it from the settings store (body = moon|mars) and
+ * the body switch (moon_ui_set_body) changes it commit-on-show. Every
+ * producer path reads it through the body seam (the seam section, after
+ * the tilt monitor); with UI_MARS_ENABLE=n it is always BODY_MOON (the
+ * Mars arms compile out with the roller + the settings read). */
+static body_id_t s_body = BODY_MOON;
 
 static int64_t s_baked_day;   /* calendar day of the last static bake */
 static int s_baked_event;     /* moon_event_signature of the last static bake's epoch */
@@ -1214,6 +1227,123 @@ bool moon_ui_replaying(void) { return s_replay_presenting || s_replay_show || s_
 static TaskHandle_t s_lvgl_task;
 static bool moon_on_lvgl(void) { return s_lvgl_task && s_lvgl_task == xTaskGetCurrentTaskHandle(); }
 
+/* ---------------- body selection seam (multi-body, Phase 3) ----------------
+ *
+ * Every producer path picks the geometry function, the asset seam, the
+ * bake model, the albedo dims and the event classifier from s_body
+ * through these helpers. With UI_MARS_ENABLE=n the Mars arms compile
+ * out and s_body is always BODY_MOON, so the Moon path -- and its
+ * rendered bytes -- are untouched (the Moon keeps passing the NULL
+ * bake model: resolve_model in moon_bake.c builds it from the exact
+ * MOON_* defines).
+ *
+ * The switch task (the pipeline after the hourly section) points s_body
+ * at the target for the cycle's duration -- every other pipeline is
+ * gated off while a switch runs (the spawn + hold-off gates below), so
+ * the seam's reads are race-free by construction; a failed cycle
+ * restores the old body. */
+
+#if CONFIG_UI_MARS_ENABLE
+static body_id_t body_from_settings(void) { return (strcmp(settings_body(), "mars") == 0) ? BODY_MARS : BODY_MOON; }
+#else
+static body_id_t body_from_settings(void) { return BODY_MOON; }
+#endif
+
+static void body_geometry(int64_t epoch, moon_geom_t *g) {
+#if CONFIG_UI_MARS_ENABLE
+    if (s_body == BODY_MARS) {
+        mars_geometry(epoch, g);
+        return;
+    }
+#endif
+    moon_geometry(epoch, g);
+}
+
+static const uint8_t *body_albedo(void) {
+#if CONFIG_UI_MARS_ENABLE
+    if (s_body == BODY_MARS)
+        return mars_albedo();
+#endif
+    return moon_albedo();
+}
+
+static const moon_grel_t *body_relief(void) {
+#if CONFIG_UI_MARS_ENABLE
+    if (s_body == BODY_MARS)
+        return mars_relief();
+#endif
+    return moon_relief();
+}
+
+/* NULL = the Moon default (the byte-identical path); the Mars model
+ * otherwise. */
+static const body_model_t *body_model(void) {
+#if CONFIG_UI_MARS_ENABLE
+    if (s_body == BODY_MARS)
+        return mars_body_model();
+#endif
+    return NULL;
+}
+
+static void body_alb_dims(int *w, int *h) {
+#if CONFIG_UI_MARS_ENABLE
+    if (s_body == BODY_MARS) {
+        *w = MARS_ALB_W;
+        *h = MARS_ALB_H;
+        return;
+    }
+#endif
+    *w = MOON_ALB_W;
+    *h = MOON_ALB_H;
+}
+
+/* The event classifier dispatch (the day-scan worker protocol in
+ * moon_event_classify_here below wraps it; the per-body day caches live
+ * in the classifiers themselves -- moon_event.c's full_moments and
+ * mars_event.c's opposition searches key on the calendar day, and a
+ * body switch resets the UI's warm-day flag so the new body's first
+ * scan goes through the worker like any cold day). */
+static void body_event_classify(int64_t epoch, moon_event_t *ev) {
+#if CONFIG_UI_MARS_ENABLE
+    if (s_body == BODY_MARS) {
+        mars_event_classify(epoch, ev);
+        return;
+    }
+#endif
+    moon_event_classify(epoch, ev);
+}
+
+/* Release the CURRENT body's assets (the switch task calls this on the
+ * outgoing body before the incoming one loads -- exclusive PSRAM
+ * loading; the S3's 8 MB pool cannot hold both bodies). */
+static void body_deinit_current(void) {
+#if CONFIG_UI_MARS_ENABLE
+    if (s_body == BODY_MARS) {
+        mars_deinit();
+        return;
+    }
+#endif
+    moon_deinit();
+}
+
+/* The body switch's state (the pipeline itself is after the hourly
+ * section -- it reuses moon_bake_progress + the publish shape). The
+ * flags live here because moon_ev_scan_allowed (the event section) and
+ * the probe gates read them. One cycle at a time; commit-on-show. */
+#define SWITCH_BUDGET_MS                                                                                               \
+    15000                                /* deinit + load (albedo + the whole-DEM                                      \
+                                            relief build) + bake: the relief build                                     \
+                                            alone is ~1-3 s, the bake ~1.3-2.4 s */
+static volatile bool s_switch_start;     /* the roller armed a cycle */
+static volatile bool s_switch_baking;    /* core-1 switch task running */
+static volatile bool s_switch_done;      /* produced: the tick shows + commits */
+static volatile bool s_switch_failed;    /* the cycle failed: old body stays */
+static volatile body_id_t s_switch_body; /* the target body */
+static volatile int s_switch_event_sig;  /* signature to commit on show */
+static volatile int64_t s_switch_epoch;  /* the instant the frame was baked for */
+static volatile int64_t s_switch_deadline_ms;
+static TaskHandle_t s_switch_task;
+
 /* Sky-event classification, day-scan-guarded (2026-11-09). The once-a-
  * calendar-day full_moments search inside moon_event_classify (~40
  * ephemeris evaluations, ~2 s on the S3; the grid scan before 0dbe416e
@@ -1239,7 +1369,8 @@ static TaskHandle_t s_event_task;
 static bool moon_ev_scan_allowed(void) {
     const TaskHandle_t me = xTaskGetCurrentTaskHandle();
     return me == s_orbit_task || me == s_event_task || me == s_rebake_task || me == s_hourly_task ||
-           me == s_replay_task; /* s_replay_task: the core-1 boot producer */
+           me == s_replay_task || me == s_switch_task; /* s_replay_task: the core-1 boot producer;
+                                                        * s_switch_task: the core-1 body switch */
 }
 
 static void moon_event_task(void *arg) {
@@ -1251,20 +1382,22 @@ static void moon_event_task(void *arg) {
             continue;
         const int64_t want = s_ev_want_day;
         moon_event_t ev;
-        moon_event_classify(now, &ev); /* the day's scan, on core 1 */
+        body_event_classify(now, &ev); /* the day's scan, on core 1 (body-dispatched) */
         if (now / 86400 == want)
             s_ev_warm_day = want;
     }
 }
 
-/* moon_event_classify, but never on the LVGL task with a cold day
- * cache (see above). Returns false when the epoch's day has not been
- * scanned yet: ev is zeroed (a plain event -- byte-identical to an
- * all-false classify) and the worker was asked to warm that day. */
+/* body_event_classify (the per-body dispatch), but never on the LVGL
+ * task with a cold day cache (see above). Returns false when the
+ * epoch's day has not been scanned yet: ev is zeroed (a plain event --
+ * byte-identical to an all-false classify) and the worker was asked to
+ * warm that day. The per-body classifiers carry their own day caches
+ * (moon_event.c's full_moments, mars_event.c's opposition search). */
 static bool moon_event_classify_here(int64_t epoch, moon_event_t *ev) {
     const int64_t day = epoch / 86400;
     if (moon_ev_scan_allowed()) {
-        moon_event_classify(epoch, ev); /* core-1 pipeline context: the scan is its own */
+        body_event_classify(epoch, ev); /* core-1 pipeline context: the scan is its own */
         s_ev_warm_day = day;
         return true;
     }
@@ -1275,7 +1408,7 @@ static bool moon_event_classify_here(int64_t epoch, moon_event_t *ev) {
         memset(ev, 0, sizeof *ev);
         return false;
     }
-    moon_event_classify(epoch, ev); /* warm day: the cheap path (the geometry evals only) */
+    body_event_classify(epoch, ev); /* warm day: the cheap path (the geometry evals only) */
     return true;
 }
 
@@ -1316,7 +1449,7 @@ static void moon_invalidate_all(void) {
  * Watermark strip height: 40 steps on the S3 400 (40 x 10), 50 on the
  * P4 650 (50 x 13) -- the arc updates ride the strips, so the progress
  * bar moves in 40/50 "reasonable update steps" across the bake. */
-enum { COMPUTE_NONE = 0, COMPUTE_HOURLY, COMPUTE_REPLAY_FINAL };
+enum { COMPUTE_NONE = 0, COMPUTE_HOURLY, COMPUTE_REPLAY_FINAL, COMPUTE_SWITCH };
 static volatile int s_compute_owner;    /* whose bake is in flight (the watermark's owner) */
 static volatile uint32_t s_compute_pub; /* rows fully baked into the bounce */
 static volatile bool s_compute_stop;    /* finish/pause asked the producer to stop */
@@ -1362,7 +1495,16 @@ static bool moon_observer_theta(int64_t epoch, float *deg) {
     float lat, lon;
     if (!clock_tz_observer(&lat, &lon))
         return false;
-    float q = (float)CONFIG_UI_MOON_OBSERVER_SIGN * moon_viewport_rot_deg(epoch, lat, lon);
+    /* The body-dispatched parallactic angle: the Moon's (moon_viewport)
+     * or Mars's (mars_viewport -- the same formula, geocentric only;
+     * Mars's parallax is ~0.0017 deg, far below the dead band). */
+    float q_body;
+#if CONFIG_UI_MARS_ENABLE
+    q_body = (s_body == BODY_MARS) ? mars_viewport_rot_deg(epoch, lat, lon) : moon_viewport_rot_deg(epoch, lat, lon);
+#else
+    q_body = moon_viewport_rot_deg(epoch, lat, lon);
+#endif
+    float q = (float)CONFIG_UI_MOON_OBSERVER_SIGN * q_body;
     float aq = (q < 0.0f) ? -q : q;
     if (aq <= (float)CONFIG_UI_MOON_OBSERVER_DEADBAND_DEG)
         return false;
@@ -1405,6 +1547,12 @@ static void moon_fill_rgb_from_frame(int64_t epoch) {
  * complete frame, so there is nothing to heal on an abort. */
 static void moon_bake_progress(int owner, const moon_geom_t *g, const uint8_t *alb, const moon_grel_t *grel,
                                const moon_bake_ev_t *bev, const volatile bool *abort_flag) {
+    /* The body seam: the albedo dims + the bake model follow s_body
+     * (the caller resolved alb/grel for the same body; the switch task
+     * points s_body at its target for the cycle's duration). */
+    int alb_w, alb_h;
+    body_alb_dims(&alb_w, &alb_h);
+    const body_model_t *model = body_model();
     xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
     s_compute_owner = owner;
     s_compute_pub = 0;
@@ -1419,8 +1567,8 @@ static void moon_bake_progress(int owner, const moon_geom_t *g, const uint8_t *a
         int y1 = y + MOON_COMPUTE_ROWS;
         if (y1 > MOON_PX)
             y1 = MOON_PX;
-        moon_bake_rows(g, alb, grel, s_hourly_gray, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2),
-                       MOON_ALB_W, MOON_ALB_H, y, y1, /*dark_zero=*/1, /*dk_sup=*/0.0f, bev, /*model=*/NULL);
+        moon_bake_rows(g, alb, grel, s_hourly_gray, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), alb_w,
+                       alb_h, y, y1, /*dark_zero=*/1, /*dk_sup=*/0.0f, bev, model);
         xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
         s_compute_pub = (uint32_t)y1; /* the mutex orders the watermark against
                                        * the screens' reads (the orbit rule) */
@@ -1525,37 +1673,42 @@ static void moon_orbit_geometry(const moon_geom_t *src, float orbit_rad, moon_ge
 static void moon_bake_epoch(int64_t epoch) {
     moon_geom_t g;
     int64_t t0 = esp_timer_get_time();
-    moon_geometry(epoch, &g);
+    body_geometry(epoch, &g);
     int64_t t1 = esp_timer_get_time();
     s_orbit_epoch = epoch; /* orbit re-bakes reuse the same phase */
     s_orbit_baked = 0;     /* a static bake shows the default viewport */
-    const uint8_t *alb = moon_albedo();
+    const uint8_t *alb = body_albedo();
     if (!alb) {
         ESP_LOGE(TAG, "no albedo; moon stays black");
         return;
     }
-    const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : moon_relief(); /* perf A/B hook */
+    const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : body_relief(); /* perf A/B hook */
     if (!grel)
         ESP_LOGW(TAG, "no relief cache; baking relief-free");
-    /* Sky events (moon_event.c, the pre-calculated display tints):
-     * classify this epoch's instant and select the matching LUT -- the
-     * rebuild is a no-op when it already matches (a no-op on an ordinary
-     * day, multipliers 1.0). The
-     * blood occlusion (the eclipse "bite") is passed per-pixel into the
-     * bake; an all-false event bakes as NULL (byte-identical). */
+    /* Sky events (moon_event.c / mars_event.c, the pre-calculated
+     * display tints; the classifier dispatches by body): classify this
+     * epoch's instant and select the matching LUT -- the rebuild is a
+     * no-op when it already matches (a no-op on an ordinary day,
+     * multipliers 1.0). The blood occlusion (the eclipse "bite") is
+     * passed per-pixel into the bake; an all-false event bakes as NULL
+     * (byte-identical). Mars's events are the opposition super/micro
+     * bits (no blood: Mars has no Earth-shadow eclipses). */
     moon_event_t ev;
     moon_event_classify_here(epoch, &ev); /* never the day scan on the LVGL task */
     moon_gray565_set_event(&ev);
     const moon_bake_ev_t *bev = moon_event_any(&ev) ? &ev : NULL;
     s_baked_event = moon_event_signature(&ev); /* the day-tick change detector */
     s_baked_hour = epoch / 3600;
+    int alb_w, alb_h;
+    body_alb_dims(&alb_w, &alb_h);
     /* Under the buffer mutex: this re-bake replaces the WHOLE frame
      * (s_frame + the s_rgb display) in one guarded block, so no reader
      * ever sees a half-written frame. */
     xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
-    moon_bake(&g, alb, grel, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), MOON_ALB_W,
-              MOON_ALB_H, 1, 0.0f, /* dk_sup 0.0f = the plain d < 0 terminator */
-              bev, NULL);          /* the blood-moon umbra occlusion (NULL on ordinary days) */
+    moon_bake(&g, alb, grel, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), alb_w, alb_h, 1,
+              0.0f,               /* dk_sup 0.0f = the plain d < 0 terminator */
+              bev, body_model()); /* the blood-moon umbra occlusion (NULL on ordinary days);
+                                   * the body model (NULL = the Moon default) */
     xSemaphoreGive(s_rgb_mtx);
     s_frame_stale = false; /* a complete, consistent frame is in s_frame */
     int64_t t2 = esp_timer_get_time();
@@ -1697,15 +1850,15 @@ static void moon_hourly_task(void *arg) {
 #endif
     if (!fetched) {
         moon_geom_t g;
-        moon_geometry(epoch, &g);
-        const uint8_t *alb = moon_albedo();
+        body_geometry(epoch, &g);
+        const uint8_t *alb = body_albedo();
         if (!alb) {
             ESP_LOGE(TAG, "hourly: no albedo; keeping the old frame");
             s_hourly_baking = false;
             s_hourly_failed = true;
             vTaskDelete(NULL);
         }
-        const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : moon_relief();
+        const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : body_relief();
         /* The compute-progress watermark (the compute section): the same
          * bake, strip by strip with a rows watermark the seconds arc reads
          * as the progress bar. The panel never dims -- the old frame stays
@@ -1754,7 +1907,11 @@ static void moon_hourly_task(void *arg) {
  * hour (so moon_ui_day_tick skips the competing re-bake for it). Cheap flag
  * work only -- the tick performs the fade + spawn on the LVGL task. */
 static bool moon_hourly_probe(int64_t now) {
-    if (!CONFIG_UI_MOON_HOURLY_ENABLE || s_hourly_start || s_hourly_baking || s_hourly_done || s_hourly_failed)
+    /* Mars: the hourly refresh stays Moon-only -- the Mars phase moves
+     * ~0.46 deg/day, so the day-tick's daily re-bake (day rollover +
+     * event-signature change) is its cadence (multi-body plan §4). */
+    if (!CONFIG_UI_MOON_HOURLY_ENABLE || s_body == BODY_MARS || s_hourly_start || s_hourly_baking || s_hourly_done ||
+        s_hourly_failed || s_switch_start || s_switch_baking)
         return false;
     const int64_t hour = now / 3600;
     const int64_t now_ms = esp_timer_get_time() / 1000;
@@ -1822,6 +1979,227 @@ static void moon_hourly_service(void) {
         s_hourly_failed = false;
         s_hourly_baking = false;
         moon_hourly_finish(0);
+    }
+}
+
+/* ---------------- body switch (multi-body, Phase 3) ----------------
+ *
+ * The settings roller's commit (moon_ui_set_body, LVGL task) arms a
+ * core-1 switch cycle -- the hourly's producer/publish shape: the OLD
+ * frame stays up the whole time (no 0x51 traffic, no black window; the
+ * compute section's rows watermark rides the bake when the bounce is
+ * available), and the tick lands the finished frame as ONE atomic
+ * whole-panel flush, committing s_body on show (commit-on-show: a
+ * failed switch keeps the old body + the old frame).
+ *
+ * The assets are EXCLUSIVE (the S3's 8 MB pool cannot hold both
+ * bodies): the task deinits the OUTGOING body's albedo + relief cache
+ * FIRST, then loads the incoming one (the seams load lazily -- the
+ * touch here runs the albedo copy + the whole-DEM relief build on core
+ * 1, while every other pipeline is gated off). A failed load (no
+ * partition / no PSRAM / no clock) RESTORES the outgoing body's assets
+ * (the seams reload lazily) and fails the cycle.
+ *
+ * The trigger (the settings-hub roller) lands with the Phase 4 UI
+ * sweep -- the hub's 8-icon ring is at its measured chord clearance,
+ * so a 9th entry needs the ring re-tuned + the three-panel visual
+ * check that ride with it. Until then the cycle is reachable through
+ * moon_ui_set_body, and the BOOT path seeds s_body from the settings
+ * store directly (body = moon|mars), which exercises the load + bake +
+ * publish legs on a Mars boot.
+ *
+ * 12 KB stack (the era chain + the allowed in-place day scan for the
+ * new body's first classify), core 1 (IDLE1 unwatched), the hourly's
+ * priority -- the same shape as every other producer.
+ */
+static void moon_switch_task(void *arg) {
+    (void)arg;
+    const body_id_t target = s_switch_body;
+    const body_id_t old = s_body;
+    int64_t t0 = esp_timer_get_time();
+
+    int64_t now = 0;
+    const bool have_time = (clock_get_utc_epoch(&now) == ESP_OK);
+
+    /* The seams below read s_body: point it at the target for the
+     * cycle's duration (every other pipeline is gated off while the
+     * switch runs -- the spawn + hold-off gates), and restore it on
+     * any failure (the failed leg keeps the old body). */
+    s_body = target;
+
+    /* 1. Exclusive PSRAM loading: free the OUTGOING body's assets
+     * first (the incoming one's albedo + relief cache will not fit
+     * beside them). */
+    body_deinit_current();
+
+    /* 2. Load the INCOMING body's assets. */
+    const uint8_t *alb = body_albedo();
+    const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : body_relief();
+    if (!alb || !have_time) {
+        /* Failed: drop any partial load of the INCOMING body (s_body is
+         * still the target -- body_deinit_current reads it), then
+         * RESTORE the outgoing body's assets (the seams reload lazily,
+         * now that s_body is back on the old body) so its future
+         * re-bakes still work. The tick's failed leg logs; the old
+         * frame stays up. */
+        body_deinit_current();
+        s_body = old;
+        body_albedo();
+        body_relief();
+        s_switch_baking = false;
+        s_switch_failed = true;
+        ESP_LOGW(TAG, "body switch to %s failed (assets/clock); keeping %s", target == BODY_MARS ? "mars" : "moon",
+                 old == BODY_MARS ? "mars" : "moon");
+        vTaskDelete(NULL);
+    }
+    if (!grel)
+        ESP_LOGW(TAG, "no relief cache; switch bake relief-free");
+
+    /* 3. Classify the target's event at the instant + tint LUT (the
+     * day scan may run in place -- the task is a core-1 pipeline). */
+    moon_event_t ev;
+    moon_event_classify_here(now, &ev);
+    moon_gray565_set_event(&ev);
+    const moon_bake_ev_t *bev = moon_event_any(&ev) ? &ev : NULL;
+    s_switch_event_sig = moon_event_signature(&ev);
+
+    /* 4. Bake the current instant into the bounce with the compute
+     * watermark (the old frame stays up; the seconds arc shows the
+     * progress when the bounce exists). */
+    moon_geom_t g;
+    body_geometry(now, &g);
+    int alb_w, alb_h;
+    body_alb_dims(&alb_w, &alb_h);
+    if (s_hourly_gray) {
+        moon_bake_progress(COMPUTE_SWITCH, &g, alb, grel, bev, NULL);
+        if (s_compute_stop) { /* sleep entry stopped the strip loop:
+                               * the bounce is PARTIAL -- never publish;
+                               * drop the target's load, restore the old
+                               * body (the seam reload), fail the cycle
+                               * (the wake's day-tick re-bakes). */
+            body_deinit_current();
+            s_body = old;
+            body_albedo();
+            body_relief();
+            s_switch_baking = false;
+            s_switch_failed = true;
+            ESP_LOGI(TAG, "body switch stopped before publish (sleep hand-off)");
+            vTaskDelete(NULL);
+        }
+        /* Publish: ONE guarded block replaces the whole frame (s_frame
+         * + s_rgb), the hourly's shape. */
+        xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
+        memcpy(s_frame, s_hourly_gray, (size_t)MOON_PX * MOON_PX);
+        moon_fill_rgb_from_frame(now);
+        xSemaphoreGive(s_rgb_mtx);
+    } else {
+        /* Degraded (no bounce): bake straight into s_frame under the
+         * mutex (the moon_bake_epoch posture) -- no progress watermark,
+         * the panel still shows the old s_rgb until the publish fill. */
+        xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
+        moon_bake(&g, alb, grel, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), alb_w, alb_h, 1,
+                  0.0f, bev, body_model());
+        moon_fill_rgb_from_frame(now);
+        xSemaphoreGive(s_rgb_mtx);
+    }
+    s_frame_stale = false;
+    s_switch_epoch = now;
+    s_switch_baking = false;
+    s_switch_done = true; /* the tick shows it + commits on show */
+    ESP_LOGI(TAG, "body switch produced: %s in %lld ms", target == BODY_MARS ? "mars" : "moon",
+             (long long)((esp_timer_get_time() - t0) / 1000));
+    vTaskDelete(NULL);
+}
+
+/* Arm a switch cycle (the roller's commit; LVGL task). One cycle at a
+ * time: a commit while one runs is ignored (the store keeps the value;
+ * the done leg re-arms from the store if it moved on). No-op before
+ * moon_ui_start -- the boot seeds the body from the store directly. */
+void moon_ui_set_body(body_id_t body) {
+    if (!s_ready || !s_started)
+        return;
+#if CONFIG_UI_MARS_ENABLE
+    if (body == s_body && !s_switch_start && !s_switch_baking)
+        return; /* already there */
+    if (s_switch_start || s_switch_baking || s_switch_done || s_switch_failed) {
+        ESP_LOGW(TAG, "body switch: a cycle is live; commit ignored (the store keeps the value)");
+        return;
+    }
+    s_switch_body = body;
+    s_switch_start = true;
+    ESP_LOGI(TAG, "body switch armed: %s -> %s", s_body == BODY_MARS ? "mars" : "moon",
+             body == BODY_MARS ? "mars" : "moon");
+#else
+    (void)body; /* a Moon-only build keeps the Moon */
+#endif
+}
+
+/* The tick's switch legs (LVGL task), called after moon_hourly_service.
+ * Start leg: spawn the producer when the buffers are clear -- the arm
+ * STAYS SET until the spawn (a gated-out tick retries; the user's
+ * commit is never silently dropped). Done leg: commit-on-show (s_body
+ * becomes the target, the bookkeeping resets so the cadence re-bakes
+ * for the new body, the warm-day cache clears -- the new body's first
+ * scan goes through the worker) + the atomic whole-panel flush when
+ * the moon is on screen. Failed leg: the old body + frame stay (the
+ * task already restored them). */
+static void moon_switch_service(void) {
+    if (s_switch_start && !s_switch_baking && !s_switch_done && !s_switch_failed && !s_orbit_baking &&
+        !s_orbit_sweeping && !s_rebake_baking && !s_hourly_baking && !s_hourly_start && !moon_ui_replaying() &&
+        !s_fade_pending && !s_fade_busy) {
+        s_switch_start = false;
+        s_switch_deadline_ms = esp_timer_get_time() / 1000 + SWITCH_BUDGET_MS;
+        s_switch_baking = true;
+        if (xTaskCreatePinnedToCore(moon_switch_task, "moon_switch", 12288, NULL, configMAX_PRIORITIES - 3,
+                                    &s_switch_task, 1) != pdPASS) {
+            ESP_LOGW(TAG, "body switch: producer task failed to start; keeping the old body");
+            s_switch_baking = false;
+            s_switch_failed = true;
+        }
+    }
+    if (s_switch_baking && !s_switch_done && !s_switch_failed && esp_timer_get_time() / 1000 > s_switch_deadline_ms) {
+        /* The producer overran: log; a late one still shows on its own
+         * done leg (the hourly's posture). */
+        ESP_LOGW(TAG, "body switch: producer overran %d ms", SWITCH_BUDGET_MS);
+        s_switch_failed = true;
+    }
+    if (s_switch_done) {
+        s_switch_done = false;
+        s_switch_baking = false;
+        /* Commit-on-show: the frame is up. */
+        s_body = s_switch_body;
+        s_ev_warm_day = -1; /* the new body's day scan is cold */
+        s_ev_want_day = -1;
+        s_orbit_epoch = s_switch_epoch; /* orbit peeks re-bake this phase */
+        s_orbit_baked = 0;
+        s_baked_day = s_switch_epoch / 86400;
+        s_baked_hour = s_switch_epoch / 3600;
+        s_baked_event = s_switch_event_sig;
+        if (s_moon_screen && !s_fade_pending && !s_fade_busy && !panel_hold_live()) {
+            moon_invalidate_all();
+            xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
+            lv_refr_now(NULL);
+            xSemaphoreGive(s_rgb_mtx);
+            moon_panel_drain_verify("body switch");
+        }
+        ESP_LOGI(TAG, "body switch committed: %s (frame %s)", s_body == BODY_MARS ? "mars" : "moon",
+                 s_moon_screen ? "flushed" : "deferred to the screen switch");
+#if CONFIG_UI_MARS_ENABLE
+        /* A commit that arrived while the cycle ran (the store moved
+         * on): the frame above is the TARGET's -- re-arm for the
+         * store's value if it differs. */
+        const body_id_t want = body_from_settings();
+        if (want != s_body && !s_switch_start && !s_switch_baking) {
+            s_switch_body = want;
+            s_switch_start = true;
+            ESP_LOGW(TAG, "body switch: the store moved to %s during the cycle; re-arming",
+                     want == BODY_MARS ? "mars" : "moon");
+        }
+#endif
+    } else if (s_switch_failed) {
+        s_switch_failed = false;
+        s_switch_baking = false;
+        ESP_LOGW(TAG, "body switch failed; the old body + frame stay");
     }
 }
 
@@ -1969,15 +2347,22 @@ static void moon_boot_bake_task(void *arg) {
     const int64_t t0 = esp_timer_get_time();
     bool have_old = false;
 #if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE
-    /* 1. the old frame (the newest stored hour). */
-    if (!s_tf_ready) { /* lazy: the card mounts on the first producer to
-                        * run -- never on the boot task itself */
+    /* 1. the old frame (the newest stored hour). MOON-ONLY: the TF
+     * cache is the hourly refresh's Moon-hour cache (the Mars day cache
+     * lands with the Phase 4 media sweep) -- a Mars boot skips this leg
+     * (the panel keeps its boot black until the now-frame lands, the
+     * card-less posture) and leaves the cache uninitialized (the hourly
+     * producer, Moon-only, mounts it lazily on its next cycle). */
+    if (s_body == BODY_MOON && !s_tf_ready) { /* lazy: the card mounts on
+                                               * the first producer to run
+                                               * -- never on the boot task
+                                               * itself */
         s_tf_ready = true;
         tfcache_init(MOON_PX, MOON_PX, MOON_ALB_W, moon_relief() != NULL);
         if (tfcache_ready())
             tfcache_fetch_buf_alloc();
     }
-    if (tfcache_ready() && s_hourly_gray) {
+    if (s_body == BODY_MOON && tfcache_ready() && s_hourly_gray) {
         int64_t *hours = heap_caps_malloc(BOOT_MAX_HOURS * sizeof(int64_t), MALLOC_CAP_SPIRAM);
         const int n = hours ? tfcache_list_hours(hours, BOOT_MAX_HOURS) : 0;
         int64_t newest = 0;
@@ -2021,21 +2406,21 @@ static void moon_boot_bake_task(void *arg) {
         have_time = (clock_get_utc_epoch(&now) == ESP_OK);
     }
     bool final_landed = false;
-    if (have_time && !s_replay_abort && moon_albedo() != NULL && s_hourly_gray) {
+    if (have_time && !s_replay_abort && body_albedo() != NULL && s_hourly_gray) {
         moon_event_t ev;
         moon_event_classify_here(now, &ev); /* core-1 pipeline task: the
                                              * day scan may run in place
                                              * (moon_ev_scan_allowed) */
         const moon_bake_ev_t *bev = moon_event_any(&ev) ? &ev : NULL;
         moon_geom_t g;
-        moon_geometry(now, &g);
-        const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : moon_relief();
+        body_geometry(now, &g);
+        const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : body_relief();
         /* The compute-progress watermark rides the bake (the compute
          * section): the old frame (or the boot black with none) stays
          * up the whole bake and the rows watermark drives the seconds
          * arc while the real frame computes -- no black window, no
          * dummy. */
-        moon_bake_progress(COMPUTE_REPLAY_FINAL, &g, moon_albedo(), grel, bev, &s_replay_abort);
+        moon_bake_progress(COMPUTE_REPLAY_FINAL, &g, body_albedo(), grel, bev, &s_replay_abort);
         if (!s_replay_abort) {
             /* 3. the final publish: the now-frame over the old frame,
              * ONE atomic whole-panel flush. The tint LUT is the bake's
@@ -2094,8 +2479,8 @@ static void moon_orbit_interrupt(void);
 static void moon_orbit_task(void *arg) {
     (void)arg;
     int64_t epoch = s_orbit_epoch;
-    const uint8_t *alb = moon_albedo();
-    const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : moon_relief(); /* perf A/B hook */
+    const uint8_t *alb = body_albedo();
+    const moon_grel_t *grel = CONFIG_TEST_BAKE_NO_RELIEF ? NULL : body_relief(); /* perf A/B hook */
     if (!alb) {
         ESP_LOGE(TAG, "no albedo; orbit bake aborted");
         s_orbit_baking = false;
@@ -2108,7 +2493,7 @@ static void moon_orbit_task(void *arg) {
      * so the basis rotation takes it as-is. */
     float orbit = (float)target_deg * (float)M_PI / 180.0f;
     moon_geom_t g;
-    moon_geometry(epoch, &g);
+    body_geometry(epoch, &g);
     moon_orbit_geometry(&g, orbit, &g);
     /* The orbit re-bake is the same phase as the last static bake
      * (s_orbit_epoch), so it carries the same sky event: classify it for
@@ -2119,6 +2504,9 @@ static void moon_orbit_task(void *arg) {
     const moon_bake_ev_t *bev = moon_event_any(&ev) ? &ev : NULL;
     int64_t t0 = esp_timer_get_time();
     int64_t last_yield = t0;
+    int alb_w, alb_h;
+    body_alb_dims(&alb_w, &alb_h);
+    const body_model_t *model = body_model();
     for (int y = 0; y < MOON_PX && !s_orbit_cancel; y++) {
         /* One lock per row: this replaces the WHOLE frame (s_frame first,
          * then s_rgb in the single convert block below), so every reader
@@ -2126,11 +2514,11 @@ static void moon_orbit_task(void *arg) {
          * complete. The short per-row critical sections also keep the
          * bake yielding often, so a cancel is honored quickly. */
         xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
-        moon_bake_rows(&g, alb, grel, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), MOON_ALB_W,
-                       MOON_ALB_H, y, y + 1, 1, 0.0f, bev, NULL); /* dark_zero (T3); dk_sup 0.0f = the plain d < 0
+        moon_bake_rows(&g, alb, grel, s_frame, MOON_PX, MOON_R, (float)(MOON_PX / 2), (float)(MOON_PX / 2), alb_w,
+                       alb_h, y, y + 1, 1, 0.0f, bev, model); /* dark_zero (T3); dk_sup 0.0f = the plain d < 0
                                                               terminator (the true orbit phase); bev = the
                                                               blood-moon occlusion (same phase as the last
-                                                              static bake) */
+                                                              static bake); model = the body model */
         xSemaphoreGive(s_rgb_mtx);
         moon_yield_budget(&last_yield); /* a FULL tick on a 200 ms budget
                                          * (moon_yield.h): pdMS_TO_TICKS(1)
@@ -2203,7 +2591,7 @@ static void moon_orbit_drain(void) {
      * publish memcpy -- and an orbit peek before the first frame is up
      * is moot anyway: moon_ui_start cancelled the orbit for the boot). */
     if (!CONFIG_UI_MOON_ORBIT_ENABLE || !s_started || s_orbit_epoch <= 0 || s_orbit_baking || s_orbit_sweeping ||
-        s_hourly_baking || s_hourly_start || moon_ui_replaying())
+        s_hourly_baking || s_hourly_start || moon_ui_replaying() || s_switch_start || s_switch_baking)
         return;
     if (s_orbit_target == 0 || s_orbit_target == s_orbit_baked)
         return; /* default viewport, or the on-screen frame is this viewport */
@@ -2529,6 +2917,7 @@ static void moon_tick_cb(lv_timer_t *timer) {
     if (!s_ready || !s_started)
         return;
     moon_hourly_service(); /* once-per-hour: produce / show legs (head, owns the 0x51) */
+    moon_switch_service(); /* body switch: produce / show legs (the hourly's shape) */
     /* Boot-producer show legs (the boot-bake section): every frame the
      * core-1 producer published (the stored-hour old frame, the final
      * now-frame) lands as ONE atomic whole-panel flush, drain-witnessed
@@ -2671,6 +3060,12 @@ void moon_ui_init(void) {
     if (s_ready)
         return;
 
+    /* The displayed body: seeded from the settings store (body =
+     * moon|mars; the store loaded before ui_init -- app_main's order).
+     * A Moon-only build (UI_MARS_ENABLE=n) keeps BODY_MOON. */
+    s_body = body_from_settings();
+    ESP_LOGI(TAG, "body: %s (settings)", s_body == BODY_MARS ? "mars" : "moon");
+
     s_frame = heap_caps_malloc(MOON_PX * MOON_PX, MALLOC_CAP_SPIRAM);
     s_rgb = heap_caps_malloc((size_t)MOON_PX * MOON_PX * 2, MALLOC_CAP_SPIRAM);
     if (!s_frame || !s_rgb) {
@@ -2707,8 +3102,9 @@ void moon_ui_init(void) {
      * moon_bake_epoch / orbit moon_relief() calls are cheap
      * pointer returns with no concurrent-build race (two tasks both
      * seeing relief_built == false and double-allocating the array). */
-    if (!moon_albedo() || !moon_relief())
-        ESP_LOGW(TAG, "moon assets unavailable: moon will bake relief-free or stay blank");
+    if (!body_albedo() || !body_relief())
+        ESP_LOGW(TAG, "%s assets unavailable: moon will bake relief-free or stay blank",
+                 s_body == BODY_MARS ? "mars" : "moon");
     memset(s_frame, 0, MOON_PX * MOON_PX);
     memset(s_rgb, 0, (size_t)MOON_PX * MOON_PX * 2);
 
@@ -2848,6 +3244,7 @@ void moon_ui_tz_changed(void) {
      * nothing is owed here. Bail rather than tear its buffers. */
     if (s_orbit_epoch <= 0 || s_frame_stale || s_orbit_baking || s_orbit_sweeping || s_rebake_baking ||
         s_hourly_start || s_hourly_baking || s_hourly_done || s_hourly_failed || moon_ui_replaying() ||
+        s_switch_start || s_switch_baking ||
         s_compute_owner != COMPUTE_NONE) /* a compute bake in flight owns the bounce */
         return;
     xSemaphoreTake(s_rgb_mtx, portMAX_DELAY);
@@ -2955,7 +3352,8 @@ void moon_ui_day_tick(void) {
      * calendar day in moon_event.c (one ~350-step scan per day, not per
      * minute -- taken on the event worker / a pipeline task, never on
      * the LVGL task; see moon_event_classify_here). */
-    if (s_orbit_baking || s_orbit_sweeping || s_hourly_baking || s_hourly_start || moon_ui_replaying()) {
+    if (s_orbit_baking || s_orbit_sweeping || s_hourly_baking || s_hourly_start || moon_ui_replaying() ||
+        s_switch_start || s_switch_baking) {
         /* A pipeline owns s_frame/s_rgb until it finishes (the boot
          * producer included -- it commits s_baked_day only when the
          * now-frame lands, so deferring here costs nothing); defer
@@ -3004,6 +3402,19 @@ void moon_ui_pause(bool pause) {
             s_compute_stop = true;
             ESP_LOGI(TAG, "sleep entry mid-hourly: legs dropped, producer stop requested");
         }
+        /* A body-switch cycle caught mid-flight by a sleep entry: the
+         * arm/done/failed legs are dropped; a RUNNING producer observes
+         * s_compute_stop at its next strip boundary and fails cleanly
+         * (restoring the old body's assets) -- its flags stay up until
+         * it exits, so no other pipeline races it. s_compute_stop is
+         * set unconditionally below: the switch bake rides the same
+         * strip loop. */
+        if (s_switch_start || s_switch_done || s_switch_failed) {
+            s_switch_start = s_switch_done = s_switch_failed = false;
+            ESP_LOGI(TAG, "sleep entry mid-switch: pending legs dropped");
+        }
+        s_compute_stop = true; /* stop any in-flight compute bake (the
+                                * next moon_bake_progress resets it) */
         /* The boot producer caught mid-flight by a sleep entry / the
          * alarm screen: abort it and drop the un-shown frames (no
          * brightness is owed -- the presentation never fades). The
@@ -3410,4 +3821,6 @@ void moon_ui_dump_hang_context(void) {
              (int)s_replay_show, (int)s_replay_final, (int)s_replay_end, (int)s_replay_abort);
     ESP_LOGE(TAG, "  flags: compute owner=%d pub=%u stop=%d", (int)s_compute_owner, (unsigned)s_compute_pub,
              (int)s_compute_stop);
+    ESP_LOGE(TAG, "  flags: switch start=%d baking=%d done=%d failed=%d body=%d", (int)s_switch_start,
+             (int)s_switch_baking, (int)s_switch_done, (int)s_switch_failed, (int)s_body);
 }

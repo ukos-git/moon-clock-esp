@@ -1,7 +1,7 @@
 .. NOTE: shared fragment — see kconfig-board-choice.inc for the conventions
    (no headings, ../<section>/<page> :doc: targets).
 
-One key, menu *Moon Phase Asset Configuration* (``components/moon/Kconfig``
+Two keys, menu *Moon Phase Asset Configuration* (``components/moon/Kconfig``
 — the knob's build compiles the same header tier through its own
 ``--target knob`` assets):
 
@@ -33,3 +33,22 @@ One key, menu *Moon Phase Asset Configuration* (``components/moon/Kconfig``
        regenerate the target: ``cd assets/images/moon &&
        .venv/bin/python -m moon.assets --target <t>``
        (:doc:`the Python API <../reference/python-api>`)
+   * - ``MARS_ALBEDO_W``
+     - ``2048`` if ``BOARD_P4`` ·
+       ``864`` otherwise
+       (864..4096)
+     - The equirect 2:1 **Mars** albedo texture width (height = width/2)
+       baked from the pinned Viking mosaic + MOLA DEM by the Mars
+       pipeline and flashed into the ``mars_assets`` partition. The Mars
+       bake mirrors the Moon's per-board widths (the blobs are
+       byte-identical in size: 2,470,400 B on the S3 / 4,194,304 B on
+       the P4 / 897,536 B on the knob), so the defaults match
+       ``MOON_ALBEDO_W``. The width must be **even**; the root
+       ``CMakeLists``'s Mars guard (gated on the bake's manifest
+       existing, so a Moon-only build never touches it) mirrors the
+       Moon's checks — odd width, manifest-width mismatch, partition
+       overflow — with the manifest-width cross-check skipped on the
+       knob, like the Moon's. The Mars UI path is compiled in behind
+       ``UI_MARS_ENABLE`` (:doc:`UI component Kconfig <../reference/kconfig-ui>`).
+       After changing it, regenerate: ``cd assets/images/moon &&
+       .venv/bin/python -m moon.bake_mars``

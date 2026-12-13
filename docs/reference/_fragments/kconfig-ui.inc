@@ -284,6 +284,22 @@ IMU and tilt coupling
      - Below this :doc:`parallactic angle <../implementation/observer-view>` the plain LUT pass runs (a
        sub-band nearest-neighbor resample buys nothing the eye can
        see), 0–30°.
+   * - ``UI_MARS_ENABLE``
+     - ``y``
+     - Mars as a selectable body (multi-body plan, Phase 3): the
+       settings hub gains a Moon/Mars body roller (persisted as
+       ``body = moon|mars``), and selecting Mars swaps the rendered
+       body — the planetary ephemeris (``eraEpv00`` + ``eraPlan94``),
+       the Mars albedo + MOLA relief from the ``mars_assets``
+       partition, the Mars body model (no earthshine), and the Mars
+       event classifier (opposition = the cycle's full; perihelic →
+       super, apohelic → micro, on the Moon's 60-year census bounds).
+       The switch runs on the core-1 producer with the old frame up
+       and lands as one atomic whole-panel flush; the bodies' assets
+       are never resident at once (the outgoing body is deinited
+       before the incoming one loads). Mars re-bakes on the daily
+       cadence. ``n`` = a Moon-only build: the roller, the settings
+       key and the Mars code paths are compiled out.
 
 Clock widget
 ------------

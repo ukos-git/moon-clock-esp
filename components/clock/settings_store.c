@@ -61,6 +61,11 @@ static bool s_deep_sleep_countdown_enable = true;
 static char s_timezone[40] = CONFIG_CLOCK_DEFAULT_TIMEZONE;
 static int s_alarm_sound_id = SETTINGS_ALARM_SOUND_DEFAULT;
 static int s_display_rotation_deg = SETTINGS_DISPLAY_ROT_DEFAULT;
+/* The displayed body (multi-body, Phase 3): "moon" or "mars". The store
+ * keeps the NAME (the clock component does not depend on the moon
+ * component's body_id_t); the UI maps it. A settings.txt written before
+ * the key existed lacks the line and keeps the default (the Moon). */
+static char s_body[8] = "moon";
 
 /* Parse one "key = value" line into a numeric field; returns true when
  * the line is recognized (the value is validated by the caller). */
@@ -127,10 +132,10 @@ esp_err_t settings_store_load(void) {
         ESP_LOGI(TAG,
                  "no %s (or missing SPIFFS entry); using Kconfig defaults "
                  "(idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
-                 "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
+                 "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d, body=%s)",
                  SETTINGS_PATH, (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec,
                  s_idle_timeout_enable, s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id,
-                 s_display_rotation_deg);
+                 s_display_rotation_deg, s_body);
         return ESP_ERR_NOT_FOUND;
     }
     char line[128];
@@ -153,7 +158,14 @@ esp_err_t settings_store_load(void) {
             s_deep_sleep_countdown_enable = (v != 0);
         else if (parse_kv_str(line, "timezone", s_timezone, sizeof(s_timezone)))
             tz_named = true;
-        else if (parse_kv(line, "timezone_idx", &v) && v >= 0 && v <= 53)
+        else if (parse_kv_str(line, "body", s_body, sizeof(s_body))) {
+            /* Only the two known bodies persist; an unknown value (a
+             * hand-edited file, a future body this build does not know)
+             * falls back to the Moon rather than stranding the UI on a
+             * body it cannot render. */
+            if (strcmp(s_body, "moon") != 0 && strcmp(s_body, "mars") != 0)
+                strcpy(s_body, "moon");
+        } else if (parse_kv(line, "timezone_idx", &v) && v >= 0 && v <= 53)
             legacy_tz_idx = v; /* applied after the loop (never beats a timezone= line) */
         else if (parse_kv(line, "alarm_sound_id", &v) && v >= 0 && v < SETTINGS_ALARM_SOUND_MAX)
             s_alarm_sound_id = (int)v;
@@ -173,9 +185,9 @@ esp_err_t settings_store_load(void) {
     }
     ESP_LOGI(TAG,
              "settings loaded (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
-             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
+             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d, body=%s)",
              (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg);
+             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg, s_body);
     return ESP_OK;
 }
 
@@ -194,9 +206,10 @@ esp_err_t settings_store_save(void) {
                     "deep_sleep_countdown_enable = %d\n"
                     "timezone = %s\n"
                     "alarm_sound_id = %d\n"
-                    "display_rotation_deg = %d\n",
+                    "display_rotation_deg = %d\n"
+                    "body = %s\n",
                     (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-                    s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg);
+                    s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg, s_body);
     fclose(f);
     if (n < 0) {
         ESP_LOGE(TAG, "settings write failed");
@@ -204,9 +217,9 @@ esp_err_t settings_store_save(void) {
     }
     ESP_LOGI(TAG,
              "settings saved (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
-             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d)",
+             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d, body=%s)",
              (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg);
+             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg, s_body);
     return ESP_OK;
 }
 
@@ -261,4 +274,12 @@ void settings_set_display_rotation_deg(int deg) {
     if (deg < 0)
         deg += 360;
     s_display_rotation_deg = deg;
+}
+
+const char *settings_body(void) { return s_body; }
+
+void settings_set_body(const char *body) {
+    if (!body || (strcmp(body, "moon") != 0 && strcmp(body, "mars") != 0))
+        return;
+    strcpy(s_body, body);
 }

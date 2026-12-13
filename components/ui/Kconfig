@@ -725,6 +725,34 @@ menu "UI Component Configuration"
             gather is ~0.01 deg, so this is a crispness choice, not a
             precision one.
 
+    config UI_MARS_ENABLE
+        bool "Mars as a selectable body (settings-hub Moon/Mars roller)"
+        default y
+        help
+            Compiles the Mars display path (multi-body plan, Phase 3):
+            the settings hub gains a body roller (Moon/Mars, persisted
+            as ``body = moon|mars`` in settings.txt), and selecting
+            Mars swaps the rendered body -- the planetary ephemeris
+            (eraEpv00 + eraPlan94), the Mars albedo + MOLA relief from
+            the mars_assets partition, the Mars body model (no
+            earthshine: a pure black dark side), and the Mars event
+            classifier (opposition = the cycle's full; perihelic ->
+            super, apohelic -> micro, on the Moon's 60-year census
+            bounds). The switch runs on the core-1 producer with the
+            OLD frame up and lands as ONE atomic whole-panel flush
+            (the hourly-refresh posture); the bodies' assets are NEVER
+            resident at once (the outgoing body is deinited before the
+            incoming one loads -- the S3's 8 MB PSRAM pool cannot hold
+            both). Mars re-bakes on the DAILY cadence (its phase moves
+            ~0.46 deg/day; the hourly refresh stays Moon-only).
+
+            n = a Moon-only build: the roller, the settings key and the
+            Mars code paths are compiled out (the Mars translation
+            units stay in the component but go unreferenced, so the
+            linker drops them). The mars_assets partition row + flash
+            are independent (the root CMakeLists' Mars guard, gated on
+            the bake's manifest existing).
+
     config UI_SCREEN_SWITCH_FADE
         int "Screen switch: fade-to-black time in ms (0 = plain atomic switch)"
         default 240

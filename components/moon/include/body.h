@@ -76,4 +76,15 @@ void mars_geometry(int64_t utc_epoch, moon_geom_t *g);
  * radius), so the per-pixel math is the Mars bake's own. */
 const body_model_t *mars_body_model(void);
 
+/** The Mars observer-view rotate angle (deg, east of north) for one UTC
+ * instant at one reference city -- the Mars twin of
+ * moon_viewport_rot_deg (core/mars_viewport.c): the same parallactic-
+ * angle formula with Mars's geocentric RA/Dec (eraEpv00 + eraPlan94),
+ * GEOCENTRIC only (Mars's parallax is <= ~6 arcsec, far below the UI's
+ * dead band and the gather's quantization -- the topocentric observer
+ * vector the Moon twin subtracts is omitted). The UI's observer view
+ * dispatches by body. 0 on an ephemeris failure (inside the dead band:
+ * the plain LUT pass runs). */
+float mars_viewport_rot_deg(int64_t utc_epoch, float lat_deg, float lon_deg);
+
 #endif /* BODY_H */

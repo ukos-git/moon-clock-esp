@@ -25,6 +25,7 @@ idf_component_register(
     SRCS
         core/moon_astro.c
         core/mars_astro.c
+        core/mars_viewport.c
         core/moon_viewport.c
         core/moon_bake.c
         core/moon_render.c

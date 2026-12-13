@@ -8,14 +8,14 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,736,832 B against a 2,097,152 B (2048 K) ceiling, which leaves 17 % headroom.
-The P4 binary is 1,898,384 B against 9216 K (80 % free), and the knob's is 1,499,664 B against 4096 K (64 % free).
+Today the S3 binary is 1,756,704 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
+The P4 binary is 1,924,336 B against 9216 K (80 % free), and the knob's is 1,499,824 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
 --------------------
 
-The sizes below come from the bench build trees, measured on 2026-12-12.
+The sizes below come from the bench build trees, measured on 2026-12-13.
 The three trees are configured at the ``0.2.0`` commitizen checkpoint.
 While the now-frame bakes, the boot shows the newest stored TF hour, or black when there is none (:doc:`the compute progress <../implementation/compute-progress>`).
 ``esp_new_jpeg`` stays linked into the app, because the TF hour cache decodes gray JPEGs with it.
@@ -41,21 +41,21 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,736,832 B (0x1a8080)
+     - 1,756,704 B (0x1ace20)
      - 2,097,152 B (2048 K)
-     - 360,320 B (17 %)
+     - 340,448 B (16 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,898,384 B (0x1cf790)
+     - 1,924,336 B (0x1d5cf0)
      - 9,437,184 B (9216 K)
-     - 7,538,800 B (80 %)
+     - 7,512,848 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,499,664 B (0x16e210)
+     - 1,499,824 B (0x16e2b0)
      - 4,194,304 B (4096 K)
-     - 2,694,640 B (64 %)
+     - 2,694,480 B (64 %)
 
-The S3's 17 % is the number that matters.
+The S3's 16 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
 The project rule is to check the binary size after every build and keep the S3 well under its ceiling.
 The S3 is below the old 30 % comfort mark because of the family build: the shared hub, the sky events and the settings stack.
@@ -68,8 +68,8 @@ The knob's 4096 K ceiling is twice the S3's.
 The knob links the same components minus the codecs and sensors, and its binary has never come close to that ceiling.
 
 The figure below puts the table and the S3's history side by side.
-On the left, the S3 fills 83 % of its partition, against 20 % for the P4 and 36 % for the knob.
-On the right, the S3 binary breaks through the original 1392 KiB ceiling, the partition widens to 2048 K, and the family build grows to 83 % under it.
+On the left, the S3 fills 84 % of its partition, against 20 % for the P4 and 36 % for the knob.
+On the right, the S3 binary breaks through the original 1392 KiB ceiling, the partition widens to 2048 K, and the family build grows to 84 % under it.
 
 .. figure:: ../_static/figs/binary_budget.png
    :alt: Left, each board's current binary as a bar inside its factory partition. Right, the S3 binary size over time against its old and new ceilings.

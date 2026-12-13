@@ -35,4 +35,35 @@ menu "Moon Phase Asset Configuration"
             build flashes; the texture itself is produced by the
             pipeline, never at compile time).
 
+    config MARS_ALBEDO_W
+        int "Mars equirect albedo texture width (px; height = width / 2)"
+        # Kconfig evaluates multiple default lines FIRST-MATCH-WINS, so the
+        # conditional line must precede the unconditional fallback.
+        default 2048 if BOARD_P4
+        default 864
+        range 864 4096
+        help
+            The width of the equirect 2:1 MARS albedo texture (height =
+            width/2) baked from the pinned Viking mosaic + MOLA DEM by
+            the Mars asset pipeline (moon.bake_mars, assets/images/moon,
+            gitignored) and flashed into the mars_assets partition. The
+            Mars bake mirrors the Moon's per-board widths (the blobs are
+            byte-identical in size: 2,470,400 B on the S3 / 4,194,304 B
+            on the P4 / 897,536 B on the knob), so the defaults match
+            MOON_ALBEDO_W.
+
+            The width must be EVEN (equirect 2:1) and must match the
+            generated assets: the root CMakeLists' Mars guard block
+            FATAL_ERRORs on an odd width or on a mars_assets.bin whose
+            manifest width differs from this value (skipped on the
+            knob, like the Moon's -- no Kconfig mirror there), and
+            refuses a blob that overflows the board's mars_assets
+            partition. After changing it, regenerate the affected
+            target:
+              cd assets/images/moon && .venv/bin/python -m moon.bake_mars
+            (the Kconfig value only selects which pre-baked texture the
+            build flashes; the texture itself is produced by the
+            pipeline, never at compile time). The Mars UI path is
+            compiled in behind UI_MARS_ENABLE (components/ui).
+
 endmenu

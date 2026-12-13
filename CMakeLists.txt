@@ -249,17 +249,19 @@ else()
         "not flashed).")
 endif()
 
-# Mars asset consistency guard + flash (multi-body Phase 2). The Mars bake
+# Mars asset consistency guard + flash (multi-body Phase 2; the
+# MARS_ALBEDO_W cross-check landed with the Phase 3 UI). The Mars bake
 # (assets/images/moon/moon/bake_mars.py) writes out/mars/<target>/ the same
 # shape as the Moon pipeline (mars_assets.bin = albedo ++ int8 DEM, plus a
-# one-line manifest). The Mars body is OPTIONAL -- its UI lands in Phase 3
+# one-line manifest). The Mars body is OPTIONAL -- its UI is compiled in
 # behind UI_MARS_ENABLE -- so every check here is gated on the manifest
 # existing: a fresh clone with no Mars bake configures and builds exactly as
 # before, and a Moon-only build that never bakes Mars is untouched. When the
 # manifest IS present, the blob must fit the board's mars_assets partition
-# (added 2026-12-13) and is flashed into it. There is no MARS_ALBEDO_W
-# Kconfig yet (Phase 3), so -- like the knob -- the manifest-vs-Kconfig width
-# cross-check is skipped; the partition fit below is the guard.
+# (added 2026-12-13) and is flashed into it. The manifest-vs-Kconfig width
+# cross-check mirrors the Moon's (MARS_ALBEDO_W, components/moon/Kconfig);
+# like the Moon's it is SKIPPED for the knob target (the knob code reads the
+# width from the generated header + manifest, not from Kconfig).
 set(MARS_ASSET_DIR ${CMAKE_CURRENT_SOURCE_DIR}/assets/images/moon/out/mars/${MOON_ASSET_TARGET})
 set(MARS_ASSETS_MANIFEST ${MARS_ASSET_DIR}/mars_assets_manifest.json)
 set(MARS_ASSETS_BIN ${MARS_ASSET_DIR}/mars_assets.bin)
@@ -270,6 +272,24 @@ if(EXISTS ${MARS_ASSETS_MANIFEST})
             "regenerate with cd assets/images/moon && .venv/bin/python moon/bake_mars.py")
     endif()
     math(EXPR MARS_ASSET_COMBINED ${CMAKE_MATCH_1})
+    if(NOT MARS_ASSET_MANIFEST MATCHES "\"alb_w\" *: *([0-9]+)")
+        message(FATAL_ERROR "Malformed Mars manifest ${MARS_ASSETS_MANIFEST} (no alb_w): "
+            "regenerate with cd assets/images/moon && .venv/bin/python moon/bake_mars.py")
+    endif()
+    math(EXPR MARS_ASSET_MANIFEST_ALB_W ${CMAKE_MATCH_1})
+    math(EXPR MARS_ALBEDO_W "${CONFIG_MARS_ALBEDO_W}")
+    math(EXPR MARS_ALBEDO_W_ODD "${MARS_ALBEDO_W} % 2")
+    if(NOT MARS_ALBEDO_W OR MARS_ALBEDO_W_ODD)
+        message(FATAL_ERROR "MARS_ALBEDO_W=${MARS_ALBEDO_W} must be an even width (equirect 2:1; "
+            "height = width / 2). Set a Kconfig value from {864, 1024, ..., 4096} and regenerate: "
+            "cd assets/images/moon && .venv/bin/python -m moon.bake_mars")
+    endif()
+    if(NOT MOON_ASSET_TARGET STREQUAL "knob" AND NOT MARS_ASSET_MANIFEST_ALB_W EQUAL MARS_ALBEDO_W)
+        message(FATAL_ERROR "Mars assets were baked at albedo width ${MARS_ASSET_MANIFEST_ALB_W} "
+            "(manifest ${MARS_ASSETS_MANIFEST}) but the Kconfig is MARS_ALBEDO_W=${MARS_ALBEDO_W}. "
+            "Regenerate the assets: cd assets/images/moon && .venv/bin/python -m moon.bake_mars "
+            "or restore the Kconfig value to ${MARS_ASSET_MANIFEST_ALB_W}.")
+    endif()
     if(CONFIG_PARTITION_TABLE_CUSTOM_FILENAME)
         set(MARS_PART_CSV ${CMAKE_CURRENT_SOURCE_DIR}/${CONFIG_PARTITION_TABLE_CUSTOM_FILENAME})
     else()
