@@ -256,7 +256,9 @@ def main() -> None:
     if ci.count("#if !CONFIG_CLOCK_USE_PCF85063A") != 3:
         raise SystemExit("the P4 legs of clock_interrupt.c are no longer "
                          "three — re-read the RTC gating")
-    expect(_read(PCF_H), r"#define PCF85063A_ADDRESS 0x51",
+    # the registry header's whitespace is not pinned (the ^2.1.0
+    # re-resolve aligned the #define's column; the value is the fact)
+    expect(_read(PCF_H), r"#define PCF85063A_ADDRESS\s+0x51",
            "the PCF85063A address")
     if re.search(r"^#define CONFIG_CLOCK_USE_PCF85063A\b", _read(SDKH["P4"]),
                  re.M):

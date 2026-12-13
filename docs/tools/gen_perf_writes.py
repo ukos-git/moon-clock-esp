@@ -16,8 +16,9 @@ Parsed at figure time (a drifted source kills the run):
     s_enc_out_cap = S*S + S*S/2 + 1024        — the encoder out buffer:
                                                the bound on one stored file
     META_KEYS 6 + the exact six-key list; the meta_write fprintf format
-                                               (7 lines: six keys + the
-                                               non-authoritative new_moon)
+                                               (8 lines: six keys + the
+                                               non-authoritative new_moon
+                                               and mars_floor)
     eviction gate "s_max_hour - s_last_evict_hour > 24" + its "one scan
                                                per day of new hours" comment
     the new-moon floor guard comment "the meta rewrite only ever fires on
@@ -51,15 +52,15 @@ Parsed at figure time (a drifted source kills the run):
     knob sdkconfig.knob (fallback: build/knob/config/sdkconfig.h
         absence)  "# CONFIG_CLOCK_USE_PCF85063A is not set"
   components/clock/settings_store.c
-    SETTINGS_PATH; the 9 fprintf lines asserted verbatim (2 comment
-    + 7 keys — the two counters + their power-off kill switches + the
-    timezone, alarm sound and display trim) -> byte size computed from
-    the asserted literals
-  settings_store_save call sites == exactly 6 total: screens.c's five
+    SETTINGS_PATH; the 10 fprintf lines asserted verbatim (2 comment
+    + 8 keys — the two counters + their power-off kill switches + the
+    timezone, alarm sound, display trim and body) -> byte size computed
+    from the asserted literals
+  settings_store_save call sites == exactly 7 total: screens.c's six
     writers (the shared sleep-roller commit + the shared sleep kill-switch
     toggle handler — one handler each serves BOTH sleep screens — / tz /
-    alarm-sound / display-trim) + main.cpp's TEST settings demo (line
-    must say so)
+    alarm-sound / display-trim / body) + main.cpp's TEST settings demo
+    (line must say so)
   components/wifi/wifi.c
     WIFI_CREDENTIALS_FILE; the exact fprintf template; call sites == 1
     (the provisioning wheel commit)
@@ -178,16 +179,20 @@ def main() -> None:
     div, tail = int(oc.group(1)), int(oc.group(2))
     must(tf, r'#define META_KEYS 6\nstatic const char \*const META_KEY\[META_KEYS\] = \{"calcver", "target", "bake_px", "moon_albedo_w", "relief", "jpeg_q"\};',
          "META_KEYS == 6 + exact key list", TFCACHE)
-    meta_fmt = must(tf, r'fprintf\(f, "calcver=%s((?:\\n\w+=\S+)+\\n)",',
-                    "meta.txt fprintf 7-line format", TFCACHE).group(1)
-    if meta_fmt.count("\\n") != 7 or "new_moon=%lld" not in meta_fmt:
-        raise SystemExit("moon_tfcache.c: meta format must be 7 lines with the "
-                         "new_moon ride-along — the figure's byte size depends on it")
+    meta_fmt = must(tf, r'fprintf\(\s*f,\s*"calcver=%s((?:\\n\w+=\S+)+\\n)",',
+                    "meta.txt fprintf 8-line format", TFCACHE).group(1)
+    if meta_fmt.count("\\n") != 8 or "new_moon=%lld" not in meta_fmt or \
+            "mars_floor=%lld" not in meta_fmt:
+        raise SystemExit("moon_tfcache.c: meta format must be 8 lines with the "
+                         "new_moon and mars_floor ride-alongs — the figure's "
+                         "byte size depends on it")
     must(tf, r"if \(s_max_hour - s_last_evict_hour > 24\) /\* one scan per day of new hours \*/",
          "eviction >24 h gate + comment", TFCACHE)
     must(tf, r"the meta rewrite only ever fires on\n\s*\*\s*the new-moon crossing",
          "new-moon guard comment", TFCACHE)
-    count(tf, r"meta_write\(s_dir", 2, "meta_write call sites", TFCACHE)
+    # 3 since the Mars day cache: init, the new-moon setter and the
+    # mars_floor setter all rewrite the self-describing meta line
+    count(tf, r"meta_write\(s_dir", 3, "meta_write call sites", TFCACHE)
     count(tf, r'fopen\(path, "wb"\)', 1, "store() fopen wb", TFCACHE)
     must(tf, r"unlink\(path\); /\* never leave a truncated frame",
          "store() unlink-on-failure comment", TFCACHE)
@@ -202,12 +207,15 @@ def main() -> None:
     px = must(ui, r"#if defined\(CONFIG_BOARD_P4\)\s*\n#define MOON_PX (\d+)\s*\n#else\s*\n#define MOON_PX (\d+)",
               "MOON_PX pair", MOON_UI)
     S_P4, S_S3 = int(px.group(1)), int(px.group(2))
-    count(ui, r"tfcache_store\(hour, s_hourly_gray, MOON_PX\); /\* write-through \*/",
+    count(ui, r"tfcache_store\(key, s_hourly_gray, MOON_PX\); /\* write-through \*/",
           1, "the single hourly write-through store", MOON_UI)
+    count(ui, r"tfcache_store_day\(", 1, "the single Mars day store", MOON_UI)
     count(ui, r"tfcache_evict\(", 4, "tfcache_evict call sites", MOON_UI)
+    count(ui, r"tfcache_evict_days\(", 3, "tfcache_evict_days call sites", MOON_UI)
     count(ui, r"tfcache_set_new_moon_floor\(", 3, "set_new_moon_floor call sites", MOON_UI)
+    count(ui, r"tfcache_set_mars_floor\(", 2, "set_mars_floor call sites", MOON_UI)
     # the store site must live under the TFCACHE && HOURLY_TFCACHE guard
-    store_line = ui.index("tfcache_store(hour, s_hourly_gray")
+    store_line = ui.index("tfcache_store(key, s_hourly_gray")
     guard = "#if CONFIG_UI_MOON_TFCACHE && CONFIG_UI_MOON_HOURLY_TFCACHE"
     last_guard = ui.rindex(guard, 0, store_line)
     next_end = ui.index("#endif", store_line)
@@ -269,6 +277,7 @@ def main() -> None:
         r'"timezone = %s\n"',
         r'"alarm_sound_id = %d\n"',
         r'"display_rotation_deg = %d\n"',
+        r'"body = %s\n"',
     ]
     for line in st_lines:
         if line not in st:
@@ -283,12 +292,13 @@ def main() -> None:
         "timezone = %s\n",
         "alarm_sound_id = %d\n",
         "display_rotation_deg = %d\n",
+        "body = %s\n",
     ]
     settings_bytes = len("".join(settings_tpl).replace("%u", "300")
                          .replace("%d", "1").replace("%s", "Europe/Berlin"))
     count(st, r"settings_store_save\(void\)", 1, "one definition", SETTINGS)
-    if scr.count("settings_store_save();") != 5:
-        raise SystemExit(f"screens.c settings writers: expected 5, found "
+    if scr.count("settings_store_save();") != 6:
+        raise SystemExit(f"screens.c settings writers: expected 6, found "
                          f"{scr.count('settings_store_save();')}")
     if mn.count("settings_store_save();") != 1:
         raise SystemExit("main.cpp settings writer must be exactly the TEST demo")
@@ -447,8 +457,8 @@ def main() -> None:
         (f"TF hourly frame — P4 cap\nS²+S²/{div}+{tail}", cap_p4, VERM, True, ""),
         (f"TF hourly frame — S3 cap\nS²+S²/{div}+{tail}", cap_s3, BLUE, True, ""),
         ("coredump partition — knob\n(only on a crash)", cd_bytes, VIOLET, False, ""),
-        ("settings.txt rewrite\n(2 comments + 7 keys)", settings_bytes, AMBER, False, ""),
-        (f"meta.txt rewrite (7 lines)\nS3 {m_s3} B / P4 {m_p4} B", m_p4, AMBER, False, ""),
+        ("settings.txt rewrite\n(2 comments + 8 keys)", settings_bytes, AMBER, False, ""),
+        (f"meta.txt rewrite (8 lines)\nS3 {m_s3} B / P4 {m_p4} B", m_p4, AMBER, False, ""),
         ("wifi_credentials.txt\n(3 comments + SSID + pw)", wifi_bytes, AMBER, False, ""),
         ("NVS epoch commit\n(nvs_set_i64 value)", 8, STEEL, False, ""),
         ("alarm.txt — writer exists,\nZERO call sites", 1, MUTED, False, ""),
