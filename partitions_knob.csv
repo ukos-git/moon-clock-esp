@@ -24,3 +24,7 @@ factory,  app,  factory, 0x10000, 0x400000,
 storage,  data, spiffs,  0x410000, 0x80000,
 moon_assets, data, undefined, , 2560K,
 coredump, data, coredump, , 64K,
+# mars_assets (multi-body Phase 2): Mars albedo + relief DEM, the same size
+# as the Moon blob; inert for a Moon-only build, found by label. Placed
+# last so the coredump ring keeps its auto-placed offset (0x710000).
+mars_assets, data, undefined, , 2560K,

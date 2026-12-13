@@ -54,7 +54,7 @@ The knob (16 MB, third board)
    * - ``coredump``
      - data/coredump
      - 64 K
-     - LAST row: the field-crash witness ring: a panic writes an ELF
+     - The field-crash witness ring: a panic writes an ELF
        core dump here, read back on the bench next to the RTC_NOINIT
        gasp marker — :doc:`the knob display
        <../implementation/knob-display>`. Auto-placed after
@@ -64,10 +64,19 @@ The knob (16 MB, third board)
        offset (0xE00000 → 0x710000); consumers find every partition
        by label, so the move was free (a table change still means a
        full flash on the bench unit).
+   * - ``mars_assets``
+     - data/undefined
+     - **2560 K**
+     - The Mars equirect albedo + int8 relief DEM blob (the multi-body
+       Phase 2 bake: 864×432 albedo + 1024×512 DEM = 897,536 B, the
+       same size as the Moon blob). Inert for a Moon-only build —
+       consumers find it by label; the Mars UI lands behind
+       ``UI_MARS_ENABLE`` (Phase 3). Placed last so the coredump ring
+       keeps its 0x710000 offset.
 
 Total 16384 K (the 64 K fixed prefix — bootloader at 0x0, partition
 table at 0x8000, nvs + phy up to the factory's 0x10000 — plus the
-rows): the rows now leave the chip's headroom (9088 K) unallocated —
+rows): the rows now leave the chip's headroom (6528 K) unallocated —
 consumers find every partition by label, so offsets are free to move.
 The 4 MB
 ``factory`` is the board's binding constraint — the binary-size

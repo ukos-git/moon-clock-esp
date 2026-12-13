@@ -248,3 +248,49 @@ else()
         "cached; the build succeeds either way, but the moon_assets partition is "
         "not flashed).")
 endif()
+
+# Mars asset consistency guard + flash (multi-body Phase 2). The Mars bake
+# (assets/images/moon/moon/bake_mars.py) writes out/mars/<target>/ the same
+# shape as the Moon pipeline (mars_assets.bin = albedo ++ int8 DEM, plus a
+# one-line manifest). The Mars body is OPTIONAL -- its UI lands in Phase 3
+# behind UI_MARS_ENABLE -- so every check here is gated on the manifest
+# existing: a fresh clone with no Mars bake configures and builds exactly as
+# before, and a Moon-only build that never bakes Mars is untouched. When the
+# manifest IS present, the blob must fit the board's mars_assets partition
+# (added 2026-12-13) and is flashed into it. There is no MARS_ALBEDO_W
+# Kconfig yet (Phase 3), so -- like the knob -- the manifest-vs-Kconfig width
+# cross-check is skipped; the partition fit below is the guard.
+set(MARS_ASSET_DIR ${CMAKE_CURRENT_SOURCE_DIR}/assets/images/moon/out/mars/${MOON_ASSET_TARGET})
+set(MARS_ASSETS_MANIFEST ${MARS_ASSET_DIR}/mars_assets_manifest.json)
+set(MARS_ASSETS_BIN ${MARS_ASSET_DIR}/mars_assets.bin)
+if(EXISTS ${MARS_ASSETS_MANIFEST})
+    file(READ ${MARS_ASSETS_MANIFEST} MARS_ASSET_MANIFEST)
+    if(NOT MARS_ASSET_MANIFEST MATCHES "\"combined_bytes\" *: *([0-9]+)")
+        message(FATAL_ERROR "Malformed Mars manifest ${MARS_ASSETS_MANIFEST} (no combined_bytes): "
+            "regenerate with cd assets/images/moon && .venv/bin/python moon/bake_mars.py")
+    endif()
+    math(EXPR MARS_ASSET_COMBINED ${CMAKE_MATCH_1})
+    if(CONFIG_PARTITION_TABLE_CUSTOM_FILENAME)
+        set(MARS_PART_CSV ${CMAKE_CURRENT_SOURCE_DIR}/${CONFIG_PARTITION_TABLE_CUSTOM_FILENAME})
+    else()
+        set(MARS_PART_CSV ${CMAKE_CURRENT_SOURCE_DIR}/partitions.csv)
+    endif()
+    file(READ ${MARS_PART_CSV} MARS_PART_CSV_CONTENT)
+    # The comma right after "mars_assets" (no space in the data row) keeps
+    # this from matching the header COMMENT line ("mars_assets <size>K (" ).
+    if(MARS_PART_CSV_CONTENT MATCHES "mars_assets *,[^\n]*, *([0-9]+)K")
+        math(EXPR MARS_PART_BYTES "${CMAKE_MATCH_1} * 1024")
+    else()
+        message(FATAL_ERROR "No 'mars_assets' partition row (size in K) found in ${MARS_PART_CSV} "
+            "-- the Mars asset pipeline needs it to verify the blob fits.")
+    endif()
+    if(MARS_ASSET_COMBINED GREATER MARS_PART_BYTES)
+        math(EXPR MARS_PART_NEED_KIB "(${MARS_ASSET_COMBINED} + 1023) / 1024")
+        message(FATAL_ERROR "Mars assets ${MARS_ASSET_COMBINED} B (albedo + DEM) do not fit the "
+            "${MOON_ASSET_TARGET}'s mars_assets partition (${MARS_PART_BYTES} B in ${MARS_PART_CSV}); "
+            "they need >= ${MARS_PART_NEED_KIB}K. Widen the partition row or shrink the Mars albedo.")
+    endif()
+    if(EXISTS ${MARS_ASSETS_BIN})
+        esptool_py_flash_to_partition(flash "mars_assets" ${MARS_ASSETS_BIN})
+    endif()
+endif()

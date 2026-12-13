@@ -22,3 +22,10 @@ phy_init, data, phy,     ,         0x1000,
 factory,  app,  factory, ,         2048K,
 storage,  data, spiffs,  ,         64K,
 moon_assets, data, undefined, ,    2560K,
+#   mars_assets      2560K  (Mars equirect albedo + int8 relief DEM -- the
+#                            multi-body Phase 2 bake: 864x432 albedo +
+#                            2048x1024 DEM = 2,470,400 B, the same size as
+#                            the Moon blob per board. Inert for a Moon-only
+#                            build -- consumers find it by label; a
+#                            partition-table change means a full re-flash.)
+mars_assets, data, undefined, ,    2560K,

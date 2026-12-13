@@ -137,9 +137,14 @@ MARS_J2000_JD = 2451545.0
 # out-of-scope Phobos/Deimos transit math).
 MARS_RADIUS_M = 3_389_500.0
 MARS_POSANGLE_SIGN = 1.0
-# Texture origin longitude: PLACEHOLDER -- calibrated in Phase 2 by
-# feature placement against the Viking mosaic (the Moon's 180 is an
-# LROC-specific convention; a USGS Mars mosaic may sit at 0 or 180).
+# Texture origin longitude: CALIBRATED (Phase 2) to 0. The MOLA DEM + ASU
+# albedo are standard planetographic maps whose col 0 is the IAU prime
+# meridian -- the DEM max sits at planetographic 226 deg E (Olympus Mons),
+# and the DE440-gated body-frame longitude fixes the direction, so texture
+# lon == body lon. The Moon's 180 is an LROC / CGI-Moon-Kit georeferencing
+# quirk (not handedness); Mars has no such quirk. Confirmed by a rendered
+# disk: north polar cap at the north limb, Tharsis / Valles Marineris at
+# the geometry-predicted longitudes.
 MARS_TEXTURE_LON_OFFSET_DEG = 0.0
 
 # --- Validation gate --------------------------------------------------------
