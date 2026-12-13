@@ -143,22 +143,23 @@ static __attribute__((always_inline)) inline float row_frac_interp(float rz) /* 
     return s_row_frac[i] + (s_row_frac[i + 1] - s_row_frac[i]) * fr;
 }
 
-/* atan2(y, x) in degrees, [0, 360) -- matches math.atan2 + wrap. */
+/* atan2(y, x) in degrees, [0, 360) -- matches math.atan2 + wrap. The acute
+ * angle comes from the table (ratio kept in [0,1]); the quadrant is placed
+ * from the SIGN pair, once. (The old composition added 180 for x < 0 and
+ * THEN mirrored on the y sign, which returned 360 - theta for the whole
+ * x < 0 half -- QII/QIII swapped. On the Moon that only ever mis-sampled
+ * the ~3 px limb sliver (body lon 90..98 mirroring onto the far side),
+ * inside the gate tolerances; a body whose sub-earth point sits near 90 deg
+ * E (Mars at the 2027 opposition) puts the whole mirrored hemisphere on
+ * disk -- the Mars crescent found 2026-12-14.) */
 static __attribute__((always_inline)) inline float atan2_deg(float x, float y) {
     if (x == 0.0f && y == 0.0f)
         return 0.0f; /* poles: atan2(0,0) = 0 in both C and Python */
     float ax = x < 0.0f ? -x : x;
     float ay = y < 0.0f ? -y : y;
-    float a;
-    if (ay > ax) { /* keep the ratio in [0,1] */
-        a = 90.0f - atan_interp(ax / ay);
-        if (x < 0.0f)
-            a += 180.0f;
-        return y >= 0.0f ? a : 360.0f - a;
-    }
-    a = atan_interp(ay / ax);
+    float a = (ay > ax) ? (90.0f - atan_interp(ax / ay)) : atan_interp(ay / ax);
     if (x < 0.0f)
-        a += 180.0f;
+        return y >= 0.0f ? 180.0f - a : 180.0f + a;
     return y >= 0.0f ? a : 360.0f - a;
 }
 
