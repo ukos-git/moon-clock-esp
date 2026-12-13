@@ -17,19 +17,22 @@ stops being shared verbatim between the device component and the host tools:
   core set-equality (the founding invariant)
       components/moon/CMakeLists.txt SRCS == host_sim/CMakeLists.txt
       MOON_CORE_SRCS == host_sim/uisim/build.sh's explicit core list — the
-      six math TUs and the eleven ERFA TUs, name-for-name on all three
+      nine math TUs and the thirteen ERFA TUs, name-for-name on all three
       sides. "shared verbatim" (CLAUDE.md) becomes a machine-checked set
       equality: the day someone forks the core for the host, the figure dies.
-  the moon component's 19 = 17 core + 2 device glue
-      esp/moon_esp_assets.c (albedo from the moon_assets raw partition) is
-      the only non-core SRCS entry (the boot movie's flash reader,
+  the moon component's 24 = 22 core + 2 device glue
+      esp/moon_esp_assets.c (albedo from the moon_assets raw partition) and
+      esp/mars_esp_assets.c (the Mars albedo+DEM, Phase 2) are the only
+      non-core SRCS entries (the boot movie's flash reader,
       esp/moon_esp_movie.c, retired 2026-11-28 with the boot movie); the
       host side carries host/moon_host_assets.c + the generated
       per-target asset table
-  the images                           exactly two core-linking add_executable
-      targets in host_sim/CMakeLists.txt (moon_sim, moon_bench; the two
-      tests stay off the ladder: settings_test is asserted to link no core
-      TU, scan_test to link the core minus moon_event.c, which it compiles
+  the images                           exactly two ladder core-linking
+      add_executable targets in host_sim/CMakeLists.txt (moon_sim,
+      moon_bench; the three tests stay off the ladder: settings_test is
+      asserted to link no core TU, scan_test to link the core minus
+      moon_event.c, mars_event_test the full core for the opposition
+      searches, which it compiles
       into its own TU to reach the searches' statics — dark_test.c,
       newmoon_test.c and viewport_test.c are asserted present and ABSENT
       from the build file: throwaway probes, drawn at zero, each rides its
@@ -109,28 +112,34 @@ def _read(rel: str) -> str:
 
 # ------------------------------------------------------------- the core truth
 CORE_MATH = ["moon_astro.c", "moon_viewport.c", "moon_bake.c", "moon_render.c",
-             "moon_fixp.c", "moon_event.c"]
+             "moon_fixp.c", "moon_event.c",
+             # the multi-body seam (Phases 1-3): the Mars ephemeris, its
+             # observer view and its opposition searches
+             "mars_astro.c", "mars_viewport.c", "mars_event.c"]
 ERFA = ["moon98.c", "epv00.c", "s2pv.c", "pfw06.c", "obl06.c", "rx.c", "rz.c",
-        "cp.c", "ir.c", "rxp.c", "rxpv.c"]
+        "cp.c", "ir.c", "rxp.c", "rxpv.c",
+        # the planetary pair the Mars ephemeris vendors (Phase 1)
+        "plan94.c", "anpm.c"]
 
 moon_cm = _read(os.path.join("components", "moon", "CMakeLists.txt"))
 m = re.search(r'idf_component_register\(\s*SRCS(.*?)INCLUDE_DIRS', moon_cm, re.S)
 if not m:
-    raise SystemExit("components/moon: the SRCS block vanished — the 19-file "
-                     "inventory (17 core + 2 device glue) cannot be parsed")
+    raise SystemExit("components/moon: the SRCS block vanished — the 24-file "
+                     "inventory (22 core + 2 device glue) cannot be parsed")
 moon_srcs = re.findall(r'"?([A-Za-z_0-9/.]+\.c)"?', m.group(1))
 core_dev = [s for s in moon_srcs if s.startswith("core/") and "erfa" not in s]
 erfa_dev = [s for s in moon_srcs if "core/erfa/" in s]
 glue_dev = [s for s in moon_srcs if s.startswith("esp/")]
 if sorted(os.path.basename(s) for s in core_dev) != sorted(CORE_MATH):
-    raise SystemExit(f"components/moon core set drifted {core_dev} — the six "
+    raise SystemExit(f"components/moon core set drifted {core_dev} — the nine "
                      f"math TUs are the figure's top bar")
 if sorted(os.path.basename(s) for s in erfa_dev) != sorted(ERFA):
     raise SystemExit(f"components/moon ERFA set drifted {erfa_dev}")
-if glue_dev != ["esp/moon_esp_assets.c"]:
+if sorted(glue_dev) != ["esp/mars_esp_assets.c", "esp/moon_esp_assets.c"]:
     raise SystemExit(f"components/moon device glue drifted {glue_dev} — the "
                      f"esp/ entries are the only non-core SRCS (the movie "
-                     f"reader, esp/moon_esp_movie.c, retired 2026-11-28)")
+                     f"reader, esp/moon_esp_movie.c, retired 2026-11-28; the "
+                     f"Mars albedo+DEM reader joined it in Phase 2)")
 
 host_cm = _read(os.path.join("host_sim", "CMakeLists.txt"))
 m = re.search(r'set\(MOON_CORE_SRCS(.*?)\)\s*\n', host_cm, re.S)
@@ -146,7 +155,8 @@ if sorted(core_host) != sorted(CORE_MATH) or sorted(erfa_host) != sorted(ERFA):
                      "'shared verbatim' (CLAUDE.md) has broken: "
                      f"{sorted(set(core_dev) ^ set(core_host))}")
 exes = re.findall(r'add_executable\((\w+)', host_cm)
-if sorted(exes) != ["moon_bench", "moon_sim", "scan_test", "settings_test"]:
+if sorted(exes) != ["mars_event_test", "moon_bench", "moon_sim", "scan_test",
+                   "settings_test"]:
     raise SystemExit(f"host_sim links {exes} — the figure models exactly two "
                      f"core-linking executables (moon_sim, moon_bench) plus "
                      f"the two tests (settings_test, scan_test)")
