@@ -31,9 +31,9 @@ favour with the askers, or when an ask escapes a face's charset:
   raster bytes           the glyph_bitmap[] hex token count (raw 4 bpp,
       --no-compress); must be > 0 and strictly monotone in px per face
   askers                 a repo-wide scan for &ui_font_ must hit
-      EXACTLY components/ui/screens.c (46) + styles.c (4) with the
+      EXACTLY components/ui/screens.c (47) + styles.c (4) with the
       parsed per-face reference counts equal to the table
-      (12/7/15/3/2/6/5 across the faces); every face asked ≥ 1
+      (12/7/16/3/2/6/5 across the faces); every face asked ≥ 1
   hub ring               8 unconditional entries on every board
       (clock → settings-time first; the P4 + knob guard that made
       the S3 ring 7 icons is gone); the ring's per-board asked glyph
@@ -108,7 +108,9 @@ EXPECT_ASKS = {
         # 6 since the wall-mount trim's 0..359 roller (89afd8d): the five
         # time-screen asks + the display screen's angle roller.
         "ui_font_montserrat_regular_48_numbers": 6,
-        "ui_font_montserrat_regular_32_ssid": 15,
+        # 16 since the multi-body seam: the sky page's BODY roller is one
+        # more ask on the only letter-covering face.
+        "ui_font_montserrat_regular_32_ssid": 16,
         # 3 since the same wave: the display screen's angle readout left the
         # SSID face with the roller's digits.
         "ui_font_montserrat_regular_48_ssid": 3,
@@ -334,8 +336,8 @@ def main() -> None:
         for stem, want in table.items():
             if per_file[fbase][stem] != want:
                 die(f"{fbase} asks {stem} {per_file[fbase][stem]} times, expected {want}")
-    if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 50:
-        die("total ask references drifted from 50")
+    if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 51:
+        die("total ask references drifted from 51")
 
     # ---- hub ring: 8 unconditional entries on every board; asked ⊆ carried -------
     mring = re.search(r"struct hub_icon ring\[\]\s*=\s*\{(.*?)\};", strip_comments(screens_raw), re.S)
@@ -521,7 +523,9 @@ def main() -> None:
     for tk in TIERS:
         print(f"  {TIERS[tk][2]:>9}: {tot[tk]:>4} glyphs, "
               f"{sum(data[tk][st]['bytes'] for _, st, _, _, _ in FACES):>7} raster B")
-    print(f"  asks: 50 references in screens.c(46)+styles.c(4); "
+    _n_s = sum(per_file["screens.c"].values())
+    _n_st = sum(per_file["styles.c"].values())
+    print(f"  asks: {_n_s + _n_st} references in screens.c({_n_s})+styles.c({_n_st}); "
           f"no dead glyph (every ring draws the clock U+{CLOCK:04X}; "
           f"no tier omits it)")
 
