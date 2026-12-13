@@ -53,7 +53,7 @@ SystemExits when its fact moved:
       PANEL_IO_WATCHDOG_LIMIT_MS (=3000)}; none of the nine enclosing
       functions contains an s_rgb_mtx take (the one-way order); the
       drain body inside #if !defined(CONFIG_BOARD_P4) with its
-      audited rule 3; 8 drain call sites; the panel_wdg spawn
+      audited rule 3; 9 drain call sites; the panel_wdg spawn
       literal; the draw_bitmap wrapper install; the notify pair.
   components/knob_ui/knob_ui.c — the reentrant wrapper
       (s_lvgl_holder/s_lvgl_depth, owner bump, non-owner give
@@ -275,11 +275,13 @@ def main() -> None:
     # ---- moon_ui.c: the clocks' two keys, site by site ------------------
     rgb_takes = re.findall(r"xSemaphoreTake\(\s*s_rgb_mtx\s*,\s*([^)]*)\)",
                            mu)
-    if len(rgb_takes) != 16 or not all("portMAX_DELAY" in a
+    # 19 since the multi-body switch pipeline: the switch cycle's publish
+    # and its failure/restore legs take the same key, all portMAX_DELAY.
+    if len(rgb_takes) != 19 or not all("portMAX_DELAY" in a
                                        for a in rgb_takes):
         raise SystemExit(f"s_rgb_mtx takes: {len(rgb_takes)} with policies "
                          f"{sorted(set(a.strip() for a in rgb_takes))} — "
-                         "expected 16 all-portMAX_DELAY")
+                         "expected 19 all-portMAX_DELAY")
     pan_takes = re.findall(
         r"xSemaphoreTake\(\s*s_panel_mtx\s*,\s*"
         r"(pdMS_TO_TICKS\([^)]*\)|portMAX_DELAY)\s*\)", mu)
@@ -335,13 +337,13 @@ def main() -> None:
            "the P4 no-op leg", re.S)
     count(drain_body, r"xSemaphoreTake\(\s*s_panel_mtx", "the drain take", 1)
     n_calls = len(re.findall(r"moon_panel_drain_verify\(", mu)) - 1
-    if n_calls != 8:
-        raise SystemExit(f"drain call sites: {n_calls}, expected 8")
+    if n_calls != 9:
+        raise SystemExit(f"drain call sites: {n_calls}, expected 9")
     for site in ("\"re-bake\"", "\"boot now-frame\"",
                  "\"boot old frame\"", "\"rebake\"", "\"orbit batch\"",
                  "\"tz re-gather\"",
                  "\"hourly\"", "\"switch fade-in\"",
-                 "\"screen switch\""):
+                 "\"screen switch\"", "\"body switch\""):
         expect(mu, re.escape(f"moon_panel_drain_verify(") + r".*" +
                re.escape(site), f"drain site {site}", re.S)
     expect(mu, r"drain call site holds it -- audited 2026-11-13",
@@ -622,10 +624,10 @@ def main() -> None:
     fig.tight_layout()
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     fig.savefig(OUT, dpi=200, bbox_inches="tight")
-    print(f"wrote {os.path.relpath(OUT, ROOT)}  (rgb 16 forever; panel 6+3 "
-          f"[2000/500/3000 ms]; mux 1 take / 18 wrapper entries; fences 4; "
-          f"notify 1+1; drain 8 sites [S3-only]; watchdog headroom "
-          f"{headroom:.0f}x; queue sites 0; P4 drain takes 8)")
+    print(f"wrote {os.path.relpath(OUT, ROOT)}  (rgb {len(rgb_takes)} forever; "
+          f"panel 6+3 [2000/500/3000 ms]; mux 1 take / 18 wrapper entries; "
+          f"fences 4; notify 1+1; drain {n_calls} sites [S3-only]; watchdog "
+          f"headroom {headroom:.0f}x; queue sites 0; P4 drain takes {n_calls})")
 
 
 if __name__ == "__main__":

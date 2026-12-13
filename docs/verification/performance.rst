@@ -2675,10 +2675,10 @@ from the live sources**. Its parsers are the gate: they fail with
   sequential order ``b_panel_t < b_panel_g < b_rgb_t`` instead.
 * The drain witness is pinned to the S3. ``moon_panel_drain_verify``
   is one take inside ``#if !defined(CONFIG_BOARD_P4)``, and the P4 leg
-  is ``(void)site;``. The presence matrix therefore bills the S3 **9**
-  panel takes and the P4 **8**. This is the same "same shared
+  is ``(void)site;``. The presence matrix therefore bills the S3 **10**
+  panel takes and the P4 **9**. This is the same "same shared
   component bills zero, compiled out" shape that the write ladder draws
-  for the RTC. The 8 drain call sites and their site strings are
+  for the RTC. The 9 drain call sites and their site strings are
   enumerated.
 * The watchdog is pinned to its literals: the spawn line
   ``"panel_wdg", 4096, NULL, 3, &s_panel_watchdog, 0``, the
