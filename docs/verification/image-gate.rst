@@ -9,8 +9,8 @@ The image gate
 
 The image gate renders the device's own C moon code on the host and compares each frame with two references.
 The first reference is NASA's ground-truth frames; the second is the validated Python prototype.
-On the current 32-frame set the C frames differ from NASA by a mean of 6.68 gray levels (worst frame 8.90), against a per-frame limit of 12.
-They differ from the Python prototype by a mean of 1.03 gray levels (worst 1.31), against a limit of 2.
+On the current 32-frame set the C frames differ from NASA by a mean of 6.67 gray levels (worst frame 8.90), against a per-frame limit of 12.
+They differ from the Python prototype by a mean of 1.00 gray levels (worst 1.26), against a limit of 2.
 Every frame passes both limits, so the gate prints ``PASS``.
 
 "Physically correct" is a property of a comparison, not of a renderer.
@@ -111,8 +111,8 @@ The ``final_400x400`` crops are pixel-aligned to the C frames, so the MAE needs 
    Read left to right: the three image sources on the left flow into the two MAE comparisons on the right.
 
 The third figure opens the thresholds and the verdict.
-C vs Python (per-frame MAE ≤ 2, current mean 1.03) is the porting-fidelity gate.
-C vs NASA (≤ 12, mean 6.68) is the model-accuracy gate.
+C vs Python (per-frame MAE ≤ 2, current mean 1.00) is the porting-fidelity gate.
+C vs NASA (≤ 12, mean 6.67) is the model-accuracy gate.
 All three implementations render one geometry (400×400, r 199.3, c 199.3/199.5) with ``--neutral`` and ``dark_zero = 0``.
 SSIM (mean 0.908) is reported, not gated.
 ``check_gate.py --target s3|p4|knob`` compares each board with its own texture; exit 2 means a stale simulator binary.
@@ -149,47 +149,47 @@ It then prints the table below.
 The Python leg makes the gate the prototype's heaviest user in the repo.
 :csrc:`host_sim/check_gate.py` imports six of the package's twelve modules: it is the blue hub of :ref:`the package in one picture <python-surface>`.
 
-This is the current output, from a run on 2026-11-02 with the art pass in the tree:
+This is the current output, from a run on 2026-12-14, after the bake sampler's atan2 quadrant fix:
 
 .. code-block:: text
-   :caption: Host image gate, 32-frame set (2026-11-02). The check_gate imports are at host_sim/check_gate.py.
+   :caption: Host image gate, 32-frame set (2026-12-14). The check_gate imports are at host_sim/check_gate.py.
 
    == C-simulator gate (32-frame set) ==
      frame  phase    C-NASA   SSIM   C-Python
-      715    2.00    4.95  0.950    0.60
-     7136   12.50    5.29  0.945    0.75
-     1993   25.00    5.22  0.934    0.94
-     4357   37.50    6.40  0.921    1.02
-     2259   50.02    7.42  0.897    1.25
-     4420   62.50    6.73  0.911    1.16
-      905   75.02    7.72  0.870    1.31
-     1817   89.99    8.64  0.873    1.24
-        1    1.47    4.90  0.951    0.62
-      365   94.52    8.90  0.869    1.27
+      715    2.00    4.95  0.950    0.59
+     7136   12.50    5.29  0.945    0.74
+     1993   25.00    5.18  0.935    0.85
+     4357   37.50    6.41  0.920    0.98
+     2259   50.02    7.37  0.898    1.14
+     4420   62.50    6.81  0.907    1.15
+      905   75.02    7.77  0.867    1.25
+     1817   89.99    8.64  0.873    1.23
+        1    1.47    4.90  0.950    0.59
+      365   94.52    8.90  0.869    1.26
       729    4.27    5.00  0.950    0.62
      1093   91.94    8.75  0.869    1.24
      1457    9.75    5.18  0.944    0.69
-     1821   89.02    8.51  0.878    1.24
-     2185   17.83    5.62  0.933    0.87
-     2549   85.12    8.61  0.872    1.28
-     2913   26.93    6.12  0.920    1.00
-     3277   79.44    7.94  0.886    1.25
-     3641   35.30    6.43  0.915    1.05
-     4005   71.13    8.66  0.838    1.17
-     4369   42.30    6.44  0.927    1.05
-     4733   59.87    7.68  0.877    1.11
-     5097   48.28    6.73  0.924    1.10
-     5461   46.86    6.57  0.904    1.05
-     5825   53.95    6.98  0.904    1.13
-     6189   34.73    5.61  0.920    0.95
-     6553   60.01    6.76  0.900    1.15
-     6917   25.53    5.38  0.929    0.84
+     1821   89.02    8.51  0.878    1.22
+     2185   17.83    5.60  0.935    0.81
+     2549   85.12    8.58  0.874    1.21
+     2913   26.93    6.07  0.922    0.90
+     3277   79.44    7.86  0.889    1.17
+     3641   35.30    6.39  0.917    0.96
+     4005   71.13    8.66  0.836    1.13
+     4369   42.30    6.44  0.928    1.02
+     4733   59.87    7.68  0.877    1.10
+     5097   48.28    6.72  0.924    1.08
+     5461   46.86    6.57  0.904    1.04
+     5825   53.95    6.97  0.904    1.11
+     6189   34.73    5.53  0.923    0.95
+     6553   60.01    6.76  0.900    1.14
+     6917   25.53    5.39  0.929    0.84
      7281   67.00    6.85  0.895    1.17
      7645   19.46    5.24  0.931    0.78
      8009   75.08    7.27  0.876    1.21
-     8373   15.51    5.13  0.934    0.74
-     C vs NASA : mean MAE 6.68 (max 8.90, 0 frames > 12)  mean content SSIM 0.908
-     C vs Python: mean MAE 1.03 (max 1.31, 0 frames > 2)
+     8373   15.51    5.13  0.934    0.73
+     C vs NASA : mean MAE 6.67 (max 8.90, 0 frames > 12)  mean content SSIM 0.908
+     C vs Python: mean MAE 1.00 (max 1.26, 0 frames > 2)
      gate: C-NASA per-frame MAE <= 12  AND  C-Python per-frame MAE <= 2
      ->  PASS
 
@@ -206,19 +206,19 @@ The rows at 75 % and 90 % sit in the table's upper MAE band; the 25 % and 50 % r
    :alt: NASA frame, C frame and residual side by side at phase 25, first quarter.
    :figclass: align-center
 
-   Phase 25.0 (NASA frame 1993): C−NASA MAE 5.22 in the table above.
+   Phase 25.0 (NASA frame 1993): C−NASA MAE 5.18 in the table above.
 
 .. figure:: ../img/nasa/nasa_vs_c_p050.png
    :alt: NASA frame, C frame and residual side by side at phase 50, half moon.
    :figclass: align-center
 
-   Phase 50.0 (NASA frame 2259): C−NASA MAE 7.42.
+   Phase 50.0 (NASA frame 2259): C−NASA MAE 7.37.
 
 .. figure:: ../img/nasa/nasa_vs_c_p075.png
    :alt: NASA frame, C frame and residual side by side at phase 75, gibbous.
    :figclass: align-center
 
-   Phase 75.0 (NASA frame 905): C−NASA MAE 7.72.
+   Phase 75.0 (NASA frame 905): C−NASA MAE 7.77.
 
 .. figure:: ../img/nasa/nasa_vs_c_p090.png
    :alt: NASA frame, C frame and residual side by side at phase 90, gibbous toward full.
@@ -232,13 +232,13 @@ Reading the table
 
 The numbers show two facts about the structure of the error.
 
-The C-NASA error grows with illumination: 4.9–5.3 at the crescent, 8.6–8.9 near full.
+The C-NASA error grows with illumination: 4.9–5.3 at the crescent, 8.5–8.9 near full.
 That is the model residual.
 The cheap ephemeris's subsolar-point error (about 0.43° at most over the set) moves the terminator by a few pixels.
 At full moon the whole disk is lit, so a subsolar offset changes the Lambert shading of every lit pixel.
 At a crescent most of the disk is dark in both images, so the error stays in the thin lit sliver.
 
-The C-Python error is small and does not depend on phase: 0.6–1.31, mean 1.03.
+The C-Python error is small and does not depend on phase: 0.6–1.26, mean 1.00.
 The Python prototype uses the same low-order ephemeris, because PyERFA's ``builtin`` backend has the same models the C core vendors.
 The two implementations therefore share the subsolar offset, and the C-Python comparison measures the port alone.
 The mean of about 1 gray level is a floor.
@@ -249,6 +249,24 @@ The SSIM column (content-windowed, reported for context) follows the same struct
 The gate does not use it; the MAE decides.
 Watch the SSIM when a change moves the structure of the image.
 A shift of the terminator position drops the SSIM far more than the MAE, because the SSIM's window correlation concentrates on the edges.
+
+The Mars gate
+-------------
+
+Mars has no rendered NASA-style series, so its gate grades geometry and port fidelity instead of radiometric accuracy against photographs: :csrc:`host_sim/check_mars_gate.py` runs two geometry legs and, with ``--image``, a per-target pixel leg.
+
+Leg A compares the C ``mars_geometry`` against the Python twin (:doc:`the geometry <../science/geometry>`, the same ``eraPlan94`` model the C core vendors) at the 24 committed epochs: tight tolerances, because the residual is only the float32 body-frame port.
+Leg B compares the same rows against the committed JPL DE440 truth (``marsinfo.json``, fetched once by ``get_marsinfo.py``; the Horizons REST API is retired), with ``eraPlan94``'s ~0.0025° theory residual inside the margin.
+The geometry is target-independent, so one run suffices; the pixel leg is not.
+
+``--image`` bakes the C path per target (``--body mars``, the board's textures) and diffs it against the Python twin at the same 24 epochs, per-frame MAE within ``MARS_IMAGE_TOL_MAE`` (3.0): measured 1.33 on the S3, 1.34 on the P4, 1.28 on the knob.
+The twin renders with the Mars texture offset and no earthshine or tone LUT (the Mars model's), at the panel's 5-bit fidelity -- the same quantization the C PNG's decode applies.
+Mars's steeper relief and the DEM's quantization sit under that tolerance with room; a wrong planet index, a unit flip or a sign flip in the heliocentric difference misses by degrees or orders of magnitude and fails leg B immediately.
+
+The soft third leg -- real opposition imagery (Hubble/MAST) as a "looks like Mars at opposition" sanity check -- stays a manual pass, not a gate: there is no committed rendered series to grade against, and the pixel leg already pins the port.
+:doc:`Multi-body <../implementation/multi-body>` covers what the gate guards: the ephemeris, the assets, the census bounds and the switch.
+
+Run it: ``host_sim/.venv/bin/python host_sim/check_mars_gate.py [--target s3|p4|knob] [--image]``.
 
 What the gate catches, and what it cannot
 -----------------------------------------

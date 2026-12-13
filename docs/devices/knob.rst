@@ -349,6 +349,7 @@ Moon assets and the boot frame
 
 The knob is the asset pipeline's third target.
 ``--target s3 p4 knob`` bakes the albedo at 864×432 and the DEM at 1024×512 into the 2560 KiB ``moon_assets`` partition of ``partitions_knob.csv``.
+The knob's ``mars_assets`` row ships for family parity but stays inert: the knob defaults pin ``CONFIG_UI_MARS_ENABLE=n``, its render seam carries no body switch, and nothing on the board reads the blob (:doc:`multi-body <../implementation/multi-body>`).
 The blob fit is a configure-time ``FATAL_ERROR`` in the root ``CMakeLists``.
 All three boards run that one guard block; the knob skips only the manifest-width cross-check.
 A missing blob only warns, as the guard's own comment says, so the build succeeds.

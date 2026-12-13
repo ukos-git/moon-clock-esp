@@ -16,7 +16,10 @@ Primary sources
 - NASA SVS 5415: the ground-truth rendered moon (8,760 frames across a synodic cycle, 400×400 crops), the image gate's reference (:doc:`the reference data <../science/reference-images>`).
 - CGI Moon Kit (F. Roehrich): the renderer behind SVS 5415 (:doc:`the reference data <../science/reference-images>`).
 - LROC albedo and LOLA height (NASA GSFC / USGS): the 16-bit texture and the 2048×1024 elevation model (:doc:`the reference data <../science/reference-images>` and :doc:`the geometry <../science/geometry>`).
-- ERFA (the International Astronomical Union's ephemeris routines): the vendored eraEpv00 and eraMoon98 (:doc:`the geometry <../science/geometry>`).
+- USGS Astrogeology Viking colorized global mosaic (the ASU mirror's eight tiles, sha256-pinned): the Mars albedo map, stitched and baked per board (:doc:`multi-body <../implementation/multi-body>`).
+- MOLA MEGDR topography (PDS Geosciences, big-endian int16 metres, 16 px/deg): the Mars elevation model (:doc:`multi-body <../implementation/multi-body>`).
+- JPL DE440 planetary ephemeris kernel (public domain, pinned): the ground truth of the Mars geometry gate, fetched once into ``marsinfo.json`` by ``get_marsinfo.py`` (:doc:`the image gate <../verification/image-gate>`).
+- ERFA (the International Astronomical Union's ephemeris routines): the vendored eraEpv00 and eraMoon98 (:doc:`the geometry <../science/geometry>`), plus eraPlan94 and its dependency eraAnpm for the Mars position (:doc:`the geometry <../science/geometry>` and :doc:`multi-body <../implementation/multi-body>`).
 - IAU 2015 lunar rotation: the default body frame that the project's calibrated pole replaces (:doc:`the geometry <../science/geometry>`).
 - ESP-IDF 5.5.1 (Espressif): the RTOS and the SPI/QSPI/DSI/DMA drivers (:doc:`the architecture <../implementation/architecture>`, :doc:`the display pipeline <../implementation/display>` and :doc:`the P4 port <../implementation/p4-port>`).
 - LVGL 9.6: the UI framework, including the flush path, the arcs and the ``ADV_HITTEST`` contract (:doc:`the architecture <../implementation/architecture>` and :doc:`the round keyboard <../keyboard>`).
@@ -53,6 +56,9 @@ The tools the numbers came from
 -------------------------------
 
 - ``host_sim/check_gate.py``: the image gate, which produces the 32-frame table (:doc:`the image gate <../verification/image-gate>`).
+- ``host_sim/check_mars_gate.py``: the Mars gate -- geometry against the Python twin and against DE440, plus the per-target image leg (:doc:`the image gate <../verification/image-gate>`).
+- ``assets/images/moon/moon/bake_mars.py``: the Mars bake -- stitch, grayscale, resize, int8 DEM quantization, per-board blobs and consts (:doc:`multi-body <../implementation/multi-body>`).
+- ``assets/images/moon/get_marsinfo.py``: the one-shot DE440 ground-truth fetch behind ``marsinfo.json`` (:doc:`the image gate <../verification/image-gate>`).
 - ``host_sim/bench.c`` (``moon_bench``): the performance bench, the source of the C timings (:doc:`performance <../verification/performance>`).
 - ``host_sim/uisim``: the UI simulator, the source of the screenshots (:doc:`the interactive simulator <../science/interactive>` and :doc:`the round keyboard <../keyboard>`).
 - ``docs/gen_media.py``: the docs video builder. It makes the fade-to-black switch film and the ``--tour`` promo film, with every promo frame composited into the round product case (:doc:`the build system <build-system>`).

@@ -163,9 +163,9 @@ system, build steps) **update the site** — do not let it drift:
   queue depth at 1 (32 KiB S3 SPI DMA cap).
 - Flash budget: S3 `factory` partition 2,097,152 B (2048 K — widened from the
   old 1392 K / 1,425,408 B ceiling when the app outgrew it); P4 `factory` 9216
-  K (`partitions_p4.csv`, 32 MB chip — the binary header stays 16 MB, so
-  esptool's size-mismatch warning is expected); check the binary size after
-  every build.
+  K (`partitions_p4.csv`, 32 MB chip, and the binary header declares 32 MB too
+  — the per-target flash-size setting tracks the chip); check the binary size
+  after every build.
 - Kconfig `n` leaves the macro UNDEFINED — all runtime values go through
   `#ifndef`-seeded getters, never `#define` redefinitions of the Kconfig
   macros.

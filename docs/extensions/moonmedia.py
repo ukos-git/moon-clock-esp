@@ -302,6 +302,16 @@ def _copy_panel(panel_dir: Path) -> None:
         _copy(OUT / f"wheel_{wheel}.png", panel_dir / f"{doc}.png")
 
 
+def _copy_mars_home(panel_dir: Path, name: str) -> None:
+    """The Mars home capture (the body seam's figure): the uisim
+    ``--body mars`` run of the home screen, copied aside before the
+    next panel's run overwrites out/. The knob has no Mars path (its
+    defaults pin ``UI_MARS_ENABLE=n``), so only the two clock panels
+    get one."""
+    (panel_dir / "mars").mkdir(parents=True, exist_ok=True)
+    _copy(OUT / "modem_sleep.png", panel_dir / "mars" / name)
+
+
 def _copy_knob_panel(panel_dir: Path) -> None:
     """The knob set: only the 14 REACHABLE base screens (never the
     light-/deep-sleep states or the P4-only manual-time screen — the
@@ -506,6 +516,11 @@ def _media_pipeline(app) -> None:
     _run(["bash", "host_sim/uisim/build.sh", "run", "--tour"], "build.sh run --tour")
     _copy_panel(s3_dir)
 
+    print("moonmedia: uisim S3 (466) — Mars home (the body seam)")
+    _run(["bash", "host_sim/uisim/build.sh", "run", "--body", "mars", "modem_sleep"],
+         "build.sh run --body mars modem_sleep")
+    _copy_mars_home(s3_dir, "home_s3.png")
+
     # The device composites read the uisim frames from out/ directly and
     # composite the 466 S3 set into the product photo — so they must run
     # while out/ still holds the S3 frames, BEFORE the P4 run overwrites
@@ -529,6 +544,11 @@ def _media_pipeline(app) -> None:
     print("moonmedia: uisim P4 (720) — --wheel capture")
     _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "720", "--wheel"], "build.sh run --panel 720 --wheel")
     _copy_panel(p4_dir)
+
+    print("moonmedia: uisim P4 (720) — Mars home (the body seam)")
+    _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "720", "--body", "mars", "modem_sleep"],
+         "build.sh run --panel 720 --body mars modem_sleep")
+    _copy_mars_home(p4_dir, "home_p4.png")
 
     print("moonmedia: uisim knob (360) — base screens")
     _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "360"], "build.sh run --panel 360")

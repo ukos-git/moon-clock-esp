@@ -243,12 +243,12 @@ The P4 file in full:
    # cmake set). The S3 keeps its default "partitions.csv" (2048K factory);
    # the P4 takes the 32 MB table with the 9216K factory.
    CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_p4.csv"
-   # Flash size header: the inherited 16 MB header STAYS (2026-11-28: the
-   # 2026-11-25 bump to 32 MB existed only for the moon_movie row, which
-   # retired with the boot movie -- the table now ends at 0xE30000, 14464 K).
-   # The chip is really 32 MB, so esptool's size-mismatch warning on this
-   # board is EXPECTED and harmless (header 16 MB, chip 32 MB).
-   CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+   # Flash size header: 32 MB, matching the chip -- the table ends at
+   # 0x1920000 (25 344 K), inside it, so esptool sees no size mismatch on
+   # this board. (An earlier revision kept the family's 16 MB header here
+   # and accepted esptool's expected mismatch warning; the setting caught
+   # up with the hardware.)
+   CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
    # Silicon: the attached board is rev v1.3 (legacy profile). 5.5.1 has no
    # ESP32P4_SELECTS_REV_LESS_V3 / REV_MIN_300 — 100..199 is the rev1_3 band.
    CONFIG_ESP32P4_REV_MIN_100=y
@@ -351,8 +351,7 @@ The shared file (``sdkconfig.defaults``) adds the board-neutral values:
 - the LVGL 9.6 setup, notably ``CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=y``. The P4 file sets it to ``n`` above, because on the RISC-V P4 ``IRAM_ATTR`` would overflow the scarce ``sram_low``;
 - the same UI seeds the S3 page lists.
 
-The flash size header is the same for both boards (16 MB).
-The P4's real chip has 32 MB, so flashing prints esptool's expected size-mismatch warning (header 16 MB, chip 32 MB).
+The P4's flash size header declares the chip's 32 MB (:ref:`see the binary page <p4-header-32mb>`), so flashing prints no size mismatch on this board; the S3's header declares its chip's 16 MB.
 
 Compile-time settings
 ---------------------

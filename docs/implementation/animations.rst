@@ -256,6 +256,19 @@ core-1 producers compute it:
 - The hourly producer re-runs the scan and the eviction every hour.
   A board that never reboots still prunes at the crossing.
 
+The Mars body rides the same module with day keys
+(:doc:`multi-body <multi-body>`). The day cycle stores one JPEG per
+calendar day under ``d<day>.jpg`` -- the ``d`` prefix keeps the day keys
+disjoint from the hour files inside the same folder (a folder-level body
+tag would trip ``wipe_sibling_folders()``), and the Moon's ``<hour>.jpg``
+format stays frozen. Its eviction floor is the newer of one synodic
+cycle back (~780 day frames) and ``mars_opposition_before``, handed
+through ``tfcache_set_mars_floor()`` and persisted as a second
+non-authoritative ``meta.txt`` line. The boot producer's old-frame leg
+serves the newest stored day for Mars the way it serves the newest
+stored hour for the Moon, and an event-signature-only arm force-bakes:
+a stored day frame carries the old event tint.
+
 :doc:`The performance comparison <../verification/performance>`
 (*The hour-cache footprint*) gives the cost of the two rules per
 board. It lists the per-frame codec scratch (resident pair or lazy

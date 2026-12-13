@@ -75,6 +75,10 @@ The pages in this section
    * - :doc:`knob-display`
      - How the knob board shares the screens and adds its dial, battery
        gauge and real deep sleep.
+   * - :doc:`multi-body`
+     - The body seam: one renderer, two bodies -- the Mars ephemeris and
+       assets, the daily cadence and day cache, the runtime switch, and
+       why the selector is not a hub icon.
 
 The rest of level 3
 -------------------
@@ -99,3 +103,4 @@ The rest of level 3
    clock-sleep
    p4-port
    knob-display
+   multi-body

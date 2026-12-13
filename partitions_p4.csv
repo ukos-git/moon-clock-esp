@@ -1,6 +1,7 @@
 # ESP-IDF Partition Table — Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (4C),
-# 32 MB flash (the binary header still says 16 MB — esptool's
-# size-mismatch warning is expected). Chosen by the root CMakeLists when
+# 32 MB flash; the binary header declares 32 MB too (the per-target
+# flash-size setting tracks the chip), so esptool sees no mismatch.
+# Chosen by the root CMakeLists when
 # IDF_TARGET=esp32p4; consumers find every partition by label, not offset.
 #   bootloader 32K + partition table 4K (offset 0x8000) + nvs 24K +
 #   phy 4K = 64K fixed (keep phy_init even though the PHY runs on the

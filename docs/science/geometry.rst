@@ -370,9 +370,27 @@ The calibrated pole and prime-meridian constants make the wander follow the real
        * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set. */
       void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
 
+The same chain for Mars
+-----------------------
+
+The second body reuses this chain with one substitution in the ephemeris and two subtractions at the end.
+:doc:`Multi-body <../implementation/multi-body>` explains the whole seam; the geometry-relevant part is here.
+
+The Moon's position comes from ``eraMoon98``, a dedicated lunar theory fitted to centuries of astrometry.
+No equivalent cheap theory exists for the planets, so Mars's position comes from ``eraPlan94`` -- the IERS 1994 planetary elements (Simon et al. 1994), about 0.0025 degrees, which is two orders of magnitude below the display's need (the phase moves 0.46 degrees a day).
+``eraPlan94`` answers *heliocentric* in the J2000.0 frame, where ``eraMoon98`` answers geocentric: the geocentric Mars vector is therefore the difference of the two heliocentric vectors, :math:`\mathbf{m}_g = \mathbf{m}_{helio} - \mathbf{e}_{helio}`, with the Earth's heliocentric position already on hand from the ``eraEpv00`` call the Moon path makes.
+From there the relations are the Moon's verbatim: :math:`\mathbf{S}` = Sun − Mars, :math:`\mathbf{E}` = −:math:`\mathbf{m}_g`, :math:`\mathbf{L}` = :math:`\mathbf{m}_g`, normalized into the body frame built from the IAU 2009 Mars pole (RA 317.68143°, Dec 52.88650°) and prime meridian (W0 = 176.630° at J2000, 350.89198226°/day).
+The physical precession residual over the project span is sub-arcmin -- Mars's precession period is ~10⁵ years, the same "treat the pole as a constant" choice the Moon's 18.6-year nodal residual gets.
+
+Two things the Moon chain has and the Mars chain does not: the Earth-umbra cone block (Mars has no eclipses the clock renders; the shadow triple stays zero and every Mars bake passes no event vector), and the 180° texture longitude offset (an LROC-specific convention -- the Mars mosaic's axis *is* planetographic longitude, calibrated through the Olympus Mons anchor, the DEM maximum at 226° east, so the offset is 0).
+
+What the Mars chain does have that the Moon's does not: a second illumination maximum per synodic period.
+At superior conjunction Earth sees Mars's fully sunlit face 2.4–2.7 AU away, so "the cycle's full" is not unique -- the opposition census filters by distance (below ~1.2 AU) before calling an instant opposition (:doc:`the image gate <../verification/image-gate>`, the Mars gate section).
+
 Where to go next
 ----------------
 
 - :doc:`The lighting model <lighting>`: how the bake turns these four vectors into brightness, pixel by pixel.
 - :doc:`The observer view <../implementation/observer-view>`: how the north-up disk is turned to match a real observer's horizon.
 - :doc:`The image gate <../verification/image-gate>`: the geometry cross-check against NASA's published values.
+- :doc:`Multi-body <../implementation/multi-body>`: the body seam, the Mars assets and the runtime switch.

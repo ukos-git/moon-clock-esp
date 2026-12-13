@@ -8,14 +8,14 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,756,704 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
-The P4 binary is 1,924,336 B against 9216 K (80 % free), and the knob's is 1,499,824 B against 4096 K (64 % free).
+Today the S3 binary is 1,759,424 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
+The P4 binary is 1,927,440 B against 9216 K (80 % free), and the knob's is 1,499,856 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
 --------------------
 
-The sizes below come from the bench build trees, measured on 2026-12-13.
+The sizes below come from the bench build trees, measured on 2026-12-14.
 The three trees are configured at the ``0.2.0`` commitizen checkpoint.
 While the now-frame bakes, the boot shows the newest stored TF hour, or black when there is none (:doc:`the compute progress <../implementation/compute-progress>`).
 ``esp_new_jpeg`` stays linked into the app, because the TF hour cache decodes gray JPEGs with it.
@@ -41,19 +41,19 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,756,704 B (0x1ace20)
+     - 1,759,424 B (0x1ad8c0)
      - 2,097,152 B (2048 K)
-     - 340,448 B (16 %)
+     - 337,728 B (16 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,924,336 B (0x1d5cf0)
+     - 1,927,440 B (0x1d6910)
      - 9,437,184 B (9216 K)
-     - 7,512,848 B (80 %)
+     - 7,509,744 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,499,824 B (0x16e2b0)
+     - 1,499,856 B (0x16e2d0)
      - 4,194,304 B (4096 K)
-     - 2,694,480 B (64 %)
+     - 2,694,448 B (64 %)
 
 The S3's 16 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
@@ -63,7 +63,7 @@ The next large feature will probably need the partition widening in rule 3 of `T
 
 The P4's 9216 K ``factory`` partition is generous by design.
 The chip has 32 MB, and the DSI stack and LVGL 9 have never brought the P4 app near a wall.
-Its binary header declares the family's 16 MB, less than the hardware's 32 MB, so the size-mismatch warning is expected (:ref:`see below <p4-header-32mb>`).
+Its header declares the chip's 32 MB -- the per-target flash-size setting tracks the hardware -- so esptool sees no mismatch (:ref:`see below <p4-header-32mb>`).
 The knob's 4096 K ceiling is twice the S3's.
 The knob links the same components minus the codecs and sensors, and its binary has never come close to that ceiling.
 
@@ -123,12 +123,12 @@ The data side is :ref:`the storage ladder <storage-ladder-perf>`: every row's oc
 
 .. _p4-header-32mb:
 
-The P4's 16 MB header
----------------------
+The P4's flash-size header
+--------------------------
 
-The P4 binary's header declares 16 MB of flash although the chip has 32 MB, so esptool's size-mismatch warning on this board is expected and harmless.
-The flash-size setting lives in the per-target defaults files: both ``sdkconfig.defaults.esp32s3`` and ``sdkconfig.defaults.esp32p4`` set 16 MB.
-The P4 table ends at 0xE30000 (14464 K), inside the 16 MB the header declares.
+The P4 binary's header declares the flash size the per-target defaults set, and ``sdkconfig.defaults.esp32p4`` pins ``CONFIG_ESPTOOLPY_FLASHSIZE_32MB`` -- matching the chip -- so esptool sees no size mismatch on this board.
+The table ends at 0x1920000 (25 344 K), inside the 32 MB the header declares.
+(An earlier revision of this page recorded the opposite: the header used to declare the family's 16 MB while the chip and the table grew to 32 MB, and esptool's size-mismatch warning on those builds was expected. The setting caught up; the warning is gone with it.)
 The knob needs no such note: its chip has 16 MB, and header and hardware agree.
 
 The S3 ceiling's chronology

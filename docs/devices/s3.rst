@@ -51,13 +51,14 @@ SoC and memory
 ~~~~~~~~~~~~~~
 
 The bake runs on the ESP32-S3's FPU (:doc:`the C core <../implementation/core-c>`).
-``partitions.csv`` splits the 16 MB flash into three partitions:
+``partitions.csv`` splits the 16 MB flash into four partitions:
 
 - a 2 MB ``factory`` app partition;
 - a 64 KB SPIFFS ``storage`` partition (credentials and alarm rules);
-- a 2.5 MB ``moon_assets`` data partition with the equirectangular albedo and the int8 relief DEM.
+- a 2.5 MB ``moon_assets`` data partition with the equirectangular albedo and the int8 relief DEM;
+- a 2.5 MB ``mars_assets`` data partition with the Mars albedo and DEM -- inert on a Moon-only build, flashed by label like the Moon's (:doc:`multi-body <../implementation/multi-body>`).
 
-The rest of the chip (11648 K) stays unallocated.
+The rest of the chip (9088 K) stays unallocated.
 Consumers find every partition by label, so offsets are free to move.
 
 The DEM's 2 MB size forced the 16 MB chip (:doc:`performance <../verification/performance>`).
@@ -305,7 +306,7 @@ Before you start, identify the port and confirm the chip (:doc:`build and flash 
    cd ../..
    idf.py build                          # default target = esp32s3
    # check the binary size against the 2048 K factory partition
-   idf.py flash -p <port>                # app + storage SPIFFS + moon_assets
+   idf.py flash -p <port>                # app + storage SPIFFS + moon_assets + mars_assets
    idf.py monitor -p <port>              # serial console, 115200
 
 Pre-configured defaults

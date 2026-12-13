@@ -296,6 +296,22 @@ def check_moon_consts() -> None:
         for name in re.findall(r"(?:static\s+)?const\s+[\w\s]+?\s+(MOON_\w+)\s*\[",
                                text):
             present.add(name)
+    # The Mars consts ride the same check (multi-body): the generated
+    # mars_consts.h is the truth for the MARS_ rows of mars-consts.inc.
+    # The per-target rows (albedo / DEM widths, DEM bounds) stay out of
+    # the fragment -- they differ per board, like the Moon's.
+    mars_hdr = REPO / "components/moon/generated/s3/mars_consts.h"
+    if mars_hdr.exists():
+        for name, val in re.findall(r"#define\s+(MARS_\w+)\s+(\S+)",
+                                    mars_hdr.read_text()):
+            present.add(name)
+            try:
+                values[name] = float(val.rstrip("fF"))
+            except ValueError:
+                pass
+        for name in re.findall(r"(?:static\s+)?const\s+[\w\s]+?\s+(MARS_\w+)\s*\[",
+                               mars_hdr.read_text()):
+            present.add(name)
     text = (FRAG / "moon-consts.inc").read_text()
     for row in table_rows(text):
         cells = backticked(row[0])
@@ -319,6 +335,31 @@ def check_moon_consts() -> None:
         if got_cells and not ok:
             drift(f"moon-consts.inc: {const} documented {got_cells}, "
                   f"generated header says {want!r}")
+
+    mars_frag = FRAG / "mars-consts.inc"
+    if mars_frag.exists():
+        for row in table_rows(mars_frag.read_text()):
+            cells = backticked(row[0])
+            if not cells or not cells[0].startswith("MARS_"):
+                continue
+            const = cells[0]
+            if const not in present:
+                drift(f"mars-consts.inc: {const} defined nowhere in the moon "
+                      f"core (generated header, core/*.c, include/*.h)")
+                continue
+            if const not in values:
+                continue  # expression macro / LUT array: existence only
+            want = values[const]
+            got_cells = backticked(row[1]) if len(row) > 1 else []
+            ok = False
+            for tok in got_cells:
+                try:
+                    ok |= abs(float(tok) - want) <= 1e-9 * max(1.0, abs(want))
+                except ValueError:
+                    pass
+            if got_cells and not ok:
+                drift(f"mars-consts.inc: {const} documented {got_cells}, "
+                      f"generated header says {want!r}")
 
 
 def check_partitions() -> None:

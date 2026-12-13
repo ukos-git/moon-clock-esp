@@ -29,13 +29,16 @@ moon_clock: "Moon phase clock — [Software System]" {
     ui: "ui — [Component: C, LVGL]\nThe screens, navigation + wake/sleep\nflow, and the moon pipeline (bake,\norbit, the atomic panel write)." {
       style: {fill: "#f2f2ef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
     }
-    moon: "moon (portable core) — [Component: C]\nThe dependency-free C core: ephemeris,\nbake, relief, rotation, the colour\ntable, assets. It calls nothing." {
+    moon: "moon (portable core) — [Component: C]\nThe dependency-free C core: ephemeris\n(vendored ERFA, below), bake, relief,\nrotation, the colour table, assets." {
       style: {fill: "#efece4"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
     }
     board: "board (shim) — [Component: C]\nThe board shim: display / panel / touch\n/ IMU / RTC. The S3 and P4 become one\nAPI; the knob seam sits beside it." {
       style: {fill: "#efece4"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
     }
     bsp: "Vendored BSPs — [Component: vendored]\nThe vendor panel drivers: S3 CO5300\nQSPI, P4 JD9365 MIPI-DSI, knob SH8601.\nPublic API only." {
+      style: {fill: "#d7ecef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
+    }
+    erfa: "Vendored ERFA — [Component: vendored]\nThe ephemeris routines the moon core\nvendors: eraEpv00, eraMoon98, and\neraPlan94 + eraAnpm for Mars." {
       style: {fill: "#d7ecef"; stroke: "#525252"; font-color: "#374151"; stroke-width: 1}
     }
 
@@ -61,6 +64,9 @@ moon_clock: "Moon phase clock — [Software System]" {
       style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
     }
     board -> bsp {
+      style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
+    }
+    moon -> erfa: "vendored ephemeris" {
       style: {stroke: "#8a8a8a"; font-color: "#374151"; stroke-width: 1}
     }
   }

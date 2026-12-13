@@ -98,9 +98,15 @@ Elements
      - The shared bottom-centre exit back to the hub.
      - ``settings_sub_screen_prepare``
 
+   * - 4
+     - Body roller (Moon / Mars)
+     - The multi-body selector: a self-labelled one-row roller above the caption, "BODY: MOON / BODY: MARS" -- the display page's "roller *is* the value display" pattern, because the 466 panel has no room for a second caption row plus a multi-row roller. Compiled only under ``CONFIG_UI_MARS_ENABLE``; the knob pins it ``n`` and never shows it. RELEASED persists the ``body`` key and arms the switch.
+     - ``event_handler_cb_settings_body_commit`` → ``settings_set_body`` + ``settings_store_save`` + :c:func:`moon_ui_set_body`. Key ``body`` (the store, :doc:`the SPIFFS store <../reference/spiffs-store>`).
+
 Where to go next
 ----------------
 
 - :doc:`The observer view <../implementation/observer-view>`: how the zone's city turns the moon on screen.
 - :doc:`Manual time entry <settings-time>`: the time screen that reads in this zone.
 - :doc:`The SPIFFS store <../reference/spiffs-store>`: the ``timezone`` key.
+- :doc:`Multi-body <../implementation/multi-body>`: the ``body`` key, the switch pipeline and the Mars day cache.
