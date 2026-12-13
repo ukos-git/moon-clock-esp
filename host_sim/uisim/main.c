@@ -51,6 +51,7 @@
 
 #include "lvgl.h"
 #include "screens.h"
+#include "settings_store.h"
 #include "stb_image_write.h"
 #include "ui.h"
 #include "ui_px.h"
@@ -770,6 +771,20 @@ static int snapshot_one(lv_display_t *disp, enum ScreensEnum id) {
 int main(int argc, char **argv) {
     mkdir("out", 0755);
 
+    /* --body mars: seed the rendered body BEFORE create_screens bakes the
+     * moon (the stub's moon_ui_create_image dispatches on settings_body;
+     * the device seeds it from the settings store at boot). A --body-only
+     * invocation still snapshots the whole set. */
+    int body_only = (argc > 1);
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--body") && i + 1 < argc) {
+            settings_set_body(argv[i + 1]);
+            i++;
+        } else {
+            body_only = 0;
+        }
+    }
+
     lv_init();
     /* The tick callback comes AFTER lv_init: lv_init's
      * LV_GLOBAL_INIT zeroes the global (incl. the tick state), so a
@@ -1192,8 +1207,12 @@ int main(int argc, char **argv) {
     }
 
     int fail = 0;
-    if (argc > 1) {
+    if (argc > 1 && !body_only) {
         for (int i = 1; i < argc; i++) {
+            if (!strcmp(argv[i], "--body")) {
+                i++; /* its value is not a screen */
+                continue;
+            }
             int found = 0;
             for (size_t j = 0; j < sizeof s_entries / sizeof s_entries[0]; j++)
                 if (!strcmp(s_entries[j].name, argv[i])) {

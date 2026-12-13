@@ -28,6 +28,8 @@
 #include "clock_tz.h"
 #include "esp_err.h"
 #include "lvgl.h"
+#include "mars_assets.h"
+#include "mars_consts.h"
 #include "moon.h"
 #include "moon_assets.h"
 #include "moon_consts.h"
@@ -470,16 +472,43 @@ lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
         clock_tz_apply_stored();                     /* device posture: boot applies the
                                                       * persisted zone (clock_sntp init) */
         moon_geom_t g;
-        moon_geometry(utc_epoch, &g);
-        moon_bake(&g, moon_albedo(), moon_relief(), s_gray, MOON_PX, MOON_R, MOON_PX / 2.0f, MOON_PX / 2.0f, MOON_ALB_W,
-                  MOON_ALB_H, 1, 0.0f, NULL, NULL);
+#if CONFIG_UI_MARS_ENABLE
+        const int mars = strcmp(settings_body(), "mars") == 0;
+        if (mars)
+            mars_geometry(utc_epoch, &g);
+        else
+#endif
+            moon_geometry(utc_epoch, &g);
+#if CONFIG_UI_MARS_ENABLE
+        const uint8_t *alb = mars ? mars_albedo() : moon_albedo();
+        const moon_grel_t *grel = mars ? mars_relief() : moon_relief();
+        const body_model_t *model = mars ? mars_body_model() : NULL;
+        int alb_w = MOON_ALB_W, alb_h = MOON_ALB_H;
+        if (mars) {
+            alb_w = MARS_ALB_W;
+            alb_h = MARS_ALB_H;
+        }
+#else
+        const uint8_t *alb = moon_albedo();
+        const moon_grel_t *grel = moon_relief();
+        const body_model_t *model = NULL;
+        const int alb_w = MOON_ALB_W, alb_h = MOON_ALB_H;
+#endif
+        moon_bake(&g, alb, grel, s_gray, MOON_PX, MOON_R, MOON_PX / 2.0f, MOON_PX / 2.0f, alb_w, alb_h, 1, 0.0f, NULL,
+                  model);
         /* Observer view (mirrors moon_ui.c's fill leg): the north-up
          * bake is gathered through the parallactic angle of the stored
          * zone's reference city at the frame's epoch -- what the clock
          * shows at that instant. Below the device's 2 deg dead band the
          * plain LUT pass runs (same rule). */
         float lat, lon;
+#if CONFIG_UI_MARS_ENABLE
+        float q = clock_tz_observer(&lat, &lon)
+                      ? (mars ? mars_viewport_rot_deg(utc_epoch, lat, lon) : moon_viewport_rot_deg(utc_epoch, lat, lon))
+                      : 0.0f;
+#else
         float q = clock_tz_observer(&lat, &lon) ? moon_viewport_rot_deg(utc_epoch, lat, lon) : 0.0f;
+#endif
         float aq = (q < 0.0f) ? -q : q;
         if (aq > 2.0f) {
             const float rad = q * (float)M_PI / 180.0f;

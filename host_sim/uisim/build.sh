@@ -77,6 +77,17 @@ if [ ! -f "$MOON_GEN_C" ]; then
     echo "missing $MOON_GEN_C -- regenerate: assets/images/moon/.venv/bin/python -m moon.assets --target $MOON_ASSET_TARGET" >&2
     exit 1
 fi
+# The Mars host assets (the 466/720 panels' BODY roller bakes them; the
+# 360 panel pins UI_MARS_ENABLE=n and never links them).
+MARS_GEN_C="$ROOT/assets/images/moon/out/mars/$MOON_ASSET_TARGET/mars_assets_gen.c"
+MARS_HOST_DEFINE=
+if [ -n "$MARS_DEFINE" ]; then
+    if [ ! -f "$MARS_GEN_C" ]; then
+        echo "missing $MARS_GEN_C -- regenerate: assets/images/moon/.venv/bin/python assets/images/moon/moon/bake_mars.py" >&2
+        exit 1
+    fi
+    MARS_HOST_DEFINE=-DMARS_HOST_ASSETS=1
+fi
 
 CC=${CC:-gcc}
 # NOTE: the device screens.c uses an implicit atoi declaration (works in the
@@ -84,7 +95,7 @@ CC=${CC:-gcc}
 # implicit-decl stays a warning, not an error.
 # -DPANEL_SIZE is ALWAYS defined (even at 466): ui_px.h falls back to the
 # BSP's BSP_LCD_H_RES only when it is not (device builds).
-CFLAGS="-std=gnu11 -O2 -Wall -Wno-unused-parameter -Wno-unused-function -Wno-implicit-function-declaration -fno-strict-aliasing -fcommon -DPANEL_SIZE=$PANEL $MARS_DEFINE"
+CFLAGS="-std=gnu11 -O2 -Wall -Wno-unused-parameter -Wno-unused-function -Wno-implicit-function-declaration -fno-strict-aliasing -fcommon -DPANEL_SIZE=$PANEL $MARS_DEFINE $MARS_HOST_DEFINE"
 if [ "$PANEL" != 466 ]; then
     BUILD="$PWD/build-$PANEL"
     # The variant's board define compiles its screens.c blocks: the P4's
@@ -135,6 +146,12 @@ mkdir -p "$BUILD/obj"
     find "$MOON/core/erfa" -name '*.c'
     echo "$MOON/host/moon_host_assets.c"
     echo "$MOON_GEN_C"
+    if [ -n "$MARS_DEFINE" ]; then
+        printf '%s\n' \
+            "$MOON/core/mars_astro.c" "$MOON/core/mars_viewport.c" \
+            "$MOON/host/mars_host_assets.c"
+        echo "$MARS_GEN_C"
+    fi
     echo "$PWD/stubs.c"; echo "$PWD/main.c"; echo "$PWD/stb_impl.c"
 } | sort -u > "$SRC_LIST"
 
