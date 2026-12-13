@@ -23,17 +23,23 @@ orbit.
 
 The geometry is target-independent (the same mars_consts.h frame
 constants and the same core TUs on every board), so one run suffices
-for Phase 1; the Phase 3 Mars IMAGE gate will run per target like the
-Moon's.
+for it; --image adds the IMAGE leg, which DOES run per target like the
+Moon's (the textures differ per board): the C bake (--body mars)
+against the Python twin at the committed epochs, per-frame MAE within
+MARS_IMAGE_TOL_MAE. Mars has no rendered NASA-style series, so the
+pixel leg is C-vs-Python port fidelity; the soft visual pass (real
+opposition imagery, Hubble/MAST) stays a manual sanity check on the
+gate page, not a gate.
 
 Run:
-    host_sim/.venv/bin/python host_sim/check_mars_gate.py [--target s3]
+    host_sim/.venv/bin/python host_sim/check_mars_gate.py [--target s3] [--image]
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -135,6 +141,86 @@ def compare(c_rows: list[dict], refs: list[dict], tols: dict[str, float],
     return fails
 
 
+def image_leg(sim: str, target: str, isos: list[str], out: str) -> int:
+    """The Mars IMAGE leg: the C bake (--body mars, the target's textures)
+    against the Python twin -- the Mars sibling of check_gate.py's check 2
+    (C-vs-Python port fidelity; the physics accuracy stays Leg B's, and the
+    soft visual pass (real opposition imagery) is a manual sanity check,
+    not a gate -- Mars has no rendered NASA-style series).
+
+    The twin renders with the MARS texture offset (0 deg, not the Moon's
+    180) and no earthshine / tone LUT (the Mars model's: es = 0, identity
+    LUT), so its frame is the raw render at the panel's 5-bit fidelity
+    (q565) -- the same quantization the C PNG's RGB565 decode applies."""
+    import numpy as np
+    from PIL import Image
+    from check_gate import q565
+    from moon import assets as A
+    from moon import bake_mars as BM
+
+    spec = C.TARGETS[target]
+    alb_w, alb_h = spec["alb"]
+    dem_w, dem_h = spec["dem"]
+
+    list_path = "/tmp/mars-image-gate-list.txt"
+    with open(list_path, "w") as f:
+        f.write("\n".join(isos) + "\n")
+    os.makedirs(out, exist_ok=True)
+    py_dir = os.path.join(out, "py")
+    os.makedirs(py_dir, exist_ok=True)
+    r = subprocess.run([sim, "--body", "mars", "--list", list_path,
+                        "--size", "400", "--neutral", "--out", out],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        print("simulator failed:\n" + r.stdout + r.stderr)
+        return 2
+    # Stale-binary guard, same line the Moon gate parses.
+    m = re.search(r"moon assets: albedo (\d+)x(\d+), dem (\d+)x(\d+)", r.stderr)
+    if not m or tuple(int(v) for v in m.groups()) != (alb_w, alb_h, dem_w, dem_h):
+        print("stale simulator: %s vs target %s needs %dx%d albedo / %dx%d dem"
+              " -- rebuild (cmake -DMOON_ASSETS_TARGET=%s -B %s)"
+              % (m.group(0) if m else "(no asset line in stderr)", target,
+                 alb_w, alb_h, dem_w, dem_h, target,
+                 os.path.join(HERE, SIM_BUILD_DIRS[target])))
+        return 2
+
+    old_off = C.TEXTURE_LON_OFFSET_DEG
+    C.TEXTURE_LON_OFFSET_DEG = C.MARS_TEXTURE_LON_OFFSET_DEG
+    try:
+        alb = BM.bake_albedo(BM.load_albedo(), alb_w, alb_h)
+        dem, lo, hi = BM.bake_dem(BM.load_dem(), dem_w, dem_h)
+        mps = (hi - lo) / 254.0
+        for k, iso in enumerate(isos):
+            g = geometry(iso)
+            raw, _d = A.render_from_assets(g, alb, dem, mps)
+            q = (A.to_uint8(raw).astype(np.uint32) * 31 + 127) // 255
+            out5 = ((q * 255 + 15) // 31).astype(np.uint8)
+            Image.fromarray(out5, mode="L").save(os.path.join(py_dir, "py.%04d.png" % k))
+    finally:
+        C.TEXTURE_LON_OFFSET_DEG = old_off
+
+    worst = 0.0
+    worst_iso = "-"
+    fails = 0
+    for k, iso in enumerate(isos):
+        sp = os.path.join(out, "sim.%04d.png" % k)
+        pp = os.path.join(py_dir, "py.%04d.png" % k)
+        if not (os.path.exists(sp) and os.path.exists(pp)):
+            print(f"  missing {sp} / {pp}")
+            fails += 1
+            continue
+        c = np.asarray(Image.open(sp).convert("L"), dtype=np.float64)
+        p = np.asarray(Image.open(pp).convert("L"), dtype=np.float64)
+        mae = float(np.abs(c - p).mean())
+        if mae > worst:
+            worst, worst_iso = mae, iso
+        if mae > C.MARS_IMAGE_TOL_MAE:
+            fails += 1
+            print(f"  FAIL image {iso}: MAE {mae:.3f} > {C.MARS_IMAGE_TOL_MAE}")
+    print(f"Image leg max MAE: {worst:.3f} ({worst_iso}) vs tol {C.MARS_IMAGE_TOL_MAE}")
+    return fails
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", choices=sorted(SIM_BUILD_DIRS), default="s3",
@@ -142,6 +228,10 @@ def main() -> int:
                          "independent; kept for interface parity)")
     ap.add_argument("--sim", default=None)
     ap.add_argument("--json", default=JSON_PATH)
+    ap.add_argument("--image", action="store_true",
+                    help="add the per-target IMAGE leg (C bake vs the "
+                         "Python twin at the committed epochs)")
+    ap.add_argument("--out", default="/tmp/mars-image-gate")
     args = ap.parse_args()
 
     if not os.path.exists(args.json):
@@ -185,9 +275,16 @@ def main() -> int:
     fails_a = compare(c_rows, py_rows, tols_a, "A")
     fails_b = compare(c_rows, de_rows, tols_b, "B")
 
-    total = fails_a + fails_b
+    fails_img = 0
+    if args.image:
+        rc = image_leg(sim, args.target, isos, args.out)
+        if rc == 2:
+            return 2
+        fails_img = rc
+
+    total = fails_a + fails_b + fails_img
     print(f"\n{'PASS' if total == 0 else 'FAIL'}: {total} violation(s) "
-          f"(Leg A port: {fails_a}, Leg B DE440: {fails_b})")
+          f"(Leg A port: {fails_a}, Leg B DE440: {fails_b}, image: {fails_img})")
     return 1 if total else 0
 
 

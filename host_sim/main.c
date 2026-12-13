@@ -19,10 +19,13 @@
  * knob_ui_set_disk_geom). --pgm writes the RAW bake output (the exact gray
  * the device stores, no LUT/rotation) instead of the RGB565-decoded PNG.
  *
- * Bodies: --body mars selects the Martian geometry path (mars_geometry);
- * it requires --geom, which prints one JSON line per instant (the Mars
- * gate's C side, host_sim/check_mars_gate.py) and skips the bake -- the
- * Mars textures land in Phase 2 of the multi-body plan.
+ * Bodies: --body mars selects the Martian path end to end -- the geometry
+ * (mars_geometry: eraEpv00 + eraPlan94) AND the bake (the Mars albedo/DEM
+ * host assets through the same moon_bake kernel with the Mars body model,
+ * es = 0 and the identity tone LUT). --geom prints one JSON line per
+ * instant (the Mars gate's C side, host_sim/check_mars_gate.py) and skips
+ * the bake; --body mars with a list/utc BAKES (the Mars IMAGE gate, per
+ * target like the Moon's).
  */
 #include <math.h>
 #include <stdio.h>
@@ -31,6 +34,9 @@
 #include <sys/stat.h>
 
 #include "body.h"
+#include "mars_assets.h"
+#include "mars_consts.h"
+#include "mars_event.h"
 #include "moon.h"
 #include "moon_assets.h"
 #include "moon_consts.h"
@@ -86,6 +92,10 @@ static int g_event = 0;     /* --event: classify the instant's sky events
 static int g_neutral = 0;   /* --neutral: the neutral gray->565 LUT (no warm
                              * display tint) -- the image gate runs with this so
                              * its metrics validate the physics, not the tint */
+static int g_vectors = 0;   /* --vectors: dump the body-frame bake vectors */
+static int g_no_relief = 0; /* --no-relief: the relief-free bake (grel = NULL):
+                             * the gate's isolation leg (albedo-only shading)
+                             * and any DEM-artifact probe */
 static float g_radius = 0;  /* --radius F: explicit bake disk radius (the
                              * device-identical geometry; 0 = the per-size
                              * defaults below) */
@@ -181,6 +191,15 @@ static void geom_json(const char *iso, const moon_geom_t *g) {
            g->illum, g->distance_km);
 }
 
+/* --vectors: the body-frame bake vectors (the C-vs-Python twin's basis
+ * diff: S/E in the body frame + the camera right/up). Debug aid for the
+ * Mars image gate work; the gate JSON schema above stays untouched. */
+static void geom_vectors(const moon_geom_t *g) {
+    printf("S=%.6f %.6f %.6f  E=%.6f %.6f %.6f  right=%.6f %.6f %.6f  up=%.6f %.6f %.6f  S.E=%.6f\n", g->S[0], g->S[1],
+           g->S[2], g->E[0], g->E[1], g->E[2], g->right[0], g->right[1], g->right[2], g->up[0], g->up[1], g->up[2],
+           g->S[0] * g->E[0] + g->S[1] * g->E[1] + g->S[2] * g->E[2]);
+}
+
 static int render_one(const char *iso, int rot_deg, int pole_deg, int size, const char *out_path, int idx) {
     int64_t epoch;
     if (!parse_iso(iso, &epoch)) {
@@ -196,6 +215,8 @@ static int render_one(const char *iso, int rot_deg, int pole_deg, int size, cons
     if (pole_deg) {
         pole_geometry(&g, (float)pole_deg * 0.017453292519943295f);
     }
+    if (g_vectors)
+        geom_vectors(&g);
     if (g_geom) {
         geom_json(iso, &g);
         return 1;
@@ -213,9 +234,21 @@ static int render_one(const char *iso, int rot_deg, int pole_deg, int size, cons
         center = size / 2;
     }
 
-    const uint8_t *alb = moon_albedo();
-    const moon_grel_t *grel = moon_relief();
-    if (!alb || !grel) {
+    /* The body seam: Mars bakes through the SAME kernel with its own
+     * assets, model (es = 0, identity LUT) and texture dims.
+     * --no-relief: the relief-free variant (grel = NULL) -- the gate's
+     * isolation leg (albedo-only shading) and any DEM-artifact probe. */
+    const uint8_t *alb = g_body_mars ? mars_albedo() : moon_albedo();
+    const moon_grel_t *grel = (g_body_mars ? mars_relief() : moon_relief());
+    if (g_no_relief)
+        grel = NULL;
+    const body_model_t *model = g_body_mars ? mars_body_model() : NULL;
+    int alb_w = MOON_ALB_W, alb_h = MOON_ALB_H;
+    if (g_body_mars) {
+        alb_w = MARS_ALB_W;
+        alb_h = MARS_ALB_H;
+    }
+    if (!alb || (!grel && !g_no_relief)) {
         fprintf(stderr, "no albedo/relief\n");
         return 0;
     }
@@ -247,14 +280,17 @@ static int render_one(const char *iso, int rot_deg, int pole_deg, int size, cons
     moon_event_t ev;
     const moon_bake_ev_t *bev = NULL;
     if (g_event) {
-        moon_event_classify(epoch, &ev);
+        if (g_body_mars)
+            mars_event_classify(epoch, &ev);
+        else
+            moon_event_classify(epoch, &ev);
         moon_gray565_set_event(&ev);
         if (ev.blood || ev.harvest || ev.blue || ev.super_moon || ev.micro_moon)
             bev = &ev;
         fprintf(stderr, "event: blood=%d harvest=%d blue=%d super=%d micro=%d dist=%.0fkm\n", ev.blood, ev.harvest,
                 ev.blue, ev.super_moon, ev.micro_moon, g.distance_km);
     }
-    moon_bake(&g, alb, grel, frame, size, fr, fc, fcy, MOON_ALB_W, MOON_ALB_H, g_darkzero, 0.0f, bev, NULL);
+    moon_bake(&g, alb, grel, frame, size, fr, fc, fcy, alb_w, alb_h, g_darkzero, 0.0f, bev, model);
 
     char p[512];
     if (g_pgm) {
@@ -313,6 +349,10 @@ int main(int argc, char **argv) {
             g_pgm = 1;
         else if (!strcmp(argv[i], "--neutral"))
             g_neutral = 1;
+        else if (!strcmp(argv[i], "--no-relief"))
+            g_no_relief = 1;
+        else if (!strcmp(argv[i], "--vectors"))
+            g_vectors = 1;
         else if (!strcmp(argv[i], "--event"))
             g_event = 1;
         else if (!strcmp(argv[i], "--body") && i + 1 < argc) {
@@ -325,13 +365,6 @@ int main(int argc, char **argv) {
             i++;
         } else if (!strcmp(argv[i], "--geom"))
             g_geom = 1;
-    }
-
-    if (g_body_mars && !g_geom) {
-        /* Phase 1: the Mars path is geometry-only (no textures yet --
-         * the bake parameterization + assets land in Phase 2). */
-        fprintf(stderr, "--body mars needs --geom (Mars assets arrive in Phase 2)\n");
-        return 1;
     }
 
     if (g_neutral)

@@ -178,6 +178,11 @@ MARS_DE_TOL_DIST_KM = 15000.0     # Leg B: distance -- the observed IERS-1994
                                   # radial, consistent with the ~0.0025 deg
                                   # theory); structural errors (wrong np, wrong
                                   # unit, sign flip) are >= 100x above this
+MARS_IMAGE_TOL_MAE = 3.0          # IMAGE leg: per-frame MAE, C bake vs the
+                                  # Python twin over the whole disk (the Mars
+                                  # sibling of the Moon gate's check-2 tolerance;
+                                  # measured ~1-2, headroom for the steeper
+                                  # Martian relief's quantized normals)
 
 # MAE: per-frame, over the whole disk (radiometric, 0..255).
 MAE_MAX = 12.0
