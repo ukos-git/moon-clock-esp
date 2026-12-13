@@ -86,6 +86,9 @@ extern "C" {
  *                                 [57]  settings_time_roller_mi     (time minute)
  *                                 [58]  settings_tz_roller          (timezone/UTC offset, clock_tz.h)
  *                                 [59]  settings_alarm_sound_roller (alarm sound, alarm_audio's 4 loops)
+ *                                 [60]  settings_body_roller        (the rendered body, moon|mars --
+ *                                                                     the sky page's BODY section;
+ *                                                                     UI_MARS_ENABLE only)
  *
  * The wheel-keyboard's own widgets (the 26 letters, the group dividers,
  * the sweep highlight, the mode keys, the centre preview) are LOCAL to
@@ -155,6 +158,8 @@ typedef struct _objects_t {
     lv_obj_t *settings_time_roller_mi;     /* the time minute (00-59) */
     lv_obj_t *settings_tz_roller;          /* the timezone / UTC offset (clock_tz option list) */
     lv_obj_t *settings_alarm_sound_roller; /* the alarm sound name (alarm_audio's 4 loops) */
+    lv_obj_t *settings_body_roller;        /* the rendered body, moon|mars (the sky page's BODY
+                                            * section; NULL when UI_MARS_ENABLE is off) */
 } objects_t;
 
 /* The tick_user_widget_clock base DERIVED from the struct: the pointer

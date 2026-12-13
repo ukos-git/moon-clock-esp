@@ -121,6 +121,9 @@ static void settings_wheel_prefill_ssid(const char *ssid);
 static void settings_wheel_screen_refresh(void);
 static void settings_time_screen_refresh(void);
 static void settings_tz_screen_refresh(void);
+#if CONFIG_UI_MARS_ENABLE
+static void settings_body_screen_refresh(void);
+#endif
 static void settings_alarm_sound_screen_refresh(void);
 static void settings_display_screen_refresh(void);
 /* settings_screen_refresh_for is non-static (declared in screens.h; the
@@ -915,6 +918,9 @@ void settings_screen_refresh_for(enum ScreensEnum target) {
         break;
     case SCREEN_ID_SETTINGS_TZ:
         settings_tz_screen_refresh();
+#if CONFIG_UI_MARS_ENABLE
+        settings_body_screen_refresh();
+#endif
         break;
     case SCREEN_ID_SETTINGS_ALARM_SOUND:
         settings_alarm_sound_screen_refresh();
@@ -3287,6 +3293,33 @@ static void settings_tz_screen_refresh(void) {
     lv_roller_set_selected(objects.settings_tz_roller, idx, LV_ANIM_OFF);
 }
 
+#if CONFIG_UI_MARS_ENABLE
+/* The BODY roller (the sky page's multi-body section): RELEASED
+ * persists moon|mars to the store and arms the body switch
+ * (moon_ui_set_body: the old frame stays up while the incoming body's
+ * assets load and re-bake; commit-on-show). A selection equal to the
+ * store is a no-op; the roller re-seeds on entry anyway. */
+static void event_handler_cb_settings_body_commit(lv_event_t *e) {
+    if (lv_event_get_code(e) != LV_EVENT_RELEASED)
+        return;
+    const int32_t sel = lv_roller_get_selected(objects.settings_body_roller);
+    const char *name = (sel == 1) ? "mars" : "moon";
+    if (strcmp(name, settings_body()) == 0)
+        return;
+    settings_set_body(name);
+    esp_err_t r = settings_store_save();
+    ESP_LOGW("settings_body", "body %s saved -> %s", name, esp_err_to_name(r));
+    moon_ui_set_body(sel == 1 ? BODY_MARS : BODY_MOON);
+}
+
+/* Seed the roller from the store (the screen-entry refresh). */
+static void settings_body_screen_refresh(void) {
+    if (!objects.settings_body_roller)
+        return;
+    lv_roller_set_selected(objects.settings_body_roller, (strcmp(settings_body(), "mars") == 0) ? 1 : 0, LV_ANIM_OFF);
+}
+#endif
+
 /* Commit on RELEASED (the zone switch + re-arm + store save stay off
  * the drag path). The selected index IS the option index (the options
  * were generated in the index order), so no string parsing; the IANA
@@ -3322,6 +3355,26 @@ void create_screen_settings_tz() {
     settings_sub_screen_prepare(obj, SCREEN_ID_SETTINGS_HUB);
     lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
 
+#if CONFIG_UI_MARS_ENABLE
+    /* The BODY section (multi-body): which body the clock renders. It
+     * rides the sky page (the hub's globe icon) because the hub's
+     * 8-icon ring is at its measured chord clearance -- a 9th entry
+     * needs the ring re-tuned, and the icon ink (up to ~125 px wide for
+     * the speaker/rotate glyphs, measured 2026-12-13) collides at every
+     * feasible radius on the 466 panel. The knob compiles the Mars path
+     * out (its defaults pin UI_MARS_ENABLE=n), so the section is
+     * Moon-only builds' and the knob's absence is by design. The options
+     * carry their own "BODY:" label and the roller shows ONE row -- the
+     * value display of the display page's trim roller, the same pattern:
+     * the 466 panel has no room for a second caption row plus a
+     * multi-row roller above the TIMEZONE caption (50 px row pitch at
+     * the 32 px font; measured 2026-12-13). */
+    objects.settings_body_roller = settings_create_roller(
+        obj, "BODY: MOON\nBODY: MARS\n", &ui_font_montserrat_regular_32_ssid, UI_PX(60), 0, UI_PX(260));
+    lv_obj_align(objects.settings_body_roller, LV_ALIGN_CENTER, 0, -UI_PX(182));
+    lv_obj_add_event_cb(objects.settings_body_roller, event_handler_cb_settings_body_commit, LV_EVENT_RELEASED, 0);
+#endif
+
     /* The caption. */
     lv_obj_t *caption = lv_label_create(obj);
     lv_obj_set_style_text_font(caption, &ui_font_montserrat_regular_32_ssid, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -3342,6 +3395,9 @@ void create_screen_settings_tz() {
     lv_obj_add_event_cb(objects.settings_tz_roller, event_handler_cb_settings_tz_commit, LV_EVENT_RELEASED, 0);
 
     settings_tz_screen_refresh();
+#if CONFIG_UI_MARS_ENABLE
+    settings_body_screen_refresh();
+#endif
 }
 
 void tick_screen_settings_tz() {}

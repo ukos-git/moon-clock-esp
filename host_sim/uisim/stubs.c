@@ -259,6 +259,16 @@ void settings_set_deep_sleep_countdown_enable(bool on) {
 
 esp_err_t settings_store_save(void) { return ESP_OK; }
 
+/* ---- rendered body (device: settings_store's body key) ---------------
+   The sim holds only the NAME (the device's settings.txt job): the
+   sky page's BODY roller seeds from it and the commit writes it. */
+static char s_body[8] = "moon"; /* the Kconfig default */
+const char *settings_body(void) { return s_body; }
+void settings_set_body(const char *b) {
+    snprintf(s_body, sizeof(s_body), "%s", (b && strcmp(b, "mars") == 0) ? "mars" : "moon");
+    printf("[stub] body %s\n", s_body);
+}
+
 /* ---- timezone selection (device: components/clock/clock_tz.c) -------
    The REAL clock_tz.c links into the sim (build.sh) -- the curated zone
    table, roller labels, apply and the observer-city lookup are device
@@ -501,6 +511,11 @@ lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
 void moon_ui_refresh(void) {}
 void moon_ui_init(void) {}
 void moon_ui_bake_now(int64_t utc_epoch) { (void)utc_epoch; }
+/* Body switch (device: moon_ui.c's core-1 switch pipeline -- old frame
+ * up, exclusive asset load, commit-on-show). The sim bakes once at
+ * screen-create, so a switch only shows on the next sim run -- accept
+ * + log. */
+void moon_ui_set_body(body_id_t body) { printf("[stub] body switch -> %s\n", body == BODY_MARS ? "mars" : "moon"); }
 /* Compute-progress seam (the home/wifi seconds arc doubles as the bake's
  * progress bar on the device). The sim bakes the real current-phase moon
  * ONCE at screen-create -- no in-flight strip loop, no rows-completed

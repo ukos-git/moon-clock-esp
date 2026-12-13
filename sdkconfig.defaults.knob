@@ -90,3 +90,9 @@ CONFIG_CLOCK_NTP_TIMEOUT_MS=20000
 # inherits the CLOCK's zone (clock_tz_apply_stored at clock_init; the
 # family default Europe/Berlin == the bench boards' CET-1CEST,M3.5.0/2,
 # M10.5.0/3 -- the KNOB_TZ pin that mirrored it retired with the key).
+
+# The knob stays Moon-only: the Mars path compiles out (the knob renders
+# through its own knob_moon_render.c seam, which carries no body switch
+# -- the multi-body plan's recorded deferral). The sky page's BODY
+# roller is gated on this symbol (screens.c).
+CONFIG_UI_MARS_ENABLE=n

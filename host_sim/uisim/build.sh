@@ -53,16 +53,19 @@ case "$PANEL" in
     FONT_DIR="$UI/fonts"
     MOON_ASSET_TARGET=s3
     BOARD_DEFINE=
+    MARS_DEFINE=-DCONFIG_UI_MARS_ENABLE=1
     ;;
 720)
     FONT_DIR="$UI/fonts_p4"
     MOON_ASSET_TARGET=p4
     BOARD_DEFINE=-DCONFIG_BOARD_P4=1
+    MARS_DEFINE=-DCONFIG_UI_MARS_ENABLE=1
     ;;
 360)
     FONT_DIR="$UI/fonts_knob"
     MOON_ASSET_TARGET=knob
     BOARD_DEFINE=-DCONFIG_BOARD_KNOB=1
+    MARS_DEFINE= # the knob's defaults pin UI_MARS_ENABLE=n (Moon-only)
     ;;
 *)
     echo "unknown --panel $PANEL (family variants: 466 S3, 720 P4, 360 knob)" >&2
@@ -81,7 +84,7 @@ CC=${CC:-gcc}
 # implicit-decl stays a warning, not an error.
 # -DPANEL_SIZE is ALWAYS defined (even at 466): ui_px.h falls back to the
 # BSP's BSP_LCD_H_RES only when it is not (device builds).
-CFLAGS="-std=gnu11 -O2 -Wall -Wno-unused-parameter -Wno-unused-function -Wno-implicit-function-declaration -fno-strict-aliasing -fcommon -DPANEL_SIZE=$PANEL"
+CFLAGS="-std=gnu11 -O2 -Wall -Wno-unused-parameter -Wno-unused-function -Wno-implicit-function-declaration -fno-strict-aliasing -fcommon -DPANEL_SIZE=$PANEL $MARS_DEFINE"
 if [ "$PANEL" != 466 ]; then
     BUILD="$PWD/build-$PANEL"
     # The variant's board define compiles its screens.c blocks: the P4's
