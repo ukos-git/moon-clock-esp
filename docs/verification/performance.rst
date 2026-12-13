@@ -1760,13 +1760,13 @@ build census counts. It has three panels:
   across the three builds (left);
 - who actually reads each entry (middle), which re-counts the census's
   silence for the menu;
-- the layer the user owns, the seven keys of ``settings.txt`` (right).
+- the layer the user owns, the eight keys of ``settings.txt`` (right).
 
 A configuration option is the product's cheapest component and its
 most numerous, and an option can be silent in four different ways.
 
-**Left: what each menu hands over.** The shared 61 entries sit under
-every bar: UI 45, CLOCK 9, MOON 1 and BOARD 6. The generator parses
+**Left: what each menu hands over.** The shared 62 entries sit under
+every bar: UI 45, CLOCK 9, MOON 2 and BOARD 6. The generator parses
 every name from the five first-party Kconfigs. The knob does not re-declare the board
 ``choice``. The shared ``components/board`` menu carries ``BOARD_S3``,
 ``BOARD_KNOB`` and ``BOARD_P4`` plus the three ``esp_hosted`` registry
@@ -1819,7 +1819,7 @@ fade-to-black. The three observer-view entries are read by the knob's
 own producer in ``knob_ui.c``.
 
 **Right: the user's whole layer.** The user owns not dozens of options
-but **seven keys** in ``settings.txt``, every one written by a screen:
+but **eight keys** in ``settings.txt``, every one written by a screen:
 
 - the two sleep timeouts, written by the shared sleep-roller commit
   (``screens.c``) and both clamped to 60..1800 s by the store's own
@@ -1832,7 +1832,10 @@ but **seven keys** in ``settings.txt``, every one written by a screen:
 - the alarm sound (``screens.c``), whose range is asserted against
   ``ALARM_SOUND_COUNT`` 4;
 - the display trim for the wall mount (``screens.c``), parsed and
-  clamped to 0..359°, seeded from ``SETTINGS_DISPLAY_ROT_DEFAULT`` 0.
+  clamped to 0..359°, seeded from ``SETTINGS_DISPLAY_ROT_DEFAULT`` 0;
+- the rendered body (``screens.c``), ``moon`` or ``mars`` -- the sky
+  page's BODY roller; an unknown stored value falls back to the Moon at
+  load (:doc:`multi-body <../implementation/multi-body>`).
 
 The figure below draws the three layers side by side. Every number is
 parsed at figure time, and the generator refuses to draw when:
@@ -1862,9 +1865,9 @@ parsed at figure time, and the generator refuses to draw when:
 The ladder shows three facts that no other ladder can.
 
 - **The menu is inverted against the product.** The smallest screen
-  (the knob, 360 px) carries the biggest menu: 89 entries against the
-  S3's 73 and the P4's 61. It adds 28 knob-native entries across its
-  five ``knob_*`` component menus, while **24 of the 61 shared entries
+  (the knob, 360 px) carries the biggest menu: 90 entries against the
+  S3's 74 and the P4's 62. It adds 28 knob-native entries across its
+  five ``knob_*`` component menus, while **24 of the 62 shared entries
   it inherits are clock-private** (amber). More than a quarter of the
   knob's menu compiles to nothing in the knob build.
 - **Silence comes in four kinds.**

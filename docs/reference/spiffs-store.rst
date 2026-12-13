@@ -210,7 +210,7 @@ A live change re-anchors every root by the difference, so the current tilt carri
 How the file is saved
 ~~~~~~~~~~~~~~~~~~~~~
 
-:c:func:`settings_store_save` rewrites the whole file: a two-line header ("Runtime settings … do not edit by hand — a full flash resets this file") followed by the seven keys.
+:c:func:`settings_store_save` rewrites the whole file: a two-line header ("Runtime settings … do not edit by hand — a full flash resets this file") followed by the eight keys.
 The file therefore always describes itself.
 
 Where to go next

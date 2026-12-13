@@ -149,7 +149,7 @@ EXPECTED = {
               "CLOCK_DEFAULT_TIMEZONE", "CLOCK_NTP_SERVER",
               "CLOCK_NTP_SYNC_INTERVAL_HOURS", "CLOCK_NTP_TIMEOUT_MS",
               "CLOCK_IDLE_TIMEOUT_SEC", "CLOCK_IDLE_CHECK_INTERVAL_MS"],
-    "MOON": ["MOON_ALBEDO_W"],
+    "MOON": ["MOON_ALBEDO_W", "MARS_ALBEDO_W"],
     "BOARD": ["BOARD_S3", "BOARD_KNOB", "BOARD_P4",
               "ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST",
               "ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST",
@@ -283,7 +283,7 @@ def category(name: str, menu: str) -> str:
             raise SystemExit(f"{name} suddenly has a C reader — the "
                              f"'read by no C, only by the registry' claim died")
         return "registry"
-    if name in ("MOON_ALBEDO_W", "BOARD_S3") and menu not in KNOB_SOURCES:
+    if name in ("MOON_ALBEDO_W", "MARS_ALBEDO_W", "BOARD_S3") and menu not in KNOB_SOURCES:
         if readers(name):
             raise SystemExit(f"{name} suddenly has a C reader — the "
                              f"configure-only claim died")
@@ -319,7 +319,7 @@ EXPECTED_CAT = {
     # 45 UI (the multi-body seam added UI_MARS_ENABLE; the compute-progress
     # repurpose retired UI_MOON_HOURLY_FADE_MS,
     # UI_MOON_BAKE_REVEAL and TEST_BAKE_REVEAL_TRACE; the WoM wake added
-    # four): nineteen are read by files every build compiles (actions.c,
+    # four): twenty are read by files every build compiles (actions.c,
     # screens.c, settings_store.c, and — fade — even the knob's own
     # knob_moon_render.c); the moon/orbit/reveal block and the main-only
     # TEST hooks are silent on the knob; two are read nowhere.
@@ -352,7 +352,8 @@ EXPECTED_CAT = {
     "UI_MOON_OBSERVER_ENABLE": "alive", "UI_MOON_OBSERVER_SIGN": "alive",
     "UI_MOON_OBSERVER_DEADBAND_DEG": "alive",
     "UI_DEMO_FULL_TOUR": "dead", "UI_IMU_ROLL_OFFSET_DEG": "dead",
-    "MOON_ALBEDO_W": "configure", "BOARD_S3": "configure",
+    "MOON_ALBEDO_W": "configure", "MARS_ALBEDO_W": "configure",
+    "BOARD_S3": "configure",
     "ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST": "registry",
     "ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST": "registry",
     "ESP_HOSTED_HOST_USB_RNDIS_MANIFEST": "registry",
@@ -448,13 +449,13 @@ parse_keys = set(re.findall(r'parse_kv(?:_str)?\(line,\s*"([a-z_]+)"', store))
 save_keys = set(re.findall(r'"([a-z_]+) = %', store))
 KEYS = ["idle_timeout_sec", "idle_timeout_enable", "deep_sleep_countdown_sec",
         "deep_sleep_countdown_enable", "timezone", "alarm_sound_id",
-        "display_rotation_deg"]
+        "display_rotation_deg", "body"]
 # the parser additionally accepts the RETIRED numeric timezone_idx (the
 # pre-2026-11-17 key, migrated once at load and never re-saved)
 if parse_keys != set(KEYS) | {"timezone_idx"} or save_keys != set(KEYS):
     raise SystemExit(f"settings.txt keys drifted: parse={sorted(parse_keys)} "
                      f"save={sorted(save_keys)} — the right panel draws "
-                     f"exactly these seven")
+                     f"exactly these eight")
 SEEDS = {
     "idle_timeout_sec": ("#ifndef CONFIG_CLOCK_IDLE_TIMEOUT_SEC", "kconfig"),
     "deep_sleep_countdown_sec": ("#ifndef CONFIG_UI_DEEP_SLEEP_COUNTDOWN_SEC", "kconfig"),
@@ -462,6 +463,7 @@ SEEDS = {
     "alarm_sound_id": ("static int s_alarm_sound_id = SETTINGS_ALARM_SOUND_DEFAULT", "const"),
     "display_rotation_deg": ("static int s_display_rotation_deg = SETTINGS_DISPLAY_ROT_DEFAULT",
                              "const"),
+    "body": ("static char s_body[8] = \"moon\"", "const"),
 }
 for key, (tok, kind) in SEEDS.items():
     if tok not in store:
@@ -491,6 +493,7 @@ WRITERS = {
     "timezone": "settings_set_timezone(z->name)",
     "alarm_sound_id": "settings_set_alarm_sound_id((int)sel)",
     "display_rotation_deg": "settings_set_display_rotation_deg(s_display_deg)",
+    "body": "settings_set_body(name)",
 }
 for key, tok in WRITERS.items():
     if tok not in screens_txt:
@@ -627,6 +630,9 @@ KEY_ROWS = [
     ("display_rotation_deg", "settings-display", "const", True, True,
      f"screens.c:{line_of(WRITERS['display_rotation_deg'], 'display-trim commit')} "
      "· clamp 0..359°"),
+    ("body", "settings-tz", "const", True, True,
+     f"screens.c:{line_of(WRITERS['body'], 'body commit')} "
+     "· moon|mars — the sky page's BODY roller"),
 ]
 if {k for k, *_ in KEY_ROWS} != set(KEYS):
     raise SystemExit("the drawn matrix and the store's key set drifted apart — "
