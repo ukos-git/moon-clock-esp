@@ -111,12 +111,13 @@ Verification
 ------------
 
 The Mars gate (:doc:`the image gate <../verification/image-gate>`, ``check_mars_gate.py``) grades the geometry against two references -- the Python twin (port fidelity, tight tolerances) and the committed JPL DE440 truth (accuracy, ``eraPlan94``'s theory residual with a wide margin) -- and ``--image`` adds the per-target pixel leg: the C bake against the Python twin at the 24 committed epochs, per-frame MAE within 3.0 (measured 1.33 on the S3, 1.34 on the P4, 1.28 on the knob).
-Mars has no rendered NASA-style series, so the pixel leg is C-vs-Python by necessity; the soft visual pass (real opposition imagery) stays a manual sanity check, not a gate.
+Mars has no rendered NASA-style series, so the pixel leg is C-vs-Python by necessity; the soft visual pass (real opposition imagery) was done 2026-12-14 on the annotated Hubble 2016 opposition disk (heic1609b) and the 2016/2018 opposition pair (heic1814g): the near-full phase, the north-up polar placement and the dark/bright albedo assemblage agree with our bakes at the inferred epochs, but the photos stay a sanity check, not a gate -- the 2016 apparition was a cloudy day and the releases publish no observation instant (and no east/west handedness), so a placement registration is not attempted, and the 2018 dust storm is likewise outside a static clear-air albedo.
 The Moon's gate numbers are unchanged by all of this except the limb sliver the bake sampler's atan2 quadrant fix corrects -- a pre-existing mirrored-longitude sampling of the body hemisphere beyond lon 90, invisible on the Moon's few-pixel limb sliver and fatal for Mars's wide crescent.
 ``uisim --body mars`` bakes the selected body for the captures, and the settings round-trip and validation tests pin the store key.
 
 What is not here
 ----------------
 
-The knob's Mars path (its producer core would need the same seam), the on-device flash and smoke test of the Mars assets and the switch (needs a board), and the leg-C opposition imagery are deferred; each is recorded in the plan and in the task list.
+The knob's Mars path (its producer core would need the same seam) stays deferred.
+The on-device flash and boot smoke of the Mars assets ran on 2026-12-14 on all three boards (S3 and P4 left on Mars, the knob restored to its Moon configuration); the one physical step left is the runtime roller touch-switch smoke (needs a finger -- the firmware has no serial console), and the leg-C opposition imagery pass is done (above).
 Side-by-side two-body display stays out of scope: it breaks the single-frame contract.
