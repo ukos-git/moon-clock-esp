@@ -1322,10 +1322,12 @@ static void body_event_classify(int64_t epoch, moon_event_t *ev) {
 static void body_deinit_current(void) {
 #if CONFIG_UI_MARS_ENABLE
     if (s_body == BODY_MARS) {
+        ESP_LOGI(TAG, "body switch: released mars assets (albedo + relief cache)");
         mars_deinit();
         return;
     }
 #endif
+    ESP_LOGI(TAG, "body switch: released moon assets (albedo + relief cache)");
     moon_deinit();
 }
 
@@ -2060,16 +2062,20 @@ static void moon_switch_task(void *arg) {
     int64_t now = 0;
     const bool have_time = (clock_get_utc_epoch(&now) == ESP_OK);
 
+    /* 1. Exclusive PSRAM loading: free the OUTGOING body's assets
+     * first (the incoming one's albedo + relief cache will not fit
+     * beside them). body_deinit_current dispatches on s_body, so this
+     * runs BEFORE s_body is repointed at the target -- deiniting after
+     * the repoint freed nothing and left the outgoing body resident,
+     * which on the S3's 8 MB pool failed the incoming relief cache and
+     * baked relief-free frames instead. */
+    body_deinit_current();
+
     /* The seams below read s_body: point it at the target for the
      * cycle's duration (every other pipeline is gated off while the
      * switch runs -- the spawn + hold-off gates), and restore it on
      * any failure (the failed leg keeps the old body). */
     s_body = target;
-
-    /* 1. Exclusive PSRAM loading: free the OUTGOING body's assets
-     * first (the incoming one's albedo + relief cache will not fit
-     * beside them). */
-    body_deinit_current();
 
     /* 2. Load the INCOMING body's assets. */
     const uint8_t *alb = body_albedo();
