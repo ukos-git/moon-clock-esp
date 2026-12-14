@@ -372,8 +372,13 @@ code is on the lighting page, next to the math it implements.
 The build path is ``moon_relief()``. It is lazy and idempotent, but two
 tasks calling it for the first time at once would both build. So
 ``moon_ui_init`` calls it eagerly on the main task, before any bake
-task exists. ``moon_relief_build`` reads the 2 MB int8 DEM **once,
-whole**, and writes a 4 MB packed array in PSRAM:
+task exists. The device builds it with ``moon_relief_build_strips``,
+which reads the 2 MB int8 DEM in row strips -- the DEM never whole in
+memory, because the S3's fragmented runtime heap cannot place a
+whole-DEM transient beside the 4 MB packed array at a runtime body
+switch -- and writes the 4 MB packed array in PSRAM. The whole-array
+``moon_relief_build`` remains the host-gate path; the strip loop's
+cache is bit-identical to it (the ``relief_strip_cache`` ctest):
 
 .. code-block:: c
    :caption: components/moon/core/moon_bake.c (one interior cell)
@@ -399,9 +404,12 @@ S3. With the unroll the loads overlap; the build measured 2.9 s on the
 S3 (bench 2026-12-01).
 
 ``moon_relief_row`` processes one DEM row, reading three PSRAM rows
-(north, mid, south). ``moon_relief_build`` is 1024 calls of it. The
-cache is a pure function of the DEM, independent of phase, so the
-device builds it once at boot and reuses it for every frame it bakes.
+(north, mid, south). ``moon_relief_build`` is 1024 calls of it; the
+device's ``moon_relief_build_strips`` is the same calls over flash-read
+row strips, and ``relief_strip_test.c`` memcpys the two builds against
+each other per target. The cache is a pure function of the DEM,
+independent of phase, so the device builds it once at boot and reuses
+it for every frame it bakes.
 
 The per-pixel bake
 ------------------

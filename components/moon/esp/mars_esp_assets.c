@@ -1,7 +1,7 @@
 /* Device asset backend: Mars equirect albedo + relief gradient cache.
  *
  * The Mars mirror of esp/moon_esp_assets.c (same lazy-load + PSRAM
- * contract, same whole-DEM relief build), over the mars_assets partition
+ * contract, same strip-wise relief build), over the mars_assets partition
  * (subtype "undefined") and the MARS_* consts. The combined image
  * (assets/images/moon/out/<target>/mars_assets.bin, per-board -- the
  * root CMakeLists picks out/mars/<target> by IDF_TARGET) is
@@ -11,11 +11,11 @@
  * The albedo is copied to octal PSRAM once (NOT mmapped: the S3 DROM
  * requires 4-byte-aligned access, while the bake does per-pixel byte
  * samples). The relief DEM is the one-time INPUT to the relief gradient
- * cache: mars_relief() reads the whole DEM in a single esp_partition_read
- * into a transient PSRAM buffer, builds the ONE packed PSRAM array
- * (glon low byte / glat high byte per cell) with moon_relief_build (the
- * same builder the Moon path and the host gate use), and frees it.
- * Steady-state relief memory is that one packed array only.
+ * cache: mars_relief() builds the ONE packed PSRAM array (glon low byte
+ * / glat high byte per cell) with moon_relief_build_strips, reading the
+ * DEM in row strips -- the same moon_relief_row cells the Moon path and
+ * the host gate use, but the DEM is never whole in memory. Steady-state
+ * relief memory is that one packed array only.
  *
  * The build runs eagerly on the main task (moon_ui_init) for the SELECTED
  * body, before any orbit/sweep bake task exists, so there is no
@@ -85,26 +85,14 @@ const uint8_t *mars_albedo(void) {
     return psram_alb;
 }
 
-/* Build the packed relief cache from a whole-DEM read. The DEM is read in
- * ONE esp_partition_read into a transient PSRAM buffer (fast: one flash
- * transaction), passed to moon_relief_build (the same whole-array builder
- * the Moon path uses), then freed. The DEM is never kept: steady-state
- * relief memory is the one packed array alone. The transient DEM coexists
- * with the array only during the build; the caller allocates the array
- * FIRST so the tightest point (both live) still leaves the largest block
- * the allocator needs to place it. */
-static void build_relief_whole(int8_t *dem_tmp) {
-    const int W = MARS_DEM_W, H = MARS_DEM_H;
-    const size_t dem_sz = (size_t)W * H;
+/* Strip-wise DEM reader for moon_relief_build_strips: one
+ * esp_partition_read per strip window (fast: sequential flash reads,
+ * vs ~4 s for 1024 single-row reads). */
+static int read_dem_rows(void *ctx, int first, int last, int8_t *buf) {
+    (void)ctx;
     const size_t dem_off = (size_t)MARS_ALB_W * MARS_ALB_H; /* DEM starts after the albedo */
-    int64_t t0 = esp_timer_get_time();
-    if (esp_partition_read(part, dem_off, dem_tmp, dem_sz) != ESP_OK) {
-        ESP_LOGE(TAG, "esp_partition_read failed (DEM, %u bytes)", (unsigned)dem_sz);
-        return;
-    }
-    moon_relief_build(dem_tmp, W, H, psram_gpack, NULL);
-    ESP_LOGI(TAG, "relief gradient cache built (%d KB packed) in %lld ms", (W * H * (int)sizeof(uint16_t)) / 1024,
-             (long long)(esp_timer_get_time() - t0) / 1000);
+    const size_t n = (size_t)(last - first + 1) * MARS_DEM_W;
+    return esp_partition_read(part, dem_off + (size_t)first * MARS_DEM_W, buf, n) == ESP_OK ? 0 : -1;
 }
 
 const moon_grel_t *mars_relief(void) {
@@ -114,24 +102,34 @@ const moon_grel_t *mars_relief(void) {
         size_t cells = (size_t)MARS_DEM_W * MARS_DEM_H;
         size_t pack_sz = cells * sizeof(uint16_t); /* packed array */
         const int64_t psram_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
-        ESP_LOGI(TAG, "building relief cache: PSRAM free %d KB (need %d KB packed array + %d KB transient DEM)",
-                 (int)(psram_free / 1024), (int)(pack_sz / 1024), (int)(cells / 1024));
-        /* Packed array first (persistent, max free space), then the
-         * transient DEM buffer: the largest-block requirement is met even
-         * before the DEM is freed. */
+        ESP_LOGI(TAG, "building relief cache: PSRAM free %d KB (need %d KB packed array + %d KB strip window)",
+                 (int)(psram_free / 1024), (int)(pack_sz / 1024),
+                 (int)(((size_t)(MOON_RELIEF_STRIP + 2) * MARS_DEM_W) / 1024));
+        /* The packed array and one strip window only -- the DEM is never
+         * whole in memory (the S3's fragmented runtime heap cannot place
+         * a whole-DEM transient beside the array at a body switch). */
         psram_gpack = (uint16_t *)heap_caps_malloc(pack_sz, MALLOC_CAP_SPIRAM);
-        int8_t *dem_tmp = (int8_t *)heap_caps_malloc(cells, MALLOC_CAP_SPIRAM);
-        if (!psram_gpack || !dem_tmp) {
-            ESP_LOGE(TAG, "PSRAM allocation failed (relief %u KB packed array + %u KB DEM); free %d KB",
-                     (unsigned)(pack_sz / 1024), (unsigned)(cells / 1024),
+        int8_t *win = heap_caps_malloc((size_t)(MOON_RELIEF_STRIP + 2) * MARS_DEM_W, MALLOC_CAP_SPIRAM);
+        if (!psram_gpack || !win) {
+            ESP_LOGE(TAG, "PSRAM allocation failed (relief %u KB packed array + %u KB window); free %d KB",
+                     (unsigned)(pack_sz / 1024), (unsigned)(((size_t)(MOON_RELIEF_STRIP + 2) * MARS_DEM_W) / 1024),
                      (int)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
             free(psram_gpack);
-            free(dem_tmp);
+            free(win);
             psram_gpack = NULL;
             return NULL;
         }
-        build_relief_whole(dem_tmp);
-        free(dem_tmp); /* transient: the DEM is never kept */
+        int64_t t0 = esp_timer_get_time();
+        const int ok = moon_relief_build_strips(MARS_DEM_W, MARS_DEM_H, psram_gpack, NULL, win, read_dem_rows, NULL);
+        free(win); /* window: the DEM is never kept */
+        if (ok != 0) {
+            ESP_LOGE(TAG, "DEM row read failed; relief cache not built");
+            free(psram_gpack);
+            psram_gpack = NULL;
+            return NULL;
+        }
+        ESP_LOGI(TAG, "relief gradient cache built (%d KB packed) in %lld ms",
+                 (int)((cells * (int)sizeof(uint16_t)) / 1024), (long long)((esp_timer_get_time() - t0) / 1000));
         relief_built = true;
         s_grel.pack = psram_gpack;
         s_grel.dem_w = MARS_DEM_W;

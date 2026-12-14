@@ -129,3 +129,11 @@ add_executable(mars_event_test mars_event_test.c ${MOON_CORE_SRCS})
 target_include_directories(mars_event_test PRIVATE ${MOON_CORE_INCS})
 target_link_libraries(mars_event_test PRIVATE m)
 add_test(NAME mars_opposition_census COMMAND mars_event_test)
+
+# The strip-wise relief build against the whole-array build: same packed
+# cache cell for cell (the ESP backends build strip-wise -- no whole-DEM
+# transient), plus the reader-failure abort path.
+add_executable(relief_strip_test relief_strip_test.c ${MOON_CORE_SRCS})
+target_include_directories(relief_strip_test PRIVATE ${MOON_CORE_INCS})
+target_link_libraries(relief_strip_test PRIVATE m)
+add_test(NAME relief_strip_cache COMMAND relief_strip_test)

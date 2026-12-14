@@ -357,6 +357,38 @@ void moon_relief_build(const int8_t *dem, int dem_w, int dem_h, uint16_t *pack, 
     }
 }
 
+/* The strip-wise variant (see moon.h): same cells, same math, but the
+ * DEM never exists whole in memory. The caller owns the window buffer
+ * (MOON_RELIEF_STRIP + 2 rows) and supplies read_rows, which fills it
+ * with DEM rows [first..last] inclusive. Each output row's three window
+ * rows are the same global-clamped neighbours moon_relief_build picks
+ * (row 0's north is row 0, the last row's south is itself), so the
+ * packed cache is bit-identical -- the host gate image-diffs the whole
+ * builder's output and relief_strip_test.c memcpys the two against
+ * each other. Peak extra memory is one strip window instead of the
+ * whole DEM: the S3's fragmented PSRAM heap places the 4 MB packed
+ * array plus a window at a runtime body switch, but not the whole 2 MB
+ * DEM beside it. Returns 0 on success, -1 when read_rows fails (the
+ * pack then holds partial rows; the caller frees it). */
+int moon_relief_build_strips(int dem_w, int dem_h, uint16_t *pack, const body_model_t *model, int8_t *win,
+                             int (*read_rows)(void *ctx, int first, int last, int8_t *buf), void *ctx) {
+    const body_model_t *m = resolve_model(model);
+    for (int s = 0; s < dem_h; s += MOON_RELIEF_STRIP) {
+        const int last_out = (s + MOON_RELIEF_STRIP - 1 < dem_h) ? s + MOON_RELIEF_STRIP - 1 : dem_h - 1;
+        const int first = s > 0 ? s - 1 : 0;
+        const int last = last_out + 1 < dem_h ? last_out + 1 : dem_h - 1;
+        if (read_rows(ctx, first, last, win) != 0)
+            return -1;
+        for (int r = s; r <= last_out; r++) {
+            const int8_t *row_m = win + (size_t)(r - first) * dem_w;
+            const int8_t *row_n = row_m - (size_t)(r > 0 ? dem_w : 0);
+            const int8_t *row_s = row_m + (size_t)(r + 1 < dem_h ? dem_w : 0);
+            moon_relief_row(row_n, row_m, row_s, dem_w, dem_h, r, pack + (size_t)r * dem_w, m);
+        }
+    }
+    return 0;
+}
+
 /* One pixel of the bake (see file header for the per-pixel model). Row
  * scalars ride in the context so the inner loop can unroll without an
  * argument-list blowup.

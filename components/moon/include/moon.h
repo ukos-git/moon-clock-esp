@@ -257,6 +257,24 @@ void moon_relief_row(const int8_t *row_n, const int8_t *row_m, const int8_t *row
  * moon_bake. */
 void moon_relief_build(const int8_t *dem, int dem_w, int dem_h, uint16_t *pack, const body_model_t *model);
 
+/** Output rows per strip of moon_relief_build_strips (the window buffer
+ *  the caller owns is MOON_RELIEF_STRIP + 2 rows: the strip plus the
+ *  one-row overlap on each side its first/last rows need). */
+#define MOON_RELIEF_STRIP 64
+
+/** Strip-wise relief build: the same packed cache as moon_relief_build,
+ *  cell for cell, but the DEM is never whole in memory. read_rows fills
+ *  the caller's window buffer (MOON_RELIEF_STRIP + 2 rows x dem_w int8)
+ *  with DEM rows [first..last] inclusive and returns 0 on success; the
+ *  loop walks the output rows in strips, clamping the first/last row's
+ *  neighbours exactly like moon_relief_build, and returns -1 when
+ *  read_rows fails (the pack then holds partial rows; the caller frees
+ *  it). Peak extra memory is one strip window, not the DEM: the S3's
+ *  fragmented PSRAM heap places the 4 MB packed array plus a window at
+ *  a runtime body switch, but not the whole 2 MB DEM beside it. */
+int moon_relief_build_strips(int dem_w, int dem_h, uint16_t *pack, const body_model_t *model, int8_t *win,
+                             int (*read_rows)(void *ctx, int first, int last, int8_t *buf), void *ctx);
+
 /** In-plane rotation of the baked 8-bit frame into an RGB565 output
  * (size x size). cos15/sin15 are Q15.15 in int32 (cos(0) = 32768);
  * nearest-neighbor gather (1 PSRAM read/px); out of frame = 0 (black). */

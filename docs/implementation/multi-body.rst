@@ -52,6 +52,7 @@ The host side mirrors the device seam: ``mars_host_assets.c`` serves the generat
 One PSRAM budget, one body at a time.
 The S3's 8 MB pool holds the Moon's albedo, relief cache, shade maps and frame buffers with room to spare -- and not both bodies.
 A body switch therefore frees the outgoing body's assets *first* (``mars_deinit`` / ``moon_deinit`` through the same seam), then loads the incoming one.
+The incoming relief cache builds strip-wise (``moon_relief_build_strips``): the S3's fragmented runtime heap places the 4 MB packed array plus a strip window, but not a whole-DEM transient beside it -- which is why a runtime switch keeps full relief instead of falling back to a flat bake.
 The rule is uniform across the boards (the P4 could coexist; exclusive is cheaper to reason about) and it doubles as the asset-level Moon guarantee: a default boot loads the Moon blob through the untouched Moon backend.
 
 Events and the daily cadence

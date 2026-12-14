@@ -270,6 +270,7 @@ The relief cache
 ----------------
 
 :c:func:`moon_relief_build` is the one-time boot cost that makes every later bake cheap (~1.3 s on the S3, :doc:`performance <../verification/performance>`).
+The device's asset backends build it strip-wise (:c:func:`moon_relief_build_strips` -- the DEM never whole in memory); the whole-array builder remains the host-gate path, and the ``relief_strip_cache`` ctest pins the two caches bit-identical.
 Its quantization is the ``int8`` slope and the ``MOON_DEM_STEPS = 254`` DEM range.
 That quantization is the floor between prototype and device that the gate measures (:doc:`the image gate <../verification/image-gate>`).
 
