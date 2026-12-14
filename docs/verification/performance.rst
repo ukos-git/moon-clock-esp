@@ -129,10 +129,14 @@ resample. Below, ``N`` is the bake's pixel count (``size²``).
   0.05 ms resolution. At this resolution the choice of a cheap model
   (:doc:`the geometry <../science/geometry>`) costs nothing measurable.
 - **relief cache build (once, at boot)**: one pass over the DEM
-  (2,097,152 px), so **O(N_dem)** and independent of disk size. It
-  takes ~16 ms on the host and ~12 ms in the JS port. On the devices
-  it takes 2.9 s on the S3 (with the 4-wide unroll) and 1.0 s on the
-  P4 (bench 2026-12-01).
+  (2,097,152 px), so **O(N_dem)** and independent of disk size. The
+  device feeds that pass in 64-row strip windows
+  (``moon_relief_build_strips``), holding no whole-DEM transient; the
+  math is the same single pass. It takes ~16 ms on the host and ~12 ms
+  in the JS port. On the devices it takes 2.9 s on the S3 (with the
+  4-wide unroll) and 1.0 s on the P4 (bench 2026-12-01); the
+  2026-12-14 strip-build boots measure 2.5 s on the S3, 0.9 s on the
+  P4 and 0.6 s on the knob.
 - **bake**: one lighting evaluation per output pixel, so **O(N)** in
   pixels and **O(size²)** in the disk's linear size. Sampling the base
   asset is **O(1) per pixel whatever the asset resolution**. A

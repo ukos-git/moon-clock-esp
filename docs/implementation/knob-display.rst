@@ -84,7 +84,7 @@ Because of that, ``host_sim/.venv/bin/python host_sim/check_gate.py --target kno
 The knob gate reads mean MAE 6.45 / SSIM 0.907 (s3 6.68/0.908, p4 6.73/0.907).
 The stale-binary guard ties the sim to the knob's own baked textures (albedo 864×432 and DEM 1024×512, :doc:`the moon constants <../reference/moon-consts>`).
 The DEM is the knob's only reduced asset.
-The 1024×512 relief cache is 1 MiB resident plus 0.5 MiB transient, instead of 4 + 2 MiB.
+The 1024×512 relief cache is 1 MiB resident; the build holds no transient DEM at all -- it reads the DEM in 64-row strip windows (66 KB on the knob), instead of the 4 + 2 MiB the whole-DEM build needed.
 The gate accepted it: 0 frames over the MAE ≤ 12 bar.
 
 The frame path

@@ -81,7 +81,7 @@ The runtime switch
 ``components/ui/moon_ui.c`` keeps one ``s_body``, seeded from the settings store at init (``body = moon|mars``, validated, default moon).
 Every producer path reads the body through one seam -- geometry, albedo, relief, model, albedo dims, event classifier -- so the boot bake, the daily cycle, the orbit peek and the observer gather are body-agnostic.
 ``moon_ui_set_body()`` arms a core-1 switch cycle in the hourly's shape: the old frame stays up the whole time (no 0x51 traffic, no black window), the task deinits the outgoing body, loads the incoming one, re-bakes with the old frame up, and publishes under the mutex; the tick commits ``s_body`` on show, so a failed switch keeps the old body and the old frame and restores the outgoing body's assets.
-The budget is 15 s (the relief build alone is 1-3 s).
+The budget is 15 s (the relief build alone is 0.6-2.8 s across the three boards: 636 ms on the knob, 942 ms on the P4, 2.5-2.8 s on the S3).
 
 The observer view dispatches by body too: :csrc:`components/moon/core/mars_viewport.c` ``mars_viewport_rot_deg`` is the Moon's parallactic formula with one change -- geocentric only.
 Mars's parallax (~0.0017 degrees) is below the 2-degree dead band, so the topocentric subtraction adds nothing but noise; the angle cross-checks against astropy to within the ephemeris-model spread (:doc:`the observer view <observer-view>`).
@@ -120,5 +120,7 @@ What is not here
 ----------------
 
 The knob's Mars path (its producer core would need the same seam) stays deferred.
-The on-device flash and boot smoke of the Mars assets ran on 2026-12-14 on all three boards (S3 and P4 left on Mars, the knob restored to its Moon configuration); the one physical step left is the runtime roller touch-switch smoke (needs a finger -- the firmware has no serial console), and the leg-C opposition imagery pass is done (above).
+The on-device flash and boot smoke of the Mars assets ran on 2026-12-14 on all three boards (S3 and P4 left on Mars, the knob restored to its Moon configuration), and the runtime roller touch-switch smoke ran the same day on the S3: both directions, every cycle releasing the outgoing body, building the incoming relief cache strip-wise, and committing with relief in 3.8-6.5 s of the 15 s budget -- the strip-wise build is what makes the switch fit the S3's fragmented runtime heap.
+The knob took the strip build on its own extender reseat.
+The leg-C opposition imagery pass is done (above).
 Side-by-side two-body display stays out of scope: it breaks the single-frame contract.
