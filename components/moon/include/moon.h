@@ -62,8 +62,9 @@ typedef struct {
 } moon_geom_t;
 
 /** UTC epoch seconds -> body-frame geometry. Cheap ephemeris (eraEpv00 +
- * eraMoon98), validated against NASA SVS 5415: max 0.43 deg subsolar /
- * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set. */
+ * eraMoon98), validated against NASA's published geometry: max 0.41 deg subsolar /
+ * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set
+ * (per component -- the eraMoon98 theory residual). */
 void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
 
 /** Observer-view disk tilt: the parallactic angle of the Moon (deg,

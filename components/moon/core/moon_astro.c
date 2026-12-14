@@ -58,18 +58,23 @@ static void body_ref_basis(float P[3], float x0[3], float y0[3]) {
     unit3(cr, y0);
 }
 
-/* Body-frame (lon, lat) in deg of a unit ICRF vector, given W. */
+/* Body-frame (lon, lat) in deg of an ICRF vector, given W. The vector is
+ * normalized FIRST: the latitude is asin(u . P), valid only for a unit u.
+ * The Moon needs it too, not just Mars: |S| ~ 1 AU within 1.7% only bends
+ * the subsolar latitude by ~0.12 deg, but |E| ~ 0.0026 AU compresses the
+ * subearth latitude by the full distance factor -- the raw dot read
+ * ~0.02 deg where the truth runs to +-6.8 deg. Both copies normalize the
+ * same way; the lon is scale-invariant either way (atan2 of two dots). */
 static void body_lonlat(const double v[3], const float P[3], const float x0b[3], const float y0b[3], double W,
                         double *lon, double *lat) {
-    float xb[3], yb[3], zb[3];
+    const double n = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    const double u[3] = {v[0] / n, v[1] / n, v[2] / n};
+    float xb[3], yb[3];
     double th = W * DEG2RAD;
     rot_axis(x0b, P, th, xb);
     rot_axis(y0b, P, th, yb);
-    zb[0] = P[0];
-    zb[1] = P[1];
-    zb[2] = P[2];
-    *lon = atan2(v[1] * yb[1] + v[0] * yb[0] + v[2] * yb[2], v[1] * xb[1] + v[0] * xb[0] + v[2] * xb[2]) * RAD2DEG;
-    double zdot = v[0] * P[0] + v[1] * P[1] + v[2] * P[2];
+    *lon = atan2(u[1] * yb[1] + u[0] * yb[0] + u[2] * yb[2], u[1] * xb[1] + u[0] * xb[0] + u[2] * xb[2]) * RAD2DEG;
+    double zdot = u[0] * P[0] + u[1] * P[1] + u[2] * P[2];
     if (zdot > 1.0)
         zdot = 1.0;
     else if (zdot < -1.0)

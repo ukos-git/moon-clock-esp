@@ -234,7 +234,7 @@ The numbers show two facts about the structure of the error.
 
 The C-NASA error grows with illumination: 4.9–5.3 at the crescent, 8.5–8.9 near full.
 That is the model residual.
-The cheap ephemeris's subsolar-point error (about 0.43° at most over the set) moves the terminator by a few pixels.
+The cheap ephemeris's subsolar-point error (about 0.41° at most over the set) moves the terminator by a few pixels.
 At full moon the whole disk is lit, so a subsolar offset changes the Lambert shading of every lit pixel.
 At a crescent most of the disk is dark in both images, so the error stays in the thin lit sliver.
 

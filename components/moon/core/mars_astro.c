@@ -75,11 +75,11 @@ static void body_ref_basis(float P[3], float x0[3], float y0[3]) {
 
 /* Body-frame (lon, lat) in deg of an ICRF vector, given W. The vector
  * is normalized FIRST: the latitude is asin(u . P), valid only for a
- * unit u. (moon_astro.c passes the raw S/E there -- harmless for the
- * Moon, where |S| ~ 1 AU within 1.7%, but fatal for Mars, whose
- * geocentric distance swings 0.6..2.4 AU: asin of a >1 dot clips to
- * 90 deg. The Moon path stays untouched; this is the Mars copy's
- * fix.) */
+ * unit u. Mars needs it -- the geocentric distance swings 0.6..2.4 AU,
+ * so asin of a >1 dot clips to 90 deg -- and so does the Moon (its
+ * raw-dot subearth latitude read ~0.02 deg where the truth runs to
+ * +-6.8 deg; |S| ~ 1 AU only bent the subsolar one by ~0.12 deg).
+ * Both copies normalize the same way. */
 static void body_lonlat(const double v[3], const float P[3], const float x0b[3], const float y0b[3], double W,
                         double *lon, double *lat) {
     const double n = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);

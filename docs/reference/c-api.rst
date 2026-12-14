@@ -220,7 +220,7 @@ The geometry
 The body-frame vectors (``S``, ``E``, ``right``, ``up``) are the same basis that the Python prototype's ``Geometry`` carries (:doc:`the Python API <python-api>`).
 That makes the gate's comparison of C and Python like for like.
 :c:func:`moon_geometry` is the cheap ephemeris pair behind them.
-It is validated against NASA SVS 5415 at max 0.43 deg subsolar / 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set.
+It is validated against NASA's published geometry at max 0.41 deg subsolar / 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set.
 The gate/debug fields and the three ``shadow_*`` fields are on the rendered :c:type:`moon_geom_t` at :doc:`api-core`.
 The classifier turns the ``shadow_*`` fields into the blood moon's per-pixel umbra and penumbra occlusion.
 

@@ -47,7 +47,7 @@ show the size of each one.
        400-pixel disk (:doc:`lighting`).
    * - Low-precision ephemeris (ERFA ``eraEpv00`` and ``eraMoon98``)
      - The largest subsolar-point error against NASA's geometry is
-       about 0.43° over the 32 test frames. A full DE-series
+       about 0.41° over the 32 test frames. A full DE-series
        ephemeris would change nothing visible (:doc:`geometry`).
    * - Lambertian surface with small-slope normals
      - The Moon's slopes are small. The small-slope form of the tilted

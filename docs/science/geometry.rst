@@ -228,7 +228,7 @@ The subtraction turns positions into a direction seen from the Moon.
 Only the direction ever reaches the pixel shader, which is why the cheap ephemeris is precisely adequate.
 
 Both vectors are then rotated into the body frame with the same dot-product conversion.
-The gate (:doc:`the image gate <../verification/image-gate>`) measures a maximum subsolar-point error of about 0.43° against NASA's published geometry over the 32-frame set.
+The gate (:doc:`the image gate <../verification/image-gate>`) measures a maximum subsolar-point error of about 0.41° against NASA's published geometry over the 32-frame set.
 That is well inside what a 400–466 px disk needs, and far below what a visible terminator position demands.
 A full DE432 ephemeris would give sub-arcsecond positions, which make no difference at this resolution.
 
@@ -366,8 +366,9 @@ The calibrated pole and prime-meridian constants make the wander follow the real
       } moon_geom_t;
 
       /* UTC epoch seconds -> body-frame geometry. Cheap ephemeris (eraEpv00 +
-       * eraMoon98), validated against NASA SVS 5415: max 0.43 deg subsolar /
-       * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set. */
+       * eraMoon98), validated against NASA's published geometry: max 0.41 deg subsolar /
+       * 0.51 deg subearth / 0.44 deg posangle over the 32-frame gate set
+       * (per component -- the eraMoon98 theory residual). */
       void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
 
 The same chain for Mars

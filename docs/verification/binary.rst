@@ -8,8 +8,8 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,759,424 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
-The P4 binary is 1,927,440 B against 9216 K (80 % free), and the knob's is 1,499,856 B against 4096 K (64 % free).
+Today the S3 binary is 1,759,568 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
+The P4 binary is 1,927,696 B against 9216 K (80 % free), and the knob's is 1,500,016 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
@@ -41,17 +41,17 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,759,424 B (0x1ad8c0)
+     - 1,759,568 B (0x1ad950)
      - 2,097,152 B (2048 K)
      - 337,728 B (16 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,927,440 B (0x1d6910)
+     - 1,927,696 B (0x1d6a10)
      - 9,437,184 B (9216 K)
      - 7,509,744 B (80 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,499,856 B (0x16e2d0)
+     - 1,500,016 B (0x16e370)
      - 4,194,304 B (4096 K)
      - 2,694,448 B (64 %)
 
