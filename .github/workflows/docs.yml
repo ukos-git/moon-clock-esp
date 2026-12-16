@@ -83,6 +83,10 @@ jobs:
         # link out/mars/<t>/mars_assets_gen.c. Bootstraps its own
         # assets/images/moon/.venv.
         run: python3 assets/images/moon/get_assets.py --refs --fonts --mars
+      - name: Mars bake (out/mars/<t>/mars_assets_gen.c the uisim 466/720 screens link)
+        # get_assets.py --mars only FETCHES the pinned inputs into mars-kit/;
+        # the bake is its own script (no args: all three boards).
+        run: assets/images/moon/.venv/bin/python assets/images/moon/moon/bake_mars.py
       - name: Cache the ESP-IDF toolchain (~1.5 GB)
         uses: actions/cache@v4
         with:
