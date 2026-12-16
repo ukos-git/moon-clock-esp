@@ -1,3 +1,37 @@
+## 0.4.0 (2026-12-16)
+
+### Feat
+
+- **uisim**: Mars render path (--body mars) for the captures
+- **host**: Mars bake path in the sim + the per-target IMAGE gate
+- **ui**: body selector roller on the sky page (multi-body Phase 4)
+- **moon**: Mars TF day cache (day keys beside the frozen hour files)
+- **moon**: runtime body selection + switch pipeline (multi-body Phase 3)
+- **moon**: Mars asset seams + opposition event classifier (multi-body Phase 3)
+- **moon**: Mars texture assets + partitions (multi-body Phase 2)
+- **moon**: add the Mars texture bake script (Phase 2)
+- **moon**: acquire + pin the Mars texture sources (Phase 2)
+- **moon**: add Mars geometry (eraPlan94 ephemeris + DE440 gate)
+
+### Fix
+
+- **moon**: build the relief cache strip-wise (no whole-DEM transient)
+- **ui**: deinit the outgoing body before repointing s_body in the switch task
+- **moon**: normalize the body-frame latitude readout in moon_astro.c
+- **docs**: price the day cache and the body key in the writes figure
+- **docs**: price the Mars core TUs in the sharing figure
+- **docs**: price the switch pipeline's mutex and drain sites
+- **docs**: price the BODY roller's font ask in the glyph figure
+- **docs**: price the Mars keys in the config-menu and settings figures
+- **docs**: order the Mars home capture after the composites and the film
+- **docs**: price UI_MARS_ENABLE in the config-menu figure
+- **moon**: correct the bake sampler's atan2 quadrant composition
+
+### Refactor
+
+- **moon**: thread body_model_t through the bake pipeline (Phase 2)
+- **moon**: relief cache carries its own dims (multi-body Phase 2)
+
 ## 0.3.0 (2026-12-16)
 
 ### Feat
