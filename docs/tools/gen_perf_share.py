@@ -29,11 +29,12 @@ stops being shared verbatim between the device component and the host tools:
       per-target asset table
   the images                           exactly two ladder core-linking
       add_executable targets in host_sim/CMakeLists.txt (moon_sim,
-      moon_bench; the three tests stay off the ladder: settings_test is
+      moon_bench; the four tests stay off the ladder: settings_test is
       asserted to link no core TU, scan_test to link the core minus
       moon_event.c, mars_event_test the full core for the opposition
       searches, which it compiles
-      into its own TU to reach the searches' statics — dark_test.c,
+      into its own TU to reach the searches' statics, relief_strip_test the
+      full core for the strip-wise relief cache — dark_test.c,
       newmoon_test.c and viewport_test.c are asserted present and ABSENT
       from the build file: throwaway probes, drawn at zero, each rides its
       own wave's commit — viewport_test the tz wave's — and the zero row
@@ -155,11 +156,12 @@ if sorted(core_host) != sorted(CORE_MATH) or sorted(erfa_host) != sorted(ERFA):
                      "'shared verbatim' (CLAUDE.md) has broken: "
                      f"{sorted(set(core_dev) ^ set(core_host))}")
 exes = re.findall(r'add_executable\((\w+)', host_cm)
-if sorted(exes) != ["mars_event_test", "moon_bench", "moon_sim", "scan_test",
-                   "settings_test"]:
+if sorted(exes) != ["mars_event_test", "moon_bench", "moon_sim",
+                   "relief_strip_test", "scan_test", "settings_test"]:
     raise SystemExit(f"host_sim links {exes} — the figure models exactly two "
                      f"core-linking executables (moon_sim, moon_bench) plus "
-                     f"the two tests (settings_test, scan_test)")
+                     f"the four tests (settings_test, scan_test, "
+                     f"mars_event_test, relief_strip_test)")
 # scan_test pins moon_event.c's lunation searches against the old grid
 # scans: it compiles moon_event.c INTO its own TU (#include, for the
 # statics) and links the rest of the core. A test, not a product or tool
