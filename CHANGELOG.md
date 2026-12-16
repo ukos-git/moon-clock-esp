@@ -1,15 +1,69 @@
-## Unreleased
+## 0.3.0 (2026-12-16)
 
 ### Feat
 
+- **ui**: hide the time on the transient WiFi screen
+- **knob**: full observer-view parity — tilt the knob's moon per timezone
+- **imu**: QMI8658C Wake-on-Motion interrupt on GPIO21 for the tilt wake
+- **ui**: the manual time entry on the S3 hub ring
+- **ui**: no seconds arc on the transient WiFi sync screen
+- **ui**: fast-forward the seconds arc on value jumps (UI_ARC_SLEW_ENABLE)
+- **moon**: retire the boot movie and the B/W phase disc
+- **knob**: manual time entry and the family sleep screens
+- commit the static NASA ground truth instead of re-fetching it
+- rework the promo tour — moon-first, in the product case, pressed highlights
+- scripted uisim tour + promo film for the docs
+- **settings**: power-off kill switch for the sleep timers
+- the knob's boot movie — the moon_movie row, calcver, producer loop
+- the P4 takes its real 32 MB chip — moon_movie row, header bump
+- the boot re-source — flash movie loop, parallel bake, catch-up
+- the boot movie lands on the S3 — partition row, flash rule, reader
+- add the boot-movie generator (device-identical synodic cycle)
+- replace the strip-by-strip bake reveal with a compute-progress arc
 - knob boot arm runs the family's transient WiFi screen during the sync window
 
 ### Fix
 
+- **deps**: source pcf85063a from the Espressif registry
+- **docs**: expect the knob's 20 s NTP window in the perf-locks guard
+- **docs**: keep the edge mask's white layer so D2 figures show their edges
+- **moon**: build the knob scan yields where ESP_PLATFORM is unset
+- **ui**: skip the second Wi-Fi sync on a boot whose NTP succeeded
+- **bsp**: stream S3 flush strips as 8-row QSPI chunks (#8)
+- **ui**: warn when TEST_CPU_STATS_SEC runs without run-time stats
+- **ui**: show the stored hour before the boot cache policy runs
+- **ui**: let TEST_CPU_STATS_SEC turn on the FreeRTOS run-time stats
+- **wifi**: re-arm the DHCP client on every manager init
+- **uisim**: find the hub Wi-Fi icon by target, not mirrored ring geometry
+- **clock**: write settings.txt keys in the order of their arguments
+- **ci**: create the Doxygen output dir the workflow step cannot
+- **ui**: gate tilt-settling on pose velocity, not stale departure
+- **knob**: boot arm task fits in internal RAM, ladder rides the lvgl wrapper
+- **moon**: the movie bake reads the knob's root-tree partition table
+- **knob**: gate the knob managed deps on the target, exclude knob_board off
+  the knob
+- drop the legacy LV_ASSERT_HANDLER_INCLUDE (LVGL 9.6 #warning)
+- make the perf figs' knob sdkconfig.h path portable
+- retry the NASA fallback's availability lookup and downloads
+- fall back to the Internet Archive for the retired SVS /vis/ tree
 - the knob black flash was the retained panel frame overpainted moon-less
 - knob wake no longer sits on black glass through the Wi-Fi + NTP window
 - the knob "redraw loop" was a boot->crash->reboot cycle — knob_boot's 4 KiB
   stack overflowed
+
+### Refactor
+
+- **knob**: generalize battery/power, dissolve knob_time
+- **knob**: fold the knob_moon component into knob_ui
+- **clock**: drop the legacy boot_anim/dusk_anim settings keys
+- **knob**: build the knob from the root tree, drop the sibling project
+- **knob**: move the sibling's components, main and partitions into the root
+  tree
+
+### Perf
+
+- **moon**: find the full and new moons with bracketed searches, not grid scans
+- **moon**: build the moon core at -O2 and yield bakes on a 200 ms budget (#7)
 
 ## 0.2.0 (2026-11-24)
 
