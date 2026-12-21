@@ -450,6 +450,74 @@ static void drain_events(void) {
     }
 }
 
+/* ---- host wifi tracking -----------------------------------------------
+   The live app tracks the box's REAL wifi connection: every 10 s one
+   shell command probes it (MOON_CLOCK_WIFI_CMD overrides the probe for
+   the bench -- both branches are testable without touching a live wifi
+   stack), the result feeds the connection seam (stubs.c: the wifi
+   screen's indicator + the real SSID leading the settings list) and every
+   transition is logged -- the kiosk log (/tmp/moon-clock-live.log) is the
+   tracking feed. Default probe: nmcli's AP table first, then iw's link
+   state; whichever answers wins (the parser reads both shapes). */
+
+extern void sim_wifi_set_state(bool connected, const char *ssid);
+
+static uint32_t s_wifi_next_poll_ms;
+static int s_wifi_last = -1; /* -1 unknown, 0 disconnected, 1 connected */
+static char s_wifi_last_ssid[33];
+
+static void wifi_host_poll(void) {
+    const char *cmd = getenv("MOON_CLOCK_WIFI_CMD");
+    if (!cmd || !*cmd) {
+        cmd = "nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | head -3; "
+              "iw dev 2>/dev/null | grep -E 'Connected to|Not connected|SSID:' | head -3";
+    }
+    char buf[256];
+    bool connected = false;
+    bool have_conn = false;
+    char ssid[33] = "";
+    FILE *p = popen(cmd, "r");
+    if (!p)
+        return;
+    size_t got = fread(buf, 1, sizeof buf - 1, p);
+    buf[got] = 0;
+    pclose(p);
+    /* nmcli terse rows: "*:SSID" / "yes:SSID" for the current AP;
+       iw link lines: "Connected to ...", "Not connected.", "SSID: name". */
+    char *line = buf;
+    while (line && *line) {
+        char *nl = strchr(line, '\n');
+        if (nl)
+            *nl = 0;
+        if (!strncmp(line, "*:", 2) || !strncmp(line, "yes:", 4)) {
+            connected = true;
+            have_conn = true;
+            snprintf(ssid, sizeof ssid, "%s", line + (line[0] == '*' ? 2 : 4));
+        } else if (!strncmp(line, "Connected to", 12)) {
+            connected = true;
+            have_conn = true;
+        } else if (!strncmp(line, "Not connected", 13)) {
+            connected = false;
+            have_conn = true;
+        } else if (!strncmp(line, "SSID:", 5) && !ssid[0]) {
+            char *c = line + 5;
+            while (*c == ' ' || *c == '\t')
+                c++;
+            snprintf(ssid, sizeof ssid, "%s", c);
+        }
+        line = nl ? nl + 1 : NULL;
+    }
+    if (!have_conn)
+        return; /* the probe answered nothing -- keep the last state */
+    if (s_wifi_last >= 0 && connected == (s_wifi_last == 1) && strcmp(ssid, s_wifi_last_ssid) == 0)
+        return; /* unchanged: no seam write, no log line */
+    s_wifi_last = connected ? 1 : 0;
+    snprintf(s_wifi_last_ssid, sizeof s_wifi_last_ssid, "%s", ssid);
+    sim_wifi_set_state(connected, ssid);
+    printf("[wifi] %s%s%s\n", connected ? "connected" : "disconnected", ssid[0] ? ": " : "", ssid);
+    ui_tick(); /* recolour the indicator / re-seed the list where up */
+}
+
 /* ---- the system clock through the device's own tick path -------------- */
 
 static void clock_update(void) {
@@ -568,6 +636,10 @@ int main(int argc, char **argv) {
            viewable when it was first put -- the bench's black-glass
            failure). */
         uint32_t now_ms = mono_ms();
+        if (now_ms - s_wifi_next_poll_ms >= 10000) {
+            s_wifi_next_poll_ms = now_ms;
+            wifi_host_poll();
+        }
         if (now_ms - last_refr_ms >= 50) {
             last_refr_ms = now_ms;
             lv_refr_now(disp);

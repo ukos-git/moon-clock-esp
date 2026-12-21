@@ -365,8 +365,21 @@ static const ap_stub_t s_aps[] = {
     {"CAFE_HOTSPOT", -61, 0}, {"OFFICE-GUEST", -73, 3},
 };
 
-/* The sim shows the home screen as connected (white indicator). */
-bool wifi_manager_is_connected(void) { return true; }
+/* ---- wifi connection state (host seam; the live app drives it) -------
+   The snapshots keep the always-connected canned state (the default:
+   nothing calls sim_wifi_set_state). live.c feeds the box's REAL wifi
+   state through it: wifi_manager_is_connected() drives the wifi screen's
+   connection indicator, and the real SSID leads the scan feed so the
+   settings list shows the network the box is actually on. */
+static bool s_wifi_connected = true;
+static char s_wifi_ssid[33];
+
+void sim_wifi_set_state(bool connected, const char *ssid) {
+    s_wifi_connected = connected;
+    snprintf(s_wifi_ssid, sizeof s_wifi_ssid, "%s", (ssid && connected) ? ssid : "");
+}
+
+bool wifi_manager_is_connected(void) { return s_wifi_connected; }
 
 void wifi_scan_begin(void) { printf("[stub] wifi_scan_begin\n"); }
 /* Snapshot hooks (like --clockprobe): UISIM_WIFI_SCANNING pins the scan
@@ -379,13 +392,23 @@ int wifi_scan_get_results(wifi_ap_info_t *out, int max) {
     if (getenv("UISIM_WIFI_NOAPS") != NULL) {
         return 0;
     }
-    int n = (int)(sizeof s_aps / sizeof s_aps[0]);
-    if (n > max)
-        n = max;
-    for (int i = 0; i < n; i++) {
-        snprintf(out[i].ssid, sizeof out[i].ssid, "%s", s_aps[i].ssid);
-        out[i].rssi = s_aps[i].rssi;
-        out[i].auth = s_aps[i].auth;
+    int n = 0;
+    /* The live app's real SSID leads the list (the network the box is
+       actually on); the snapshots never set it, so they keep the plain
+       canned five. */
+    if (s_wifi_ssid[0] && n < max) {
+        snprintf(out[n].ssid, sizeof out[n].ssid, "%s", s_wifi_ssid);
+        out[n].rssi = -45;
+        out[n].auth = 3;
+        n = 1;
+    }
+    for (int i = 0; i < (int)(sizeof s_aps / sizeof s_aps[0]) && n < max; i++) {
+        if (n > 0 && strcmp(out[0].ssid, s_aps[i].ssid) == 0)
+            continue; /* the canned list repeats the real network */
+        snprintf(out[n].ssid, sizeof out[n].ssid, "%s", s_aps[i].ssid);
+        out[n].rssi = s_aps[i].rssi;
+        out[n].auth = s_aps[i].auth;
+        n++;
     }
     return n;
 }
