@@ -53,7 +53,9 @@ How `live.c` maps the device's behaviour onto the host:
 - **Settings persistence**: with `MOON_CLOCK_SETTINGS_FILE` set (the session
   exports `~/.moon-clock-settings.ini`), every settings setter writes the set
   back and startup loads it, so a restarted kiosk keeps the user's choices;
-  snapshots never set it and keep the canned state.
+  snapshots never set it and keep the canned state. The session seeds `--tz` on
+  **first boot only** (no settings file yet) — after that the persisted choice
+  wins, or a hardcoded zone here would overwrite it every restart.
 - **Presentation**: LVGL's FULL-render front buffer (RGB565 — the device's
   one-atomic-whole-panel frame) is converted to the visual's packing (+
   bilinearly scaled when the window is larger than the panel) and `XPutImage`'d

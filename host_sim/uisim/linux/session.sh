@@ -22,6 +22,14 @@ ARGS="${MOON_CLOCK_ARGS:---fill}"
 # untouched.
 export MOON_CLOCK_SETTINGS_FILE="${MOON_CLOCK_SETTINGS_FILE:-$HOME/.moon-clock-settings.ini}"
 
+# Seed the timezone on FIRST boot only (no settings file yet): after
+# that the user's persisted choice -- loaded by the app at startup --
+# must win. A hardcoded --tz here would overwrite it every restart and
+# undo the persistence.
+if [ ! -f "$MOON_CLOCK_SETTINGS_FILE" ]; then
+    ARGS="$ARGS --tz $TZ_NAME"
+fi
+
 # The glass never blanks, never DPMS-suspends (the app draws its own
 # blank-cursor window, so no pointer ever shows).
 xset s off 2>/dev/null || true
@@ -35,7 +43,7 @@ sleep 0.4
 # The app's stdout has no journal under this pattern (the session runs
 # under the tty1 login, behind X) -- keep it in a log file for the bench.
 # shellcheck disable=SC2086  # ARGS is deliberately word-split
-"$APP" $ARGS --tz "$TZ_NAME" >>/tmp/moon-clock-live.log 2>&1 || true
+"$APP" $ARGS >>/tmp/moon-clock-live.log 2>&1 || true
 
 # The app is gone: end the session so xinit exits and the unit restarts.
 kill "$ob_pid" 2>/dev/null || true
