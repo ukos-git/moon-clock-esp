@@ -37,6 +37,15 @@ How `live.c` maps the device's behaviour onto the host:
   (the panel is scaled + letterboxed inside the window under `--fill`) before
   the point reaches LVGL — feeding raw window coordinates is the "taps land in
   the wrong place" failure.
+- **Wifi tracking**: the live app tracks the box's real wifi connection — every
+  10 s one probe command (`MOON_CLOCK_WIFI_CMD` overrides it for the bench, so
+  both branches are testable without touching a live wifi stack) feeds the
+  connection seam: `wifi_manager_is_connected()` drives the wifi screen's
+  indicator and the real SSID leads the settings list, and every transition is
+  logged (`[wifi] connected: <SSID>` / `[wifi] disconnected` — the kiosk log is
+  the tracking feed). The scan LIST stays the stub's canned five behind the
+  real SSID (a real scan needs privileges the kiosk should not hold), and the
+  transient wifi screen stays machine-only.
 - **Presentation**: LVGL's FULL-render front buffer (RGB565 — the device's
   one-atomic-whole-panel frame) is converted to the visual's packing (+
   bilinearly scaled when the window is larger than the panel) and `XPutImage`'d
