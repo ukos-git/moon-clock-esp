@@ -40,6 +40,11 @@
 #include "vars.h"
 #include "wifi.h"
 
+/* The settings persistence seam (defined after the stored statics):
+   every setter below calls it; it is a no-op unless
+   MOON_CLOCK_SETTINGS_FILE is set (the kiosk session sets it). */
+static void sim_settings_save(void);
+
 /* ---- esp_err (device idf header replaced) ---- */
 
 const char *esp_err_to_name(esp_err_t code) {
@@ -182,6 +187,7 @@ esp_err_t clock_alarm_get_fixed_rule(int *hour, int *minute, uint8_t *dow_mask) 
 esp_err_t clock_alarm_set_pomodoro_interval(int minutes_total) {
     s_pomo_minutes = minutes_total;
     printf("[stub] set_pomodoro_interval %d\n", minutes_total);
+    sim_settings_save();
     return ESP_OK;
 }
 
@@ -190,6 +196,7 @@ esp_err_t clock_alarm_set_clock_alarm(int hour, int minute, uint8_t dow_mask) {
     s_alarm_m = minute;
     s_alarm_mask = dow_mask;
     printf("[stub] set_clock_alarm %02d:%02d mask 0x%02X\n", hour, minute, dow_mask);
+    sim_settings_save();
     return ESP_OK;
 }
 
@@ -197,6 +204,7 @@ esp_err_t clock_alarm_deactivate_all(void) {
     s_pomo_minutes = -1;
     s_alarm_mask = 0;
     printf("[stub] deactivate_all\n");
+    sim_settings_save();
     return ESP_OK;
 }
 
@@ -240,12 +248,14 @@ uint32_t settings_idle_timeout_sec(void) { return s_idle_sec; }
 void settings_set_idle_timeout_sec(uint32_t sec) {
     s_idle_sec = sec;
     printf("[stub] idle timeout %u s\n", sec);
+    sim_settings_save();
 }
 
 uint32_t settings_deep_sleep_countdown_sec(void) { return s_countdown_sec; }
 void settings_set_deep_sleep_countdown_sec(uint32_t sec) {
     s_countdown_sec = sec;
     printf("[stub] deep-sleep countdown %u s\n", sec);
+    sim_settings_save();
 }
 
 /* Per-timer kill switches (the sleep screens' power-off toggles):
@@ -255,15 +265,20 @@ bool settings_idle_timeout_enable(void) { return s_idle_on; }
 void settings_set_idle_timeout_enable(bool on) {
     s_idle_on = on;
     printf("[stub] idle timeout %s\n", on ? "ENABLED" : "DISABLED");
+    sim_settings_save();
 }
 
 bool settings_deep_sleep_countdown_enable(void) { return s_countdown_on; }
 void settings_set_deep_sleep_countdown_enable(bool on) {
     s_countdown_on = on;
     printf("[stub] deep-sleep countdown %s\n", on ? "ENABLED" : "DISABLED");
+    sim_settings_save();
 }
 
-esp_err_t settings_store_save(void) { return ESP_OK; }
+esp_err_t settings_store_save(void) {
+    sim_settings_save(); /* the device's "persist now" call */
+    return ESP_OK;
+}
 
 /* ---- rendered body (device: settings_store's body key) ---------------
    The sim holds only the NAME (the device's settings.txt job): the
@@ -273,6 +288,7 @@ const char *settings_body(void) { return s_body; }
 void settings_set_body(const char *b) {
     snprintf(s_body, sizeof(s_body), "%s", (b && strcmp(b, "mars") == 0) ? "mars" : "moon");
     printf("[stub] body %s\n", s_body);
+    sim_settings_save();
 }
 
 /* ---- timezone selection (device: components/clock/clock_tz.c) -------
@@ -292,6 +308,7 @@ void settings_set_timezone(const char *name) {
     if (!name)
         return;
     snprintf(s_timezone, sizeof s_timezone, "%s", name);
+    sim_settings_save();
 }
 
 esp_err_t clock_alarm_scheduler_reload(void) { /* re-arm seam is a device
@@ -314,6 +331,7 @@ void settings_set_alarm_sound_id(int id) {
     if (id < 0 || id >= STUB_ALARM_SOUNDS)
         return;
     s_alarm_sound = id;
+    sim_settings_save();
 }
 
 int alarm_audio_count(void) { return STUB_ALARM_SOUNDS; }
@@ -342,6 +360,80 @@ void settings_set_display_rotation_deg(int deg) {
     if (deg < 0)
         deg += 360;
     s_display_rot_deg = deg;
+    sim_settings_save();
+}
+
+/* ---- settings persistence (host seam; env-gated) ----------------------
+   The device keeps its settings in settings.txt (spiffs); the stubs hold
+   them in RAM. When MOON_CLOCK_SETTINGS_FILE is set (the kiosk session
+   sets it), startup loads the file over the canned state and every
+   setter writes the whole set back, so a restarted kiosk keeps the
+   user's choices. Snapshots never set the env -> the canned state is
+   byte-identical. */
+static void sim_settings_save(void) {
+    const char *p = getenv("MOON_CLOCK_SETTINGS_FILE");
+    if (!p)
+        return;
+    FILE *f = fopen(p, "w");
+    if (!f)
+        return;
+    fprintf(f, "idle_timeout_sec=%u\n", s_idle_sec);
+    fprintf(f, "deep_sleep_countdown_sec=%u\n", s_countdown_sec);
+    fprintf(f, "idle_timeout_enable=%d\n", s_idle_on ? 1 : 0);
+    fprintf(f, "deep_sleep_countdown_enable=%d\n", s_countdown_on ? 1 : 0);
+    fprintf(f, "body=%s\n", s_body);
+    fprintf(f, "timezone=%s\n", s_timezone);
+    fprintf(f, "alarm_h=%d\n", s_alarm_h);
+    fprintf(f, "alarm_m=%d\n", s_alarm_m);
+    fprintf(f, "alarm_mask=0x%02x\n", s_alarm_mask);
+    fprintf(f, "pomo_minutes=%d\n", s_pomo_minutes);
+    fprintf(f, "alarm_sound=%d\n", s_alarm_sound);
+    fprintf(f, "display_rot_deg=%d\n", s_display_rot_deg);
+    fclose(f);
+}
+
+__attribute__((constructor)) static void sim_settings_load(void) {
+    const char *p = getenv("MOON_CLOCK_SETTINGS_FILE");
+    if (!p)
+        return;
+    FILE *f = fopen(p, "r");
+    if (!f)
+        return;
+    char line[128];
+    while (fgets(line, sizeof line, f)) {
+        char *eq = strchr(line, '=');
+        if (!eq)
+            continue;
+        *eq = 0;
+        char *val = eq + 1;
+        val[strcspn(val, "\r\n")] = 0;
+        if (!strcmp(line, "idle_timeout_sec"))
+            s_idle_sec = (uint32_t)strtoul(val, NULL, 10);
+        else if (!strcmp(line, "deep_sleep_countdown_sec"))
+            s_countdown_sec = (uint32_t)strtoul(val, NULL, 10);
+        else if (!strcmp(line, "idle_timeout_enable"))
+            s_idle_on = atoi(val) != 0;
+        else if (!strcmp(line, "deep_sleep_countdown_enable"))
+            s_countdown_on = atoi(val) != 0;
+        else if (!strcmp(line, "body"))
+            snprintf(s_body, sizeof s_body, "%s", val);
+        else if (!strcmp(line, "timezone"))
+            snprintf(s_timezone, sizeof s_timezone, "%s", val);
+        else if (!strcmp(line, "alarm_h"))
+            s_alarm_h = atoi(val);
+        else if (!strcmp(line, "alarm_m"))
+            s_alarm_m = atoi(val);
+        else if (!strcmp(line, "alarm_mask"))
+            s_alarm_mask = (uint8_t)strtoul(val, NULL, 0);
+        else if (!strcmp(line, "pomo_minutes"))
+            s_pomo_minutes = atoi(val);
+        else if (!strcmp(line, "alarm_sound"))
+            s_alarm_sound = atoi(val);
+        else if (!strcmp(line, "display_rot_deg"))
+            s_display_rot_deg = atoi(val);
+    }
+    fclose(f);
+    printf("[stub] settings loaded from %s\n", p);
 }
 
 void action_orientation_set_user_base_deg(int deg) { printf("[stub] orientation base trim -> %d deg\n", deg); }
@@ -481,6 +573,74 @@ void ui_tick(void) {
 static uint8_t s_gray[MOON_PX * MOON_PX];
 static uint16_t s_rgb[MOON_PX * MOON_PX];
 static lv_image_dsc_t s_dsc;
+static lv_obj_t *s_moon_img; /* the image object a re-bake repaints */
+
+/* The bake leg, factored out so the live app can re-bake on an hour
+   boundary (the host shape of the device's TF hour cache): same geometry,
+   same observer tilt, same buffers -- only the epoch differs. */
+static void sim_bake_moon(int64_t utc_epoch) {
+    clock_tz_apply_stored(); /* device posture: boot applies the
+                              * persisted zone (clock_sntp init) */
+    moon_geom_t g;
+#if CONFIG_UI_MARS_ENABLE
+    const int mars = strcmp(settings_body(), "mars") == 0;
+    if (mars)
+        mars_geometry(utc_epoch, &g);
+    else
+#endif
+        moon_geometry(utc_epoch, &g);
+#if CONFIG_UI_MARS_ENABLE
+    const uint8_t *alb = mars ? mars_albedo() : moon_albedo();
+    const moon_grel_t *grel = mars ? mars_relief() : moon_relief();
+    const body_model_t *model = mars ? mars_body_model() : NULL;
+    int alb_w = MOON_ALB_W, alb_h = MOON_ALB_H;
+    if (mars) {
+        alb_w = MARS_ALB_W;
+        alb_h = MARS_ALB_H;
+    }
+#else
+    const uint8_t *alb = moon_albedo();
+    const moon_grel_t *grel = moon_relief();
+    const body_model_t *model = NULL;
+    const int alb_w = MOON_ALB_W;
+    const int alb_h = MOON_ALB_H;
+#endif
+    moon_bake(&g, alb, grel, s_gray, MOON_PX, MOON_R, MOON_PX / 2.0f, MOON_PX / 2.0f, alb_w, alb_h, 1, 0.0f, NULL,
+              model);
+    /* Observer view (mirrors moon_ui.c's fill leg): the north-up
+     * bake is gathered through the parallactic angle of the stored
+     * zone's reference city at the frame's epoch -- what the clock
+     * shows at that instant. Below the device's 2 deg dead band the
+     * plain LUT pass runs (same rule). */
+    float lat, lon;
+#if CONFIG_UI_MARS_ENABLE
+    float q = clock_tz_observer(&lat, &lon)
+                  ? (mars ? mars_viewport_rot_deg(utc_epoch, lat, lon) : moon_viewport_rot_deg(utc_epoch, lat, lon))
+                  : 0.0f;
+#else
+    float q = clock_tz_observer(&lat, &lon) ? moon_viewport_rot_deg(utc_epoch, lat, lon) : 0.0f;
+#endif
+    float aq = (q < 0.0f) ? -q : q;
+    if (aq > 2.0f) {
+        const float rad = q * (float)M_PI / 180.0f;
+        moon_rotate(s_gray, MOON_PX, s_rgb, MOON_PX, MOON_PX / 2, MOON_PX / 2, MOON_PX / 2, MOON_PX / 2,
+                    (int32_t)lroundf(cosf(rad) * 32768.0f), (int32_t)lroundf(sinf(rad) * 32768.0f));
+        printf("[stub] observer view: q=%+.1f deg\n", q);
+    } else {
+        for (int i = 0; i < MOON_PX * MOON_PX; i++)
+            s_rgb[i] = moon_gray565(s_gray[i]);
+    }
+    s_dsc = (lv_image_dsc_t){
+        .header = {.magic = LV_IMAGE_HEADER_MAGIC,
+                   .cf = LV_COLOR_FORMAT_RGB565,
+                   .w = MOON_PX,
+                   .h = MOON_PX,
+                   .stride = MOON_PX * sizeof(uint16_t)},
+        .data_size = sizeof s_rgb,
+        .data = (uint8_t *)s_rgb,
+    };
+    printf("[stub] moon baked: illum %.2f phase %.1f deg\n", g.illum, g.phase_angle_deg);
+}
 
 lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
     if (getenv("UISIM_BLACK_MOON")) {
@@ -498,82 +658,34 @@ lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
         /* The bake epoch. The snapshots PIN it (2026-10-28 12:00:00 UTC
            -- the deterministic docs media); the live app (live.c) sets
            UISIM_EPOCH to its boot time so the glass shows TODAY's
-           phase. No hourly re-bake on the live app yet (the device's
-           TF hour cache is not ported): a 24/7 glass re-bakes at the
-           next boot only. */
+           phase, and re-bakes on every hour boundary through
+           moon_ui_bake_now (the host shape of the device's TF hour
+           cache). */
         const char *epoch_env = getenv("UISIM_EPOCH");
-        const int64_t utc_epoch = epoch_env ? (int64_t)strtoll(epoch_env, NULL, 10) : 1798500000;
-        clock_tz_apply_stored(); /* device posture: boot applies the
-                                  * persisted zone (clock_sntp init) */
-        moon_geom_t g;
-#if CONFIG_UI_MARS_ENABLE
-        const int mars = strcmp(settings_body(), "mars") == 0;
-        if (mars)
-            mars_geometry(utc_epoch, &g);
-        else
-#endif
-            moon_geometry(utc_epoch, &g);
-#if CONFIG_UI_MARS_ENABLE
-        const uint8_t *alb = mars ? mars_albedo() : moon_albedo();
-        const moon_grel_t *grel = mars ? mars_relief() : moon_relief();
-        const body_model_t *model = mars ? mars_body_model() : NULL;
-        int alb_w = MOON_ALB_W, alb_h = MOON_ALB_H;
-        if (mars) {
-            alb_w = MARS_ALB_W;
-            alb_h = MARS_ALB_H;
-        }
-#else
-        const uint8_t *alb = moon_albedo();
-        const moon_grel_t *grel = moon_relief();
-        const body_model_t *model = NULL;
-        const int alb_w = MOON_ALB_W, alb_h = MOON_ALB_H;
-#endif
-        moon_bake(&g, alb, grel, s_gray, MOON_PX, MOON_R, MOON_PX / 2.0f, MOON_PX / 2.0f, alb_w, alb_h, 1, 0.0f, NULL,
-                  model);
-        /* Observer view (mirrors moon_ui.c's fill leg): the north-up
-         * bake is gathered through the parallactic angle of the stored
-         * zone's reference city at the frame's epoch -- what the clock
-         * shows at that instant. Below the device's 2 deg dead band the
-         * plain LUT pass runs (same rule). */
-        float lat, lon;
-#if CONFIG_UI_MARS_ENABLE
-        float q = clock_tz_observer(&lat, &lon)
-                      ? (mars ? mars_viewport_rot_deg(utc_epoch, lat, lon) : moon_viewport_rot_deg(utc_epoch, lat, lon))
-                      : 0.0f;
-#else
-        float q = clock_tz_observer(&lat, &lon) ? moon_viewport_rot_deg(utc_epoch, lat, lon) : 0.0f;
-#endif
-        float aq = (q < 0.0f) ? -q : q;
-        if (aq > 2.0f) {
-            const float rad = q * (float)M_PI / 180.0f;
-            moon_rotate(s_gray, MOON_PX, s_rgb, MOON_PX, MOON_PX / 2, MOON_PX / 2, MOON_PX / 2, MOON_PX / 2,
-                        (int32_t)lroundf(cosf(rad) * 32768.0f), (int32_t)lroundf(sinf(rad) * 32768.0f));
-            printf("[stub] observer view: q=%+.1f deg\n", q);
-        } else {
-            for (int i = 0; i < MOON_PX * MOON_PX; i++)
-                s_rgb[i] = moon_gray565(s_gray[i]);
-        }
-        s_dsc = (lv_image_dsc_t){
-            .header = {.magic = LV_IMAGE_HEADER_MAGIC,
-                       .cf = LV_COLOR_FORMAT_RGB565,
-                       .w = MOON_PX,
-                       .h = MOON_PX,
-                       .stride = MOON_PX * sizeof(uint16_t)},
-            .data_size = sizeof s_rgb,
-            .data = (uint8_t *)s_rgb,
-        };
-        printf("[stub] moon baked: illum %.2f phase %.1f deg\n", g.illum, g.phase_angle_deg);
+        sim_bake_moon(epoch_env ? (int64_t)strtoll(epoch_env, NULL, 10) : 1798500000);
     }
     lv_obj_t *img = lv_image_create(parent);
     lv_obj_set_pos(img, MOON_IMG_POS, MOON_IMG_POS);
     lv_obj_set_size(img, MOON_PX, MOON_PX);
     lv_image_set_src(img, &s_dsc);
+    s_moon_img = img;
     return img;
 }
 
 void moon_ui_refresh(void) {}
 void moon_ui_init(void) {}
-void moon_ui_bake_now(int64_t utc_epoch) { (void)utc_epoch; }
+/* The live app's hour-boundary re-bake (the device's TF hour cache):
+   re-run the bake leg at the new epoch and repaint the one image object.
+   The black-moon A/B and the pre-create case keep their state, and the
+   snapshots never call it -- the baked frame they render is the one
+   moon_ui_create_image made. */
+void moon_ui_bake_now(int64_t utc_epoch) {
+    if (getenv("UISIM_BLACK_MOON") || !s_moon_img)
+        return;
+    sim_bake_moon(utc_epoch);
+    lv_image_set_src(s_moon_img, &s_dsc);
+    lv_obj_invalidate(s_moon_img);
+}
 /* Body switch (device: moon_ui.c's core-1 switch pipeline -- old frame
  * up, exclusive asset load, commit-on-show). The sim bakes once at
  * screen-create, so a switch only shows on the next sim run -- accept
