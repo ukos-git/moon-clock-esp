@@ -63,6 +63,7 @@
 #include "clock.h"
 #include "clock_types.h"
 #include "lvgl.h"
+#include "moon_ui.h"
 #include "screens.h"
 #include "settings_store.h"
 #include "ui.h"
@@ -539,6 +540,19 @@ static void clock_update(void) {
     set_var_clock_seconds(t.second);                       /* -> the seconds arc */
     tick_user_widget_clock(OBJECTS_CLOCK_WIDGET_SLOT);     /* the real widget tick (the HH:MM roll) */
     ui_tick();                                             /* the real screen tick (the arc + the screen) */
+    /* The hourly moon re-bake (the host shape of the device's TF hour
+       cache): at each hour boundary re-bake the phase at the new epoch
+       (stubs.c's sim_bake_moon behind moon_ui_bake_now) -- a 24/7 glass
+       otherwise shows the boot-time phase forever. The first call only
+       records the hour: create_image already baked at boot. One bake
+       costs a few hundred ms on the bench box -- once an hour. */
+    static int s_bake_hour = -1;
+    if (s_bake_hour < 0) {
+        s_bake_hour = tmv.tm_hour;
+    } else if (tmv.tm_hour != s_bake_hour) {
+        s_bake_hour = tmv.tm_hour;
+        moon_ui_bake_now(ts.tv_sec);
+    }
 }
 
 int main(int argc, char **argv) {

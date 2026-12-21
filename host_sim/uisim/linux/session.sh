@@ -17,6 +17,11 @@ APP="${MOON_CLOCK_APP:-/home/matthias/moon-phase/host_sim/uisim/build/uisim-live
 TZ_NAME="${MOON_CLOCK_TZ:-Europe/London}"
 ARGS="${MOON_CLOCK_ARGS:---fill}"
 
+# The kiosk keeps the user's settings across restarts (the stubs.c
+# persistence seam); snapshots never set it, so their canned state is
+# untouched.
+export MOON_CLOCK_SETTINGS_FILE="${MOON_CLOCK_SETTINGS_FILE:-$HOME/.moon-clock-settings.ini}"
+
 # The glass never blanks, never DPMS-suspends (the app draws its own
 # blank-cursor window, so no pointer ever shows).
 xset s off 2>/dev/null || true

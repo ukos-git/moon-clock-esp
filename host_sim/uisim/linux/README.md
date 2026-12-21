@@ -46,6 +46,14 @@ How `live.c` maps the device's behaviour onto the host:
   the tracking feed). The scan LIST stays the stub's canned five behind the
   real SSID (a real scan needs privileges the kiosk should not hold), and the
   transient wifi screen stays machine-only.
+- **Hourly moon re-bake**: the glass re-bakes the moon on every hour boundary
+  (`moon_ui_bake_now` -> the stubs' bake leg), the host shape of the device's
+  TF hour cache — a 24/7 glass no longer freezes on the boot-time phase. One
+  bake costs a few hundred ms on the bench box, once an hour.
+- **Settings persistence**: with `MOON_CLOCK_SETTINGS_FILE` set (the session
+  exports `~/.moon-clock-settings.ini`), every settings setter writes the set
+  back and startup loads it, so a restarted kiosk keeps the user's choices;
+  snapshots never set it and keep the canned state.
 - **Presentation**: LVGL's FULL-render front buffer (RGB565 — the device's
   one-atomic-whole-panel frame) is converted to the visual's packing (+
   bilinearly scaled when the window is larger than the panel) and `XPutImage`'d
