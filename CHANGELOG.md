@@ -1,3 +1,16 @@
+## 0.5.0 (2026-12-21)
+
+### Feat
+
+- **host_sim**: hourly moon re-bake + settings persistence in the live app
+- **host_sim**: track the host wifi connection in the live app
+- **host_sim**: the X11 live-app port + the bench kiosk session
+
+### Fix
+
+- **host_sim**: seed the kiosk timezone on first boot only
+- **docs**: let gen_perf_share model relief_strip_test as an off-ladder test
+
 ## 0.4.0 (2026-12-16)
 
 ### Feat
