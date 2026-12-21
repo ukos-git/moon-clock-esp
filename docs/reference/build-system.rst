@@ -834,6 +834,20 @@ The ``uisim`` is the one host tool that runs the device's UI code, not only the 
 It links the real ``screens.c`` / ``moon_ui.c`` against an LVGL build and re-drives the indev with simulated timestamps.
 That is how the wheel's long-press state machine (:doc:`the round keyboard <../keyboard>`) and every screen's layout are verified without the panel.
 
+The live X11 app (experimental)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``build.sh live`` builds the same compile set as a windowed application instead of a snapshot tool: ``live.c`` takes ``main.c``'s place, the link adds ``-lX11``, and the binary lands in ``build/uisim-live`` — the snapshot binary (the media pipeline's input) is never clobbered, and the object cache is shared between the two modes.
+The app drives the device's own tick path from the system clock: ``action_clock_widget_label`` (the HH:MM var), ``set_var_clock_seconds`` (the arc), ``tick_user_widget_clock`` via ``OBJECTS_CLOCK_WIDGET_SLOT`` (the real odometer roll — never a hand-pinned index) and ``ui_tick``, once a second.
+Input is the X core pointer — a libinput touchscreen's taps arrive as ButtonPress/Motion/ButtonRelease — through one LVGL pointer indev read with the ``--wheel`` manual-``lv_indev_read`` pattern and the real monotonic stamp, so a long press ages like the device's.
+Presentation is LVGL's FULL-render front buffer converted to the visual's packing (bilinearly scaled when the window outgrows the panel, ``--fill``/``--scale``) and ``XPutImage``'d on every flush: one whole panel per rendered frame, the host shape of the atomic-frame rule.
+The moon bakes once at the boot epoch (``UISIM_EPOCH`` in ``stubs.c``; the snapshots keep their pinned epoch, and ``UISIM_QUIET`` silences the per-second stub log).
+
+Its kiosk deployment lives under ``host_sim/uisim/linux/`` — the runbook is that directory's ``README.md``.
+``session.sh`` is the whole session (anti-blank ``xset`` + openbox + the app, nothing else), started by ``startx`` from the tty1 login: getty@tty1 autologs the kiosk user (``linux/getty-tty1-autologin.conf``) and the shell profile starts the session — the pattern that makes a USER X server work on Ubuntu, because a bare ``xinit`` unit dies with ``parse_vt_settings: Cannot open /dev/tty0`` (``/dev/tty0`` is 0620 root:tty) while ``startx`` inside a real login session passes Xorg ``vt1 -keeptty`` + an xauth cookie.
+The bench target is a private-network box: a 12.1" 800x600 IRTOUCH panel whose EDID the kernel mislabels but X reads fine; the box's Wi-Fi (its only uplink) and Docker containers are untouched by the install.
+Known gaps — no hourly moon re-bake, no real WiFi/NTP, no alarm audio, no settings persistence, no sleep machine — are listed in the README.
+
 The reader's theme under ``file://``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

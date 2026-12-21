@@ -8,6 +8,11 @@
 #
 # Usage:  ./build.sh                build only
 #         ./build.sh run [screen ..]  build, then snapshot PNGs into out/
+#         ./build.sh live           build the X11 live app -> build/uisim-live
+#                                   (live.c takes main.c's place, the link
+#                                   adds -lX11; the kiosk entry point --
+#                                   see linux/README.md). The object cache
+#                                   is shared with the snapshot builds.
 #         --panel N  render for the N x N panel (default 466). The three
 #                    family variants: 466 S3 AMOLED, 720 P4 4C, 360 knob
 #                    (the knob compiles the screens' CONFIG_BOARD_KNOB
@@ -34,6 +39,14 @@ while [ $# -gt 0 ]; do
     esac
 done
 set -- "${ARGS[@]}"
+
+# "live" as the first positional argument: the X11 kiosk app. The output
+# is uisim-live so the snapshot binary (the docs media pipeline's input)
+# is never clobbered; the shared object cache makes switching modes free.
+LIVE=0
+if [ "${1:-}" = "live" ]; then
+    LIVE=1
+fi
 
 ROOT="$(cd ../.. && pwd)"
 LV="$ROOT/managed_components/lvgl__lvgl"
@@ -152,7 +165,8 @@ mkdir -p "$BUILD/obj"
             "$MOON/host/mars_host_assets.c"
         echo "$MARS_GEN_C"
     fi
-    echo "$PWD/stubs.c"; echo "$PWD/main.c"; echo "$PWD/stb_impl.c"
+    echo "$PWD/stubs.c"; echo "$PWD/stb_impl.c"
+    if [ "$LIVE" = "1" ]; then echo "$PWD/live.c"; else echo "$PWD/main.c"; fi
 } | sort -u > "$SRC_LIST"
 
 echo "== compiling $(wc -l < "$SRC_LIST") TUs ($JOBS jobs) =="
@@ -167,8 +181,13 @@ xargs -P "$JOBS" -I{} bash -c '
 
 echo "== linking =="
 while IFS= read -r src; do echo "$(obj_for "$src")"; done < "$SRC_LIST" > "$OBJ_LIST"
-$CC $CFLAGS @"$OBJ_LIST" -o "$BUILD/uisim" -lm
-echo "== done: $BUILD/uisim =="
+if [ "$LIVE" = "1" ]; then
+    $CC $CFLAGS @"$OBJ_LIST" -o "$BUILD/uisim-live" -lm -lX11
+    echo "== done: $BUILD/uisim-live (the X11 live app) =="
+else
+    $CC $CFLAGS @"$OBJ_LIST" -o "$BUILD/uisim" -lm
+    echo "== done: $BUILD/uisim =="
+fi
 
 if [ "${1:-}" = "run" ]; then
     shift

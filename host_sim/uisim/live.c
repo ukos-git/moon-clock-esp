@@ -1,0 +1,584 @@
+/* live.c -- the Linux/X11 kiosk live app (experimental port).
+ *
+ * The clock as a native Linux application: the SAME compile set as the
+ * snapshot sim (the real device screens.c + styles.c + fonts, the
+ * portable moon core, LVGL 9.6's SW renderer) running LIVE in an X11
+ * window instead of writing PNGs:
+ *
+ *   - the wall clock is the SYSTEM clock (localtime in the stored tz,
+ *     seeded by clock_tz_apply_stored at the bake), fed through the
+ *     device's own path: action_clock_widget_label -> the HH:MM var,
+ *     the seconds var, tick_user_widget_clock (the real odometer roll)
+ *     and ui_tick (the seconds arc + the loaded screen's tick);
+ *   - input: the X core pointer events -- the libinput touchscreen
+ *     delivers its taps as ButtonPress/Motion/ButtonRelease -- drive
+ *     ONE LVGL pointer indev, read ad hoc on every state change AND on
+ *     every loop pass (the sim's --wheel manual lv_indev_read path,
+ *     with the real monotonic stamp so a long press ages like the
+ *     device's);
+ *   - presentation: LVGL's FULL-render front buffer (s_fb, RGB565 --
+ *     the device's one-atomic-whole-panel frame) is converted to the
+ *     visual's packing (+ bilinearly scaled when the window is larger
+ *     than the panel) and XPutImage'd on every flush: one present per
+ *     rendered frame, the host shape of the flush invariant.
+ *
+ * Build:  host_sim/uisim/build.sh live [--panel N]  ->  build[-N]/uisim-live
+ * Run:    uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars]
+ *           --fill    the kiosk posture: a fullscreen window, the panel
+ *                     bilinearly scaled to fit (letterboxed on black);
+ *           --scale K force the panel->window scale factor (default:
+ *                     fit-the-screen under --fill, 1:1 otherwise);
+ *           --tz      the stored timezone NAME (the stub's default is
+ *                     the Kconfig default Europe/Berlin; the kiosk
+ *                     session passes the bench's locality);
+ *           --body    seed the rendered body before the bake (the sky
+ *                     page's BODY roller default).
+ * Escape or q quits; the window manager's close button quits; SIGTERM
+ * and SIGINT exit cleanly (the systemd kiosk unit restarts the session
+ * when the app does).
+ *
+ * The moon bake: stubs.c bakes the current phase ONCE at screen-create
+ * (the snapshot determinism pin); live overrides the epoch with the
+ * boot time via UISIM_EPOCH so the glass shows TODAY's phase, and
+ * silences the per-second stub log via UISIM_QUIET. An hourly re-bake
+ * (the device's TF hour cache) is NOT ported yet -- the phase drift
+ * within one sitting is invisible, but a 24/7 glass re-bakes at the
+ * next boot only.
+ */
+#include <math.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#include <X11/Xatom.h>
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <X11/keysym.h>
+
+#include "actions.h"
+#include "clock.h"
+#include "clock_types.h"
+#include "lvgl.h"
+#include "screens.h"
+#include "settings_store.h"
+#include "ui.h"
+#include "vars.h"
+
+/* ---- the panel + the front buffer (the sim's shape) ------------------ */
+
+#ifndef PANEL_SIZE
+#define PANEL_SIZE 466
+#endif
+#define W PANEL_SIZE
+#define H PANEL_SIZE
+
+static uint8_t s_fb[W * H * 2]; /* RGB565 full-panel front buffer (LVGL FULL render) */
+static uint8_t *s_src;          /* the RGB888 resample source (lazy) */
+
+static volatile sig_atomic_t s_dirty = 1;
+static volatile sig_atomic_t s_running = 1;
+
+static uint32_t mono_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+}
+
+static uint32_t tick_cb(void) { return mono_ms(); }
+
+static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px) {
+    (void)area;
+    (void)px;
+    /* FULL render mode: s_fb already holds the finished frame -- the
+       present happens in the loop, one whole panel per flush (the
+       device's atomic-frame posture, host-shaped). */
+    s_dirty = 1;
+    lv_display_flush_ready(disp);
+}
+
+/* ---- the X11 window --------------------------------------------------- */
+
+static Display *s_dpy;
+static Window s_win;
+static Atom s_wm_delete;
+static int s_screen_w, s_screen_h;
+static int s_win_w = W, s_win_h = H;     /* the window (fill: the screen) */
+static int s_panel_w = W, s_panel_h = H; /* the panel rect inside it (letterbox) */
+static int s_off_x, s_off_y;
+static double s_scale = 1.0; /* panel -> window */
+static XImage *s_ximg;
+static GC s_gc;
+static uint32_t *s_pix; /* win_w*win_h, packed per the visual's masks */
+static unsigned r_mask, r_shift, g_mask, g_shift, b_mask, b_shift;
+
+static void on_term(int sig) {
+    (void)sig;
+    s_running = 0;
+}
+
+static inline uint32_t pack_rgb(uint8_t r, uint8_t g, uint8_t b) {
+    return (((uint32_t)r << r_shift) & r_mask) | (((uint32_t)g << g_shift) & g_mask) |
+           (((uint32_t)b << b_shift) & b_mask);
+}
+
+/* The visual carries the masks but no shifts: the shift is the mask's
+   lowest set bit (the 24/32bpp TrueColor default: B 0, G 8, R 16). */
+static unsigned mask_shift(unsigned mask) {
+    unsigned shift = 0;
+    while (mask && !(mask & 1u)) {
+        mask >>= 1;
+        shift++;
+    }
+    return shift;
+}
+
+/* The panel rect + its offset inside the window (the letterbox bands
+   stay black -- they were memset at (re)create and never written). */
+static void x_apply_geometry(void) {
+    int pw = (int)(W * s_scale + 0.5);
+    int ph = (int)(H * s_scale + 0.5);
+    s_off_x = (s_win_w - pw) / 2;
+    s_off_y = (s_win_h - ph) / 2;
+    if (s_off_x < 0)
+        s_off_x = 0;
+    if (s_off_y < 0)
+        s_off_y = 0;
+    if (s_off_x + pw > s_win_w)
+        pw = s_win_w - s_off_x;
+    if (s_off_y + ph > s_win_h)
+        ph = s_win_h - s_off_y;
+    s_panel_w = pw > 0 ? pw : 0;
+    s_panel_h = ph > 0 ? ph : 0;
+}
+
+static void x_compute_scale(int fill, double override) {
+    if (override > 0) {
+        s_scale = override;
+    } else if (fill) {
+        int fit = s_screen_w < s_screen_h ? s_screen_w : s_screen_h;
+        s_scale = (double)fit / (double)W;
+    } else {
+        s_scale = 1.0;
+    }
+    if (s_scale < 0.1)
+        s_scale = 0.1;
+    if (fill) {
+        /* never larger than the screen (the letterbox centers it) */
+        int fit = s_screen_w < s_screen_h ? s_screen_w : s_screen_h;
+        double maxs = (double)fit / (double)W;
+        if (s_scale > maxs)
+            s_scale = maxs;
+    } else if (s_scale > 8.0) {
+        s_scale = 8.0;
+    }
+}
+
+static void x_recreate_image(void) {
+    if (s_ximg) {
+        XDestroyImage(s_ximg); /* frees the pixel buffer we handed it */
+        s_ximg = NULL;
+        s_pix = NULL;
+    }
+    s_pix = malloc((size_t)s_win_w * s_win_h * 4);
+    if (!s_pix) {
+        fprintf(stderr, "live: out of memory\n");
+        exit(1);
+    }
+    int scr = DefaultScreen(s_dpy);
+    s_ximg = XCreateImage(s_dpy, DefaultVisual(s_dpy, scr), DefaultDepth(s_dpy, scr), ZPixmap, 0, (char *)s_pix,
+                          s_win_w, s_win_h, 32, s_win_w * 4);
+    if (!s_ximg) {
+        fprintf(stderr, "live: XCreateImage failed\n");
+        exit(1);
+    }
+    memset(s_pix, 0, (size_t)s_win_w * s_win_h * 4); /* the letterbox starts black */
+}
+
+static void x_init(int fill, double scale_override) {
+    s_dpy = XOpenDisplay(NULL);
+    if (!s_dpy) {
+        fprintf(stderr, "live: cannot open the X display (DISPLAY=%s)\n",
+                getenv("DISPLAY") ? getenv("DISPLAY") : "(unset)");
+        exit(1);
+    }
+    int scr = DefaultScreen(s_dpy);
+    s_screen_w = DisplayWidth(s_dpy, scr);
+    s_screen_h = DisplayHeight(s_dpy, scr);
+    if (DefaultDepth(s_dpy, scr) != 24 && DefaultDepth(s_dpy, scr) != 32) {
+        fprintf(stderr, "live: unsupported screen depth %d (need 24 or 32)\n", DefaultDepth(s_dpy, scr));
+        exit(1);
+    }
+    /* The pixel packing comes from the visual (the Screen struct carries
+       no masks): the 24/32bpp TrueColor default is 0x00RRGGBB. */
+    XVisualInfo vi_tpl = {.screen = scr, .depth = DefaultDepth(s_dpy, scr)};
+    int nvi = 0;
+    XVisualInfo *vi = XGetVisualInfo(s_dpy, VisualScreenMask | VisualDepthMask, &vi_tpl, &nvi);
+    if (!vi) {
+        fprintf(stderr, "live: no visual for depth %d\n", DefaultDepth(s_dpy, scr));
+        exit(1);
+    }
+    r_mask = vi->red_mask;
+    r_shift = mask_shift(r_mask);
+    g_mask = vi->green_mask;
+    g_shift = mask_shift(g_mask);
+    b_mask = vi->blue_mask;
+    b_shift = mask_shift(b_mask);
+    XFree(vi);
+
+    x_compute_scale(fill, scale_override);
+    s_win_w = fill ? s_screen_w : (int)(W * s_scale + 0.5);
+    s_win_h = fill ? s_screen_h : (int)(H * s_scale + 0.5);
+    s_wm_delete = XInternAtom(s_dpy, "WM_DELETE_WINDOW", False);
+
+    s_win = XCreateSimpleWindow(s_dpy, RootWindow(s_dpy, scr), 0, 0, s_win_w, s_win_h, 0, 0, 0);
+    s_gc = XCreateGC(s_dpy, s_win, 0, NULL);
+    /* The title + class: WM-friendly (openbox honors both) and findable
+       for the bench (xwininfo -name "Moon Clock"). */
+    XStoreName(s_dpy, s_win, "Moon Clock");
+    {
+        XClassHint ch;
+        ch.res_name = (char *)"moon-clock";
+        ch.res_class = (char *)"MoonClock";
+        XSetClassHint(s_dpy, s_win, &ch);
+    }
+    x_apply_geometry();
+
+    /* The blank cursor: a 1x1 all-zero source + mask bitmap draws
+       nothing -- the kiosk glass never shows a pointer. */
+    {
+        XColor black;
+        black.pixel = 0;
+        black.red = black.green = black.blue = 0;
+        black.flags = DoRed | DoGreen | DoBlue;
+        Pixmap blank = XCreatePixmap(s_dpy, s_win, 1, 1, 1);
+        GC gc = XCreateGC(s_dpy, blank, 0, NULL);
+        XSetForeground(s_dpy, gc, 0);
+        XFillRectangle(s_dpy, blank, gc, 0, 0, 1, 1);
+        Cursor cur = XCreatePixmapCursor(s_dpy, blank, blank, &black, &black, 0, 0);
+        XDefineCursor(s_dpy, s_win, cur);
+        XFreeCursor(s_dpy, cur);
+        XFreeGC(s_dpy, gc);
+        XFreePixmap(s_dpy, blank);
+    }
+
+    XSelectInput(s_dpy, s_win,
+                 ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | KeyPressMask |
+                     StructureNotifyMask);
+    if (fill) {
+        /* openbox honors _NET_WM_STATE_FULLSCREEN: edge-to-edge, no
+           decorations, no taskbar -- the kiosk posture. */
+        Atom net_wm_state = XInternAtom(s_dpy, "_NET_WM_STATE", False);
+        Atom fs = XInternAtom(s_dpy, "_NET_WM_STATE_FULLSCREEN", False);
+        XChangeProperty(s_dpy, s_win, net_wm_state, XA_ATOM, 32, PropModeReplace, (unsigned char *)&fs, 1);
+    } else {
+        XMoveWindow(s_dpy, s_win, (s_screen_w - s_win_w) / 2, (s_screen_h - s_win_h) / 2);
+    }
+    XSetWMProtocols(s_dpy, s_win, &s_wm_delete, 1);
+    XMapWindow(s_dpy, s_win);
+    XSync(s_dpy, False);
+    x_recreate_image();
+}
+
+/* ---- the present: s_fb (RGB565) -> s_pix (packed) -> the window ------- */
+
+static void render_src(void) {
+    if (!s_src) {
+        s_src = malloc((size_t)W * H * 3);
+        if (!s_src) {
+            fprintf(stderr, "live: out of memory\n");
+            exit(1);
+        }
+    }
+    const uint16_t *fb = (const uint16_t *)s_fb;
+    for (size_t i = 0; i < (size_t)W * H; i++) {
+        uint32_t p = fb[i];
+        s_src[i * 3 + 0] = (uint8_t)(((p >> 11) & 0x1Fu) * 255u / 31u);
+        s_src[i * 3 + 1] = (uint8_t)(((p >> 5) & 0x3Fu) * 255u / 63u);
+        s_src[i * 3 + 2] = (uint8_t)((p & 0x1Fu) * 255u / 31u);
+    }
+}
+
+static void present(void) {
+    if (s_panel_w <= 0 || s_panel_h <= 0)
+        return;
+    render_src();
+    const int pw = s_panel_w, ph = s_panel_h;
+    if (fabs(s_scale - 1.0) < 1e-9) {
+        /* 1:1: the direct convert-and-copy (no resample). */
+        for (int dy = 0; dy < ph; dy++) {
+            uint32_t *row = s_pix + (size_t)(s_off_y + dy) * s_win_w + s_off_x;
+            const uint8_t *srow = s_src + (size_t)dy * W * 3;
+            for (int dx = 0; dx < pw; dx++)
+                row[dx] = pack_rgb(srow[dx * 3], srow[dx * 3 + 1], srow[dx * 3 + 2]);
+        }
+    } else {
+        /* bilinear resample of the panel rect (the letterbox bands
+           keep their black from the recreate memset). */
+        const double inv = 1.0 / s_scale;
+        for (int dy = 0; dy < ph; dy++) {
+            uint32_t *row = s_pix + (size_t)(s_off_y + dy) * s_win_w + s_off_x;
+            double fy = (dy + 0.5) * inv - 0.5;
+            int y0 = (int)floor(fy);
+            double ay = fy - y0;
+            if (y0 < 0) {
+                y0 = 0;
+                ay = 0.0;
+            }
+            if (ay > 1.0)
+                ay = 1.0;
+            int y1 = (y0 + 1 < H) ? y0 + 1 : y0;
+            const uint8_t *r0 = s_src + (size_t)y0 * W * 3;
+            const uint8_t *r1 = s_src + (size_t)y1 * W * 3;
+            for (int dx = 0; dx < pw; dx++) {
+                double fx = (dx + 0.5) * inv - 0.5;
+                int x0 = (int)floor(fx);
+                double ax = fx - x0;
+                if (x0 < 0) {
+                    x0 = 0;
+                    ax = 0.0;
+                }
+                if (ax > 1.0)
+                    ax = 1.0;
+                int x1 = (x0 + 1 < W) ? x0 + 1 : x0;
+                const uint8_t *p00 = r0 + (size_t)x0 * 3;
+                const uint8_t *p01 = r0 + (size_t)x1 * 3;
+                const uint8_t *p10 = r1 + (size_t)x0 * 3;
+                const uint8_t *p11 = r1 + (size_t)x1 * 3;
+                double w00 = (1.0 - ax) * (1.0 - ay), w01 = ax * (1.0 - ay);
+                double w10 = (1.0 - ax) * ay, w11 = ax * ay;
+                row[dx] = pack_rgb((uint8_t)(p00[0] * w00 + p01[0] * w01 + p10[0] * w10 + p11[0] * w11 + 0.5),
+                                   (uint8_t)(p00[1] * w00 + p01[1] * w01 + p10[1] * w10 + p11[1] * w11 + 0.5),
+                                   (uint8_t)(p00[2] * w00 + p01[2] * w01 + p10[2] * w10 + p11[2] * w11 + 0.5));
+            }
+        }
+    }
+    XPutImage(s_dpy, s_win, s_gc, s_ximg, 0, 0, 0, 0, s_win_w, s_win_h);
+    XFlush(s_dpy);
+}
+
+/* ---- the pointer indev (the sim's --wheel path, live) ------------------ */
+
+static lv_indev_t *s_indev;
+static lv_indev_state_t s_pt_state = LV_INDEV_STATE_RELEASED;
+static lv_point_t s_pt = {0, 0};
+
+/* Window pixel -> panel pixel: the panel is drawn scaled + letterboxed
+   inside the window (--fill), so a touch point must be inverse-mapped
+   before it reaches LVGL's panel space -- feeding raw window coords is
+   the bench's "taps land in the wrong place" failure. Clamped to the
+   panel (a letterbox-bar tap acts on the panel edge). */
+static void panel_from_window(int wx, int wy, lv_point_t *p) {
+    double px = ((double)wx - s_off_x) / s_scale;
+    double py = ((double)wy - s_off_y) / s_scale;
+    if (px < 0)
+        px = 0;
+    if (py < 0)
+        py = 0;
+    if (px > W - 1)
+        px = W - 1;
+    if (py > H - 1)
+        py = H - 1;
+    p->x = (int32_t)(px + 0.5);
+    p->y = (int32_t)(py + 0.5);
+}
+
+static void indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data) {
+    (void)indev;
+    data->state = s_pt_state;
+    data->point = s_pt;
+    /* The real monotonic stamp: LVGL's long-press machine ages a held
+       point like on the device (the lv_tick_diff vs pr_timestamp check
+       inside the indev read). */
+    data->timestamp = mono_ms();
+}
+
+static void pump_input(void) { lv_indev_read(s_indev); }
+
+static void drain_events(void) {
+    XEvent ev;
+    while (XPending(s_dpy)) {
+        XNextEvent(s_dpy, &ev);
+        switch (ev.type) {
+        case ButtonPress:
+            if (ev.xbutton.button == Button1) {
+                s_pt_state = LV_INDEV_STATE_PRESSED;
+                panel_from_window(ev.xbutton.x, ev.xbutton.y, &s_pt);
+                pump_input(); /* the press lands between two loop passes */
+            }
+            break;
+        case ButtonRelease:
+            if (ev.xbutton.button == Button1) {
+                s_pt_state = LV_INDEV_STATE_RELEASED;
+                pump_input(); /* ... and so does the release: a fast tap
+                                 still reads as press-then-release (the
+                                 click), whatever the loop cadence. */
+            }
+            break;
+        case MotionNotify:
+            if (s_pt_state == LV_INDEV_STATE_PRESSED) {
+                panel_from_window(ev.xmotion.x, ev.xmotion.y, &s_pt);
+                pump_input(); /* the roller drag */
+            }
+            break;
+        case KeyPress: {
+            KeySym ks = XLookupKeysym(&ev.xkey, 0);
+            if (ks == XK_Escape || ks == XK_q)
+                s_running = 0;
+            break;
+        }
+        case Expose:
+            s_dirty = 1; /* re-present the last frame */
+            break;
+        case ConfigureNotify:
+            if (ev.xconfigure.width != s_win_w || ev.xconfigure.height != s_win_h) {
+                s_win_w = ev.xconfigure.width;
+                s_win_h = ev.xconfigure.height;
+                x_apply_geometry();
+                x_recreate_image();
+                s_dirty = 1;
+            }
+            break;
+        case ClientMessage:
+            if ((Atom)ev.xclient.data.l[0] == s_wm_delete)
+                s_running = 0;
+            break;
+        }
+    }
+}
+
+/* ---- the system clock through the device's own tick path -------------- */
+
+static void clock_update(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    struct tm tmv;
+    /* The stored zone: clock_tz_apply_stored (at the bake) did the
+       setenv+tzset, so localtime_r reads the clock's own timezone. */
+    localtime_r(&ts.tv_sec, &tmv);
+    clock_time_t t;
+    t.year = tmv.tm_year + 1900;
+    t.month = tmv.tm_mon + 1;
+    t.day = tmv.tm_mday;
+    t.hour = tmv.tm_hour;
+    t.minute = tmv.tm_min;
+    t.second = tmv.tm_sec;
+    clock_set_time(&t);                                    /* the stub's store (the time-entry screen's seed) */
+    action_clock_widget_label(t.hour, t.minute, t.second); /* -> the HH:MM var */
+    set_var_clock_seconds(t.second);                       /* -> the seconds arc */
+    tick_user_widget_clock(OBJECTS_CLOCK_WIDGET_SLOT);     /* the real widget tick (the HH:MM roll) */
+    ui_tick();                                             /* the real screen tick (the arc + the screen) */
+}
+
+int main(int argc, char **argv) {
+    int fill = 0;
+    double scale = 0.0;
+    const char *tz = NULL;
+    const char *body = NULL;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--fill")) {
+            fill = 1;
+        } else if (!strcmp(argv[i], "--scale") && i + 1 < argc) {
+            scale = atof(argv[++i]);
+        } else if (!strcmp(argv[i], "--tz") && i + 1 < argc) {
+            tz = argv[++i];
+        } else if (!strcmp(argv[i], "--body") && i + 1 < argc) {
+            body = argv[++i];
+        } else {
+            fprintf(stderr, "usage: uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars]\n");
+            return 2;
+        }
+    }
+
+    signal(SIGTERM, on_term);
+    signal(SIGINT, on_term);
+    signal(SIGPIPE, SIG_IGN);
+
+    /* The live posture: the bake epoch is the boot time (the snapshots
+       pin the stub's default), the stub's per-second chatter is off. */
+    char ep[24];
+    snprintf(ep, sizeof ep, "%lld", (long long)time(NULL));
+    setenv("UISIM_EPOCH", ep, 1);
+    setenv("UISIM_QUIET", "1", 1);
+    if (tz)
+        settings_set_timezone(tz); /* before the bake: clock_tz_apply_stored reads it */
+    if (body)
+        settings_set_body(body); /* before create_screens bakes */
+
+    lv_init();
+    /* The tick callback comes AFTER lv_init (the sim's rule: lv_init's
+       LV_GLOBAL_INIT zeroes the globals). */
+    lv_tick_set_cb(tick_cb);
+    lv_display_t *disp = lv_display_create(W, H);
+    lv_display_set_flush_cb(disp, flush_cb);
+    lv_display_set_buffers(disp, s_fb, NULL, sizeof s_fb, LV_DISPLAY_RENDER_MODE_FULL);
+    lv_display_set_default(disp);
+
+    s_indev = lv_indev_create();
+    lv_indev_set_type(s_indev, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(s_indev, indev_read_cb);
+
+    setvbuf(stdout, NULL, _IOLBF, 0); /* line-buffered: the kiosk session
+                                         redirects the app's stdout to a log
+                                         file, and the boot lines should land
+                                         as they happen, not at exit */
+    create_screens();                 /* real device code: theme + all 17 screens */
+    /* The device's boot loads the home (airplane/modem-sleep) clock screen
+       through the loadScreen choke point; create_screens only BUILDS.
+       Without the load there is no active screen: LVGL renders nothing,
+       s_fb stays zero and the glass is black forever (the bench failure
+       this line fixes -- the sim's capture modes each loadScreen
+       explicitly for exactly this reason). */
+    loadScreen(SCREEN_ID_MODEM_SLEEP);
+    ui_tick();      /* seed the screen's widgets from the stubbed state */
+    clock_update(); /* the system time lands BEFORE the first frame */
+
+    x_init(fill, scale);
+
+    /* The first frame: one full render -> flush -> present. */
+    lv_refr_now(disp);
+    if (s_dirty) {
+        present();
+        s_dirty = 0;
+    }
+
+    time_t last_sec = time(NULL);
+    uint32_t last_refr_ms = 0;
+    while (s_running) {
+        drain_events();
+        pump_input(); /* keep the indev state machine alive (the long-press aging) */
+        time_t now_sec = time(NULL);
+        if (now_sec != last_sec) {
+            last_sec = now_sec;
+            clock_update();
+        }
+        lv_timer_handler();
+        /* The render pump -- the sim's pump() lesson: lv_timer_handler
+           runs the timers and the animations, but the display refresh
+           is NOT timer-driven in this configuration (the sim always
+           ends its pump with an explicit lv_refr_now, and so does the
+           live loop): reframe at ~20 Hz. lv_refr_now is a no-op while
+           nothing is invalidated; when something is (the arc's slew,
+           the HH:MM roll, a screen switch) it renders + flushes and
+           the present below pushes the whole panel. The throttle also
+           self-heals a first frame the WM dropped (the window not yet
+           viewable when it was first put -- the bench's black-glass
+           failure). */
+        uint32_t now_ms = mono_ms();
+        if (now_ms - last_refr_ms >= 50) {
+            last_refr_ms = now_ms;
+            lv_refr_now(disp);
+        }
+        if (s_dirty) {
+            present();
+            s_dirty = 0;
+        }
+        usleep(8000); /* ~125 Hz: input-fast, CPU-cheap */
+    }
+
+    XCloseDisplay(s_dpy);
+    return 0;
+}

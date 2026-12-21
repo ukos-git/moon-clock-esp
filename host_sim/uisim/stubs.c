@@ -136,8 +136,12 @@ esp_err_t clock_sntp_get_system_time(clock_time_t *t) {
 esp_err_t clock_set_time(const clock_time_t *t) {
     if (t)
         s_sim_time = *t;
-    printf("[stub] set_time %04d-%02d-%02d %02d:%02d:%02d\n", t ? t->year : 0, t ? t->month : 0, t ? t->day : 0,
-           t ? t->hour : 0, t ? t->minute : 0, t ? t->second : 0);
+    /* UISIM_QUIET (the live app sets it): its per-second tick would
+       otherwise log a line every second into the kiosk journal. The
+       snapshots keep the line (it documents the manual-entry commits). */
+    if (!getenv("UISIM_QUIET"))
+        printf("[stub] set_time %04d-%02d-%02d %02d:%02d:%02d\n", t ? t->year : 0, t ? t->month : 0, t ? t->day : 0,
+               t ? t->hour : 0, t ? t->minute : 0, t ? t->second : 0);
     return ESP_OK;
 }
 void clock_sntp_set_time_trusted(bool trusted) { (void)trusted; }
@@ -468,9 +472,16 @@ lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
                                  .data = (uint8_t *)s_rgb}; /* zeroed = black */
         printf("[stub] black moon (wobble A/B)\n");
     } else if (!s_dsc.data) {
-        static const int64_t utc_epoch = 1798500000; /* 2026-10-28 12:00:00 UTC */
-        clock_tz_apply_stored();                     /* device posture: boot applies the
-                                                      * persisted zone (clock_sntp init) */
+        /* The bake epoch. The snapshots PIN it (2026-10-28 12:00:00 UTC
+           -- the deterministic docs media); the live app (live.c) sets
+           UISIM_EPOCH to its boot time so the glass shows TODAY's
+           phase. No hourly re-bake on the live app yet (the device's
+           TF hour cache is not ported): a 24/7 glass re-bakes at the
+           next boot only. */
+        const char *epoch_env = getenv("UISIM_EPOCH");
+        const int64_t utc_epoch = epoch_env ? (int64_t)strtoll(epoch_env, NULL, 10) : 1798500000;
+        clock_tz_apply_stored(); /* device posture: boot applies the
+                                  * persisted zone (clock_sntp init) */
         moon_geom_t g;
 #if CONFIG_UI_MARS_ENABLE
         const int mars = strcmp(settings_body(), "mars") == 0;
