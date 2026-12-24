@@ -33,7 +33,9 @@
  *                     with no --tz the app follows the box's SYSTEM zone
  *                     ($TZ, then the /etc/localtime symlink);
  *           --body    seed the rendered body before the bake (the sky
- *                     page's BODY roller default).
+ *                     page's BODY roller default);
+ *           --sound N play sound N (0..3) once at boot -- the bench/test
+ *                     affordance over the settings screen's preview path.
  * Escape or q quits; the window manager's close button quits; SIGTERM
  * and SIGINT exit cleanly (the systemd kiosk unit restarts the session
  * when the app does).
@@ -70,6 +72,19 @@
 #include "settings_store.h"
 #include "ui.h"
 #include "vars.h"
+
+/* ---- the alarm audio path (audio_host.c) -------------------------------
+   The device streams its four baked loops through the I2S codec; the host
+   mirrors the synthesis into a WAV and spawns a player (aplay on the first
+   non-USB card -- the bench's analog out). Live-only: set_live(false)
+   leaves the snapshots silent. Declared up here because drain_events
+   dismisses a ring on tap, before the wifi seam below. */
+extern void sim_audio_set_live(bool on);
+extern void sim_audio_preview(int id);
+extern void sim_audio_ring_start(void);
+extern void sim_audio_ring_stop(void);
+extern bool sim_audio_ring_active(void);
+extern void sim_audio_poll(void);
 
 /* ---- the panel + the front buffer (the sim's shape) ------------------ */
 
@@ -408,6 +423,15 @@ static void drain_events(void) {
         switch (ev.type) {
         case ButtonPress:
             if (ev.xbutton.button == Button1) {
+                if (sim_audio_ring_active()) {
+                    /* The host's dismiss: a tap on the glass stops the ring
+                       and returns home (the device dismisses on touch too).
+                       The tap does not reach the UI underneath. */
+                    sim_audio_ring_stop();
+                    loadScreen(SCREEN_ID_MODEM_SLEEP);
+                    ui_tick();
+                    break;
+                }
                 s_pt_state = LV_INDEV_STATE_PRESSED;
                 panel_from_window(ev.xbutton.x, ev.xbutton.y, &s_pt);
                 pump_input(); /* the press lands between two loop passes */
@@ -597,6 +621,25 @@ static void clock_update(void) {
         s_bake_hour = tmv.tm_hour;
         moon_ui_bake_now(ts.tv_sec);
     }
+    /* The alarm ring (the host shape of the device's alarm machine): the
+       stub's stored fixed rule (hour/minute/dow mask) fires here -- on the
+       matching minute, once -- the sound loops from the WAV player and a
+       tap on the glass dismisses (drain_events). */
+    static int s_ring_fired_key = -1;
+    int ah = 0, am = 0;
+    uint8_t mask = 0;
+    if (clock_alarm_get_fixed_rule(&ah, &am, &mask) == ESP_OK) {
+        const int key = tmv.tm_hour * 60 + tmv.tm_min;
+        if (key != s_ring_fired_key && tmv.tm_hour == ah && tmv.tm_min == am && (mask & (1 << tmv.tm_wday))) {
+            s_ring_fired_key = key;
+            printf("[audio] alarm fire %02d:%02d\n", ah, am);
+            sim_audio_ring_start();
+            loadScreen(SCREEN_ID_ALARM);
+            ui_tick();
+        }
+    } else {
+        s_ring_fired_key = -1; /* no rule: nothing to fire, re-arm */
+    }
 }
 
 int main(int argc, char **argv) {
@@ -604,6 +647,7 @@ int main(int argc, char **argv) {
     double scale = 0.0;
     const char *tz = NULL;
     const char *body = NULL;
+    int sound = -1;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--fill")) {
             fill = 1;
@@ -613,8 +657,10 @@ int main(int argc, char **argv) {
             tz = argv[++i];
         } else if (!strcmp(argv[i], "--body") && i + 1 < argc) {
             body = argv[++i];
+        } else if (!strcmp(argv[i], "--sound") && i + 1 < argc) {
+            sound = atoi(argv[++i]); /* bench/test: play one sound once at boot */
         } else {
-            fprintf(stderr, "usage: uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars]\n");
+            fprintf(stderr, "usage: uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars] [--sound N]\n");
             return 2;
         }
     }
@@ -663,6 +709,12 @@ int main(int argc, char **argv) {
     }
     if (body)
         settings_set_body(body); /* before create_screens bakes */
+    /* The audio path is live-only (the snapshots stay silent); --sound
+       plays one sound once at boot as the bench/test affordance (the
+       settings screen's preview path). */
+    sim_audio_set_live(true);
+    if (sound >= 0)
+        sim_audio_preview(sound);
 
     lv_init();
     /* The tick callback comes AFTER lv_init (the sim's rule: lv_init's
@@ -701,7 +753,8 @@ int main(int argc, char **argv) {
     uint32_t last_refr_ms = 0;
     while (s_running) {
         drain_events();
-        pump_input(); /* keep the indev state machine alive (the long-press aging) */
+        pump_input();     /* keep the indev state machine alive (the long-press aging) */
+        sim_audio_poll(); /* reap a finished preview player */
         time_t now_sec = time(NULL);
         if (now_sec != last_sec) {
             last_sec = now_sec;

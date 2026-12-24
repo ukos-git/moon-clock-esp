@@ -165,7 +165,7 @@ mkdir -p "$BUILD/obj"
             "$MOON/host/mars_host_assets.c"
         echo "$MARS_GEN_C"
     fi
-    echo "$PWD/stubs.c"; echo "$PWD/stb_impl.c"
+    echo "$PWD/stubs.c"; echo "$PWD/stb_impl.c"; echo "$PWD/audio_host.c"
     if [ "$LIVE" = "1" ]; then echo "$PWD/live.c"; else echo "$PWD/main.c"; fi
 } | sort -u > "$SRC_LIST"
 

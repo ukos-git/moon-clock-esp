@@ -444,10 +444,14 @@ __attribute__((constructor)) static void sim_settings_load(void) {
 
 void action_orientation_set_user_base_deg(int deg) { printf("[stub] orientation base trim -> %d deg\n", deg); }
 
+extern void sim_audio_preview(int id);
+
 void alarm_audio_preview(int id) {
     if (id < 0 || id >= STUB_ALARM_SOUNDS)
         return;
     printf("[stub] preview sound %d (%s)\n", id, alarm_audio_name(id));
+    sim_audio_preview(id); /* the Linux port's audio path (audio_host.c;
+                            * a no-op unless the live app set it live) */
 }
 
 /* ---- wifi scan (canned AP list) ---- */
