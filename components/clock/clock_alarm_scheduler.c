@@ -18,6 +18,27 @@ static alarm_rule_t s_alarm_rules[MAX_ALARM_RULES];
 static int s_alarm_count = 0;
 static clock_time_t s_next_alarm = {0}; // Cache of next scheduled alarm
 static bool s_alarm_scheduled = false;  // Whether an alarm is currently scheduled
+static uint8_t s_next_rule_kind = 0;    // ALARM_RULE_KIND_* of the rule behind s_next_alarm
+
+// The kind bit of a loaded rule (the clock_alarm_rule_types /
+// clock_alarm_next_rule_kind vocabulary). A rule with BOTH minute and
+// hour wildcards, or a minute wildcard, is not schedulable by
+// calculate_next_alarm_time (pre-existing gap) and reads kind 0.
+static uint8_t rule_kind(const alarm_rule_t *r) {
+    if (r->minute_interval > 0) {
+        return ALARM_RULE_KIND_INTERVAL;
+    }
+    if (r->hour_interval > 0) {
+        return 0; /* every-N-hours: parsed but not schedulable (pre-existing) */
+    }
+    if (r->minute >= 0 && r->hour >= 0) {
+        return ALARM_RULE_KIND_FIXED;
+    }
+    if (r->minute >= 0 && r->hour < 0) {
+        return ALARM_RULE_KIND_HOURLY; /* fixed minute, wildcard hour (the church bell) */
+    }
+    return 0;
+}
 
 // Day of week calculation (Zeller's congruence for Gregorian calendar)
 static int get_day_of_week(int year, int month, int day) {
@@ -336,6 +357,59 @@ static bool calculate_next_alarm_time(const alarm_rule_t *rule, const clock_time
         return true;
     }
 
+    // Hourly rule: a fixed minute with a wildcard hour (the church bell's
+    // "0 * * * *") -- fire at :minute of every hour, strictly after now.
+    if (rule->minute >= 0 && rule->hour < 0 && rule->minute_interval == 0 && rule->hour_interval == 0) {
+        next->year = current->year;
+        next->month = current->month;
+        next->day = current->day;
+        next->minute = rule->minute;
+        next->second = 0;
+        if (current->minute < rule->minute) {
+            next->hour = current->hour; /* the rule's minute is still ahead this hour */
+        } else {
+            next->hour = current->hour + 1; /* this hour's minute has come and gone */
+            if (next->hour >= 24) {
+                next->hour = 0;
+                struct tm time_info = {0};
+                time_info.tm_year = current->year - 1900;
+                time_info.tm_mon = current->month - 1;
+                time_info.tm_mday = current->day + 1;
+                mktime(&time_info); // normalize the date rollover
+                next->year = time_info.tm_year + 1900;
+                next->month = time_info.tm_mon + 1;
+                next->day = time_info.tm_mday;
+            }
+        }
+
+        // Check if this day matches the rule's day mask (the church bell
+        // writes "*", so it is all days; honour a hand-written mask
+        // anyway -- the next matching day's first fire is its 00:<minute>).
+        int day_of_week = get_day_of_week(next->year, next->month, next->day);
+        if (!rule->all_days && !(rule->day_mask & (1 << day_of_week))) {
+            for (int day_offset = 1; day_offset < 8; day_offset++) {
+                struct tm time_info = {0};
+                time_info.tm_year = current->year - 1900;
+                time_info.tm_mon = current->month - 1;
+                time_info.tm_mday = current->day + day_offset;
+                time_info.tm_hour = 0;
+                time_info.tm_min = rule->minute;
+                mktime(&time_info);
+
+                int dow = get_day_of_week(time_info.tm_year + 1900, time_info.tm_mon + 1, time_info.tm_mday);
+                if (rule->day_mask & (1 << dow)) {
+                    next->year = time_info.tm_year + 1900;
+                    next->month = time_info.tm_mon + 1;
+                    next->day = time_info.tm_mday;
+                    next->hour = 0;
+                    next->minute = rule->minute;
+                    return true;
+                }
+            }
+        }
+        return true;
+    }
+
     // Handle regular time-based alarms
     next->year = current->year;
     next->month = current->month;
@@ -410,6 +484,7 @@ esp_err_t clock_alarm_schedule_next(const clock_time_t *current_time) {
                 ESP_LOGW(TAG, "Failed to clear stale RTC alarm: %s", esp_err_to_name(ret));
             } else {
                 s_alarm_scheduled = false;
+                s_next_rule_kind = 0;
             }
         }
         return ESP_ERR_INVALID_STATE;
@@ -420,6 +495,7 @@ esp_err_t clock_alarm_schedule_next(const clock_time_t *current_time) {
 
     clock_time_t next_alarm = {0};
     bool found_alarm = false;
+    int best_rule = -1; // the rule that produced the nearest candidate
 
     // Check all rules and find the nearest alarm
     for (int i = 0; i < s_alarm_count; i++) {
@@ -431,6 +507,7 @@ esp_err_t clock_alarm_schedule_next(const clock_time_t *current_time) {
             if (!found_alarm || time_is_before(&candidate, &next_alarm)) {
                 next_alarm = candidate;
                 found_alarm = true;
+                best_rule = i;
             }
         }
     }
@@ -446,6 +523,11 @@ esp_err_t clock_alarm_schedule_next(const clock_time_t *current_time) {
     // Cache the next alarm time before setting it
     s_next_alarm = next_alarm;
     s_alarm_scheduled = true;
+    /* The kind of the winning rule: at a fire the trigger callback runs
+     * BEFORE this reschedule, so the fire path reads the kind that just
+     * fired (the hourly church bell rings its own loop -- see
+     * clock_alarm_next_rule_kind). */
+    s_next_rule_kind = best_rule >= 0 ? rule_kind(&s_alarm_rules[best_rule]) : 0;
 
     // Set the alarm in the RTC (a validated no-op on no-PCF builds)
     esp_err_t ret = clock_set_alarm(&next_alarm);
@@ -539,6 +621,7 @@ esp_err_t clock_alarm_scheduler_reload(void) {
          * master toggle, not just at that moment (measured 2026-11-11:
          * the trigger fired, the value pushed was the stale cache). */
         s_alarm_scheduled = false;
+        s_next_rule_kind = 0;
 #if !CONFIG_CLOCK_USE_PCF85063A
         // The software one-shot is not persistent, but disarm it so a
         // poll already in flight cannot fire; its backup check now reads
@@ -573,14 +656,12 @@ esp_err_t clock_alarm_scheduler_reload(void) {
 uint8_t clock_alarm_rule_types(void) {
     uint8_t types = 0;
     for (int i = 0; i < s_alarm_count; i++) {
-        if (s_alarm_rules[i].minute_interval > 0) {
-            types |= 1u << 0; /* interval rule (pomodoro) */
-        } else if (s_alarm_rules[i].minute >= 0 && s_alarm_rules[i].hour >= 0) {
-            types |= 1u << 1; /* fixed-time rule */
-        }
+        types |= rule_kind(&s_alarm_rules[i]);
     }
     return types;
 }
+
+uint8_t clock_alarm_next_rule_kind(void) { return s_next_rule_kind; }
 
 int clock_alarm_get_interval_rule(void) {
     for (int i = 0; i < s_alarm_count; i++) {
@@ -658,6 +739,16 @@ esp_err_t clock_alarm_set_clock_alarm(int hour, int minute, uint8_t dow_mask) {
     char content[96];
     snprintf(content, sizeof(content), "# alarm: %02d:%02d on %s\n%d %d * * %s\n", minute, hour, dow, minute, hour,
              dow);
+    esp_err_t ret = clock_alarm_scheduler_write(content);
+    if (ret != ESP_OK) {
+        return ret;
+    }
+    return clock_alarm_scheduler_reload();
+}
+
+esp_err_t clock_alarm_set_hourly_bell(void) {
+    char content[96];
+    snprintf(content, sizeof(content), "# church bell: ring at every full hour\n0 * * * *\n");
     esp_err_t ret = clock_alarm_scheduler_write(content);
     if (ret != ESP_OK) {
         return ret;

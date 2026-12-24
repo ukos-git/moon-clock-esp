@@ -100,7 +100,7 @@ The cycle behind the rollers
 The rollers are the top of a chain that ends in a hardware interrupt.
 A release rewrites the one rule file whole (:csrc:`components/clock/clock_alarm_scheduler.c`).
 The interval rule is ``*/N * * * *``: an alarm rule with a minute interval, not a separate subsystem.
-That is why the two entries on the alarm screen stay mutually exclusive by construction.
+That is why the three entries on the alarm screen (pomodoro, church bell, real alarm) stay mutually exclusive by construction.
 
 A 0 (``00:00``) never reaches the file.
 ``clock_alarm_set_pomodoro_interval`` gates the value to ``1..1440``, and the screen's 0-reject is the user-facing half of that gate.
@@ -131,10 +131,10 @@ The glyph colours come from ``clock_alarm_rule_types()``, derived from the parse
 The entries are mutually exclusive, because each setter rewrites ``alarm.txt`` with its single rule.
 
 .. figure:: ../_graphs/pomodoro-cycle-edit.svg
-   :alt: The settings side opened: three glyphs, the master tap, the mutual-exclusion note, the twin rollers with their seeding, and the dial that sends RELEASED.
+   :alt: The settings side opened: four glyphs, the master tap, the mutual-exclusion note, the twin rollers with their seeding, and the dial that sends RELEASED.
    :align: center
 
-   Read from the three glyphs to the twin rollers. The rollers (96 px font at the home clock's x-centres 153/303, colon at 223) are the display; the dial box shows the knob's detent entering the same RELEASED path.
+   Read from the four glyphs to the twin rollers. The rollers (96 px font at the home clock's x-centres 153/303, colon at 223) are the display; the dial box shows the knob's detent entering the same RELEASED path.
 
 The third figure opens the rule arithmetic described above: the setter's gate, the full replace, the day grid and the arming function.
 

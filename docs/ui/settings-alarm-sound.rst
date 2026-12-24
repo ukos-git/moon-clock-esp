@@ -4,14 +4,16 @@ The alarm sound
 .. brief:
    Reader: a developer working on the alarm audio or its settings screen.
    They already know: C, the ES8311 codec module and the settings store.
-   After this page they can: find the four loops, the preview path and the store key.
+   After this page they can: find the five loops, the preview path and the store key.
    Page type: reference.
 
-The alarm sound screen is one roller over the four baked loops:
-two-tone, beep, bell and arpeggio. They belong to the ES8311 codec
-module (``ALARM_SOUND_COUNT`` = 4 in
+The alarm sound screen is one roller over the five baked loops:
+two-tone, beep, bell, arpeggio and church bell. They belong to the ES8311 codec
+module (``ALARM_SOUND_COUNT`` = 5 in
 :csrc:`components/ui/alarm_audio.h`). The screen itself has no board
-gate.
+gate. The fifth loop is also the sound the :doc:`alarm rules <settings-alarm>`
+church-bell entry rings at every full hour, whatever the standing
+selection is (``ALARM_SOUND_CHURCH_BELL``).
 
 Releasing the roller applies and persists the selection, then plays a
 preview. The speaker button replays the current choice without
@@ -80,8 +82,8 @@ Elements
      - ``create_screen_settings_alarm_sound``
 
    * - 2
-     - Sound roller (4 loops)
-     - The four loop names in the 32 px SSID font, left of centre to make room for the preview button on the same line. The selected index is the sound id, with no string parsing.
+     - Sound roller (5 loops)
+     - The five loop names in the 32 px SSID font, left of centre to make room for the preview button on the same line. The selected index is the sound id, with no string parsing.
      - ``event_handler_cb_settings_alarm_sound_commit`` → ``alarm_audio_select`` + ``alarm_audio_preview``. Option ``alarm_sound_id`` (the store), ``SETTINGS_ALARM_SOUND_DEFAULT`` (the seed).
 
    * - 3

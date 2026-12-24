@@ -186,7 +186,7 @@ the level that called it.
 
 .. figure:: ../_graphs/ui-index-nav-hub.svg
    :align: center
-   :alt: The settings hub opened: eight sub-screens open from the ring and exit back to it, the alarm rules open pomodoro and alarm time, and the WiFi scan list opens the password keyboard, whose commit starts the transient WiFi sync.
+   :alt: The settings hub opened: eight sub-screens open from the ring and exit back to it, the alarm rules open pomodoro and alarm time and toggle the church bell in place, and the WiFi scan list opens the password keyboard, whose commit starts the transient WiFi sync.
 
    Read from the hub on the left. A two-headed arrow is an open and its
    exit back. The keyboard has no exit button: a centre long press, or
@@ -856,9 +856,11 @@ arithmetic land on each panel.
 - centre box r ~55.
 
 **Middle row, the** :doc:`alarm-rules screen <settings-alarm>`. The
-master deactivate-all alarm glyph sits at (0, −30) and the two
-diagonal entries at (±130, +130). The left solid stopwatch opens
-pomodoro, and the right regular alarm clock opens alarm-time. The
+master deactivate-all alarm glyph sits at (0, −30), the pomodoro and
+real-alarm entries at (±130, +130) and the church bell above the
+stopwatch at (−130, −130). The left solid stopwatch opens pomodoro,
+the right regular alarm clock opens alarm-time, and the solid bell
+toggles the hourly church-bell rule in place (no sub-screen). The
 disks are the tier's FA icon face (96/148/74 px, the same ink
 gen_hub_ring.py draws).
 

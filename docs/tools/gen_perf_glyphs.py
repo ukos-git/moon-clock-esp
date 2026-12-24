@@ -219,7 +219,7 @@ def parse_glyph_defines(screens_raw: str) -> dict:
     want = {"GLYPH_XMARK": 0xF057, "GLYPH_MOON": 0xF186, "GLYPH_WIFI": 0xF1EB,
             "GLYPH_STOPWATCH": 0xF2F2, "GLYPH_ALARM": 0xF34E, "GLYPH_CLOCK": CLOCK,
             "GLYPH_GLOBE": 0xF0AC, "GLYPH_SPEAKER": 0xF028, "GLYPH_ROTATE": 0xF2F1,
-            "GLYPH_POWER_OFF": 0xF011}
+            "GLYPH_POWER_OFF": 0xF011, "GLYPH_BELL": 0xF0F3}
     if set(want) - set(out):
         die(f"missing GLYPH defines: {sorted(set(want) - set(out))}")
     for k, v in want.items():
@@ -298,10 +298,10 @@ def main() -> None:
     glyphs = parse_glyph_defines(screens_raw)
     solid_expect = {glyphs["GLYPH_XMARK"], glyphs["GLYPH_MOON"], glyphs["GLYPH_WIFI"],
                     glyphs["GLYPH_STOPWATCH"], glyphs["GLYPH_GLOBE"], glyphs["GLYPH_SPEAKER"],
-                    glyphs["GLYPH_ROTATE"], glyphs["GLYPH_POWER_OFF"]}
+                    glyphs["GLYPH_ROTATE"], glyphs["GLYPH_POWER_OFF"], glyphs["GLYPH_BELL"]}
     for tk in TIERS:
         if data[tk]["ui_font_fontawesome7_solid_96_icons"]["cps"] != solid_expect:
-            die(f"solid icons {tk}: carried set != the eight asked icon codepoints")
+            die(f"solid icons {tk}: carried set != the nine asked icon codepoints")
     for tk in TIERS:
         want = REGULAR_BASE | {CLOCK}  # every tier carries the ring clock
         if data[tk]["ui_font_fontawesome7_regular_96_icons"]["cps"] != want:
@@ -366,11 +366,13 @@ def main() -> None:
                 asked_regular[tk].add(glyphs[gname])
         elif "solid" in fname:
             asked_solid.add(glyphs[gname])
-    # the xmark exit button and the stopwatch draw solid via the style
-    # installer and the pomodoro label
+    # the xmark exit button, the stopwatch, the church bell and the
+    # sleep-timer power-off draw solid via the style installer (the
+    # pomodoro label, the bell toggle, the sleep screens' kill switch)
     if "GLYPH_XMARK" not in screens_raw or "GLYPH_STOPWATCH" not in screens_raw:
         die("xmark/stopwatch asks vanished")
-    asked_solid |= {glyphs["GLYPH_XMARK"], glyphs["GLYPH_STOPWATCH"]}
+    asked_solid |= {glyphs["GLYPH_XMARK"], glyphs["GLYPH_STOPWATCH"], glyphs["GLYPH_BELL"],
+                    glyphs["GLYPH_POWER_OFF"]}
     for tk in TIERS:
         if not asked_regular[tk] <= data[tk]["ui_font_fontawesome7_regular_96_icons"]["cps"]:
             die(f"{tk}: ring asks a regular glyph the tier does not carry")
@@ -487,7 +489,9 @@ def main() -> None:
         elif kind == "glyphs-solid":
             ax_r.plot([len(asked_solid)], [y], marker="o", ms=8, mfc="none", mew=1.6,
                       color="#2b5fb0", zorder=5)
-            ax_r.text(2, y - 0.36, "asked = xmark + ring 5 + stopwatch + power-off (8 = 8)",
+            ax_r.text(2, y - 0.36,
+                      f"asked = {len(asked_solid)} = carried — xmark + the ring's solids + "
+                      f"stopwatch + power-off + bell",
                       fontsize=6.8, color="#2b5fb0")
         elif kind == "glyphs-regular":
             for k, tk in enumerate(("s3", "p4", "knob")):

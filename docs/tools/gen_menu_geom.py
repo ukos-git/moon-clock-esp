@@ -36,10 +36,12 @@ Alarm-time screen (screens.c ALARM_TIME_* defines + the screen builder):
 
 Alarm-rules screen (create_screen_settings_alarm): the master
 deactivate-all alarm glyph (regular FA, 96 px tier) centred at
-(0, −UI_PX(30)); the two mutually-exclusive entries on the diagonals
-at (±UI_PX(130), +UI_PX(130)) — left stopwatch (solid FA) opens the
-pomodoro screen, right alarm-clock (regular FA) opens the alarm-time
-screen; glyphs are LV_SIZE_CONTENT labels, the ink is the tier's
+(0, −UI_PX(30)); the mutually-exclusive entries — stopwatch (solid FA)
+at (−UI_PX(130), +UI_PX(130)) opens the pomodoro screen, alarm-clock
+(regular FA) at (+UI_PX(130), +UI_PX(130)) opens the alarm-time screen,
+and the church bell (solid FA) at (−UI_PX(130), −UI_PX(130)) above the
+stopwatch toggles the hourly "0 * * * *" rule in place (no sub-screen);
+glyphs are LV_SIZE_CONTENT labels, the ink is the tier's
 96/148/74 icon face (fonts{,_p4,_knob}, as in gen_hub_ring.py).
 
 Exit button (all three screens, settings_sub_screen_prepare): the call
@@ -285,12 +287,14 @@ def draw_alarm_rules(ax, panel, ink, annotate):
     for sx in (-1, 1):
         ax.plot([0, sx * R(RULES_R)], [0, -R(RULES_R)], ":", color=LIGHT,
                 linewidth=0.8, zorder=1)
+    ax.plot([0, -R(RULES_R)], [0, R(RULES_R)], ":", color=LIGHT,
+            linewidth=0.8, zorder=1)  # the bell's diagonal (top-left)
 
-    def disk(cx, cy, color, edge, label):
+    def disk(cx, cy, color, edge, label, ldy=-0.78):
         x, y = smp(cx, panel), -smp(cy, panel)
         ax.add_patch(Circle((x, y), ink / 2, facecolor=color, alpha=0.85,
                             edgecolor=edge, linewidth=0.7, zorder=3))
-        ax.text(x, y - ink * 0.78, label, fontsize=6.0, color=BLUE,
+        ax.text(x, y + ink * ldy, label, fontsize=6.0, color=BLUE,
                 ha="center", va="center", zorder=5)
 
     # master deactivate-all: regular FA alarm glyph at (0, -30)
@@ -298,12 +302,19 @@ def draw_alarm_rules(ax, panel, ink, annotate):
     # the two entries at (±130, +130): solid stopwatch | regular alarm-clock
     disk(-RULES_R, RULES_R, BLUE, "#1e3f70", "stopwatch → pomodoro")
     disk(+RULES_R, RULES_R, BLUE, "#1e3f70", "alarm-clock → alarm-time")
+    # the church bell above the stopwatch at (-130, -130): the hourly
+    # toggle (label above the disk -- below would collide with the master)
+    disk(-RULES_R, -RULES_R, BLUE, "#1e3f70", "bell → hourly church bell",
+         ldy=0.85)
 
     if annotate:
         ax.text(0, R(RULES_MASTER_Y) + ink * 0.85, "master (0, −30)",
                 fontsize=5.6, color=AMBER, ha="center", va="center", zorder=5)
         x, y = pt(R(RULES_R) * math.sqrt(2), 45)  # the (130, +130) entry
         ax.text(x + ink * 0.95, y, "±(130, +130)\nsolid stopwatch /\nregular alarm-clock",
+                fontsize=5.2, color=GRAY, ha="left", va="center", zorder=5)
+        ax.text(-R(RULES_R) - ink * 0.2, R(RULES_R) + ink * 1.5,
+                "bell (−130, −130)\nsolid, hourly toggle",
                 fontsize=5.2, color=GRAY, ha="left", va="center", zorder=5)
 
 

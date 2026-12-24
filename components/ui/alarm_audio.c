@@ -12,11 +12,13 @@
  * the IMU: the alarm stays display-only (the sound selection still
  * remembers its choice).
  *
- * Four baked loops (1 s each, mono s16 @22050 — ~44 KB each, ~176 KB
+ * Five baked loops (1 s each, mono s16 @22050 — ~44 KB each, ~220 KB
  * total, in PSRAM): 0 two-tone A5/E5 (the original default), 1 classic
  * digital beep (2 kHz square, 3x200 ms bursts), 2 soft bell chime (the
  * 880 Hz fundamental + partials, exponential decay), 3 melodic arpeggio
- * (C5-E5-G5-C6, 4x250 ms). The RING itself is a short-lived task per
+ * (C5-E5-G5-C6, 4x250 ms), 4 church bell (the deep inharmonic strike the
+ * hourly church-bell rule rings — ALARM_SOUND_CHURCH_BELL). The RING
+ * itself is a short-lived task per
  * alarm: it opens the codec (I2S TX + DAC), streams the SELECTED loop
  * while ramping the volume up gradually (~2.5 s to full — no startup
  * click at a full level), then on the touch dismiss fades out (~150 ms)
@@ -81,7 +83,7 @@ struct play_arg {
 };
 static struct play_arg s_play;
 
-static const char *ALARM_NAMES[ALARM_SOUND_COUNT] = {"Two-Tone", "Beep", "Bell", "Arpeggio"};
+static const char *ALARM_NAMES[ALARM_SOUND_COUNT] = {"Two-Tone", "Beep", "Bell", "Arpeggio", "Church Bell"};
 
 int alarm_audio_count(void) { return ALARM_SOUND_COUNT; }
 
@@ -108,7 +110,7 @@ static int16_t clip16(double v) {
     return (int16_t)v;
 }
 
-// Bake all four loops (once, at init): 1 s each at 22050 mono s16.
+// Bake all five loops (once, at init): 1 s each at 22050 mono s16.
 static void loop_gen_all(void) {
     const int fade = (int)(0.010 * RING_SAMPLE_RATE); // 10 ms attack/release
     const double amp = 0.5 * 32767.0;
@@ -203,6 +205,39 @@ static void loop_gen_all(void) {
             dst += n;
         }
     }
+
+    // 4: church bell — one deep inharmonic strike (the hourly church-bell
+    // rule's sound, ALARM_SOUND_CHURCH_BELL): the bell's partial ladder —
+    // the hum an octave below the strike tone, the strike tone (G3), the
+    // minor tierce, the perfect quint, the nominal and two upper
+    // partials — each partial with its own exponential decay (the higher
+    // ones die faster, as on a real bell). A 4 ms attack keeps the strike
+    // from ticking; the 25 ms release at the loop end damps the seam
+    // (the strike is still ~15% up at 1 s — a hard wrap would click).
+    {
+        const double f0 = 196.0; // the strike tone (G3): deep, yet audible on the small speaker
+        const double ratio[7] = {0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0};
+        const double a[7] = {0.70, 1.00, 0.50, 0.35, 0.60, 0.22, 0.15};
+        const double tau[7] = {0.60, 0.55, 0.40, 0.35, 0.30, 0.20, 0.15};
+        const double church_amp = 0.22 * 32767.0;        // the partials sum ~3.5; the 0.22 keeps the peak in range
+        const int atk = (int)(0.004 * RING_SAMPLE_RATE); // 4 ms attack
+        const int rel = (int)(0.025 * RING_SAMPLE_RATE); // 25 ms release
+        int16_t *dst = s_loops + 4 * LOOP_SAMPLES;
+        for (int i = 0; i < LOOP_SAMPLES; i++) {
+            double t = (double)i / (double)RING_SAMPLE_RATE;
+            double env = 1.0;
+            if (i < atk) {
+                env = (double)i / (double)atk;
+            } else if (i >= LOOP_SAMPLES - rel) {
+                env = (double)(LOOP_SAMPLES - i) / (double)rel;
+            }
+            double v = 0.0;
+            for (int p = 0; p < 7; p++) {
+                v += a[p] * sin(2.0 * M_PI * f0 * ratio[p] * t) * exp(-t / tau[p]);
+            }
+            dst[i] = clip16(v * church_amp * env);
+        }
+    }
 }
 
 /* The shared player: the ring (looping until s_stop, the 2.5 s ramp) and
@@ -225,8 +260,8 @@ static void play_task(void *arg) {
     }
     esp_codec_dev_set_out_vol(s_codec_dev, 0);
     if (s_play.is_ring) {
-        ESP_LOGI(TAG, "Alarm ring started (sound %d: %s, ramp %d ms -> vol %d)", s_selected,
-                 alarm_audio_name(s_selected), s_play.ramp_ms, s_play.vol_full);
+        ESP_LOGI(TAG, "Alarm ring started (sound %d: %s, ramp %d ms -> vol %d)", loop, alarm_audio_name(loop),
+                 s_play.ramp_ms, s_play.vol_full);
     } else {
         ESP_LOGI(TAG, "Alarm preview (sound %d: %s)", loop, alarm_audio_name(loop));
     }
@@ -321,7 +356,9 @@ void alarm_audio_init(void) {
              alarm_audio_name(s_selected));
 }
 
-void alarm_audio_ring_start(void) {
+void alarm_audio_ring_start(void) { alarm_audio_ring_start_for(s_selected); }
+
+void alarm_audio_ring_start_for(int id) {
     if (s_busy) {
         return;
     }
@@ -329,11 +366,14 @@ void alarm_audio_ring_start(void) {
         ESP_LOGW(TAG, "audio unavailable; the alarm stays display-only");
         return;
     }
+    if (id < 0 || id >= ALARM_SOUND_COUNT) {
+        id = s_selected; // an out-of-range ask falls back to the selection
+    }
     s_stop = false;
     s_busy = true;
     s_ringing = true;
     s_play = (struct play_arg){
-        .loop = s_selected, .looping = true, .is_ring = true, .ramp_ms = RING_RAMP_MS, .vol_full = RING_VOL_FULL};
+        .loop = id, .looping = true, .is_ring = true, .ramp_ms = RING_RAMP_MS, .vol_full = RING_VOL_FULL};
     if (xTaskCreate(play_task, "alarm_audio", 6144, NULL, 4, NULL) != pdPASS) {
         s_busy = false;
         s_ringing = false;

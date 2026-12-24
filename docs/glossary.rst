@@ -165,6 +165,9 @@ Project words
   Each input method is an operable panel in its own widget (:doc:`the round keyboard lab <keyboard-lab>`).
 - **Pomodoro**: a work timer that rings at a fixed interval, named after a tomato-shaped kitchen timer.
   The clock offers one next to the daily alarm (:doc:`using the clock <using-the-clock>`).
+- **Church bell**: the clock's hourly strike -- an alarm rule at minute zero of every hour
+  (``0 * * * *``) that rings the deep inharmonic church-bell loop, whichever sound the
+  alarm-sound picker holds (:doc:`the alarm rules <ui/settings-alarm>`).
 
 Words from the firmware
 ^^^^^^^^^^^^^^^^^^^^^^^

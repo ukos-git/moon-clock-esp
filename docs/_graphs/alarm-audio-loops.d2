@@ -1,14 +1,19 @@
-# The four baked loops, in full (companion to alarm-audio.d2).
+# The five baked loops, in full (companion to alarm-audio.d2).
 # loop_gen_all bakes them ONCE at boot into PSRAM — 1 s each, mono
-# s16 @22 050, 10 ms attack/release against clicks, 4 x 22 050 x 2 B =
-# 176 400 B total. 0 Two-Tone A5/E5 (880/659.26 Hz, 4x250 ms); 1 Beep —
+# s16 @22 050, 10 ms attack/release against clicks, 5 x 22 050 x 2 B =
+# 220 500 B total. 0 Two-Tone A5/E5 (880/659.26 Hz, 4x250 ms); 1 Beep —
 # 2 kHz square, 3x200 ms bursts; 2 Bell — 880 Hz + 1760/2640/3520
 # partials, exponential decay tau = 350 ms; 3 Arpeggio — C5-E5-G5-C6,
-# 4x250 ms. s_selected = settings_alarm_sound_id(); the sound screen
+# 4x250 ms; 4 Church Bell — a 196 Hz strike tone plus a seven-partial
+# inharmonic ladder (hum/tierce/quint/nominal + two uppers), each
+# partial with its own decay, 4 ms attack and a 25 ms release that
+# damps the loop seam — the loop the hourly church-bell rule rings
+# (ALARM_SOUND_CHURCH_BELL, alarm_audio_ring_start_for). s_selected =
+# settings_alarm_sound_id(); the sound screen
 # (screens.c) roller commit -> alarm_audio_select + save +
 # preview(sel), and the preview button re-plays the selection — ONE
 # PASS, 300 ms ramp, same player (s_busy makes ring-vs-preview
-# mutually exclusive). The knob's stub answers all four names as
+# mutually exclusive). The knob's stub answers all five names as
 # "Silent" (not fake chime names). Boot init itself: main.cpp,
 # AFTER settings_store_load; alarm_audio_init; the ES8311 just
 # joins the I2C bus the touch/IMU/RTC already run on (idempotent
@@ -19,7 +24,7 @@
 
 direction: down
 
-bake: "loop_gen_all bakes\nONCE at boot —\n176 400 B of\nPSRAM" {
+bake: "loop_gen_all bakes\nONCE at boot —\n220 500 B of\nPSRAM" {
   shape: document
   style: {fill: "#e8e8e4"; stroke: "#525252"; font-color: "#1e3f70"; stroke-width: 1}
 }
@@ -35,6 +40,9 @@ l2: "2 Bell — 880 Hz +\npartials, decay\nτ = 350 ms" {
 l3: "3 Arpeggio —\nC5-E5-G5-C6,\n4×250 ms" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
+l4: "4 Church Bell —\n196 Hz strike,\n7 inharmonic\npartials; the\nhourly rule rings\nit" {
+  style: {fill: "#e8ddf6"; stroke: "#7c3aed"; font-color: "#4c1d95"; stroke-width: 1}
+}
 sel: "s_selected from\nsettings; roller\ncommit saves +\npreviews" {
   style: {fill: "#f6f1e2"; stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1}
 }
@@ -43,4 +51,5 @@ bake  ->  l0 { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 l0  ->  l1 { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
 l1  ->  l2 { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
 l2  ->  l3 { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
+l3  ->  l4 { style: {stroke: "#8a8a8a"; stroke-width: 1; opacity: 0} }
 bake  ->  sel { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }

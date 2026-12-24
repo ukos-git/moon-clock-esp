@@ -1226,8 +1226,16 @@ void action_alarm_triggered(lv_event_t *e) {
     // volume ramp -- the S3 rings too, bench-verified with the Two-Tone
     // loop; only the knob is the codec-less silent board behind the stub).
     // The touch dismiss stops it in action_wake_screen (every dismiss path
-    // runs through there).
-    alarm_audio_ring_start();
+    // runs through there). The hourly church-bell rule rings the
+    // church-bell loop instead of the selected sound -- the bell option IS
+    // the sound. The trigger callback runs BEFORE the scheduler's
+    // reschedule on both boards' fire paths, so the kind read here is the
+    // kind that just fired.
+    if (clock_alarm_next_rule_kind() & ALARM_RULE_KIND_HOURLY) {
+        alarm_audio_ring_start_for(ALARM_SOUND_CHURCH_BELL);
+    } else {
+        alarm_audio_ring_start();
+    }
 
     // Mark the alarm screen as a wake-worthy state (like the sleep
     // screens): dismissing it (touch) is a wake event. (If the alarm

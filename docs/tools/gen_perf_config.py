@@ -473,14 +473,14 @@ if not re.search(r"#define SETTINGS_TIMEOUT_MIN_SEC 60", store) or \
    not re.search(r"#define SETTINGS_TIMEOUT_MAX_SEC 1800", store):
     raise SystemExit("the two timeouts' 60..1800 s clamp changed — the range "
                      "column states it")
-if not re.search(r"#define SETTINGS_ALARM_SOUND_MAX 4", store):
-    raise SystemExit("SETTINGS_ALARM_SOUND_MAX is no longer 4")
+if not re.search(r"#define SETTINGS_ALARM_SOUND_MAX 5", store):
+    raise SystemExit("SETTINGS_ALARM_SOUND_MAX is no longer 5")
 if not re.search(r'"display_rotation_deg", &v\) && v >= 0 && v <= 359', store):
     raise SystemExit("the rotation key's 0..359 parse clamp changed — the "
                      "range column states it")
 aa_h = _read("components/ui/alarm_audio.h")
-if not re.search(r"#define ALARM_SOUND_COUNT 4", aa_h):
-    raise SystemExit("alarm_audio.h's ALARM_SOUND_COUNT is no longer 4 — the "
+if not re.search(r"#define ALARM_SOUND_COUNT 5", aa_h):
+    raise SystemExit("alarm_audio.h's ALARM_SOUND_COUNT is no longer 5 — the "
                      "store's own copy of the range must equal it (the "
                      "range-twin comment)")
 
@@ -626,7 +626,7 @@ KEY_ROWS = [
      "· IANA name (clock_tz table)"),
     ("alarm_sound_id", "settings-alarm-sound", "const", True, True,
      f"screens.c:{line_of(WRITERS['alarm_sound_id'], 'alarm-sound commit')} "
-     "· < ALARM_SOUND_COUNT 4"),
+     "· < ALARM_SOUND_COUNT 5"),
     ("display_rotation_deg", "settings-display", "const", True, True,
      f"screens.c:{line_of(WRITERS['display_rotation_deg'], 'display-trim commit')} "
      "· clamp 0..359°"),

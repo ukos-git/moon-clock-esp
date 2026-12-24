@@ -24,6 +24,13 @@
     },
     {
       "id": 4,
+      "text": "Church bell (bell)",
+      "x": 103,
+      "y": 103,
+      "dir": "w"
+    },
+    {
+      "id": 5,
       "text": "Exit → hub",
       "x": 233,
       "y": 387,

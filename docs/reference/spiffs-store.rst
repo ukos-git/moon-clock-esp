@@ -143,7 +143,7 @@ A bad or missing value falls back to the Kconfig-seeded default, through an ``#i
      - IANA zone name (≤39 chars)
      - ``CONFIG_CLOCK_DEFAULT_TIMEZONE`` (``Europe/Berlin``)
    * - ``alarm_sound_id``
-     - 0..3
+     - 0..4
      - ``SETTINGS_ALARM_SOUND_DEFAULT`` (0, the two-tone)
    * - ``display_rotation_deg``
      - 0–359
@@ -197,7 +197,7 @@ The next save writes the name back.
 The alarm sound and the display rotation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``alarm_sound_id`` indexes the alarm audio table (``ALARM_SOUND_COUNT`` = 4 in ``components/ui/alarm_audio.h``).
+``alarm_sound_id`` indexes the alarm audio table (``ALARM_SOUND_COUNT`` = 5 in ``components/ui/alarm_audio.h``).
 The store keeps its own copy of the range, so the clock component does not depend on the UI component.
 
 ``display_rotation_deg`` is the wall-mount base angle.

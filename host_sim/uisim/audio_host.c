@@ -1,10 +1,10 @@
 /* audio_host.c -- the alarm-audio path of the Linux port (experimental).
  *
- * The device streams four baked ~1 s loops (components/ui/alarm_audio.c:
+ * The device streams five baked ~1 s loops (components/ui/alarm_audio.c:
  * I2S + ES8311 codec, mono s16 @22050) from a FreeRTOS player task. The
  * host has no codec and must not link the device's I2S file, so this file
  * MIRRORS the same synthesis (hand-kept in sync with loop_gen_all: the
- * four loops are pure tone maths, no device types) and hands the result
+ * five loops are pure tone maths, no device types) and hands the result
  * to a sound player instead of a codec: synthesize -> WAV in /tmp ->
  * spawn the player (aplay/paplay/pw-play; MOON_CLOCK_SOUND_CMD overrides
  * the whole command, %s is the WAV path). The card is the first NON-USB
@@ -21,7 +21,9 @@
  *
  * Ring shape on the host vs the device: the device loops the selected
  * sound until the touch dismisses (hard cap CONFIG_UI_ALARM_RING_MAX_MIN,
- * 30 min); the host writes the selected loop RING_LOOPS times into one
+ * 30 min; the hourly church-bell rule names its loop instead --
+ * sim_audio_ring_start_for mirrors alarm_audio_ring_start_for); the host
+ * writes the loop RING_LOOPS times into one
  * WAV (a 5-minute ring) and kills the player on dismiss -- a tap on the
  * glass is the host's dismiss (the device dismisses on touch too). After
  * the WAV ends the ring is over for that minute; it does not re-fire.
@@ -43,7 +45,7 @@
 
 #define AH_SAMPLE_RATE 22050
 #define AH_LOOP_SAMPLES (AH_SAMPLE_RATE * 1000 / 1000) /* 1 s, like the device */
-#define AH_LOOP_COUNT ALARM_SOUND_COUNT                /* 4 */
+#define AH_LOOP_COUNT ALARM_SOUND_COUNT                /* 5 (alarm_audio.h) */
 /* The host ring's length in loops (the device rings until dismissed, cap
  * 30 min; a 5-minute WAV is the host's approximation -- see the header). */
 #define AH_RING_LOOPS 300
@@ -63,7 +65,8 @@ static int16_t ah_clip16(double v) {
 
 /* The device's loop_gen_all, sample for sample (the fade/segment/burst
  * maths incl.): two-tone A5/E5, 2 kHz square bursts, the 880 Hz bell with
- * its partials, the C5-E5-G5-C6 arpeggio. */
+ * its partials, the C5-E5-G5-C6 arpeggio, the 196 Hz church bell with its
+ * inharmonic partial ladder. */
 static void ah_loop_gen_all(void) {
     const int fade = (int)(0.010 * AH_SAMPLE_RATE); // 10 ms attack/release
     const double amp = 0.5 * 32767.0;
@@ -156,6 +159,35 @@ static void ah_loop_gen_all(void) {
                 dst[i] = ah_clip16(sin(phase) * amp * env);
             }
             dst += n;
+        }
+    }
+
+    /* 4: church bell -- one deep inharmonic strike (the device's
+     * ALARM_SOUND_CHURCH_BELL, the hourly rule's sound): the hum/strike/
+     * tierce/quint/nominal + two upper partials, each with its own decay.
+     * 4 ms attack, 25 ms release at the loop end (mirrors the device). */
+    {
+        const double f0 = 196.0;
+        const double ratio[7] = {0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0};
+        const double a[7] = {0.70, 1.00, 0.50, 0.35, 0.60, 0.22, 0.15};
+        const double tau[7] = {0.60, 0.55, 0.40, 0.35, 0.30, 0.20, 0.15};
+        const double church_amp = 0.22 * 32767.0;
+        const int atk = (int)(0.004 * AH_SAMPLE_RATE);
+        const int rel = (int)(0.025 * AH_SAMPLE_RATE);
+        int16_t *dst = s_loops[4];
+        for (int i = 0; i < AH_LOOP_SAMPLES; i++) {
+            double t = (double)i / (double)AH_SAMPLE_RATE;
+            double env = 1.0;
+            if (i < atk) {
+                env = (double)i / (double)atk;
+            } else if (i >= AH_LOOP_SAMPLES - rel) {
+                env = (double)(AH_LOOP_SAMPLES - i) / (double)rel;
+            }
+            double v = 0.0;
+            for (int p = 0; p < 7; p++) {
+                v += a[p] * sin(2.0 * M_PI * f0 * ratio[p] * t) * exp(-t / tau[p]);
+            }
+            dst[i] = ah_clip16(v * church_amp * env);
         }
     }
 }
@@ -326,16 +358,24 @@ void sim_audio_preview(int id) {
         printf("[audio] no sound player (install alsa-utils or set MOON_CLOCK_SOUND_CMD)\n");
 }
 
-void sim_audio_ring_start(void) {
+void sim_audio_ring_start(void) { sim_audio_ring_start_for(alarm_audio_selected()); }
+
+/* Ring a NAMED loop (the device's alarm_audio_ring_start_for): the hourly
+ * church-bell fire passes ALARM_SOUND_CHURCH_BELL -- the bell option IS
+ * the sound, independent of the picker's standing choice. Out-of-range
+ * ids fall back to the selection, like the device. */
+void sim_audio_ring_start_for(int id) {
     if (!s_live || s_ring_pid > 0)
         return;
     if (s_preview_pid > 0)
         return;
+    if (id < 0 || id >= AH_LOOP_COUNT)
+        id = alarm_audio_selected();
     const char *wav = "/tmp/moon-clock-sound-ring.wav";
-    ah_write_wav(wav, alarm_audio_selected(), AH_RING_LOOPS, 2500, 75);
+    ah_write_wav(wav, id, AH_RING_LOOPS, 2500, 75);
     s_ring_pid = ah_spawn(wav);
     if (s_ring_pid > 0)
-        printf("[audio] ring started (sound %d, %d s)\n", alarm_audio_selected(), AH_RING_LOOPS);
+        printf("[audio] ring started (sound %d: %s, %d s)\n", id, alarm_audio_name(id), AH_RING_LOOPS);
     else
         printf("[audio] no sound player (install alsa-utils or set MOON_CLOCK_SOUND_CMD)\n");
 }

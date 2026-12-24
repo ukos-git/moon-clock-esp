@@ -64,6 +64,7 @@
 #include <X11/keysym.h>
 
 #include "actions.h"
+#include "alarm_audio.h"
 #include "clock.h"
 #include "clock_types.h"
 #include "clock_tz.h"
@@ -75,7 +76,7 @@
 #include "vars.h"
 
 /* ---- the alarm audio path (audio_host.c) -------------------------------
-   The device streams its four baked loops through the I2S codec; the host
+   The device streams its five baked loops through the I2S codec; the host
    mirrors the synthesis into a WAV and spawns a player (aplay on the first
    non-USB card -- the bench's analog out). Live-only: set_live(false)
    leaves the snapshots silent. Declared up here because drain_events
@@ -83,6 +84,7 @@
 extern void sim_audio_set_live(bool on);
 extern void sim_audio_preview(int id);
 extern void sim_audio_ring_start(void);
+extern void sim_audio_ring_start_for(int id);
 extern void sim_audio_ring_stop(void);
 extern bool sim_audio_ring_active(void);
 extern void sim_audio_poll(void);
@@ -799,19 +801,38 @@ static void clock_update(void) {
             ui_tick();
         }
     }
+    /* The hourly church bell (the device's "0 * * * *" rule): fire at the
+       top of every hour -- the church-bell loop rings, NOT the selected
+       sound (the bell option IS the sound; the device's fire path does
+       the same via clock_alarm_next_rule_kind). One fire per hour (the
+       key is the hour), a tap dismisses the ring. */
+    if ((clock_alarm_rule_types() & ALARM_RULE_KIND_HOURLY) && tmv.tm_min == 0) {
+        const int key = tmv.tm_hour;
+        static int s_bell_last_key = -1;
+        if (key != s_bell_last_key) {
+            s_bell_last_key = key;
+            printf("[audio] church bell fire (%02d:00)\n", tmv.tm_hour);
+            sim_audio_ring_start_for(ALARM_SOUND_CHURCH_BELL);
+            loadScreen(SCREEN_ID_ALARM);
+            ui_tick();
+        }
+    }
     /* The home's alarm line (prefix + next fire) recomputes when the
        minute turns or a rule changes -- the device's minute-tick path
        (refresh_alarm_display reads the scheduler's next fire, and the
-       pomodoro's next grid minute belongs to it). */
-    static int s_disp_key = -1, s_disp_pomo = -2, s_disp_fh = -1, s_disp_fm = -1, s_disp_mask = -1;
+       pomodoro's next grid minute and the bell's next full hour belong
+       to it). */
+    static int s_disp_key = -1, s_disp_pomo = -2, s_disp_fh = -1, s_disp_fm = -1, s_disp_mask = -1, s_disp_bell = -1;
     int fh = 0, fm = 0;
     uint8_t fmask = 0;
     const int has_fixed = (clock_alarm_get_fixed_rule(&fh, &fm, &fmask) == ESP_OK);
+    const int bell_on = (clock_alarm_rule_types() & ALARM_RULE_KIND_HOURLY) ? 1 : 0;
     const int dkey = tmv.tm_hour * 60 + tmv.tm_min;
-    if (dkey != s_disp_key || pomo != s_disp_pomo || (has_fixed ? fh : -1) != s_disp_fh ||
+    if (dkey != s_disp_key || pomo != s_disp_pomo || bell_on != s_disp_bell || (has_fixed ? fh : -1) != s_disp_fh ||
         (has_fixed ? fm : -1) != s_disp_fm || (has_fixed ? fmask : 0) != s_disp_mask) {
         s_disp_key = dkey;
         s_disp_pomo = pomo;
+        s_disp_bell = bell_on;
         s_disp_fh = has_fixed ? fh : -1;
         s_disp_fm = has_fixed ? fm : -1;
         s_disp_mask = has_fixed ? fmask : 0;
