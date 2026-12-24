@@ -290,6 +290,13 @@ static pid_t ah_spawn(const char *wav) {
     if (pid < 0)
         return -1;
     if (pid == 0) {
+        /* Own process group: ring_stop kills the GROUP, so the player
+           child dies with the shell -- the shell does not exec in place,
+           and a kill of the shell alone orphaned the player (the bench's
+           "the tone keeps ringing after the tap": the orphan held the
+           card, so every later ring failed with EBUSY while the orphan
+           played on). */
+        setpgid(0, 0);
         execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
         _exit(127);
     }
@@ -349,7 +356,7 @@ bool sim_audio_ring_active(void) {
 void sim_audio_ring_stop(void) {
     if (s_ring_pid <= 0)
         return;
-    kill(s_ring_pid, SIGTERM);
+    kill(-s_ring_pid, SIGTERM); /* the group: the shell AND its player */
     waitpid(s_ring_pid, NULL, 0);
     s_ring_pid = -1;
     printf("[audio] ring stopped (dismissed)\n");
