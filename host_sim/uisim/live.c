@@ -976,6 +976,11 @@ int main(int argc, char **argv) {
         usleep(8000); /* ~125 Hz: input-fast, CPU-cheap */
     }
 
+    /* The ring's player is a child: kill its group on the way out, or it
+       outlives the app and holds the sound card (the next ring then opens
+       with EBUSY while the orphan keeps ringing -- the bench saw exactly
+       that after a session restart). */
+    sim_audio_ring_stop();
     XCloseDisplay(s_dpy);
     return 0;
 }
