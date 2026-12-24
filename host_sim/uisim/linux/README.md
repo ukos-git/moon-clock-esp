@@ -37,6 +37,17 @@ How `live.c` maps the device's behaviour onto the host:
   (the panel is scaled + letterboxed inside the window under `--fill`) before
   the point reaches LVGL — feeding raw window coordinates is the "taps land in
   the wrong place" failure.
+- **Timezone**: the box's SYSTEM zone is the clock's zone. `live.c` resolves
+  the machine's default zone at every startup (`$TZ`, then the `/etc/localtime`
+  symlink target) and applies it over anything a previous session persisted, so
+  the glass always shows the machine's locality — a board carries its own
+  curated zone list because it has no OS timezone, but the kiosk glass sits on
+  a machine that does. An in-table zone goes through the settings store (the
+  curated POSIX rule + the observer city the moon viewport tilts with); an
+  out-of-table zone (`Etc/UTC`, a raw POSIX string) is applied raw through the
+  bake leg's `MOON_CLOCK_TZ_RAW` seam — the correct time, but the north-up
+  viewport, since no observer city exists for it. `--tz` (or the session's
+  `MOON_CLOCK_TZ`) overrides the system zone for a sitting, in-table or raw.
 - **Wifi tracking**: the live app tracks the box's real wifi connection — every
   10 s one probe command (`MOON_CLOCK_WIFI_CMD` overrides it for the bench, so
   both branches are testable without touching a live wifi stack) feeds the
@@ -53,9 +64,9 @@ How `live.c` maps the device's behaviour onto the host:
 - **Settings persistence**: with `MOON_CLOCK_SETTINGS_FILE` set (the session
   exports `~/.moon-clock-settings.ini`), every settings setter writes the set
   back and startup loads it, so a restarted kiosk keeps the user's choices;
-  snapshots never set it and keep the canned state. The session seeds `--tz` on
-  **first boot only** (no settings file yet) — after that the persisted choice
-  wins, or a hardcoded zone here would overwrite it every restart.
+  snapshots never set it and keep the canned state. The timezone is the one
+  exception: the box's system zone re-applies at every startup (above), so the
+  on-glass timezone picker is a per-sitting choice on the Linux app.
 - **Presentation**: LVGL's FULL-render front buffer (RGB565 — the device's
   one-atomic-whole-panel frame) is converted to the visual's packing (+
   bilinearly scaled when the window is larger than the panel) and `XPutImage`'d
@@ -64,17 +75,17 @@ How `live.c` maps the device's behaviour onto the host:
 - **Moon bake**: `stubs.c` bakes the current phase once at screen-create;
   `live.c` overrides the epoch with the boot time via `UISIM_EPOCH` (the
   snapshots keep their pinned 2026-10-28 epoch) and silences the per-second
-  stub log via `UISIM_QUIET`. An hourly re-bake (the device's TF hour cache) is
-  NOT ported: a 24/7 glass shows the phase its boot baked until the next
-  restart.
+  stub log via `UISIM_QUIET`. The hourly re-bake lands in the tick loop (the
+  bullet above).
 
 Run it by hand (any X display):
 
 ```bash
 host_sim/uisim/build.sh live            # 466 panel (the family default)
 host_sim/uisim/build.sh live --panel 720   # the P4 variant (needs the p4 bake)
-./host_sim/uisim/build/uisim-live --tz Europe/London          # 1:1 panel window
-./host_sim/uisim/build/uisim-live --fill --tz Europe/London   # kiosk: fit + letterbox
+./host_sim/uisim/build/uisim-live                    # 1:1 panel window, the system zone
+./host_sim/uisim/build/uisim-live --fill             # kiosk: fit + letterbox
+./host_sim/uisim/build/uisim-live --tz Europe/London # override the system zone
 ```
 
 `--scale K` forces the panel->window scale factor; `--body moon|mars` seeds the
@@ -214,16 +225,11 @@ sudo systemctl restart getty@tty1.service            # the console prompt comes 
 
 ## Known gaps (the experiment's edges)
 
-- **No hourly moon re-bake** — the phase is baked at boot (the device's TF hour
-  cache is not ported). A 24/7 glass drifts at ~0.5°/day of phase angle:
-  invisible, but it is a drift.
 - **No real WiFi/NTP** — the WiFi screens are the stub's canned AP list; the
   time is the host's system clock (the box's own NTP keeps it right; the
   clock's SNTP sync machine is not ported).
 - **No alarm ringing** — the alarm rules are stub state; there is no audio path
   (the box's sound card is deliberately untouched).
-- **Settings do not persist** — the stubs hold values in RAM (the device's
-  settings.txt job); a restart resets them.
 - **No sleep machine** — the light/deep-sleep screens are reachable only as
   snapshots' states; the host never sleeps, and the idle timers are stubs.
 - **Single-pointer input** — multi-touch is not mapped (the UI is

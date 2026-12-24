@@ -393,6 +393,12 @@ static void sim_settings_save(void) {
 }
 
 __attribute__((constructor)) static void sim_settings_load(void) {
+    /* Line-buffer stdout BEFORE the first printf of the process: the
+       kiosk session redirects stdout to a log file and every boot line
+       must land as it happens. A setvbuf after the stream already holds
+       buffered data is ignored by glibc (the kiosk log only ever landed
+       in 4 KB bursts until this line existed). */
+    setvbuf(stdout, NULL, _IOLBF, 0);
     const char *p = getenv("MOON_CLOCK_SETTINGS_FILE");
     if (!p)
         return;
@@ -579,8 +585,17 @@ static lv_obj_t *s_moon_img; /* the image object a re-bake repaints */
    boundary (the host shape of the device's TF hour cache): same geometry,
    same observer tilt, same buffers -- only the epoch differs. */
 static void sim_bake_moon(int64_t utc_epoch) {
-    clock_tz_apply_stored(); /* device posture: boot applies the
-                              * persisted zone (clock_sntp init) */
+    /* The live app's raw-zone seam: MOON_CLOCK_TZ_RAW (set by live.c for
+       a zone OUTSIDE the curated table -- a system zone like Etc/UTC, or
+       a raw POSIX --tz) applies it through clock_tz_apply_name's
+       out-of-table path (the zone as-is, no observer city, north-up
+       viewport). Snapshots never set it and keep the device posture:
+       boot applies the persisted zone (clock_sntp init). */
+    const char *raw_tz = getenv("MOON_CLOCK_TZ_RAW");
+    if (raw_tz && raw_tz[0])
+        clock_tz_apply_name(raw_tz);
+    else
+        clock_tz_apply_stored();
     moon_geom_t g;
 #if CONFIG_UI_MARS_ENABLE
     const int mars = strcmp(settings_body(), "mars") == 0;
