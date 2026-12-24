@@ -49,14 +49,19 @@ How `live.c` maps the device's behaviour onto the host:
   viewport, since no observer city exists for it. `--tz` (or the session's
   `MOON_CLOCK_TZ`) overrides the system zone for a sitting, in-table or raw.
 - **Wifi tracking**: the live app tracks the box's real wifi connection — every
-  10 s one probe command (`MOON_CLOCK_WIFI_CMD` overrides it for the bench, so
-  both branches are testable without touching a live wifi stack) feeds the
-  connection seam: `wifi_manager_is_connected()` drives the wifi screen's
-  indicator and the real SSID leads the settings list, and every transition is
-  logged (`[wifi] connected: <SSID>` / `[wifi] disconnected` — the kiosk log is
-  the tracking feed). The scan LIST stays the stub's canned five behind the
-  real SSID (a real scan needs privileges the kiosk should not hold), and the
-  transient wifi screen stays machine-only.
+  10 s one probe command feeds the connection seam:
+  `wifi_manager_is_connected()` drives the wifi screen's indicator and the real
+  SSID leads the settings list, and every transition is logged
+  (`[wifi] connected: <SSID>` / `[wifi] disconnected` — the kiosk log is the
+  tracking feed). The default probe tries the wifi stacks in order — nmcli's AP
+  table, iw's link state, `wpa_cli status` (networkd + wpa_supplicant boxes
+  whose ctrl socket the kiosk user may read), then a permission-free sysfs read
+  of each `wl*` carrier (state only, no SSID) — and `MOON_CLOCK_WIFI_CMD`
+  overrides the whole thing for the bench. On a box whose wpa ctrl socket
+  denies the kiosk user (the bench's), the indicator is real but the SSID is
+  not, so the scan LIST stays the stub's canned five; a real scan needs
+  privileges the kiosk should not hold, and the transient wifi screen stays
+  machine-only.
 - **Hourly moon re-bake**: the glass re-bakes the moon on every hour boundary
   (`moon_ui_bake_now` -> the stubs' bake leg), the host shape of the device's
   TF hour cache — a 24/7 glass no longer freezes on the boot-time phase. One

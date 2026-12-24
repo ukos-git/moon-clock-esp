@@ -460,8 +460,12 @@ static void drain_events(void) {
    stack), the result feeds the connection seam (stubs.c: the wifi
    screen's indicator + the real SSID leading the settings list) and every
    transition is logged -- the kiosk log (/tmp/moon-clock-live.log) is the
-   tracking feed. Default probe: nmcli's AP table first, then iw's link
-   state; whichever answers wins (the parser reads both shapes). */
+   tracking feed. Default probe chain (the branches answer in order and
+   the parser reads iw-shaped lines): nmcli's AP table (NetworkManager),
+   iw's link state, wpa_cli status mapped to the same shapes (networkd +
+   wpa_supplicant boxes whose ctrl socket the kiosk user may read), then
+   a last-resort sysfs read of each wl* carrier (permission-free state on
+   every stack -- no SSID, but the indicator is real). */
 
 extern void sim_wifi_set_state(bool connected, const char *ssid);
 
@@ -473,7 +477,14 @@ static void wifi_host_poll(void) {
     const char *cmd = getenv("MOON_CLOCK_WIFI_CMD");
     if (!cmd || !*cmd) {
         cmd = "nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | head -3; "
-              "iw dev 2>/dev/null | grep -E 'Connected to|Not connected|SSID:' | head -3";
+              "iw dev 2>/dev/null | grep -E 'Connected to|Not connected|SSID:' | head -3; "
+              "st=$(wpa_cli status 2>/dev/null | sed -n 's/^wpa_state=//p'); "
+              "if [ -n \"$st\" ]; then if [ \"$st\" = COMPLETED ]; then echo 'Connected to'; "
+              "else echo 'Not connected.'; fi; id=$(wpa_cli status 2>/dev/null | sed -n 's/^ssid=//p'); "
+              "[ -n \"$id\" ] && echo \"SSID: $id\"; fi; "
+              "for d in /sys/class/net/wl*; do [ -f \"$d/carrier\" ] || continue; "
+              "if [ \"$(cat \"$d/carrier\" 2>/dev/null)\" = 1 ]; then echo 'Connected to'; "
+              "else echo 'Not connected.'; fi; done";
     }
     char buf[256];
     bool connected = false;
