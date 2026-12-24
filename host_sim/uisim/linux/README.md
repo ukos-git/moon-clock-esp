@@ -61,10 +61,12 @@ How `live.c` maps the device's behaviour onto the host:
   denies the kiosk user (the bench's), the indicator is real (sysfs carrier)
   and the scan LIST is the box's real one: live.c runs `sudo -n wpa_cli scan`
   - `scan_results` under the bench's passwordless sudo and feeds the parsed
-    list into the stub seam; the canned five stay snapshot-only, and a scan
-    that cannot run shows the screen's NO APS FOUND placeholder rather than
-    dummies. `--scan` runs one scan at boot as the bench/test affordance. The
-    transient wifi screen stays machine-only.
+    list into the stub seam — one entry per SSID (a dual-band router answers
+    with two rows per network, 2.4 + 5 GHz; the stronger band's signal wins,
+    the list shows networks, not radios); the canned five stay snapshot-only,
+    and a scan that cannot run shows the screen's NO APS FOUND placeholder
+    rather than dummies. `--scan` runs one scan at boot as the bench/test
+    affordance. The transient wifi screen stays machine-only.
 - **Alarm audio**: the device streams its four baked loops through the I2S
   codec; the host mirrors the synthesis (`audio_host.c`, hand-kept in sync with
   `components/ui/alarm_audio.c`) into a WAV and spawns a player — `aplay` on
@@ -73,7 +75,9 @@ How `live.c` maps the device's behaviour onto the host:
   `MOON_CLOCK_SOUND_CMD` overriding the whole command. The settings screen's
   preview plays one sound; the stub's stored fixed rule fires the ring on its
   minute (a 5-minute WAV — the host's approximation of the device's
-  ring-until-dismissed) and a tap on the glass dismisses. Live-only: the
+  ring-until-dismissed) and a tap on the glass dismisses. The pomodoro's `*/N`
+  interval grid fires on the same path (every minute that is a multiple of N —
+  the device's 00:00-restarting grid, no per-arm state). Live-only: the
   snapshots never set the live flag and stay silent. `--sound N` plays one
   sound at boot as the bench/test affordance.
 - **Hourly moon re-bake**: the glass re-bakes the moon on every hour boundary

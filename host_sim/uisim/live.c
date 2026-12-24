@@ -678,12 +678,13 @@ static void wifi_scan_poll(void) {
                 continue; /* the header line */
             }
             char *tab = line;
+            int8_t r = -50;
             for (int field = 0; field < 2 && tab; field++) {
                 char *nx = strchr(tab, '\t');
                 if (!nx)
                     break;
                 if (field == 1)
-                    rssi_list[n] = (int8_t)strtol(tab + (nx - tab + 1), NULL, 10);
+                    r = (int8_t)strtol(nx + 1, NULL, 10);
                 tab = nx + 1;
             }
             /* ssid = the field after the 4th tab (flags may contain spaces) */
@@ -697,9 +698,25 @@ static void wifi_scan_poll(void) {
             if (tab) {
                 tab[strcspn(tab, "\r\n")] = 0;
                 if (tab[0]) {
-                    snprintf(ssid_list[n], 33, "%s", tab);
-                    ptrs[n] = ssid_list[n];
-                    n++;
+                    /* One entry per SSID: a dual-band router answers with
+                       two rows per network (2.4 + 5 GHz, two BSSIDs) and
+                       the list shows NETWORKS, not radios -- the stronger
+                       band's signal wins. */
+                    int dup = -1;
+                    for (int i = 0; i < n; i++)
+                        if (strcmp(ssid_list[i], tab) == 0) {
+                            dup = i;
+                            break;
+                        }
+                    if (dup >= 0) {
+                        if (r > rssi_list[dup])
+                            rssi_list[dup] = r;
+                    } else {
+                        snprintf(ssid_list[n], 33, "%s", tab);
+                        ptrs[n] = ssid_list[n];
+                        rssi_list[n] = r;
+                        n++;
+                    }
                 }
             }
         }
@@ -763,6 +780,24 @@ static void clock_update(void) {
         }
     } else {
         s_ring_fired_key = -1; /* no rule: nothing to fire, re-arm */
+    }
+    /* The pomodoro (the device's every-N-minutes interval rule): fire on
+       every minute that is a multiple of N -- the device's grid restarts
+       at 00:00, so the tick needs no per-arm state and a runtime change
+       of N takes effect at the next multiple. Same ring + alarm screen as
+       the fixed rule; a tap dismisses the ring, the next multiple still
+       fires. */
+    int pomo = clock_alarm_get_interval_rule();
+    if (pomo > 0 && pomo <= 1440) {
+        const int key = tmv.tm_hour * 60 + tmv.tm_min;
+        static int s_pomo_last_key = -1;
+        if (key != s_pomo_last_key && key % pomo == 0) {
+            s_pomo_last_key = key;
+            printf("[audio] pomodoro fire (every %d min)\n", pomo);
+            sim_audio_ring_start();
+            loadScreen(SCREEN_ID_ALARM);
+            ui_tick();
+        }
     }
 }
 

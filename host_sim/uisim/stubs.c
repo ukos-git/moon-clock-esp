@@ -500,7 +500,12 @@ void sim_wifi_feed_scan(const char *const *ssids, const int8_t *rssis, int n) {
         s_scan_n++;
     }
     s_scan_active = false;
-    printf("[stub] wifi scan feed: %d AP(s)\n", s_scan_n);
+    /* The kiosk log is the tracking feed: the list itself lands in it, so
+       a bench run can be checked without racing the temp files. */
+    printf("[stub] wifi scan feed: %d AP(s)", s_scan_n);
+    for (int i = 0; i < s_scan_n; i++)
+        printf(" %s(%d)", s_scan_list[i], s_scan_rssi[i]);
+    printf("\n");
 }
 
 void sim_wifi_set_state(bool connected, const char *ssid) {
