@@ -5,8 +5,9 @@
  * portable moon core, LVGL 9.6's SW renderer) running LIVE in an X11
  * window instead of writing PNGs:
  *
- *   - the wall clock is the SYSTEM clock (localtime in the stored tz,
- *     seeded by clock_tz_apply_stored at the bake), fed through the
+ *   - the wall clock is the SYSTEM clock (localtime in the stored tz —
+ *     seeded at startup from the box's own default zone, applied by
+ *     clock_tz_apply_stored at the bake), fed through the
  *     device's own path: action_clock_widget_label -> the HH:MM var,
  *     the seconds var, tick_user_widget_clock (the real odometer roll)
  *     and ui_tick (the seconds arc + the loaded screen's tick);
@@ -28,9 +29,9 @@
  *                     bilinearly scaled to fit (letterboxed on black);
  *           --scale K force the panel->window scale factor (default:
  *                     fit-the-screen under --fill, 1:1 otherwise);
- *           --tz      the stored timezone NAME (the stub's default is
- *                     the Kconfig default Europe/Berlin; the kiosk
- *                     session passes the bench's locality);
+ *           --tz      the stored timezone NAME — the explicit override;
+ *                     with no --tz the app follows the box's SYSTEM zone
+ *                     ($TZ, then the /etc/localtime symlink);
  *           --body    seed the rendered body before the bake (the sky
  *                     page's BODY roller default).
  * Escape or q quits; the window manager's close button quits; SIGTERM
@@ -40,11 +41,11 @@
  * The moon bake: stubs.c bakes the current phase ONCE at screen-create
  * (the snapshot determinism pin); live overrides the epoch with the
  * boot time via UISIM_EPOCH so the glass shows TODAY's phase, and
- * silences the per-second stub log via UISIM_QUIET. An hourly re-bake
- * (the device's TF hour cache) is NOT ported yet -- the phase drift
- * within one sitting is invisible, but a 24/7 glass re-bakes at the
- * next boot only.
+ * silences the per-second stub log via UISIM_QUIET. The hourly re-bake
+ * (the device's TF hour cache) lands in the tick loop: every hour
+ * boundary re-bakes at the new epoch.
  */
+#include <limits.h>
 #include <math.h>
 #include <signal.h>
 #include <stdint.h>
@@ -62,6 +63,7 @@
 #include "actions.h"
 #include "clock.h"
 #include "clock_types.h"
+#include "clock_tz.h"
 #include "lvgl.h"
 #include "moon_ui.h"
 #include "screens.h"
@@ -519,6 +521,37 @@ static void wifi_host_poll(void) {
     ui_tick(); /* recolour the indicator / re-seed the list where up */
 }
 
+/* ---- the box's default timezone ----------------------------------------
+   The Linux app follows the box's SYSTEM zone: a board carries its own
+   curated zone list because it has no OS timezone, but the kiosk glass
+   sits on a machine whose default zone IS the locality -- anything else
+   (a hardcoded bench city, a stale persisted choice) shows the wrong
+   time. Resolution order: $TZ, then the /etc/localtime symlink target
+   with its zoneinfo prefix stripped (the resolution glibc itself
+   follows). An in-table name goes through the settings store (the table
+   supplies the POSIX rule AND the observer city the moon viewport tilts
+   with); an out-of-table system zone (Etc/UTC, a raw POSIX string) goes
+   through the raw seam (MOON_CLOCK_TZ_RAW): the correct time, but the
+   north-up viewport -- no observer city exists for it. Returns a
+   malloc'd name, or NULL when nothing answers. */
+static char *system_tz_name(void) {
+    const char *env = getenv("TZ");
+    if (env && env[0])
+        return strdup(env);
+    char path[PATH_MAX];
+    ssize_t n = readlink("/etc/localtime", path, sizeof path - 1);
+    if (n <= 0)
+        return NULL;
+    path[n] = 0;
+    static const char *prefixes[] = {"/usr/share/zoneinfo/", "/usr/lib/zoneinfo/", "/usr/share/lib/zoneinfo/"};
+    for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); i++) {
+        size_t plen = strlen(prefixes[i]);
+        if (!strncmp(path, prefixes[i], plen))
+            return strdup(path + plen);
+    }
+    return NULL;
+}
+
 /* ---- the system clock through the device's own tick path -------------- */
 
 static void clock_update(void) {
@@ -578,6 +611,9 @@ int main(int argc, char **argv) {
     signal(SIGTERM, on_term);
     signal(SIGINT, on_term);
     signal(SIGPIPE, SIG_IGN);
+    /* stdout is already line-buffered: stubs.c's settings-load
+       constructor set it before its first printf (a setvbuf here would
+       be ignored -- the stream holds buffered data by now). */
 
     /* The live posture: the bake epoch is the boot time (the snapshots
        pin the stub's default), the stub's per-second chatter is off. */
@@ -585,8 +621,35 @@ int main(int argc, char **argv) {
     snprintf(ep, sizeof ep, "%lld", (long long)time(NULL));
     setenv("UISIM_EPOCH", ep, 1);
     setenv("UISIM_QUIET", "1", 1);
-    if (tz)
+    /* The timezone, before the bake (the bake leg applies the zone):
+       --tz is the explicit override; with no --tz the app follows the
+       box's SYSTEM zone (system_tz_name) so the glass shows the
+       machine's locality -- overriding any zone an older session
+       persisted (the retired first-boot seeding could pin a bench city
+       the box is not in). An IN-TABLE zone goes through the store
+       (clock_tz_apply_stored at the bake: the curated POSIX rule + the
+       observer city); an OUT-OF-TABLE zone (Etc/UTC, a raw POSIX
+       string) goes through the raw seam (MOON_CLOCK_TZ_RAW ->
+       clock_tz_apply_name's out-of-table path: the correct time, the
+       north-up viewport -- no observer city exists for it). */
+    if (!tz) {
+        char *sys_tz = system_tz_name();
+        if (sys_tz) {
+            if (clock_tz_index_of(sys_tz) >= 0) {
+                printf("[live] timezone: the system zone %s\n", sys_tz);
+                settings_set_timezone(sys_tz);
+            } else {
+                printf("[live] timezone: the system zone %s (not a curated zone; applied raw, north-up)\n", sys_tz);
+                setenv("MOON_CLOCK_TZ_RAW", sys_tz, 1);
+            }
+            free(sys_tz);
+        }
+    } else if (clock_tz_index_of(tz) >= 0) {
         settings_set_timezone(tz); /* before the bake: clock_tz_apply_stored reads it */
+    } else {
+        printf("[live] timezone: --tz %s (not a curated zone; applied raw, north-up)\n", tz);
+        setenv("MOON_CLOCK_TZ_RAW", tz, 1);
+    }
     if (body)
         settings_set_body(body); /* before create_screens bakes */
 
@@ -603,11 +666,7 @@ int main(int argc, char **argv) {
     lv_indev_set_type(s_indev, LV_INDEV_TYPE_POINTER);
     lv_indev_set_read_cb(s_indev, indev_read_cb);
 
-    setvbuf(stdout, NULL, _IOLBF, 0); /* line-buffered: the kiosk session
-                                         redirects the app's stdout to a log
-                                         file, and the boot lines should land
-                                         as they happen, not at exit */
-    create_screens();                 /* real device code: theme + all 17 screens */
+    create_screens(); /* real device code: theme + all 17 screens */
     /* The device's boot loads the home (airplane/modem-sleep) clock screen
        through the loadScreen choke point; create_screens only BUILDS.
        Without the load there is no active screen: LVGL renders nothing,

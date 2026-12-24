@@ -844,11 +844,12 @@ Presentation is LVGL's FULL-render front buffer converted to the visual's packin
 The moon bakes once at the boot epoch (``UISIM_EPOCH`` in ``stubs.c``; the snapshots keep their pinned epoch, and ``UISIM_QUIET`` silences the per-second stub log).
 The app also tracks the host's real wifi connection: a ten-second probe seam (``MOON_CLOCK_WIFI_CMD`` overrides the probe for the bench) feeds ``wifi_manager_is_connected()`` — the wifi screen's indicator — and leads the real SSID through the settings list, logging every transition; the scan list itself stays the stub's canned five.
 The glass re-bakes the moon on every hour boundary (``moon_ui_bake_now`` into the stubs' bake leg — the host shape of the device's TF hour cache), and with ``MOON_CLOCK_SETTINGS_FILE`` set by the session the settings setters persist across restarts; both seams are env-gated so the snapshots stay byte-identical.
+The clock's timezone follows the box's own default zone: ``live.c`` resolves it at every startup (``$TZ``, then the ``/etc/localtime`` symlink) and applies it over anything a previous session persisted — an in-table zone through the settings store (the device's curated ``clock_tz`` POSIX rule + the observer city the moon viewport tilts with), an out-of-table zone (``Etc/UTC``, a raw POSIX string) through a raw seam in the stubs' bake leg (the correct time, the north-up viewport); ``--tz`` / ``MOON_CLOCK_TZ`` overrides it, and the on-glass timezone picker is a per-sitting choice on the Linux app.
 
 Its kiosk deployment lives under ``host_sim/uisim/linux/`` — the runbook is that directory's ``README.md``.
 ``session.sh`` is the whole session (anti-blank ``xset`` + openbox + the app, nothing else), started by ``startx`` from the tty1 login: getty@tty1 autologs the kiosk user (``linux/getty-tty1-autologin.conf``) and the shell profile starts the session — the pattern that makes a USER X server work on Ubuntu, because a bare ``xinit`` unit dies with ``parse_vt_settings: Cannot open /dev/tty0`` (``/dev/tty0`` is 0620 root:tty) while ``startx`` inside a real login session passes Xorg ``vt1 -keeptty`` + an xauth cookie.
 The bench target is a private-network box: a 12.1" 800x600 IRTOUCH panel whose EDID the kernel mislabels but X reads fine; the box's Wi-Fi (its only uplink) and Docker containers are untouched by the install.
-Known gaps — no hourly moon re-bake, no real WiFi/NTP, no alarm audio, no settings persistence, no sleep machine — are listed in the README.
+Known gaps — no real WiFi/NTP, no alarm audio, no sleep machine — are listed in the README.
 
 The reader's theme under ``file://``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

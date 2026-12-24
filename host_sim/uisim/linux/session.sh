@@ -1,20 +1,21 @@
 #!/bin/bash
 # The moon-clock kiosk session (experimental Linux port): openbox + the
-# live clock app -- the ONLY X application, started by
-# moon-clock-kiosk.service via xinit on tty1. When the app exits (or
-# dies) the session ends and the unit restarts the whole stack.
+# live clock app -- the ONLY X application, started by the tty1 login
+# session (getty autologin + startx; see getty-tty1-autologin.conf).
+# When the app exits (or dies) the session ends and the login respawns
+# the whole stack.
 #
 # Overridable for the bench:
 #   MOON_CLOCK_APP  the uisim-live binary (default: the deploy checkout)
-#   MOON_CLOCK_TZ   the clock's stored timezone NAME (default: the
-#                   bench's locality, Europe/London)
+#   MOON_CLOCK_TZ   explicit timezone override, passed as --tz (default:
+#                   none -- the app follows the box's SYSTEM timezone,
+#                   resolved by live.c from $TZ / /etc/localtime)
 #   MOON_CLOCK_ARGS extra uisim-live args (default: --fill -- the panel
 #                   bilinearly scaled to the screen height, letterboxed;
 #                   drop --fill for the 1:1 panel-size window)
 set -u
 
 APP="${MOON_CLOCK_APP:-/home/matthias/moon-phase/host_sim/uisim/build/uisim-live}"
-TZ_NAME="${MOON_CLOCK_TZ:-Europe/London}"
 ARGS="${MOON_CLOCK_ARGS:---fill}"
 
 # The kiosk keeps the user's settings across restarts (the stubs.c
@@ -22,12 +23,13 @@ ARGS="${MOON_CLOCK_ARGS:---fill}"
 # untouched.
 export MOON_CLOCK_SETTINGS_FILE="${MOON_CLOCK_SETTINGS_FILE:-$HOME/.moon-clock-settings.ini}"
 
-# Seed the timezone on FIRST boot only (no settings file yet): after
-# that the user's persisted choice -- loaded by the app at startup --
-# must win. A hardcoded --tz here would overwrite it every restart and
-# undo the persistence.
-if [ ! -f "$MOON_CLOCK_SETTINGS_FILE" ]; then
-    ARGS="$ARGS --tz $TZ_NAME"
+# The clock follows the BOX's system timezone: live.c resolves the
+# system default zone at every startup ($TZ, then the /etc/localtime
+# symlink) and applies it over anything a previous session persisted, so
+# the glass always shows the machine's locality -- no seeding here, no
+# hardcoded bench city. MOON_CLOCK_TZ stays as the explicit override.
+if [ -n "${MOON_CLOCK_TZ:-}" ]; then
+    ARGS="$ARGS --tz $MOON_CLOCK_TZ"
 fi
 
 # The glass never blanks, never DPMS-suspends (the app draws its own
