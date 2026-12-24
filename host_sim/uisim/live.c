@@ -664,6 +664,9 @@ static void wifi_scan_poll(void) {
         return;
     static char ssid_list[SCAN_MAX][33];
     static int8_t rssi_list[SCAN_MAX];
+    const char *ptrs[SCAN_MAX]; /* the feed takes an array of POINTERS --
+                                   casting the row array would stride rows
+                                   at pointer size (the segfault this fixes) */
     int n = 0;
     FILE *f = fopen(s_scan_txt, "r");
     if (f) {
@@ -692,14 +695,17 @@ static void wifi_scan_poll(void) {
                 tab = nx + 1;
             }
             if (tab) {
-                line[strcspn(tab, "\r\n")] = 0;
-                if (tab[0])
-                    snprintf(ssid_list[n++], 33, "%s", tab);
+                tab[strcspn(tab, "\r\n")] = 0;
+                if (tab[0]) {
+                    snprintf(ssid_list[n], 33, "%s", tab);
+                    ptrs[n] = ssid_list[n];
+                    n++;
+                }
             }
         }
         fclose(f);
     }
-    sim_wifi_feed_scan((const char *const *)ssid_list, rssi_list, n);
+    sim_wifi_feed_scan(ptrs, rssi_list, n);
     s_scan_pending = false;
     unlink(s_scan_txt);
     unlink(s_scan_done);
