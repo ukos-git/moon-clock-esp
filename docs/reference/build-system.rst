@@ -849,7 +849,8 @@ The clock's timezone follows the box's own default zone: ``live.c`` resolves it 
 Its kiosk deployment lives under ``host_sim/uisim/linux/`` — the runbook is that directory's ``README.md``.
 ``session.sh`` is the whole session (anti-blank ``xset`` + openbox + the app, nothing else), started by ``startx`` from the tty1 login: getty@tty1 autologs the kiosk user (``linux/getty-tty1-autologin.conf``) and the shell profile starts the session — the pattern that makes a USER X server work on Ubuntu, because a bare ``xinit`` unit dies with ``parse_vt_settings: Cannot open /dev/tty0`` (``/dev/tty0`` is 0620 root:tty) while ``startx`` inside a real login session passes Xorg ``vt1 -keeptty`` + an xauth cookie.
 The bench target is a private-network box: a 12.1" 800x600 IRTOUCH panel whose EDID the kernel mislabels but X reads fine; the box's Wi-Fi (its only uplink) and Docker containers are untouched by the install.
-Known gaps — no real WiFi/NTP, no alarm audio, no sleep machine — are listed in the README.
+The alarm audio is ported too: ``audio_host.c`` mirrors the device's four-loop synthesis into a WAV and plays it through the first non-USB ALSA card (the bench's analog out), the ring firing on the stub's stored rule minute and a tap on the glass dismissing; the snapshots never set the live flag and stay silent.
+Known gaps — no real WiFi/NTP, no sleep machine — are listed in the README.
 
 The reader's theme under ``file://``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

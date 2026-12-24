@@ -62,6 +62,17 @@ How `live.c` maps the device's behaviour onto the host:
   not, so the scan LIST stays the stub's canned five; a real scan needs
   privileges the kiosk should not hold, and the transient wifi screen stays
   machine-only.
+- **Alarm audio**: the device streams its four baked loops through the I2S
+  codec; the host mirrors the synthesis (`audio_host.c`, hand-kept in sync with
+  `components/ui/alarm_audio.c`) into a WAV and spawns a player — `aplay` on
+  the first non-USB ALSA card (the bench's speakers hang off the onboard analog
+  out, while a USB adapter claims card 0), `paplay`/`pw-play` as fallbacks,
+  `MOON_CLOCK_SOUND_CMD` overriding the whole command. The settings screen's
+  preview plays one sound; the stub's stored fixed rule fires the ring on its
+  minute (a 5-minute WAV — the host's approximation of the device's
+  ring-until-dismissed) and a tap on the glass dismisses. Live-only: the
+  snapshots never set the live flag and stay silent. `--sound N` plays one
+  sound at boot as the bench/test affordance.
 - **Hourly moon re-bake**: the glass re-bakes the moon on every hour boundary
   (`moon_ui_bake_now` -> the stubs' bake leg), the host shape of the device's
   TF hour cache — a 24/7 glass no longer freezes on the boot-time phase. One
@@ -133,8 +144,11 @@ Facts about the bench box that the setup depends on:
 # xserver-xorg-core -- there is no separate modesetting package on noble)
 sudo apt-get install -y --no-install-recommends \
     xserver-xorg-core xserver-xorg-input-libinput xinit openbox \
-    x11-xserver-utils xfonts-base
+    x11-xserver-utils xfonts-base alsa-utils
 ```
+
+(`alsa-utils` is the alarm audio's player — `aplay`; the kiosk picks the first
+non-USB ALSA card, the bench's analog out.)
 
 ### Build inputs on a fresh checkout
 
@@ -233,8 +247,6 @@ sudo systemctl restart getty@tty1.service            # the console prompt comes 
 - **No real WiFi/NTP** — the WiFi screens are the stub's canned AP list; the
   time is the host's system clock (the box's own NTP keeps it right; the
   clock's SNTP sync machine is not ported).
-- **No alarm ringing** — the alarm rules are stub state; there is no audio path
-  (the box's sound card is deliberately untouched).
 - **No sleep machine** — the light/deep-sleep screens are reachable only as
   snapshots' states; the host never sleeps, and the idle timers are stubs.
 - **Single-pointer input** — multi-touch is not mapped (the UI is
