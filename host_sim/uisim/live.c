@@ -47,6 +47,7 @@
  * (the device's TF hour cache) lands in the tick loop: every hour
  * boundary re-bakes at the new epoch.
  */
+#include <dirent.h>
 #include <limits.h>
 #include <math.h>
 #include <signal.h>
@@ -492,6 +493,9 @@ static void drain_events(void) {
    every stack -- no SSID, but the indicator is real). */
 
 extern void sim_wifi_set_state(bool connected, const char *ssid);
+extern void sim_wifi_set_live(bool on);
+extern void sim_wifi_feed_scan(const char *const *ssids, const int8_t *rssis, int n);
+extern void (*sim_wifi_scan_cb)(void);
 
 static uint32_t s_wifi_next_poll_ms;
 static int s_wifi_last = -1; /* -1 unknown, 0 disconnected, 1 connected */
@@ -587,6 +591,120 @@ static char *system_tz_name(void) {
     return NULL;
 }
 
+/* ---- the real wifi scan (live only) ------------------------------------
+   The wifi screen's scan runs through the box's real stack: wpa_cli over
+   the ctrl socket, which the kiosk user cannot reach -- so the scan runs
+   under sudo -n (passwordless on the bench box) into a temp file and the
+   loop feeds the parsed list into the stub seam when the file lands. A
+   scan that cannot run (no sudo, no wl interface) feeds an EMPTY list and
+   the screen shows its NO APS FOUND placeholder -- never the stub's
+   canned five (those stay snapshot state). */
+#define SCAN_MAX 8
+static bool s_scan_pending = false;
+static uint32_t s_scan_start_ms = 0;
+static pid_t s_scan_pid = -1;
+static int s_scan_seq = 0;                   /* one temp-file pair per scan */
+static char s_scan_txt[64], s_scan_done[64]; /* the current scan's files */
+
+static void wifi_scan_request(void) {
+    char ifname[32] = "";
+    DIR *d = opendir("/sys/class/net");
+    struct dirent *de;
+    while (d && (de = readdir(d))) {
+        if (!strncmp(de->d_name, "wl", 2)) {
+            snprintf(ifname, sizeof ifname, "%s", de->d_name);
+            break;
+        }
+    }
+    if (d)
+        closedir(d);
+    if (!ifname[0]) {
+        sim_wifi_feed_scan(NULL, NULL, 0);
+        return;
+    }
+    snprintf(s_scan_txt, sizeof s_scan_txt, "/tmp/moon-clock-scan-%d.txt", ++s_scan_seq);
+    snprintf(s_scan_done, sizeof s_scan_done, "/tmp/moon-clock-scan-%d.done", s_scan_seq);
+    char cmd[320];
+    snprintf(cmd, sizeof cmd,
+             "sudo -n wpa_cli -i %s scan >/dev/null 2>&1; sleep 4; "
+             "sudo -n wpa_cli -i %s scan_results > %s 2>/dev/null; touch %s",
+             ifname, ifname, s_scan_txt, s_scan_done);
+    pid_t pid = fork();
+    if (pid < 0) {
+        sim_wifi_feed_scan(NULL, NULL, 0);
+        return;
+    }
+    if (pid == 0) {
+        execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
+        _exit(127);
+    }
+    /* A superseded scan's shell keeps writing to ITS OWN (old) paths and
+       is harmless; this request watches only the new pair. */
+    s_scan_pid = pid;
+    s_scan_pending = true;
+    s_scan_start_ms = mono_ms();
+    printf("[wifi] scan requested on %s\n", ifname);
+}
+
+/* Feed the parsed scan_results (bssid / frequency / signal / flags / ssid)
+   into the stub seam; give up after 15 s so the screen never hangs on
+   SCANNING. */
+static void wifi_scan_poll(void) {
+    if (s_scan_pid > 0) {
+        int st;
+        if (waitpid(s_scan_pid, &st, WNOHANG) == s_scan_pid)
+            s_scan_pid = -1;
+    }
+    if (!s_scan_pending)
+        return;
+    bool done = access(s_scan_done, F_OK) == 0;
+    if (!done && mono_ms() - s_scan_start_ms > 15000)
+        done = true;
+    if (!done)
+        return;
+    static char ssid_list[SCAN_MAX][33];
+    static int8_t rssi_list[SCAN_MAX];
+    int n = 0;
+    FILE *f = fopen(s_scan_txt, "r");
+    if (f) {
+        char line[256];
+        int first = 1;
+        while (fgets(line, sizeof line, f) && n < SCAN_MAX) {
+            if (first) {
+                first = 0;
+                continue; /* the header line */
+            }
+            char *tab = line;
+            for (int field = 0; field < 2 && tab; field++) {
+                char *nx = strchr(tab, '\t');
+                if (!nx)
+                    break;
+                if (field == 1)
+                    rssi_list[n] = (int8_t)strtol(tab + (nx - tab + 1), NULL, 10);
+                tab = nx + 1;
+            }
+            /* ssid = the field after the 4th tab (flags may contain spaces) */
+            tab = line;
+            for (int field = 0; field < 4 && tab; field++) {
+                char *nx = strchr(tab, '\t');
+                if (!nx)
+                    break;
+                tab = nx + 1;
+            }
+            if (tab) {
+                line[strcspn(tab, "\r\n")] = 0;
+                if (tab[0])
+                    snprintf(ssid_list[n++], 33, "%s", tab);
+            }
+        }
+        fclose(f);
+    }
+    sim_wifi_feed_scan((const char *const *)ssid_list, rssi_list, n);
+    s_scan_pending = false;
+    unlink(s_scan_txt);
+    unlink(s_scan_done);
+}
+
 /* ---- the system clock through the device's own tick path -------------- */
 
 static void clock_update(void) {
@@ -648,6 +766,7 @@ int main(int argc, char **argv) {
     const char *tz = NULL;
     const char *body = NULL;
     int sound = -1;
+    int do_scan = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--fill")) {
             fill = 1;
@@ -659,8 +778,11 @@ int main(int argc, char **argv) {
             body = argv[++i];
         } else if (!strcmp(argv[i], "--sound") && i + 1 < argc) {
             sound = atoi(argv[++i]); /* bench/test: play one sound once at boot */
+        } else if (!strcmp(argv[i], "--scan")) {
+            do_scan = 1; /* bench/test: run one real wifi scan at boot */
         } else {
-            fprintf(stderr, "usage: uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars] [--sound N]\n");
+            fprintf(stderr,
+                    "usage: uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars] [--sound N] [--scan]\n");
             return 2;
         }
     }
@@ -715,6 +837,12 @@ int main(int argc, char **argv) {
     sim_audio_set_live(true);
     if (sound >= 0)
         sim_audio_preview(sound);
+    /* The wifi port's live gate + scan trigger (the canned five stay
+       snapshot state; the glass lists the box's real scan). */
+    sim_wifi_set_live(true);
+    sim_wifi_scan_cb = wifi_scan_request;
+    if (do_scan)
+        wifi_scan_request();
 
     lv_init();
     /* The tick callback comes AFTER lv_init (the sim's rule: lv_init's
@@ -755,6 +883,7 @@ int main(int argc, char **argv) {
         drain_events();
         pump_input();     /* keep the indev state machine alive (the long-press aging) */
         sim_audio_poll(); /* reap a finished preview player */
+        wifi_scan_poll(); /* feed the wifi screen's scan when it lands */
         time_t now_sec = time(NULL);
         if (now_sec != last_sec) {
             last_sec = now_sec;
