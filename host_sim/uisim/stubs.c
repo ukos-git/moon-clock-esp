@@ -210,22 +210,82 @@ esp_err_t clock_alarm_deactivate_all(void) {
 
 /* The shared clock widget's attach refresh (screens.c) calls the real
    actions.c alarm-display update (scheduler cache -> the label + the
-   weekday-prefix vars). The stub replays it from the canned rule: a
-   scheduled fire reads its HH:MM + the canned "Mo" weekday prefix (the
-   Mon-Fri 12:35 rule, >24 h out on the sim clock), none reads "--:--" +
-   an empty prefix. */
+   weekday-prefix vars). The stub mirrors the device's refresh_alarm_display
+   from the stub's two rules: the pomodoro grid (the next multiple of N,
+   restarting at 00:00) and the fixed masked-weekday rule compete for the
+   line, the earlier fire shows; the weekday prefix only when the fire is
+   more than 24 h out, the hour drops its leading zero, no rule reads
+   "--:--" + an empty prefix. The live app re-runs this when the minute
+   turns or a rule changes (the device's minute-tick path). */
 void action_update_alarm_display(void *e) {
     (void)e;
-    char label[6];
-    if (s_alarm_mask) {
-        snprintf(label, sizeof(label), "%02d:%02d", s_alarm_h, s_alarm_m);
-        set_var_alarm_label(label);
-        set_var_alarm_prefix("Mo");
-    } else {
-        snprintf(label, sizeof(label), "--:--");
-        set_var_alarm_label(label);
+    char label[8];
+    clock_time_t now;
+    if (clock_get_time(&now) != ESP_OK) {
+        set_var_alarm_label("--:--");
         set_var_alarm_prefix("");
+        return;
     }
+    static const char *day_abbr[7] = {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"};
+    /* The stored digits as an epoch + weekday (the host's TZ is the
+       clock's, mktime/localtime round-trip them). */
+    struct tm t;
+    memset(&t, 0, sizeof t);
+    t.tm_year = now.year - 1900;
+    t.tm_mon = now.month - 1;
+    t.tm_mday = now.day;
+    t.tm_hour = now.hour;
+    t.tm_min = now.minute;
+    t.tm_sec = now.second;
+    t.tm_isdst = -1;
+    const time_t base = mktime(&t);
+    struct tm bt;
+    localtime_r(&base, &bt);
+    const long long now_s = (long long)bt.tm_hour * 3600 + bt.tm_min * 60 + bt.tm_sec;
+    long long next_off = -1; /* seconds until the next fire */
+    int next_wday = -1;
+    /* The pomodoro: the next multiple of N after now (the device's grid
+     * restarts at 00:00; a multiple past midnight lands on the next day). */
+    const int pomo = clock_alarm_get_interval_rule();
+    if (pomo > 0 && pomo <= 1440) {
+        const long long key = (long long)bt.tm_hour * 60 + bt.tm_min;
+        const long long k = (key / pomo + 1) * pomo;
+        next_off = (k >= 1440) ? (k - 1440 - key) * 60 + 86400 : (k - key) * 60;
+        next_wday = (bt.tm_wday + (next_off >= 86400 ? 1 : 0)) % 7;
+    }
+    /* The fixed rule: the next masked weekday at H:M, strictly after now
+     * (up to 8 days out). */
+    if (s_alarm_mask) {
+        for (int d = 0; d < 8; d++) {
+            const time_t cand = base + (time_t)d * 86400;
+            struct tm ct;
+            localtime_r(&cand, &ct);
+            if (!(s_alarm_mask & (1 << ct.tm_wday)) || ct.tm_hour != s_alarm_h || ct.tm_min != s_alarm_m)
+                continue;
+            const long long off = (long long)(cand - base);
+            if (off == 0)
+                continue; /* firing this very minute: the NEXT one shows */
+            if (next_off < 0 || off < next_off) {
+                next_off = off;
+                next_wday = ct.tm_wday;
+            }
+            break;
+        }
+    }
+    if (next_off < 0) {
+        set_var_alarm_label("--:--");
+        set_var_alarm_prefix("");
+        return;
+    }
+    const long long total = now_s + next_off;
+    snprintf(label, sizeof(label), "%d:%02d", (int)((total % 86400) / 3600), (int)((total % 3600) / 60));
+    set_var_alarm_label(label);
+    /* The device's prefix rule: the weekday abbreviation only when the
+       fire is more than a day out. */
+    if (next_off > 86400 && next_wday >= 0)
+        set_var_alarm_prefix(day_abbr[next_wday]);
+    else
+        set_var_alarm_prefix("");
 }
 
 /* The clock widget's label format rule (the real actions.c picks HH:MM,

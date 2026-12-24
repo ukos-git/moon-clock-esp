@@ -799,6 +799,24 @@ static void clock_update(void) {
             ui_tick();
         }
     }
+    /* The home's alarm line (prefix + next fire) recomputes when the
+       minute turns or a rule changes -- the device's minute-tick path
+       (refresh_alarm_display reads the scheduler's next fire, and the
+       pomodoro's next grid minute belongs to it). */
+    static int s_disp_key = -1, s_disp_pomo = -2, s_disp_fh = -1, s_disp_fm = -1, s_disp_mask = -1;
+    int fh = 0, fm = 0;
+    uint8_t fmask = 0;
+    const int has_fixed = (clock_alarm_get_fixed_rule(&fh, &fm, &fmask) == ESP_OK);
+    const int dkey = tmv.tm_hour * 60 + tmv.tm_min;
+    if (dkey != s_disp_key || pomo != s_disp_pomo || (has_fixed ? fh : -1) != s_disp_fh ||
+        (has_fixed ? fm : -1) != s_disp_fm || (has_fixed ? fmask : 0) != s_disp_mask) {
+        s_disp_key = dkey;
+        s_disp_pomo = pomo;
+        s_disp_fh = has_fixed ? fh : -1;
+        s_disp_fm = has_fixed ? fm : -1;
+        s_disp_mask = has_fixed ? fmask : 0;
+        action_update_alarm_display(NULL);
+    }
 }
 
 int main(int argc, char **argv) {
