@@ -75,6 +75,7 @@ static void event_handler_cb_modem_sleep_arc_clock_seconds_modem(lv_event_t *e) 
 #define GLYPH_WIFI "\xEF\x87\xAB"      /* U+F1EB */
 #define GLYPH_STOPWATCH "\xEF\x8B\xB2" /* U+F2F2 (was \xEF\xA7\xB2 = U+F9F2, absent -> a box) */
 #define GLYPH_ALARM "\xEF\x8D\x8E"     /* U+F34E */
+#define GLYPH_BELL "\xEF\x83\xB3"      /* U+F0F3 (the church-bell entry; the solid set -- all three boards) */
 #define GLYPH_CLOCK "\xEF\x80\x97"     /* U+F017 (manual time entry; the regular set -- all three boards) */
 #define GLYPH_GLOBE "\xEF\x82\xAC"     /* U+F0AC (timezone entry; the solid set -- both boards) */
 #define GLYPH_SPEAKER "\xEF\x80\xA8"   /* U+F028 (alarm-sound entry; the solid set -- both boards) */
@@ -851,17 +852,20 @@ static lv_obj_t *settings_sub_screen_prepare(lv_obj_t *obj, enum ScreensEnum exi
     return exit;
 }
 
-/* --- alarm settings: deactivate-all / pomodoro / real alarm ---------
+/* --- alarm settings: deactivate-all / pomodoro / church bell / real alarm ---------
  *
  * The large central alarm-clock is the master toggle: white while any
  * rule is loaded (clock_alarm_rule_types() != 0), the moon grey when
  * everything is off. A tap deactivates all rules (and disarms the RTC
- * alarm via the scheduler reload). The left stopwatch (pomodoro) and
- * right alarm-clock (real alarm) are the two mutually-exclusive
- * entries: activating one replaces the other's rule, so exactly one
- * kind of rule ever exists. */
+ * alarm via the scheduler reload). The left stopwatch (pomodoro), the
+ * top-left bell (church bell: ring at every full hour) and the right
+ * alarm-clock (real alarm) are the mutually-exclusive entries:
+ * activating one replaces the others' rule, so exactly one kind of rule
+ * ever exists. The bell entry is a DIRECT toggle (its rule has no
+ * parameters, so it gets no sub-screen): a tap arms "0 * * * *", a tap
+ * on the armed bell deactivates. */
 
-/* Re-read the scheduler and recolor the three glyphs. */
+/* Re-read the scheduler and recolor the four glyphs. */
 static void settings_alarm_screen_refresh(void) {
     if (!objects.settings_alarm_master) {
         return;
@@ -869,9 +873,14 @@ static void settings_alarm_screen_refresh(void) {
     uint8_t types = clock_alarm_rule_types();
     lv_obj_set_style_text_color(objects.settings_alarm_master, types ? SETTINGS_WHITE : SETTINGS_GREY,
                                 LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_color(objects.settings_alarm_pomodoro, types & 1 ? SETTINGS_WHITE : SETTINGS_GREY,
+    lv_obj_set_style_text_color(objects.settings_alarm_pomodoro,
+                                types & ALARM_RULE_KIND_INTERVAL ? SETTINGS_WHITE : SETTINGS_GREY,
                                 LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_color(objects.settings_alarm_clock, types & 2 ? SETTINGS_WHITE : SETTINGS_GREY,
+    lv_obj_set_style_text_color(objects.settings_alarm_bell,
+                                types & ALARM_RULE_KIND_HOURLY ? SETTINGS_WHITE : SETTINGS_GREY,
+                                LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(objects.settings_alarm_clock,
+                                types & ALARM_RULE_KIND_FIXED ? SETTINGS_WHITE : SETTINGS_GREY,
                                 LV_PART_MAIN | LV_STATE_DEFAULT);
 }
 
@@ -880,10 +889,29 @@ static void event_handler_cb_settings_alarm_master(lv_event_t *e) {
         return;
     }
     if (clock_alarm_rule_types() == 0) {
-        return; /* already off; re-arming goes through the two entries */
+        return; /* already off; re-arming goes through the entries */
     }
     esp_err_t r = clock_alarm_deactivate_all();
     ESP_LOGW("settings_alarm", "deactivate all -> %s", esp_err_to_name(r));
+    settings_alarm_screen_refresh();
+}
+
+/* The church-bell entry: a DIRECT toggle (no sub-screen -- the hourly
+ * rule has no parameters). A tap arms "0 * * * *" (replacing whatever
+ * rule is loaded, like the two entries below); a tap on the armed bell
+ * deactivates. The fire rings the church-bell loop regardless of the
+ * selected alarm sound (the bell option IS the sound). */
+static void event_handler_cb_settings_alarm_bell(lv_event_t *e) {
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) {
+        return;
+    }
+    esp_err_t r;
+    if (clock_alarm_rule_types() & ALARM_RULE_KIND_HOURLY) {
+        r = clock_alarm_deactivate_all(); /* the bell goes off */
+    } else {
+        r = clock_alarm_set_hourly_bell();
+    }
+    ESP_LOGW("settings_alarm", "church bell toggle -> %s", esp_err_to_name(r));
     settings_alarm_screen_refresh();
 }
 
@@ -957,8 +985,10 @@ void create_screen_settings_alarm() {
     lv_obj_add_flag(objects.settings_alarm_master, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(objects.settings_alarm_master, event_handler_cb_settings_alarm_master, LV_EVENT_CLICKED, 0);
 
-    /* Two entries at the diagonals (stopwatch = pomodoro, alarm-clock =
-     * real alarm), 96 px; colours set by the entry refresh. */
+    /* Three entries (stopwatch = pomodoro at the bottom-left diagonal,
+     * bell = church bell at the top-left diagonal next to it, alarm-clock
+     * = real alarm at the bottom-right), 96 px; colours set by the entry
+     * refresh. The bell is a direct toggle (no sub-screen). */
     const int32_t R = UI_PX(130);
     objects.settings_alarm_pomodoro = lv_label_create(obj);
     add_style_label_icon_solid(objects.settings_alarm_pomodoro);
@@ -968,6 +998,14 @@ void create_screen_settings_alarm() {
     lv_obj_add_flag(objects.settings_alarm_pomodoro, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(objects.settings_alarm_pomodoro, event_handler_cb_settings_alarm_entry, LV_EVENT_CLICKED,
                         (void *)(intptr_t)SCREEN_ID_SETTINGS_POMODORO);
+
+    objects.settings_alarm_bell = lv_label_create(obj);
+    add_style_label_icon_solid(objects.settings_alarm_bell);
+    lv_label_set_text(objects.settings_alarm_bell, GLYPH_BELL);
+    lv_obj_set_size(objects.settings_alarm_bell, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_align(objects.settings_alarm_bell, LV_ALIGN_CENTER, -R, -R);
+    lv_obj_add_flag(objects.settings_alarm_bell, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(objects.settings_alarm_bell, event_handler_cb_settings_alarm_bell, LV_EVENT_CLICKED, 0);
 
     objects.settings_alarm_clock = lv_label_create(obj);
     add_style_label_icon_regular(objects.settings_alarm_clock);
@@ -4397,7 +4435,7 @@ void create_screens() {
 static enum ScreensEnum s_dial_screen = SCREEN_ID_MODEM_SLEEP;
 static bool s_dial_dirty;       /* a step happened since entry/commit */
 static int s_dial_hub_focus;    /* 0..n-1 ring icons, n = central exit */
-static int s_dial_alarm_focus;  /* 0 master, 1 pomodoro, 2 alarm-clock */
+static int s_dial_alarm_focus;  /* 0 master, 1 pomodoro, 2 alarm-clock, 3 church bell */
 static int s_dial_roller_focus; /* 0/1 on the twin-roller screens */
 
 static void dial_ring(lv_obj_t *o, bool on) {
@@ -4431,13 +4469,17 @@ static lv_obj_t *dial_alarm_obj(int idx) {
         return objects.settings_alarm_master;
     case 1:
         return objects.settings_alarm_pomodoro;
-    default:
+    case 2:
         return objects.settings_alarm_clock;
+    case 3:
+        return objects.settings_alarm_bell;
+    default:
+        return NULL;
     }
 }
 
 static void dial_alarm_apply(void) {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         dial_ring(dial_alarm_obj(i), i == s_dial_alarm_focus);
     }
 }
@@ -4594,7 +4636,7 @@ void screens_dial_step(int dir) {
         break;
     }
     case SCREEN_ID_SETTINGS_ALARM:
-        s_dial_alarm_focus = (s_dial_alarm_focus + dir + 3) % 3;
+        s_dial_alarm_focus = (s_dial_alarm_focus + dir + 4) % 4;
         dial_alarm_apply();
         s_dial_dirty = true;
         break;

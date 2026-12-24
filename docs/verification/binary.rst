@@ -8,8 +8,8 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,759,936 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
-The P4 binary is 1,936,704 B against 9216 K (79 % free), and the knob's is 1,503,440 B against 4096 K (64 % free).
+Today the S3 binary is 1,765,424 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
+The P4 binary is 1,948,256 B against 9216 K (79 % free), and the knob's is 1,506,704 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
@@ -41,19 +41,19 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,759,936 B (0x1adac0)
+     - 1,765,424 B (0x1af030)
      - 2,097,152 B (2048 K)
-     - 337,728 B (16 %)
+     - 331,728 B (16 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,936,704 B (0x1d8d40)
+     - 1,948,256 B (0x1dba60)
      - 9,437,184 B (9216 K)
-     - 7,500,480 B (79 %)
+     - 7,488,928 B (79 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,503,440 B (0x16f0d0)
+     - 1,506,704 B (0x16fd90)
      - 4,194,304 B (4096 K)
-     - 2,690,864 B (64 %)
+     - 2,687,600 B (64 %)
 
 The S3's 16 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
@@ -68,7 +68,7 @@ The knob's 4096 K ceiling is twice the S3's.
 The knob links the same components minus the codecs and sensors, and its binary has never come close to that ceiling.
 
 The figure below puts the table and the S3's history side by side.
-On the left, the S3 fills 84 % of its partition, against 20 % for the P4 and 36 % for the knob.
+On the left, the S3 fills 84 % of its partition, against 21 % for the P4 and 36 % for the knob.
 On the right, the S3 binary breaks through the original 1392 KiB ceiling, the partition widens to 2048 K, and the family build grows to 84 % under it.
 
 .. figure:: ../_static/figs/binary_budget.png
@@ -334,13 +334,28 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               chunks (issue #8) and the boot
                                               sync skip; +2,928 B net; 17%
                                               under the ceiling
-   binary    1,737,264 B  (0x1a8230)  current (measured 2026-12-03, a
-                                              clean build against the
-                                              committed dependencies.lock,
-                                              matching CI) — the transient
-                                              WiFi screen hides the time;
+   binary    1,737,264 B  (0x1a8230)  the 2026-12-03 take (measured
+                                              2026-12-03, a clean build
+                                              against the committed
+                                              dependencies.lock, matching
+                                              CI) — the transient WiFi
+                                              screen hides the time;
                                               −16 B against the row above;
                                               17% under the ceiling
+   binary    1,765,424 B  (0x1af030)  current (measured 2026-12-24) — the
+                                              church-bell pass: the fifth
+                                              alarm loop (the deep
+                                              inharmonic strike the hourly
+                                              rule rings), the bell glyph
+                                              U+F0F3 into the three solid
+                                              font tiers, the hourly
+                                              "0 * * * *" rule kind in the
+                                              scheduler and its toggle
+                                              entry on the alarm rules
+                                              screen (+5,488 B net over the
+                                              table's 12-2x row — the glyph's
+                                              S3 raster and the loop/rule
+                                              code); 16% under the ceiling
 
 The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.

@@ -160,18 +160,27 @@ esp_err_t clock_get_time(clock_time_t *out) {
     return ESP_OK;
 }
 
-/* ---- alarm scheduler (canned rule state) ---- */
+/* ---- alarm scheduler (canned rule state) ----
+   The three rule kinds the device's alarm.txt can hold (interval /
+   fixed / hourly church bell). The device's writers REPLACE the whole
+   file, so exactly one kind ever exists; the setters below mirror that
+   (setting one clears the others) so the live app behaves like the
+   boards. The canned INITIAL state (pomo 45 + fixed 12:35) predates the
+   exclusivity and stays as the snapshots' frozen state. */
 
 static int s_pomo_minutes = 45; /* -1 = none */
 static int s_alarm_h = 12, s_alarm_m = 35;
 static uint8_t s_alarm_mask = 0x3E; /* Mon-Fri */
+static int s_bell = 0;              /* the hourly church-bell rule ("0 * * * *") */
 
 uint8_t clock_alarm_rule_types(void) {
     uint8_t t = 0;
     if (s_pomo_minutes > 0)
-        t |= 0x01;
+        t |= ALARM_RULE_KIND_INTERVAL;
     if (s_alarm_mask != 0x00)
-        t |= 0x02;
+        t |= ALARM_RULE_KIND_FIXED;
+    if (s_bell)
+        t |= ALARM_RULE_KIND_HOURLY;
     return t;
 }
 
@@ -186,6 +195,8 @@ esp_err_t clock_alarm_get_fixed_rule(int *hour, int *minute, uint8_t *dow_mask) 
 
 esp_err_t clock_alarm_set_pomodoro_interval(int minutes_total) {
     s_pomo_minutes = minutes_total;
+    s_alarm_mask = 0; /* the device's file replace: one kind at a time */
+    s_bell = 0;
     printf("[stub] set_pomodoro_interval %d\n", minutes_total);
     sim_settings_save();
     return ESP_OK;
@@ -195,7 +206,18 @@ esp_err_t clock_alarm_set_clock_alarm(int hour, int minute, uint8_t dow_mask) {
     s_alarm_h = hour;
     s_alarm_m = minute;
     s_alarm_mask = dow_mask;
+    s_pomo_minutes = -1;
+    s_bell = 0;
     printf("[stub] set_clock_alarm %02d:%02d mask 0x%02X\n", hour, minute, dow_mask);
+    sim_settings_save();
+    return ESP_OK;
+}
+
+esp_err_t clock_alarm_set_hourly_bell(void) {
+    s_bell = 1;
+    s_pomo_minutes = -1;
+    s_alarm_mask = 0;
+    printf("[stub] set_hourly_bell (0 * * * *)\n");
     sim_settings_save();
     return ESP_OK;
 }
@@ -203,6 +225,7 @@ esp_err_t clock_alarm_set_clock_alarm(int hour, int minute, uint8_t dow_mask) {
 esp_err_t clock_alarm_deactivate_all(void) {
     s_pomo_minutes = -1;
     s_alarm_mask = 0;
+    s_bell = 0;
     printf("[stub] deactivate_all\n");
     sim_settings_save();
     return ESP_OK;
@@ -211,12 +234,13 @@ esp_err_t clock_alarm_deactivate_all(void) {
 /* The shared clock widget's attach refresh (screens.c) calls the real
    actions.c alarm-display update (scheduler cache -> the label + the
    weekday-prefix vars). The stub mirrors the device's refresh_alarm_display
-   from the stub's two rules: the pomodoro grid (the next multiple of N,
-   restarting at 00:00) and the fixed masked-weekday rule compete for the
-   line, the earlier fire shows; the weekday prefix only when the fire is
-   more than 24 h out, the hour drops its leading zero, no rule reads
-   "--:--" + an empty prefix. The live app re-runs this when the minute
-   turns or a rule changes (the device's minute-tick path). */
+   from the stub's rules: the pomodoro grid (the next multiple of N,
+   restarting at 00:00), the fixed masked-weekday rule and the hourly
+   church bell (the next full hour) compete for the line, the earlier
+   fire shows; the weekday prefix only when the fire is more than 24 h
+   out, the hour drops its leading zero, no rule reads "--:--" + an
+   empty prefix. The live app re-runs this when the minute turns or a
+   rule changes (the device's minute-tick path). */
 void action_update_alarm_display(void *e) {
     (void)e;
     char label[8];
@@ -270,6 +294,19 @@ void action_update_alarm_display(void *e) {
                 next_wday = ct.tm_wday;
             }
             break;
+        }
+    }
+    /* The church bell: the next full hour (:00), strictly after now --
+     * exactly on the hour the fire is happening, so the NEXT one shows.
+     * Always < 24 h out: the weekday prefix never applies to it. */
+    if (s_bell) {
+        long long to_hour = (60 - bt.tm_min) % 60;
+        if (to_hour == 0)
+            to_hour = 60;
+        const long long off = to_hour * 60 - bt.tm_sec;
+        if (next_off < 0 || off < next_off) {
+            next_off = off;
+            next_wday = bt.tm_wday;
         }
     }
     if (next_off < 0) {
@@ -382,8 +419,8 @@ esp_err_t clock_alarm_scheduler_reload(void) { /* re-arm seam is a device
    stored id so the screen seeds + persists it like the device. The
    preview "plays" a stub line (no audio in the sim). */
 
-#define STUB_ALARM_SOUNDS 4
-static const char *STUB_ALARM_NAMES[STUB_ALARM_SOUNDS] = {"Two-Tone", "Beep", "Bell", "Arpeggio"};
+#define STUB_ALARM_SOUNDS 5
+static const char *STUB_ALARM_NAMES[STUB_ALARM_SOUNDS] = {"Two-Tone", "Beep", "Bell", "Arpeggio", "Church Bell"};
 static int s_alarm_sound = 0; /* the device default (two-tone) */
 
 int settings_alarm_sound_id(void) { return s_alarm_sound; }
@@ -447,6 +484,7 @@ static void sim_settings_save(void) {
     fprintf(f, "alarm_m=%d\n", s_alarm_m);
     fprintf(f, "alarm_mask=0x%02x\n", s_alarm_mask);
     fprintf(f, "pomo_minutes=%d\n", s_pomo_minutes);
+    fprintf(f, "bell=%d\n", s_bell);
     fprintf(f, "alarm_sound=%d\n", s_alarm_sound);
     fprintf(f, "display_rot_deg=%d\n", s_display_rot_deg);
     fclose(f);
@@ -493,6 +531,8 @@ __attribute__((constructor)) static void sim_settings_load(void) {
             s_alarm_mask = (uint8_t)strtoul(val, NULL, 0);
         else if (!strcmp(line, "pomo_minutes"))
             s_pomo_minutes = atoi(val);
+        else if (!strcmp(line, "bell"))
+            s_bell = atoi(val) != 0;
         else if (!strcmp(line, "alarm_sound"))
             s_alarm_sound = atoi(val);
         else if (!strcmp(line, "display_rot_deg"))

@@ -844,19 +844,22 @@ drained DMA, followed by ``esp_codec_dev_close``. The preview is the
 same machine with ``PREV_RAMP_MS`` (300) and exactly one pass; looping
 is the only thing the ring adds.
 
-The right chart draws the four baked loops as scores over one 1000 ms
+The right chart draws the five baked loops as scores over one 1000 ms
 lap, with frequencies and timings read from ``loop_gen_all``:
 
 - the alternating A5/E5 two-tone;
 - three 200 ms bursts of the 2 kHz square;
 - the 880 Hz bell, with four amplitude-weighted partials under a
   350 ms exponential decay;
-- the C5–E5–G5–C6 arpeggio.
+- the C5–E5–G5–C6 arpeggio;
+- the 196 Hz church-bell strike, with its seven-partial inharmonic
+  ladder (hum through the third upper partial, each with its own
+  decay) — the loop the hourly church-bell rule rings.
 
 They are baked
-once at init into 4 × 22 050 samples × 2 B = 172 KiB of PSRAM, as the
+once at init into 5 × 22 050 samples × 2 B = 430 KiB of PSRAM, as the
 boot log's own line says. On the knob the whole ladder collapses to
-silence: the same header, four "Silent" names, and no codec to open
+silence: the same header, five "Silent" names, and no codec to open
 (:doc:`the knob <../devices/knob>`). The generator is
 ``docs/tools/gen_perf_audio.py``. :doc:`The alarm screen
 <../ui/alarm>` sketches the state machine around it.
@@ -1834,7 +1837,7 @@ but **eight keys** in ``settings.txt``, every one written by a screen:
   ``deep_sleep_countdown_enable`` on the deep-sleep screen;
 - the timezone (``screens.c``);
 - the alarm sound (``screens.c``), whose range is asserted against
-  ``ALARM_SOUND_COUNT`` 4;
+  ``ALARM_SOUND_COUNT`` 5;
 - the display trim for the wall mount (``screens.c``), parsed and
   clamped to 0..359°, seeded from ``SETTINGS_DISPLAY_ROT_DEFAULT`` 0;
 - the rendered body (``screens.c``), ``moon`` or ``mars`` -- the sky
@@ -2370,8 +2373,9 @@ The same-face pairs scale as expected: the 48 SSID face costs 34.0 /
 The right chart of the figure below sets carried against asked, per
 face. The weekday face is
 **12 = 12**: the alphabet of "Mo-Fr", with nothing carried that the
-tables cannot spell. The solid icons are **8 = 8** (xmark + the five
-ring entries + stopwatch + the sleep-timer power-off). The 32 SSID face
+tables cannot spell. The solid icons are **9 = 9** (xmark + the five
+ring entries + stopwatch + the sleep-timer power-off + the church
+bell). The 32 SSID face
 holds its 88 register characters inside 95. The digits faces and the
 48 SSID face have no static stub, because their content is formatted
 at runtime (marked in italic).

@@ -7,11 +7,12 @@
  * CST9217 touch); both BSPs expose the same bring-up
  * (bsp_audio_codec_speaker_init, I2S mono 16-bit @22050). The public
  * functions: the alarm's ring control (start on the alarm fire, stop on
- * the touch dismiss) and the sound selection (four baked ~1 s loops; the
- * ring streams the selected one, the preview plays any of them once from
- * the settings screen). An init failure soft-fails like the IMU: the
- * alarm stays display-only and the selection screen still works (it just
- * remembers the choice).
+ * the touch dismiss) and the sound selection (five baked ~1 s loops; the
+ * ring streams the selected one -- or a named one, the hourly church-bell
+ * rule rings ALARM_SOUND_CHURCH_BELL -- and the preview plays any of them
+ * once from the settings screen). An init failure soft-fails like the IMU:
+ * the alarm stays display-only and the selection screen still works (it
+ * just remembers the choice).
  */
 
 #pragma once
@@ -22,7 +23,13 @@ extern "C" {
 
 /* The number of selectable alarm sounds (the settings store validates
  * the stored id against 0 .. ALARM_SOUND_COUNT-1). */
-#define ALARM_SOUND_COUNT 4
+#define ALARM_SOUND_COUNT 5
+
+/* The church-bell loop's id (the last sound): the hourly church-bell
+ * alarm rule rings THIS loop at every full hour regardless of the
+ * selected sound -- the bell option IS the sound (actions.c fire path);
+ * the sound picker also offers it like any other loop. */
+#define ALARM_SOUND_CHURCH_BELL 4
 
 /**
  * @brief Bring up the alarm audio path (I2S + ES8311 DAC + speaker amp)
@@ -41,6 +48,16 @@ void alarm_audio_init(void);
  * full level).
  */
 void alarm_audio_ring_start(void);
+
+/**
+ * @brief Start the ring with a NAMED loop (the hourly church-bell rule)
+ *
+ * Same shape as alarm_audio_ring_start; the named loop rings instead of
+ * the selected one (out-of-range ids fall back to the selection). The
+ * hourly bell fires this with ALARM_SOUND_CHURCH_BELL: the bell option
+ * IS the sound, independent of the picker's standing choice.
+ */
+void alarm_audio_ring_start_for(int id);
 
 /**
  * @brief Stop the ring — the touch snooze/dismiss

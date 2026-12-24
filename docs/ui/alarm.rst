@@ -17,7 +17,7 @@ Any touch dismisses the alarm.
 A dedicated input-device callback handles the touch, not the idle-wake path.
 The idle-wake path fires only while the clock is idle; a tap while awake would only reset the idle timer.
 
-The sound is one of the four loops in :csrc:`components/ui/alarm_audio.h`, played through the ES8311 codec and chosen on :doc:`settings-alarm-sound <settings-alarm-sound>`.
+The sound is one of the five loops in :csrc:`components/ui/alarm_audio.h`, played through the ES8311 codec and chosen on :doc:`settings-alarm-sound <settings-alarm-sound>` — with one exception: the :doc:`alarm rules <settings-alarm>` church-bell entry rings the church-bell loop (``ALARM_SOUND_CHURCH_BELL``) at every full hour whatever the standing selection is, because the bell option IS the sound (``alarm_audio_ring_start_for``, the loop picked from ``clock_alarm_next_rule_kind()`` at the fire).
 
 An alarm never rings forever.
 The ``UI_ALARM_RING_MAX_MIN`` hard cap (default 30 min, range 1–240) stops it, and the cap works in two layers:
@@ -102,34 +102,35 @@ The ring chain (ES8311)
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 The audio side of the ringing state is :csrc:`components/ui/alarm_audio.c`.
-It holds four baked loops in PSRAM (the external pseudo-static RAM), starts one short-lived player task per ring or preview, and streams over blocking I2S, which paces its own volume ramp.
+It holds five baked loops in PSRAM (the external pseudo-static RAM), starts one short-lived player task per ring or preview, and streams over blocking I2S, which paces its own volume ramp.
 
 The two AMOLED clocks have the codec and a speaker amplifier.
 The knob has neither: it answers the same header with silent no-ops (``components/knob_ui/knob_alarm_audio_stub.c``), so the shared :csrc:`actions.c` links on all three boards.
 Both init steps (opening the codec, allocating the loops) fail softly, like the IMU: on failure the alarm stays display-only and the sound selection still remembers its choice.
 
 The first figure seals the whole chain.
-Boot ``alarm_audio_init`` joins the ES8311 to the I2C bus that the touch, IMU and RTC already use, and bakes the four 1 s loops (176 400 B of PSRAM).
+Boot ``alarm_audio_init`` joins the ES8311 to the I2C bus that the touch, IMU and RTC already use, and bakes the five 1 s loops (220 500 B of PSRAM).
 An alarm starts one player task at a time; the fade-out is the task's own job, and the knob's silent stub closes the chain.
 
 .. figure:: ../_graphs/alarm-audio.svg
-   :alt: The alarm ring chain: boot init, the four PSRAM loops, a ring starting the player task, the task's own fade, and the knob's silent stub.
+   :alt: The alarm ring chain: boot init, the five PSRAM loops, a ring starting the player task, the task's own fade, and the knob's silent stub.
    :align: center
 
    Read top to bottom from boot init to the fade. Grey boxes open in the next two figures; the amber box is the soft-fail branch and the dashed box the knob's silent stub.
 
-The second figure opens the four loops:
+The second figure opens the five loops:
 
 - 0 Two-Tone A5/E5 (880/659.26 Hz, 4×250 ms);
 - 1 Beep (2 kHz square, 3×200 ms bursts);
 - 2 Bell (880 Hz plus 1760/2640/3520 partials, exponential decay τ = 350 ms);
-- 3 Arpeggio (C5-E5-G5-C6, 4×250 ms).
+- 3 Arpeggio (C5-E5-G5-C6, 4×250 ms);
+- 4 Church Bell (a 196 Hz strike tone plus a seven-partial inharmonic ladder — hum, tierce, quint, nominal and two upper partials — each with its own decay, τ 600 down to 150 ms; the loop the hourly church-bell rule rings).
 
-All are mono s16 at 22 050 Hz with 10 ms attack and release against clicks.
-The knob's stub reports all four names as "Silent".
+All are mono s16 at 22 050 Hz with 10 ms attack and release against clicks (the church bell uses a 4 ms attack and a 25 ms release that damps its loop seam).
+The knob's stub reports all five names as "Silent".
 
 .. figure:: ../_graphs/alarm-audio-loops.svg
-   :alt: The four baked loops: Two-Tone A5/E5, Beep at 2 kHz, Bell with partials, and Arpeggio C5-E5-G5-C6.
+   :alt: The five baked loops: Two-Tone A5/E5, Beep at 2 kHz, Bell with partials, Arpeggio C5-E5-G5-C6, and the Church Bell's inharmonic ladder.
    :align: center
 
    Read top to bottom: the boot bake, then one box per loop with its id, notes and timing; the amber box is the selection the roller commits.

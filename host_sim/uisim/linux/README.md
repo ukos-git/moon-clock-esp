@@ -67,7 +67,7 @@ How `live.c` maps the device's behaviour onto the host:
     and a scan that cannot run shows the screen's NO APS FOUND placeholder
     rather than dummies. `--scan` runs one scan at boot as the bench/test
     affordance. The transient wifi screen stays machine-only.
-- **Alarm audio**: the device streams its four baked loops through the I2S
+- **Alarm audio**: the device streams its five baked loops through the I2S
   codec; the host mirrors the synthesis (`audio_host.c`, hand-kept in sync with
   `components/ui/alarm_audio.c`) into a WAV and spawns a player — `aplay` on
   the first non-USB ALSA card (the bench's speakers hang off the onboard analog
@@ -77,9 +77,13 @@ How `live.c` maps the device's behaviour onto the host:
   minute (a 5-minute WAV — the host's approximation of the device's
   ring-until-dismissed) and a tap on the glass dismisses. The pomodoro's `*/N`
   interval grid fires on the same path (every minute that is a multiple of N —
-  the device's 00:00-restarting grid, no per-arm state). Live-only: the
-  snapshots never set the live flag and stay silent. `--sound N` plays one
-  sound at boot as the bench/test affordance.
+  the device's 00:00-restarting grid, no per-arm state). The hourly church bell
+  (`0 * * * *`) fires at the top of every hour and rings the church-bell loop
+  through `sim_audio_ring_start_for` — the bell option IS the sound, the
+  device's fire path picks the loop the same way off
+  `clock_alarm_next_rule_kind()`. Live-only: the snapshots never set the live
+  flag and stay silent. `--sound N` plays one sound at boot as the bench/test
+  affordance.
 - **Hourly moon re-bake**: the glass re-bakes the moon on every hour boundary
   (`moon_ui_bake_now` -> the stubs' bake leg), the host shape of the device's
   TF hour cache — a 24/7 glass no longer freezes on the boot-time phase. One

@@ -7,7 +7,7 @@
  * The shared actions.c calls the ring control on every alarm fire and
  * dismiss, and the settings sound screen (P3) calls the selection set --
  * all of it must LINK and run honestly on the knob: ring/preview are
- * silent no-ops, the four selectable sounds are all "Silent" (not fake
+ * silent no-ops, the five selectable sounds are all "Silent" (not fake
  * chime names), and the selection persists in-process so the settings
  * round-trip behaves.
  */
@@ -20,6 +20,8 @@ static int s_selected;
 void alarm_audio_init(void) {}
 
 void alarm_audio_ring_start(void) {}
+
+void alarm_audio_ring_start_for(int id) { (void)id; /* silent board: the hourly bell's named loop is a no-op too */ }
 
 void alarm_audio_ring_stop(void) {}
 

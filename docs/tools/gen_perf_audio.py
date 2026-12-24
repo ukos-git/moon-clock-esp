@@ -15,9 +15,9 @@ code's own comments):
   #define RING_SAMPLE_RATE 22050 / LOOP_MS 1000 / CHUNK_SAMPLES 1024
           RING_VOL_FULL 75 / RING_RAMP_MS 2500 / PREV_VOL_FULL 75 /
           PREV_RAMP_MS 300 / RING_FADE_STEP_MS 10      alarm_audio.c
-  #define ALARM_SOUND_COUNT 4                           alarm_audio.h
+  #define ALARM_SOUND_COUNT 5                           alarm_audio.h
   the stop fade's step: the ``vol -= 5`` of play_task's fade loop
-  ALARM_NAMES + the four loop_gen_all frequency arrays
+  ALARM_NAMES + the five loop_gen_all frequency arrays
   the codec curve: the RING_VOL_FULL comment's own "(0 -> -50 dB,
           100 -> 0 dB)" — the dB tick labels are that line, linear
   chunk duration 1024/22050 s and ring level spacing 2500/75 ms are
@@ -30,11 +30,11 @@ is computed from xTaskGetTickCount() exactly because the write is the
 metronome), the dashed "until touch" hold (one LOOP_MS lap per pass),
 the stop fade as its real -5-per-10 ms staircase, codec close; then
 the preview as the same machine with its parsed 300 ms ramp and
-exactly ONE pass. Right panel: the four loops as parsed scores over
+exactly ONE pass. Right panel: the five loops as parsed scores over
 one 1000 ms lap — frequencies and timings read out of loop_gen_all.
 
 Colours follow gen_perf_dim.py: blue = pure tones / ring, amber = the
-square beep, violet = the bell's partials, gray = the chunk ticks.
+square beep, violet = the bells' partials, gray = the chunk ticks.
 
 Run:  docs/.venv/bin/python docs/tools/gen_perf_audio.py
 """
@@ -109,8 +109,9 @@ def main() -> None:
     names = re.findall(r'"([^"]+)"', re.search(
         r"ALARM_NAMES\[ALARM_SOUND_COUNT\] = \{([^}]+)\}",
         _read(AUDIO_C)).group(1))
-    if len(names) != count:
-        raise SystemExit(f"ALARM_NAMES has {len(names)}, ALARM_SOUND_COUNT is {count}")
+    if len(names) != count or count != 5:
+        raise SystemExit(f"expected the five loops: ALARM_NAMES has {len(names)}, "
+                         f"ALARM_SOUND_COUNT is {count}")
 
     # The two DERIVED pacing constants — divisions of parsed values.
     chunk_ms = chunk / rate * 1000.0          # ~46.44 ms per blocking write
@@ -201,7 +202,7 @@ def main() -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # ---- (b) the four loops, parsed from loop_gen_all -------------------
+    # ---- (b) the five loops, parsed from loop_gen_all -------------------
     two = c_floats(AUDIO_C, r"const double freqs\[2\] = \{([^}]+)\}")
     beep_hz = float(re.search(r"2\.0 \* M_PI \* ([\d.]+) / \(double\)RING_SAMPLE_RATE",
                               _read(AUDIO_C)).group(1))
@@ -211,11 +212,17 @@ def main() -> None:
     bell_a = c_floats(AUDIO_C, r"const double a\[4\] = \{([^}]+)\}")
     bell_tau = float(re.search(r"const double tau = ([\d.]+)", _read(AUDIO_C)).group(1))
     arp = c_floats(AUDIO_C, r"const double freqs\[4\] = \{([^}]+)\}")
+    # the church bell's inharmonic ladder: strike tone + ratio/amplitude/
+    # decay per partial, straight out of the fifth loop_gen_all block
+    church_f0 = float(re.search(r"const double f0 = ([\d.]+)", _read(AUDIO_C)).group(1))
+    church_r = c_floats(AUDIO_C, r"const double ratio\[7\] = \{([^}]+)\}")
+    church_a = c_floats(AUDIO_C, r"const double a\[7\] = \{([^}]+)\}")
+    church_t = c_floats(AUDIO_C, r"const double tau\[7\] = \{([^}]+)\}")
 
     def hz(v):
         return f"{v:g}" if v == int(v) else f"{v:.1f}"
 
-    lanes = {names[0]: 0, names[1]: 1, names[2]: 2, names[3]: 3}
+    lanes = {names[0]: 0, names[1]: 1, names[2]: 2, names[3]: 3, names[4]: 4}
     seg = loop_ms / 4
     for h in range(4):  # two-tone: four 250 ms segments, alternating
         f = two[h & 1]
@@ -244,18 +251,30 @@ def main() -> None:
                  color=BLUE, alpha=0.45, edgecolor=BLUE)
         axb.text(h * seg + seg / 2, lanes[names[3]], f"{hz(f)}", ha="center",
                  va="center", fontsize=5.8, color=INK)
+    for p, (rt, a_, t_) in enumerate(zip(church_r, church_a, church_t)):
+        # church bell: seven inharmonic partials of the strike tone, each
+        # with its own decay — one thin bar per partial, amplitude-sorted
+        y = lanes[names[4]] + (p - 3) * 0.115
+        axb.barh(y, loop_ms, height=0.085, color=VIOLET,
+                 alpha=0.25 + 0.65 * a_, edgecolor=VIOLET, linewidth=0.4)
+    axb.text(6, lanes[names[4]],
+             f"{hz(church_f0)} Hz strike; partials ×{church_r[0]:g}–×{church_r[-1]:g}",
+             ha="left", va="center", fontsize=5.4, color=INK)
+    axb.text(loop_ms - 6, lanes[names[4]],
+             f"inharmonic, τ {church_t[0] * 1000:.0f}–{church_t[-1] * 1000:.0f} ms",
+             ha="right", va="center", fontsize=5.4, color=MUTED)
 
     axb.set_yticks(list(lanes.values()),
                    [f"{n}" for n in names], fontsize=6.8)
     axb.invert_yaxis()
-    axb.set_ylim(3.6, -0.6)
+    axb.set_ylim(4.6, -0.6)
     axb.set_xlim(0, loop_ms)
     axb.set_xticks([0, 250, 500, 750, 1000])
     axb.set_xlabel(f"one {loop_ms} ms lap (LOOP_MS), ms — frequencies and "
                    f"timings parsed from loop_gen_all;\nbaked ONCE at init, "
                    f"{count} loops × {rate * loop_ms // 1000} samples × 2 B "
                    f"= {psram_kib} KiB PSRAM")
-    axb.set_title("the four baked loops as scores (Hz labels are the parsed\n"
+    axb.set_title("the five baked loops as scores (Hz labels are the parsed\n"
                   "arrays; the whole 1 s passes the player streams verbatim)")
     axb.grid(axis="x", color=HAIR, linewidth=0.6)
     axb.set_axisbelow(True)

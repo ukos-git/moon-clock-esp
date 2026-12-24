@@ -32,10 +32,11 @@ static const char *TAG = "settings_store";
 #endif
 
 /* Alarm sound selection: the index into the alarm_audio sound table
- * (components/ui/alarm_audio.h's ALARM_SOUND_COUNT — 0..3, default 0,
- * the two-tone). The store keeps its own copy of the range so the
- * clock component does not depend on ui (ui already requires clock). */
-#define SETTINGS_ALARM_SOUND_MAX 4
+ * (components/ui/alarm_audio.h's ALARM_SOUND_COUNT — 0..4 incl. the
+ * church bell, default 0, the two-tone). The store keeps its own copy
+ * of the range so the clock component does not depend on ui (ui already
+ * requires clock); keep it in step with ALARM_SOUND_COUNT. */
+#define SETTINGS_ALARM_SOUND_MAX 5
 #define SETTINGS_ALARM_SOUND_DEFAULT 0
 
 /* Display base-orientation trim (the hub's rotate screen): whole degrees

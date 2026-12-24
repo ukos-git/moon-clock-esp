@@ -96,7 +96,7 @@ Elements
 
    * - 3
      - Alarm (clock, regular)
-     - The alarm rules screen (the master toggle and the two entries).
+     - The alarm rules screen (the master toggle and the three entries).
      - :doc:`settings-alarm <settings-alarm>`
 
    * - 4

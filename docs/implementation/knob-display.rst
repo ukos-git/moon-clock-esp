@@ -498,7 +498,7 @@ A guard makes a stray background tap inert: nothing commits unless a cursor move
      - step focus over the icons and the central exit (white glyph = focused, ring on the exit)
      - open the focused icon / exit to home
    * - Alarm screen
-     - step the three glyphs (master toggle, pomodoro, alarm clock) with a focus ring
+     - step the four glyphs (master toggle, pomodoro, alarm clock, church bell) with a focus ring
      - toggle / open through the native handlers
    * - Roller screens (pomodoro h/m, alarm time h/m, both sleep
        screens, timezone, alarm sound)

@@ -72,7 +72,8 @@ value when you let go.
      - What it sets
    * - Speaker
      - :doc:`The alarm sound <ui/settings-alarm-sound>`. Choose one of
-       four sounds; the clock plays a short preview.
+       five sounds (two-tone, beep, bell, arpeggio, church bell); the
+       clock plays a short preview.
    * - Alarm clock
      - :doc:`The alarm <ui/settings-alarm>` (see below).
    * - Outlined moon
@@ -143,7 +144,7 @@ designs.
 Setting an alarm
 ----------------
 
-Tap the **alarm clock** icon in the settings. The alarm screen has three
+Tap the **alarm clock** icon in the settings. The alarm screen has four
 round buttons:
 
 - the **large one in the middle** switches all alarms on or off. White
@@ -153,10 +154,14 @@ round buttons:
   on the arc at the top to choose the days, for example Monday to
   Friday;
 - the **one on the left** opens the interval timer, which rings every
-  so many hours and minutes (a "pomodoro" timer).
+  so many hours and minutes (a "pomodoro" timer);
+- the **bell at the top left** is the church bell: one tap arms it and
+  it rings at every full hour (the tap again turns it off). It has no
+  screen of its own -- there is nothing to set -- and when it rings it
+  plays the church-bell sound whatever sound you picked above.
 
-You can use either the daily alarm or the interval timer, not both:
-turning one on replaces the other.
+You can use the daily alarm, the interval timer or the church bell, but
+not two at once: turning one on replaces the others.
 
 When the alarm rings, touch the screen anywhere to stop it. If nobody
 does, it stops by itself after 30 minutes.
