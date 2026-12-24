@@ -476,6 +476,33 @@ static const ap_stub_t s_aps[] = {
 static bool s_wifi_connected = true;
 static char s_wifi_ssid[33];
 
+/* The live-port gate: the canned five are SNAPSHOT state (every docs
+   render shows them); the live app shows only the real scan feed live.c
+   supplies through sim_wifi_feed_scan, so the glass never lists dummy
+   networks. Snapshots never set the live flag. */
+static bool s_wifi_live = false;
+void sim_wifi_set_live(bool on) { s_wifi_live = on; }
+
+/* The real scan feed (live.c runs wpa_cli scan_results and hands the
+   list over); the scan trigger callback live.c installs on wifi_scan_begin. */
+#define STUB_SCAN_MAX 8
+static char s_scan_list[STUB_SCAN_MAX][33];
+static int8_t s_scan_rssi[STUB_SCAN_MAX];
+static int s_scan_n = 0;
+static bool s_scan_active = false;
+void (*sim_wifi_scan_cb)(void);
+
+void sim_wifi_feed_scan(const char *const *ssids, const int8_t *rssis, int n) {
+    s_scan_n = 0;
+    for (int i = 0; i < n && s_scan_n < STUB_SCAN_MAX; i++) {
+        snprintf(s_scan_list[s_scan_n], 33, "%s", ssids[i]);
+        s_scan_rssi[s_scan_n] = rssis ? rssis[i] : -50;
+        s_scan_n++;
+    }
+    s_scan_active = false;
+    printf("[stub] wifi scan feed: %d AP(s)\n", s_scan_n);
+}
+
 void sim_wifi_set_state(bool connected, const char *ssid) {
     s_wifi_connected = connected;
     snprintf(s_wifi_ssid, sizeof s_wifi_ssid, "%s", (ssid && connected) ? ssid : "");
@@ -483,16 +510,39 @@ void sim_wifi_set_state(bool connected, const char *ssid) {
 
 bool wifi_manager_is_connected(void) { return s_wifi_connected; }
 
-void wifi_scan_begin(void) { printf("[stub] wifi_scan_begin\n"); }
+void wifi_scan_begin(void) {
+    printf("[stub] wifi_scan_begin\n");
+    if (s_wifi_live) {
+        s_scan_active = true;
+        if (sim_wifi_scan_cb)
+            sim_wifi_scan_cb();
+    }
+}
 /* Snapshot hooks (like --clockprobe): UISIM_WIFI_SCANNING pins the scan
  * "in progress" so the tick renders the centred SCANNING placeholder;
  * UISIM_WIFI_NOAPS reports a COMPLETED scan with zero APs for the "NO
  * APS FOUND" placeholder. Unset (every docs render) = the usual
  * immediately-complete 5-AP scan. */
-bool wifi_scan_in_progress(void) { return getenv("UISIM_WIFI_SCANNING") != NULL; }
+bool wifi_scan_in_progress(void) {
+    if (getenv("UISIM_WIFI_SCANNING") != NULL)
+        return true;
+    return s_scan_active;
+}
 int wifi_scan_get_results(wifi_ap_info_t *out, int max) {
     if (getenv("UISIM_WIFI_NOAPS") != NULL) {
         return 0;
+    }
+    if (s_wifi_live) {
+        /* The live port: the real scan feed only -- never the canned
+           five (the glass must not list dummy networks). */
+        int n = 0;
+        for (int i = 0; i < s_scan_n && n < max; i++) {
+            snprintf(out[n].ssid, sizeof out[n].ssid, "%s", s_scan_list[i]);
+            out[n].rssi = s_scan_rssi[i];
+            out[n].auth = 3;
+            n++;
+        }
+        return n;
     }
     int n = 0;
     /* The live app's real SSID leads the list (the network the box is

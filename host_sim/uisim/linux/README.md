@@ -58,10 +58,13 @@ How `live.c` maps the device's behaviour onto the host:
   whose ctrl socket the kiosk user may read), then a permission-free sysfs read
   of each `wl*` carrier (state only, no SSID) — and `MOON_CLOCK_WIFI_CMD`
   overrides the whole thing for the bench. On a box whose wpa ctrl socket
-  denies the kiosk user (the bench's), the indicator is real but the SSID is
-  not, so the scan LIST stays the stub's canned five; a real scan needs
-  privileges the kiosk should not hold, and the transient wifi screen stays
-  machine-only.
+  denies the kiosk user (the bench's), the indicator is real (sysfs carrier)
+  and the scan LIST is the box's real one: live.c runs `sudo -n wpa_cli scan`
+  - `scan_results` under the bench's passwordless sudo and feeds the parsed
+    list into the stub seam; the canned five stay snapshot-only, and a scan
+    that cannot run shows the screen's NO APS FOUND placeholder rather than
+    dummies. `--scan` runs one scan at boot as the bench/test affordance. The
+    transient wifi screen stays machine-only.
 - **Alarm audio**: the device streams its four baked loops through the I2S
   codec; the host mirrors the synthesis (`audio_host.c`, hand-kept in sync with
   `components/ui/alarm_audio.c`) into a WAV and spawns a player — `aplay` on
