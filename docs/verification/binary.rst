@@ -8,8 +8,8 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,769,792 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
-The P4 binary is 1,957,584 B against 9216 K (79 % free), and the knob's is 1,509,776 B against 4096 K (64 % free).
+Today the S3 binary is 1,770,144 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
+The P4 binary is 1,958,096 B against 9216 K (79 % free), and the knob's is 1,510,160 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
@@ -41,17 +41,17 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,769,792 B (0x1b0140)
+     - 1,770,144 B (0x1b02a0)
      - 2,097,152 B (2048 K)
      - 327,360 B (16 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,957,584 B (0x1dded0)
+     - 1,958,096 B (0x1de0d0)
      - 9,437,184 B (9216 K)
      - 7,479,600 B (79 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,509,776 B (0x170990)
+     - 1,510,160 B (0x170b10)
      - 4,194,304 B (4096 K)
      - 2,684,528 B (64 %)
 
@@ -357,7 +357,7 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               table's 12-2x row — the glyph's
                                               S3 raster and the loop/rule
                                               code); 16% under the ceiling
-   binary    1,769,792 B  (0x1b0140)  current (measured 2026-12-25) — the
+   binary    1,769,792 B  (0x1b0140)  (measured 2026-12-25) — the
                                               auto-dismiss pass: the
                                               settings-alarm-auto screen
                                               (the hourglass entry + the
@@ -366,6 +366,20 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               bases and the host's dismiss
                                               fixes; +4,368 B net over the
                                               church-bell take; 16% under
+                                              the ceiling
+   binary    1,770,144 B  (0x1b02a0)  current (measured 2026-12-25) — the
+                                              app-sync pass: the alarm-loop
+                                              synthesis and the alarm-display
+                                              maths moved into SHARED units
+                                              (components/ui/alarm_audio_loops.c
+                                              and
+                                              components/clock/clock_alarm_display.c)
+                                              that the firmware and the
+                                              native app both compile, so
+                                              neither side can drift in the
+                                              loops or the next-fire maths
+                                              (+352 B net over the
+                                              auto-dismiss take); 16% under
                                               the ceiling
 
 The widening is the lesson of this log.

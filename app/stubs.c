@@ -22,6 +22,9 @@
 #include <string.h>
 #include <time.h>
 
+#include "alarm_audio.h"
+#include "alarm_audio_loops.h"
+#include "clock_alarm_display.h"
 #include "clock_alarm_scheduler.h"
 #include "clock_idle.h"
 #include "clock_types.h"
@@ -244,85 +247,43 @@ esp_err_t clock_alarm_deactivate_all(void) {
 void action_update_alarm_display(void *e) {
     (void)e;
     char label[8];
+    char prefix[4];
     clock_time_t now;
     if (clock_get_time(&now) != ESP_OK) {
         set_var_alarm_label("--:--");
         set_var_alarm_prefix("");
         return;
     }
-    static const char *day_abbr[7] = {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"};
-    /* The stored digits as an epoch + weekday (the host's TZ is the
-       clock's, mktime/localtime round-trip them). */
-    struct tm t;
-    memset(&t, 0, sizeof t);
-    t.tm_year = now.year - 1900;
-    t.tm_mon = now.month - 1;
-    t.tm_mday = now.day;
-    t.tm_hour = now.hour;
-    t.tm_min = now.minute;
-    t.tm_sec = now.second;
-    t.tm_isdst = -1;
-    const time_t base = mktime(&t);
-    struct tm bt;
-    localtime_r(&base, &bt);
-    const long long now_s = (long long)bt.tm_hour * 3600 + bt.tm_min * 60 + bt.tm_sec;
-    long long next_off = -1; /* seconds until the next fire */
-    int next_wday = -1;
-    /* The pomodoro: the next multiple of N after now (the device's grid
-     * restarts at 00:00; a multiple past midnight lands on the next day). */
-    const int pomo = clock_alarm_get_interval_rule();
-    if (pomo > 0 && pomo <= 1440) {
-        const long long key = (long long)bt.tm_hour * 60 + bt.tm_min;
-        const long long k = (key / pomo + 1) * pomo;
-        next_off = (k >= 1440) ? (k - 1440 - key) * 60 + 86400 : (k - key) * 60;
-        next_wday = (bt.tm_wday + (next_off >= 86400 ? 1 : 0)) % 7;
-    }
-    /* The fixed rule: the next masked weekday at H:M, strictly after now
-     * (up to 8 days out). */
-    if (s_alarm_mask) {
-        for (int d = 0; d < 8; d++) {
-            const time_t cand = base + (time_t)d * 86400;
-            struct tm ct;
-            localtime_r(&cand, &ct);
-            if (!(s_alarm_mask & (1 << ct.tm_wday)) || ct.tm_hour != s_alarm_h || ct.tm_min != s_alarm_m)
-                continue;
-            const long long off = (long long)(cand - base);
-            if (off == 0)
-                continue; /* firing this very minute: the NEXT one shows */
-            if (next_off < 0 || off < next_off) {
-                next_off = off;
-                next_wday = ct.tm_wday;
-            }
-            break;
+    /* The SHARED display unit (components/clock/clock_alarm_display.c)
+     * formats the line and owns both next-fire models -- the pomodoro grid
+     * and the masked-weekday search -- so this mirror cannot drift from
+     * the device's refresh path in the maths (the hand-kept version here
+     * once shipped a canned "Mo 12:35" while the device computed). The
+     * earlier of the two fires shows, like the device scheduler. */
+    long long off_p = -1, off_f = -1;
+    int w_p = -1, w_f = -1;
+    const bool hp = clock_alarm_next_pomodoro(&now, clock_alarm_get_interval_rule(), &off_p, &w_p);
+    const bool hf = clock_alarm_next_weekday(&now, s_alarm_h, s_alarm_m, s_alarm_mask, &off_f, &w_f);
+    long long off = -1;
+    int wday = -1;
+    if (hp && hf) {
+        if (off_p <= off_f) {
+            off = off_p;
+            wday = w_p;
+        } else {
+            off = off_f;
+            wday = w_f;
         }
+    } else if (hp) {
+        off = off_p;
+        wday = w_p;
+    } else if (hf) {
+        off = off_f;
+        wday = w_f;
     }
-    /* The church bell: the next full hour (:00), strictly after now --
-     * exactly on the hour the fire is happening, so the NEXT one shows.
-     * Always < 24 h out: the weekday prefix never applies to it. */
-    if (s_bell) {
-        long long to_hour = (60 - bt.tm_min) % 60;
-        if (to_hour == 0)
-            to_hour = 60;
-        const long long off = to_hour * 60 - bt.tm_sec;
-        if (next_off < 0 || off < next_off) {
-            next_off = off;
-            next_wday = bt.tm_wday;
-        }
-    }
-    if (next_off < 0) {
-        set_var_alarm_label("--:--");
-        set_var_alarm_prefix("");
-        return;
-    }
-    const long long total = now_s + next_off;
-    snprintf(label, sizeof(label), "%d:%02d", (int)((total % 86400) / 3600), (int)((total % 3600) / 60));
+    clock_alarm_display_format(&now, off, wday, off >= 0, label, sizeof label, prefix, sizeof prefix);
     set_var_alarm_label(label);
-    /* The device's prefix rule: the weekday abbreviation only when the
-       fire is more than a day out. */
-    if (next_off > 86400 && next_wday >= 0)
-        set_var_alarm_prefix(day_abbr[next_wday]);
-    else
-        set_var_alarm_prefix("");
+    set_var_alarm_prefix(prefix);
 }
 
 /* The clock widget's label format rule (the real actions.c picks HH:MM,
@@ -419,8 +380,6 @@ esp_err_t clock_alarm_scheduler_reload(void) { /* re-arm seam is a device
    stored id so the screen seeds + persists it like the device. The
    preview "plays" a stub line (no audio in the sim). */
 
-#define STUB_ALARM_SOUNDS 5
-static const char *STUB_ALARM_NAMES[STUB_ALARM_SOUNDS] = {"Two-Tone", "Beep", "Bell", "Arpeggio", "Church Bell"};
 static int s_alarm_sound = 0; /* the device default (two-tone) */
 
 int settings_alarm_sound_id(void) { return s_alarm_sound; }
@@ -432,18 +391,18 @@ static int s_alarm_auto_sec = 1800;
 
 int settings_alarm_auto_dismiss_sec(void) { return s_alarm_auto_sec; }
 void settings_set_alarm_sound_id(int id) {
-    if (id < 0 || id >= STUB_ALARM_SOUNDS)
+    if (id < 0 || id >= ALARM_SOUND_COUNT)
         return;
     s_alarm_sound = id;
     sim_settings_save();
 }
 
-int alarm_audio_count(void) { return STUB_ALARM_SOUNDS; }
+int alarm_audio_count(void) { return ALARM_SOUND_COUNT; }
 
 const char *alarm_audio_name(int id) {
-    if (id < 0 || id >= STUB_ALARM_SOUNDS)
+    if (id < 0 || id >= ALARM_SOUND_COUNT)
         return NULL;
-    return STUB_ALARM_NAMES[id];
+    return alarm_audio_names[id];
 }
 
 void settings_set_alarm_auto_dismiss_sec(int sec) {
@@ -565,7 +524,7 @@ void action_orientation_set_user_base_deg(int deg) { printf("[stub] orientation 
 extern void sim_audio_preview(int id);
 
 void alarm_audio_preview(int id) {
-    if (id < 0 || id >= STUB_ALARM_SOUNDS)
+    if (id < 0 || id >= ALARM_SOUND_COUNT)
         return;
     printf("[stub] preview sound %d (%s)\n", id, alarm_audio_name(id));
     sim_audio_preview(id); /* the Linux port's audio path (audio_host.c;

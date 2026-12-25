@@ -41,19 +41,20 @@
 #include "freertos/task.h"
 
 #include "alarm_audio.h"
+#include "alarm_audio_loops.h"
 #include "settings_store.h"
 
 static const char *TAG = "alarm_audio";
 
-#define RING_SAMPLE_RATE 22050                           // the BSP's bsp_audio_init default (mono 16-bit)
-#define LOOP_MS 1000                                     // one loop of any sound
-#define LOOP_SAMPLES (RING_SAMPLE_RATE * LOOP_MS / 1000) // 22050
-#define CHUNK_SAMPLES 1024                               // ~47 ms of audio per blocking write
-#define RING_VOL_FULL 75                                 // of 100 (the default curve: 0 -> -50 dB, 100 -> 0 dB)
-#define RING_RAMP_MS 2500                                // the ring's gradual volume ramp (0 -> full)
-#define PREV_VOL_FULL 75                                 // the preview's full level
-#define PREV_RAMP_MS 300                                 // the preview's short ramp
-#define RING_FADE_STEP_MS 10                             // the stop fade-out granularity (~150 ms total)
+#define RING_SAMPLE_RATE ALARM_LOOP_SAMPLE_RATE // shared source: components/ui/alarm_audio_loops.h
+#define LOOP_MS ALARM_LOOP_MS
+#define LOOP_SAMPLES ALARM_LOOP_SAMPLES
+#define CHUNK_SAMPLES 1024   // ~47 ms of audio per blocking write
+#define RING_VOL_FULL 75     // of 100 (the default curve: 0 -> -50 dB, 100 -> 0 dB)
+#define RING_RAMP_MS 2500    // the ring's gradual volume ramp (0 -> full)
+#define PREV_VOL_FULL 75     // the preview's full level
+#define PREV_RAMP_MS 300     // the preview's short ramp
+#define RING_FADE_STEP_MS 10 // the stop fade-out granularity (~150 ms total)
 /* The hard ring cap (user decision 2026-11-16: "the alarm should not
  * fire longer than 30min"): the play_task breaks on its OWN elapsed
  * deadline, so the audio stops unconditionally -- even while the UI
@@ -83,15 +84,13 @@ struct play_arg {
 };
 static struct play_arg s_play;
 
-static const char *ALARM_NAMES[ALARM_SOUND_COUNT] = {"Two-Tone", "Beep", "Bell", "Arpeggio", "Church Bell"};
-
 int alarm_audio_count(void) { return ALARM_SOUND_COUNT; }
 
 const char *alarm_audio_name(int id) {
     if (id < 0 || id >= ALARM_SOUND_COUNT) {
         return NULL;
     }
-    return ALARM_NAMES[id];
+    return alarm_audio_names[id];
 }
 
 void alarm_audio_select(int id) {
@@ -101,144 +100,6 @@ void alarm_audio_select(int id) {
 }
 
 int alarm_audio_selected(void) { return s_selected; }
-
-static int16_t clip16(double v) {
-    if (v > 32767.0)
-        return 32767;
-    if (v < -32767.0)
-        return -32767;
-    return (int16_t)v;
-}
-
-// Bake all five loops (once, at init): 1 s each at 22050 mono s16.
-static void loop_gen_all(void) {
-    const int fade = (int)(0.010 * RING_SAMPLE_RATE); // 10 ms attack/release
-    const double amp = 0.5 * 32767.0;
-    const int seg = LOOP_SAMPLES / 4; // 5512 (250 ms, the 1-sample remainder lands in the last segment)
-
-    // 0: two-tone A5/E5 — four 250 ms segments, alternating.
-    {
-        const double freqs[2] = {880.0, 659.255};
-        int16_t *dst = s_loops; // loop 0
-        for (int h = 0; h < 4; h++) {
-            const int n = (h == 3) ? LOOP_SAMPLES - 3 * seg : seg;
-            double phase = 0.0;
-            const double w = 2.0 * M_PI * freqs[h & 1] / (double)RING_SAMPLE_RATE;
-            for (int i = 0; i < n; i++) {
-                phase += w;
-                double env = 1.0;
-                if (i < fade) {
-                    env = (double)i / (double)fade;
-                } else if (i >= n - fade) {
-                    env = (double)(n - i) / (double)fade;
-                }
-                dst[i] = clip16(sin(phase) * amp * env);
-            }
-            dst += n;
-        }
-    }
-
-    // 1: classic digital beep — 2 kHz square, three 200 ms bursts with
-    // 200 ms gaps (the square keeps 10 ms attack/release against clicks).
-    {
-        const int burst = RING_SAMPLE_RATE * 2 / 10; // 200 ms
-        const double w = 2.0 * M_PI * 2000.0 / (double)RING_SAMPLE_RATE;
-        int16_t *dst = s_loops + LOOP_SAMPLES; // loop 1
-        for (int i = 0; i < LOOP_SAMPLES; i++) {
-            const int t = i % (2 * burst); // 0..burst-1 on, burst..2*burst-1 off
-            double s = 0.0;
-            if (t < burst) {
-                double env = 1.0;
-                if (t < fade) {
-                    env = (double)t / (double)fade;
-                } else if (t >= burst - fade) {
-                    env = (double)(burst - t) / (double)fade;
-                }
-                s = sin(w * (double)t) > 0.0 ? 1.0 : -1.0; // the square
-                dst[i] = clip16(s * amp * env);
-            } else {
-                dst[i] = 0;
-            }
-        }
-    }
-
-    // 2: soft bell chime — one strike, the 880 Hz fundamental + partials
-    // with an exponential decay (tau 350 ms) over the whole second.
-    {
-        const double f[4] = {880.0, 1760.0, 2640.0, 3520.0};
-        const double a[4] = {1.0, 0.5, 0.25, 0.12};
-        const double tau = 0.35;
-        const double bell_amp = 0.30 * 32767.0; // the partials sum > 1; the 0.30 keeps the peak in range
-        int16_t *dst = s_loops + 2 * LOOP_SAMPLES;
-        for (int i = 0; i < LOOP_SAMPLES; i++) {
-            double t = (double)i / (double)RING_SAMPLE_RATE;
-            double env = 1.0;
-            if (i < 5) {
-                env = (double)i / 5.0; // 5 ms attack (no tick)
-            }
-            double v = 0.0;
-            for (int p = 0; p < 4; p++) {
-                v += a[p] * sin(2.0 * M_PI * f[p] * t) * exp(-t / tau);
-            }
-            dst[i] = clip16(v * bell_amp * env);
-        }
-    }
-
-    // 3: melodic arpeggio — C5-E5-G5-C6, four 250 ms segments.
-    {
-        const double freqs[4] = {523.25, 659.255, 783.99, 1046.5};
-        int16_t *dst = s_loops + 3 * LOOP_SAMPLES;
-        for (int h = 0; h < 4; h++) {
-            const int n = (h == 3) ? LOOP_SAMPLES - 3 * seg : seg;
-            double phase = 0.0;
-            const double w = 2.0 * M_PI * freqs[h] / (double)RING_SAMPLE_RATE;
-            for (int i = 0; i < n; i++) {
-                phase += w;
-                double env = 1.0;
-                if (i < fade) {
-                    env = (double)i / (double)fade;
-                } else if (i >= n - fade) {
-                    env = (double)(n - i) / (double)fade;
-                }
-                dst[i] = clip16(sin(phase) * amp * env);
-            }
-            dst += n;
-        }
-    }
-
-    // 4: church bell — one deep inharmonic strike (the hourly church-bell
-    // rule's sound, ALARM_SOUND_CHURCH_BELL): the bell's partial ladder —
-    // the hum an octave below the strike tone, the strike tone (G3), the
-    // minor tierce, the perfect quint, the nominal and two upper
-    // partials — each partial with its own exponential decay (the higher
-    // ones die faster, as on a real bell). A 4 ms attack keeps the strike
-    // from ticking; the 25 ms release at the loop end damps the seam
-    // (the strike is still ~15% up at 1 s — a hard wrap would click).
-    {
-        const double f0 = 196.0; // the strike tone (G3): deep, yet audible on the small speaker
-        const double ratio[7] = {0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0};
-        const double a[7] = {0.70, 1.00, 0.50, 0.35, 0.60, 0.22, 0.15};
-        const double tau[7] = {0.60, 0.55, 0.40, 0.35, 0.30, 0.20, 0.15};
-        const double church_amp = 0.22 * 32767.0;        // the partials sum ~3.5; the 0.22 keeps the peak in range
-        const int atk = (int)(0.004 * RING_SAMPLE_RATE); // 4 ms attack
-        const int rel = (int)(0.025 * RING_SAMPLE_RATE); // 25 ms release
-        int16_t *dst = s_loops + 4 * LOOP_SAMPLES;
-        for (int i = 0; i < LOOP_SAMPLES; i++) {
-            double t = (double)i / (double)RING_SAMPLE_RATE;
-            double env = 1.0;
-            if (i < atk) {
-                env = (double)i / (double)atk;
-            } else if (i >= LOOP_SAMPLES - rel) {
-                env = (double)(LOOP_SAMPLES - i) / (double)rel;
-            }
-            double v = 0.0;
-            for (int p = 0; p < 7; p++) {
-                v += a[p] * sin(2.0 * M_PI * f0 * ratio[p] * t) * exp(-t / tau[p]);
-            }
-            dst[i] = clip16(v * church_amp * env);
-        }
-    }
-}
 
 /* The shared player: the ring (looping until s_stop, the 2.5 s ramp) and
  * the preview (one pass, the 300 ms ramp) both stream from s_loops. The
@@ -346,7 +207,7 @@ void alarm_audio_init(void) {
         s_codec_dev = NULL;
         return;
     }
-    loop_gen_all();
+    alarm_audio_loops_fill(s_loops);
     /* The selection the settings screen persists: the app loads the store
      * (settings_store_load) before calling init, so the stored id is the
      * ring's sound. */

@@ -852,6 +852,29 @@ The bench target is a private-network box: a 12.1" 800x600 IRTOUCH panel whose E
 The alarm audio is ported too: ``audio_host.c`` mirrors the device's four-loop synthesis into a WAV and plays it through the first non-USB ALSA card (the bench's analog out), the ring firing on the stub's stored rule minute and the pomodoro's ``*/N`` interval grid firing on the same path, a tap on the glass dismissing; the snapshots never set the live flag and stay silent.
 Known gaps — no real WiFi/NTP, no sleep machine — are listed in the README.
 
+The app <-> firmware sync contract
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The native app must not drift from the firmware it reimplements, and hand-kept mirrors proved fragile (the app silently played silence for an alarm loop the device had gained; the home alarm line shipped a canned time while the device computed). The pure logic therefore lives in SHARED sources both builds compile, and ``verify/check_sync.py`` fails the tree when the sharing stops being real:
+
+.. list-table:: The shared units
+   :header-rows: 1
+
+   * - Shared source
+     - Device side
+     - App side
+   * - ``components/ui/alarm_audio_loops.c`` — the baked loop synthesis + the sound-name table
+     - ``alarm_audio.c`` streams the loops through the I2S codec
+     - ``audio_host.c`` fills the same array and mirrors it into a WAV for a player
+   * - ``components/clock/clock_alarm_display.c`` — the alarm line's label/prefix rules + both next-fire models (pomodoro grid, masked-weekday search)
+     - ``actions.c``'s ``refresh_alarm_display`` formats the scheduler's next fire through it
+     - ``stubs.c``'s ``action_update_alarm_display`` feeds it the same two models
+   * - ``components/clock/clock_tz.c`` — the curated zone table + apply
+     - the clock component itself
+     - compiled verbatim (the app's zone seam rides its POSIX strings)
+
+The gate checks three families: every shared source appears in BOTH compile lists (the device component's ``CMakeLists.txt`` and ``app/build.sh``); ``app/`` no longer re-declares a shared table or synthesis literal (the single-source guard); and the shared entry points are still declared/defined/called on both sides (a rename fails here, not at one side's link). Run it with the other gates: ``verify/.venv/bin/python verify/check_sync.py``.
+
 The reader's theme under ``file://``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -125,7 +125,11 @@ system, build steps) **update the site** — do not let it drift:
    `file.c:NNN` that is not a time, CSS value, USB id, format spec or URL is a
    `DRIFT:` line) and the page-brief rule (check 10: every page with a
    reading-level strip needs a `.. brief:` with a `They already know:` line).
-   Commit docs with the code change (the generated media stays out — it is
+   The app <-> firmware sync gate
+   `verify/.venv/bin/python verify/check_sync.py` must exit **0** too (shared
+   units in both compile lists, no re-declared mirrors, seams intact — see
+   docs/reference/build-system, "The app <-> firmware sync contract"). Commit
+   docs with the code change (the generated media stays out — it is
    gitignored).
 
 ## Hard invariants (violations ship visible bugs)
@@ -251,6 +255,7 @@ idf.py -D KNOB_BOARD=ON -D SDKCONFIG=sdkconfig.knob \
 verify/.venv/bin/python verify/check_gate.py --target s3   # moon image gate (NASA refs)
 verify/.venv/bin/python verify/check_gate.py --target p4   # all three board
 verify/.venv/bin/python verify/check_gate.py --target knob # textures must pass
+verify/.venv/bin/python verify/check_sync.py     # app<->firmware sync gate (shared units in both compile lists, mirrors gone, seams intact)
 app/build.sh run                    # real screens -> PNG snapshots (466)
 app/build.sh run --tour              # the promo film's frames (out/tour_*.png, S3 466 only; moon
                                                        # screens first, the settings ring walk last)

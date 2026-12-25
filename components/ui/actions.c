@@ -21,6 +21,7 @@
 #include "vars.h"
 
 #include "clock.h"
+#include "clock_alarm_display.h"
 #include "clock_idle.h"
 #include "settings_store.h"
 #include "wifi.h"
@@ -1099,7 +1100,6 @@ void action_update_clock_display(lv_event_t *e) {
 /* Two-letter weekday of the next fire, for the main-screen alarm prefix
  * (0=Sunday .. 6=Saturday -- the clock component's rule-mask convention).
  * Zeller's congruence; the alarm scheduler carries the same static copy. */
-static const char *const s_day_abbr[7] = {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"};
 
 static int day_of_week_civil(int year, int month, int day) {
     if (month < 3) {
@@ -1134,20 +1134,25 @@ static int64_t days_from_civil(int y, int m, int d) {
  * minutes stay zero-padded. No scheduled rule -> "--:--", no prefix.
  */
 static void refresh_alarm_display(const clock_time_t *now) {
-    char alarm_str[6];
+    char alarm_str[8];
     char prefix[4] = {0};
     clock_time_t next;
 
+    /* The SHARED display unit (components/clock/clock_alarm_display.c)
+     * formats the line -- the label rule and the >24 h weekday-prefix rule
+     * live there, compiled by both this path and the native app's mirror;
+     * here the scheduler's next fire is only converted to seconds ahead +
+     * its weekday. */
     if (clock_alarm_get_next_scheduled(&next) == ESP_OK) {
-        snprintf(alarm_str, sizeof(alarm_str), "%d:%02d", next.hour, next.minute);
-        const int64_t now_s =
-            days_from_civil(now->year, now->month, now->day) * 86400 + (int64_t)now->hour * 3600 + now->minute * 60;
-        const int64_t next_s =
-            days_from_civil(next.year, next.month, next.day) * 86400 + (int64_t)next.hour * 3600 + next.minute * 60;
-        if (next_s - now_s > 86400)
-            snprintf(prefix, sizeof(prefix), "%s", s_day_abbr[day_of_week_civil(next.year, next.month, next.day)]);
+        const long long off =
+            (days_from_civil(next.year, next.month, next.day) - days_from_civil(now->year, now->month, now->day)) *
+                86400 +
+            ((long long)next.hour * 3600 + next.minute * 60 + next.second) -
+            ((long long)now->hour * 3600 + now->minute * 60 + now->second);
+        clock_alarm_display_format(now, off, day_of_week_civil(next.year, next.month, next.day), true, alarm_str,
+                                   sizeof(alarm_str), prefix, sizeof(prefix));
     } else {
-        snprintf(alarm_str, sizeof(alarm_str), "--:--");
+        clock_alarm_display_format(now, 0, -1, false, alarm_str, sizeof(alarm_str), prefix, sizeof(prefix));
     }
     set_var_alarm_label(alarm_str);
     set_var_alarm_prefix(prefix);

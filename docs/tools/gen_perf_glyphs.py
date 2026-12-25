@@ -25,7 +25,7 @@ favour with the askers, or when an ask escapes a face's charset:
       {62286,61830,61463,61463} since the S3 ring got the clock
   carried glyph sets     the /* U+XXXX */ bitmap annotations, per file
       (12 / 13 / 95 / 95 / 12 / 7 / 3); the 12-glyph weekday face is
-      derived FROM the two weekday tables (s_day_abbr actions.c,
+      derived FROM the two weekday tables (s_day_abbr clock_alarm_display.c,
       ALARM_DAY_ABBR screens.c plus '-') and asserted EQUAL to
       the baked set, both directions
   raster bytes           the glyph_bitmap[] hex token count (raw 4 bpp,
@@ -280,8 +280,10 @@ def main() -> None:
                 die(f"{stem} {tk}: carried set is not printable ASCII 0x20-0x7E")
 
     screens_raw = read(os.path.join(UI, "screens.c"))
-    actions = read(os.path.join(UI, "actions.c"))
-    days_a = re.search(r"s_day_abbr\[7\]\s*=\s*\{([^}]*)\}", strip_comments(actions))
+    # The weekday table lives in the SHARED alarm-display unit now (the
+    # native app compiles it too); screens.c carries the screen-side copy.
+    display = read(os.path.join(ROOT, "components", "clock", "clock_alarm_display.c"))
+    days_a = re.search(r"s_day_abbr\[7\]\s*=\s*\{([^}]*)\}", strip_comments(display))
     days_s = re.search(r"ALARM_DAY_ABBR\[7\]\s*=\s*\{([^}]*)\}", strip_comments(screens_raw))
     if not (days_a and days_s):
         die("weekday tables not found (actions.c s_day_abbr / screens.c ALARM_DAY_ABBR)")

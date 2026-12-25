@@ -277,7 +277,7 @@ clock_srcs = re.findall(r'"([A-Za-z_0-9.]+\.c)"', m.group(1)) if m else []
 if sorted(clock_srcs) != sorted([
         "clock.c", "clock_timer.c", "clock_minute.c", "clock_interrupt.c",
         "clock_alarm.c", "clock_alarm_scheduler.c", "clock_cb.c", "clock_idle.c",
-        "clock_sntp.c", "clock_tz.c", "settings_store.c"]):
+        "clock_sntp.c", "clock_tz.c", "clock_alarm_display.c", "settings_store.c"]):
     raise SystemExit(f"clock SRCS drifted {clock_srcs}")
 wifi_cm = _read(os.path.join("components", "wifi", "CMakeLists.txt"))
 if 'SRCS "wifi.c"' not in wifi_cm:
