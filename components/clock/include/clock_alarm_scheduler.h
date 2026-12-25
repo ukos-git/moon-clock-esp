@@ -11,13 +11,12 @@ extern "C" {
 
 #define MAX_ALARM_RULES 10
 
-/* The rule-kind bits shared by clock_alarm_rule_types() (which kinds are
- * loaded) and clock_alarm_next_rule_kind() (which kind produced the
- * cached next alarm -- at a fire, before the reschedule, that is the kind
- * that just fired). */
-#define ALARM_RULE_KIND_INTERVAL 0x01 /* star-slash-N minutes (the pomodoro) */
+/* The rule-kind bit shared by clock_alarm_rule_types() (which kinds are
+ * loaded) and the fire path: an interval rule is the pomodoro's timer,
+ * or -- while the store's church_bell flag is set -- the church bell's
+ * grid. */
+#define ALARM_RULE_KIND_INTERVAL 0x01 /* star-slash-N minutes */
 #define ALARM_RULE_KIND_FIXED 0x02    /* HH:MM on the selected days */
-#define ALARM_RULE_KIND_HOURLY 0x04   /* :MM of every hour (the church bell, "0 * * * *") */
 
 /**
  * @brief Alarm rule structure (cron-like)
@@ -99,25 +98,10 @@ esp_err_t clock_alarm_scheduler_reload(void);
  * minutes -- the pomodoro timer).
  * Bit 1 (ALARM_RULE_KIND_FIXED): a fixed-time rule (HH:MM on selected
  * days).
- * Bit 2 (ALARM_RULE_KIND_HOURLY): an hourly rule (a fixed minute with a
- * wildcard hour -- the church bell's "0 * * * *").
  *
  * @return uint8_t 0 when no rules are loaded
  */
 uint8_t clock_alarm_rule_types(void);
-
-/**
- * @brief The kind of the rule behind the cached next alarm
- *
- * The ALARM_RULE_KIND_* bit of the rule that produced the scheduled next
- * alarm. At a fire the trigger callback runs BEFORE the reschedule, so
- * the kind read there is the kind that just fired -- the fire path rings
- * the church-bell loop when it reads ALARM_RULE_KIND_HOURLY (the bell
- * option IS the sound, independent of the selected alarm sound).
- *
- * @return uint8_t the kind bit, 0 when nothing is scheduled
- */
-uint8_t clock_alarm_next_rule_kind(void);
 
 /**
  * @brief Get the interval of the loaded star-slash-N minutes rule
@@ -159,17 +143,21 @@ esp_err_t clock_alarm_set_pomodoro_interval(int minutes_total);
 esp_err_t clock_alarm_set_clock_alarm(int hour, int minute, uint8_t dow_mask);
 
 /**
- * @brief Set the church bell: ring at every full hour
+ * @brief Arm the church bell at a period in minutes
  *
- * Writes the "0 * * * *" hourly cron rule (minute 0, wildcard hour, all
- * days) to the alarm file and reloads -- like the two setters above it
- * replaces the whole file, so exactly one kind of rule ever exists. The
- * fire rings the church-bell loop (ALARM_SOUND_CHURCH_BELL), not the
- * selected alarm sound.
+ * Writes the star-slash-N cron rule (the pomodoro's grid shape) and sets
+ * the store's church_bell flag: while the flag is set an interval fire
+ * rings the church-bell loop with a strike count derived from the fire
+ * time (NN:00 -> the 12-hour clock number, NN:MM -> MM/N) and the
+ * auto-dismiss rides the strike count instead of the configured
+ * duration. Like the other setters it replaces the whole rule file, so
+ * exactly one kind of rule ever exists; the pomodoro / fixed /
+ * deactivate-all setters clear the flag.
  *
+ * @param minutes the period, one of the divisor-of-60 presets
  * @return esp_err_t ESP_OK on success
  */
-esp_err_t clock_alarm_set_hourly_bell(void);
+esp_err_t clock_alarm_set_church_bell(int minutes);
 
 /**
  * @brief Deactivate all alarms

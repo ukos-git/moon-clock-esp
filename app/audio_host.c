@@ -23,9 +23,9 @@
  *
  * Ring shape on the host vs the device: the device loops the selected
  * sound until the touch dismisses (hard cap CONFIG_UI_ALARM_RING_MAX_MIN,
- * 30 min; the hourly church-bell rule names its loop instead --
- * sim_audio_ring_start_for mirrors alarm_audio_ring_start_for); the host
- * writes the loop RING_LOOPS times into one
+ * 30 min; the church bell names its loop AND its strike count --
+ * sim_audio_ring_start_for mirrors alarm_audio_ring_strikes); the host
+ * writes the loop RING_LOOPS times (or the strike count) into one
  * WAV (a 5-minute ring) and kills the player on dismiss -- a tap on the
  * glass is the host's dismiss (the device dismisses on touch too). After
  * the WAV ends the ring is over for that minute; it does not re-fire.
@@ -227,24 +227,28 @@ void sim_audio_preview(int id) {
         printf("[audio] no sound player (install alsa-utils or set MOON_CLOCK_SOUND_CMD)\n");
 }
 
-void sim_audio_ring_start(void) { sim_audio_ring_start_for(alarm_audio_selected()); }
+void sim_audio_ring_start(void) { sim_audio_ring_start_for(alarm_audio_selected(), 0); }
 
-/* Ring a NAMED loop (the device's alarm_audio_ring_start_for): the hourly
- * church-bell fire passes ALARM_SOUND_CHURCH_BELL -- the bell option IS
- * the sound, independent of the picker's standing choice. Out-of-range
- * ids fall back to the selection, like the device. */
-void sim_audio_ring_start_for(int id) {
+/* Ring a NAMED loop with a STRIKE COUNT (the device's
+ * alarm_audio_ring_strikes): the WAV carries exactly `passes` loop
+ * passes -- the church bell's fire passes its strike count, so the ring
+ * ends by itself when the sound does; passes <= 0 writes the host's
+ * AH_RING_LOOPS approximation of the device's ring-until-dismissed.
+ * Out-of-range ids fall back to the selection, like the device. */
+void sim_audio_ring_start_for(int id, int passes) {
     if (!s_live || s_ring_pid > 0)
         return;
     if (s_preview_pid > 0)
         return;
     if (id < 0 || id >= ALARM_SOUND_COUNT)
         id = alarm_audio_selected();
+    const int loops = passes > 0 ? passes : AH_RING_LOOPS;
     const char *wav = "/tmp/moon-clock-sound-ring.wav";
-    ah_write_wav(wav, id, AH_RING_LOOPS, 2500, 75);
+    ah_write_wav(wav, id, loops, 2500, 75);
     s_ring_pid = ah_spawn(wav);
     if (s_ring_pid > 0)
-        printf("[audio] ring started (sound %d: %s, %d s)\n", id, alarm_audio_name(id), AH_RING_LOOPS);
+        printf("[audio] ring started (sound %d: %s, %d s%s)\n", id, alarm_audio_name(id), loops,
+               passes > 0 ? " = strike count" : "");
     else
         printf("[audio] no sound player (install alsa-utils or set MOON_CLOCK_SOUND_CMD)\n");
 }

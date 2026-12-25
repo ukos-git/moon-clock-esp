@@ -155,10 +155,13 @@ round buttons:
   Friday;
 - the **one on the left** opens the interval timer, which rings every
   so many hours and minutes (a "pomodoro" timer);
-- the **bell at the top left** is the church bell: one tap arms it and
-  it rings at every full hour (the tap again turns it off). It has no
-  screen of its own -- there is nothing to set -- and when it rings it
-  plays the church-bell sound whatever sound you picked above;
+- the **bell at the top left** is the church bell: it opens its screen,
+  where a scroll wheel sets how often it strikes (every 1, 2, 3, 4, 5, 6,
+  10, 12, 15, 20, 30 or 60 minutes) -- letting go of the wheel arms it.
+  It strikes like a tower clock: at the top of the hour the hour number
+  (12 at noon and midnight, 1 at one o'clock), MM minutes past the hour
+  the count MM/N -- and each strike
+  is one bell tone whatever sound you picked above;
 - the **hourglass at the top right** sets how long the alarm rings before
   it hands the screen back by itself: pick a duration (10 s to 30 min)
   and, if nobody touches the glass, the alarm stops and the clock returns

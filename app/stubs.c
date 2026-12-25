@@ -174,7 +174,8 @@ esp_err_t clock_get_time(clock_time_t *out) {
 static int s_pomo_minutes = 45; /* -1 = none */
 static int s_alarm_h = 12, s_alarm_m = 35;
 static uint8_t s_alarm_mask = 0x3E; /* Mon-Fri */
-static int s_bell = 0;              /* the hourly church-bell rule ("0 * * * *") */
+static int s_church_bell = 0;       /* the church-bell arm flag */
+static int s_church_bell_min = 60;  /* the bell's period (divisor of 60) */
 
 uint8_t clock_alarm_rule_types(void) {
     uint8_t t = 0;
@@ -182,8 +183,6 @@ uint8_t clock_alarm_rule_types(void) {
         t |= ALARM_RULE_KIND_INTERVAL;
     if (s_alarm_mask != 0x00)
         t |= ALARM_RULE_KIND_FIXED;
-    if (s_bell)
-        t |= ALARM_RULE_KIND_HOURLY;
     return t;
 }
 
@@ -199,7 +198,7 @@ esp_err_t clock_alarm_get_fixed_rule(int *hour, int *minute, uint8_t *dow_mask) 
 esp_err_t clock_alarm_set_pomodoro_interval(int minutes_total) {
     s_pomo_minutes = minutes_total;
     s_alarm_mask = 0; /* the device's file replace: one kind at a time */
-    s_bell = 0;
+    s_church_bell = 0;
     printf("[stub] set_pomodoro_interval %d\n", minutes_total);
     sim_settings_save();
     return ESP_OK;
@@ -210,17 +209,21 @@ esp_err_t clock_alarm_set_clock_alarm(int hour, int minute, uint8_t dow_mask) {
     s_alarm_m = minute;
     s_alarm_mask = dow_mask;
     s_pomo_minutes = -1;
-    s_bell = 0;
+    s_church_bell = 0;
     printf("[stub] set_clock_alarm %02d:%02d mask 0x%02X\n", hour, minute, dow_mask);
     sim_settings_save();
     return ESP_OK;
 }
 
-esp_err_t clock_alarm_set_hourly_bell(void) {
-    s_bell = 1;
-    s_pomo_minutes = -1;
+esp_err_t clock_alarm_set_church_bell(int minutes) {
+    /* The bell rides the interval grid (the pomodoro's shape) + the flag:
+     * the fire path and the strike count read the flag, the grid maths
+     * is the interval rule's. */
+    settings_set_church_bell_min(minutes);
+    s_church_bell = 1;
+    s_pomo_minutes = minutes;
     s_alarm_mask = 0;
-    printf("[stub] set_hourly_bell (0 * * * *)\n");
+    printf("[stub] set_church_bell (every %d min)\n", minutes);
     sim_settings_save();
     return ESP_OK;
 }
@@ -228,7 +231,7 @@ esp_err_t clock_alarm_set_hourly_bell(void) {
 esp_err_t clock_alarm_deactivate_all(void) {
     s_pomo_minutes = -1;
     s_alarm_mask = 0;
-    s_bell = 0;
+    s_church_bell = 0;
     printf("[stub] deactivate_all\n");
     sim_settings_save();
     return ESP_OK;
@@ -237,12 +240,12 @@ esp_err_t clock_alarm_deactivate_all(void) {
 /* The shared clock widget's attach refresh (screens.c) calls the real
    actions.c alarm-display update (scheduler cache -> the label + the
    weekday-prefix vars). The stub mirrors the device's refresh_alarm_display
-   from the stub's rules: the pomodoro grid (the next multiple of N,
-   restarting at 00:00), the fixed masked-weekday rule and the hourly
-   church bell (the next full hour) compete for the line, the earlier
-   fire shows; the weekday prefix only when the fire is more than 24 h
-   out, the hour drops its leading zero, no rule reads "--:--" + an
-   empty prefix. The live app re-runs this when the minute turns or a
+   from the stub's rules: the interval grid (the next multiple of N,
+   restarting at 00:00 -- the pomodoro, or the church bell's grid while
+   the flag is set) and the fixed masked-weekday rule compete for the
+   line, the earlier fire shows; the weekday prefix only when the fire
+   is more than 24 h out, the hour drops its leading zero, no rule reads
+   "--:--" + an empty prefix. The live app re-runs this when the minute turns or a
    rule changes (the device's minute-tick path). */
 void action_update_alarm_display(void *e) {
     (void)e;
@@ -390,6 +393,22 @@ int settings_alarm_sound_id(void) { return s_alarm_sound; }
 static int s_alarm_auto_sec = 1800;
 
 int settings_alarm_auto_dismiss_sec(void) { return s_alarm_auto_sec; }
+
+int settings_church_bell(void) { return s_church_bell; }
+
+void settings_set_church_bell(int on) { s_church_bell = on ? 1 : 0; }
+
+int settings_church_bell_min(void) { return s_church_bell_min; }
+
+void settings_set_church_bell_min(int min) {
+    static const int ok[] = {1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60};
+    for (unsigned i = 0; i < sizeof ok / sizeof ok[0]; i++) {
+        if (ok[i] == min) {
+            s_church_bell_min = min;
+            return;
+        }
+    }
+}
 void settings_set_alarm_sound_id(int id) {
     if (id < 0 || id >= ALARM_SOUND_COUNT)
         return;
@@ -458,7 +477,8 @@ static void sim_settings_save(void) {
     fprintf(f, "alarm_m=%d\n", s_alarm_m);
     fprintf(f, "alarm_mask=0x%02x\n", s_alarm_mask);
     fprintf(f, "pomo_minutes=%d\n", s_pomo_minutes);
-    fprintf(f, "bell=%d\n", s_bell);
+    fprintf(f, "church_bell=%d\n", s_church_bell);
+    fprintf(f, "church_bell_min=%d\n", s_church_bell_min);
     fprintf(f, "alarm_auto_dismiss_sec=%d\n", s_alarm_auto_sec);
     fprintf(f, "alarm_sound=%d\n", s_alarm_sound);
     fprintf(f, "display_rot_deg=%d\n", s_display_rot_deg);
@@ -506,8 +526,10 @@ __attribute__((constructor)) static void sim_settings_load(void) {
             s_alarm_mask = (uint8_t)strtoul(val, NULL, 0);
         else if (!strcmp(line, "pomo_minutes"))
             s_pomo_minutes = atoi(val);
-        else if (!strcmp(line, "bell"))
-            s_bell = atoi(val) != 0;
+        else if (!strcmp(line, "church_bell"))
+            s_church_bell = atoi(val) != 0;
+        else if (!strcmp(line, "church_bell_min"))
+            s_church_bell_min = atoi(val);
         else if (!strcmp(line, "alarm_auto_dismiss_sec"))
             s_alarm_auto_sec = atoi(val);
         else if (!strcmp(line, "alarm_sound"))

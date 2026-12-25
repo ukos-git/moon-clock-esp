@@ -81,6 +81,8 @@ struct play_arg {
     bool is_ring;
     int ramp_ms;
     int vol_full;
+    int passes;      // the strike count: 0 = loop until stop, K = K passes
+    int passes_done; // loop wraps completed so far
 };
 static struct play_arg s_play;
 
@@ -121,8 +123,8 @@ static void play_task(void *arg) {
     }
     esp_codec_dev_set_out_vol(s_codec_dev, 0);
     if (s_play.is_ring) {
-        ESP_LOGI(TAG, "Alarm ring started (sound %d: %s, ramp %d ms -> vol %d)", loop, alarm_audio_name(loop),
-                 s_play.ramp_ms, s_play.vol_full);
+        ESP_LOGI(TAG, "Alarm ring started (sound %d: %s%s, ramp %d ms -> vol %d)", loop, alarm_audio_name(loop),
+                 s_play.passes > 0 ? ", strike count" : "", s_play.ramp_ms, s_play.vol_full);
     } else {
         ESP_LOGI(TAG, "Alarm preview (sound %d: %s)", loop, alarm_audio_name(loop));
     }
@@ -152,6 +154,10 @@ static void play_task(void *arg) {
             off = 0;
             if (!s_play.looping) {
                 break; // the preview: one pass, then fade
+            }
+            s_play.passes_done++;
+            if (s_play.passes > 0 && s_play.passes_done >= s_play.passes) {
+                break; // the bell's strike count: the last pass is done
             }
         }
         if (s_play.looping && s_stop) {
@@ -217,9 +223,11 @@ void alarm_audio_init(void) {
              alarm_audio_name(s_selected));
 }
 
-void alarm_audio_ring_start(void) { alarm_audio_ring_start_for(s_selected); }
+void alarm_audio_ring_start(void) { alarm_audio_ring_strikes(s_selected, 0); }
 
-void alarm_audio_ring_start_for(int id) {
+void alarm_audio_ring_start_for(int id) { alarm_audio_ring_strikes(id, 0); }
+
+void alarm_audio_ring_strikes(int id, int strikes) {
     if (s_busy) {
         return;
     }
@@ -233,8 +241,13 @@ void alarm_audio_ring_start_for(int id) {
     s_stop = false;
     s_busy = true;
     s_ringing = true;
-    s_play = (struct play_arg){
-        .loop = id, .looping = true, .is_ring = true, .ramp_ms = RING_RAMP_MS, .vol_full = RING_VOL_FULL};
+    s_play = (struct play_arg){.loop = id,
+                               .looping = true,
+                               .is_ring = true,
+                               .ramp_ms = RING_RAMP_MS,
+                               .vol_full = RING_VOL_FULL,
+                               .passes = strikes,
+                               .passes_done = 0};
     if (xTaskCreate(play_task, "alarm_audio", 6144, NULL, 4, NULL) != pdPASS) {
         s_busy = false;
         s_ringing = false;

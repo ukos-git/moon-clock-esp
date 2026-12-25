@@ -7,7 +7,7 @@ Alarm rules
    After this page they can: say what each alarm-rules glyph does and how a deactivation reaches the home screen.
    Page type: reference.
 
-The alarm rules screen turns alarms off, leads to the three kinds of alarm (a repeating pomodoro interval, the church bell that rings at every full hour, a real alarm at a fixed time) and opens the auto-dismiss duration picker.
+The alarm rules screen turns alarms off, leads to the three kinds of alarm (a repeating pomodoro interval, the church bell that strikes like a tower clock, a real alarm at a fixed time) and opens the auto-dismiss duration picker.
 The hub's alarm icon opens it.
 
 How it behaves
@@ -24,9 +24,9 @@ The home screen's alarm row therefore reads ``--:--`` at once, not at the next m
 The left stopwatch (pomodoro), the top-left bell (church bell) and the right alarm clock (real alarm) are the mutually exclusive entries.
 Activating one replaces the others' rule, so only one kind of rule ever exists.
 
-The bell entry is a direct toggle: its rule (``0 * * * *``, minute zero with a wildcard hour) has no parameters, so it gets no sub-screen.
-A tap arms it and a tap on the armed bell deactivates; the glyph is white while the hourly rule is loaded (``clock_alarm_rule_types()`` bit 2).
-When the rule fires the ring plays the church-bell loop (``ALARM_SOUND_CHURCH_BELL``) instead of the selected alarm sound -- the bell option IS the sound (``alarm_audio_ring_start_for``, selected by ``clock_alarm_next_rule_kind()`` at the fire).
+The bell entry opens its screen (:doc:`church bell <settings-church-bell>`): the period roller's release arms the bell at that period (the store's ``church_bell`` flag + the star-slash-N grid rule), and the master deactivates.
+The glyph is white while the flag is set -- and the pomodoro glyph yields to it while the flag owns the interval grid.
+When the rule fires the bell strikes a count from the fire time (hour-top fires strike the 12-hour clock number, MM-past-hour fires strike MM/N) through the church-bell loop (``ALARM_SOUND_CHURCH_BELL``, ``alarm_audio_ring_strikes``) instead of the selected alarm sound -- the bell option IS the sound -- and the fire's auto-dismiss rides the strike count.
 The loop is also the fifth name in the :doc:`alarm sound picker <settings-alarm-sound>` for the other two kinds of alarm.
 
 Screenshots
@@ -92,8 +92,8 @@ Elements
 
    * - 4
      - Church bell (bell, solid)
-     - The hourly entry (bit 2): a direct toggle, no sub-screen. A tap arms ``0 * * * *`` (replacing the other rule), a tap on the armed bell deactivates; the fire rings the church-bell loop.
-     - ``event_handler_cb_settings_alarm_bell``, ``clock_alarm_set_hourly_bell``
+     - The bell's entry: white while the store's ``church_bell`` flag is set (the pomodoro glyph yields to it while the flag owns the interval grid); the screen behind it sets the period and arms the bell.
+     - :doc:`settings-church-bell <settings-church-bell>` via ``event_handler_cb_settings_alarm_entry``
 
    * - 5
      - Auto-dismiss (hourglass, solid)

@@ -17,7 +17,8 @@ Any touch dismisses the alarm.
 A dedicated input-device callback handles the touch, not the idle-wake path.
 The idle-wake path fires only while the clock is idle; a tap while awake would only reset the idle timer.
 
-The sound is one of the five loops in :csrc:`components/ui/alarm_audio.h`, played through the ES8311 codec and chosen on :doc:`settings-alarm-sound <settings-alarm-sound>` — with one exception: the :doc:`alarm rules <settings-alarm>` church-bell entry rings the church-bell loop (``ALARM_SOUND_CHURCH_BELL``) at every full hour whatever the standing selection is, because the bell option IS the sound (``alarm_audio_ring_start_for``, the loop picked from ``clock_alarm_next_rule_kind()`` at the fire).
+The sound is one of the five loops in :csrc:`components/ui/alarm_audio.h`, played through the ES8311 codec and chosen on :doc:`settings-alarm-sound <settings-alarm-sound>` — with one exception: the :doc:`church bell <settings-church-bell>` strikes the church-bell loop (``ALARM_SOUND_CHURCH_BELL``) whatever the standing selection is, because the bell option IS the sound — ``alarm_audio_ring_strikes`` passes the loop exactly the strike count derived from the fire time (hour-top fires strike the 12-hour clock number, MM-past-hour fires strike
+MM/N), the player closing by itself after the last strike, and the fire's auto-dismiss riding the same count.
 
 An alarm never rings forever.
 The ``UI_ALARM_RING_MAX_MIN`` hard cap (default 30 min, range 1–240) stops it, and the cap works in two layers:

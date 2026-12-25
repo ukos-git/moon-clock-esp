@@ -104,6 +104,21 @@ int settings_alarm_auto_dismiss_sec(void);
 /** Set the alarm auto-dismiss duration (10..1800 s, validated). */
 void settings_set_alarm_auto_dismiss_sec(int sec);
 
+/** The church bell's arm flag (0/1). While set, a star-slash-N interval
+ * rule fires as the CHURCH BELL -- N passes of the
+ * church-bell loop per fire, the strike count from the fire time, and
+ * the auto-dismiss riding the strike count -- instead of the pomodoro
+ * timer's loop-until-dismiss. The other setters (pomodoro, fixed alarm,
+ * deactivate-all) clear it; the church-bell screen's release sets it. */
+int settings_church_bell(void);
+void settings_set_church_bell(int on);
+
+/** The church bell's period in minutes: one of the divisors of 60
+ * (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60) so every fire lands on a
+ * whole strike count; default 60 (the hourly bell). Validated on set. */
+int settings_church_bell_min(void);
+void settings_set_church_bell_min(int min);
+
 /** Display base-orientation trim in degrees, 0..359, clockwise, default 0
  * (the settings hub's rotate entry). ADDED on top of the board's Kconfig
  * UI_ORI_BASE_V10 mount offset: the 90-degree-step orientation pipeline
