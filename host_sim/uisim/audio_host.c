@@ -403,11 +403,24 @@ void sim_audio_ring_stop(void) {
 }
 
 /* The preview's own player: reaped on the next poll so it never blocks a
- * second preview. Called from the live loop's tick. */
+ * second preview. The ring's player likewise: a finished WAV (the host's
+ * 5-minute approximation of the device's ring-until-dismissed) must clear
+ * s_ring_pid on the tick, or every later ring_start_for sees a "live" ring
+ * and returns silently -- the night of the silent hourly church-bell
+ * fires (2026-12-25: the 18:00 WAV ended, the pid stayed stale until a
+ * tap reaped it, and 19:00..10:00 fired without a sound). Called from the
+ * live loop's tick. */
 void sim_audio_poll(void) {
     if (s_preview_pid > 0) {
         int st;
         if (waitpid(s_preview_pid, &st, WNOHANG) == s_preview_pid)
             s_preview_pid = -1;
+    }
+    if (s_ring_pid > 0) {
+        int st;
+        if (waitpid(s_ring_pid, &st, WNOHANG) == s_ring_pid) {
+            s_ring_pid = -1;
+            printf("[audio] ring ended (sound finished)\n");
+        }
     }
 }

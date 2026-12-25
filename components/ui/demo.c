@@ -253,6 +253,9 @@ static const lv_obj_t *sub_exit_of(enum ScreensEnum screen) {
     case SCREEN_ID_SETTINGS_ALARM_SOUND:
         root = objects.settings_alarm_sound;
         break;
+    case SCREEN_ID_SETTINGS_ALARM_AUTO:
+        root = objects.settings_alarm_auto;
+        break;
     case SCREEN_ID_SETTINGS_DISPLAY:
         root = objects.settings_display;
         break;
@@ -284,6 +287,8 @@ static void hub_walk_build(void) {
             walk_push(sub_exit_of(SCREEN_ID_SETTINGS_POMODORO), SCREEN_ID_SETTINGS_ALARM, 0);
             walk_push(objects.settings_alarm_clock, SCREEN_ID_SETTINGS_ALARM_TIME, sec);
             walk_push(sub_exit_of(SCREEN_ID_SETTINGS_ALARM_TIME), SCREEN_ID_SETTINGS_ALARM, 0);
+            walk_push(objects.settings_alarm_auto_entry, SCREEN_ID_SETTINGS_ALARM_AUTO, sec);
+            walk_push(sub_exit_of(SCREEN_ID_SETTINGS_ALARM_AUTO), SCREEN_ID_SETTINGS_ALARM, 0);
         }
         walk_push(sub_exit_of(targets[i]), SCREEN_ID_SETTINGS_HUB, 0);
     }

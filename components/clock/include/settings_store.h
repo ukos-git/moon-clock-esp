@@ -85,12 +85,24 @@ const char *settings_timezone(void);
 void settings_set_timezone(const char *name);
 
 /** Alarm sound selection, the index into the alarm_audio sound table
- * (components/ui/alarm_audio.h's ALARM_SOUND_COUNT: 0..3 = two-tone,
- * beep, bell, arpeggio; default 0). Validated to 0..3 on set. */
+ * (components/ui/alarm_audio.h's ALARM_SOUND_COUNT: 0..4 = two-tone,
+ * beep, bell, arpeggio, church bell; default 0). Validated to 0..4 on
+ * set. */
 int settings_alarm_sound_id(void);
 
-/** Set the alarm sound (0..3, validated). */
+/** Set the alarm sound (0..4, validated). */
 void settings_set_alarm_sound_id(int id);
+
+/** The alarm auto-dismiss duration in seconds (10..1800, default 1800 =
+ * the UI_ALARM_RING_MAX_MIN cap's own duration): the fired alarm screen
+ * hands over to the home screen once this long has elapsed without a
+ * press, the ring stopping with it (the device's ui_tick cap branch and
+ * the live app's tick both read it; the Kconfig cap bounds it from
+ * above). The settings-alarm-auto entry's roller writes it. */
+int settings_alarm_auto_dismiss_sec(void);
+
+/** Set the alarm auto-dismiss duration (10..1800 s, validated). */
+void settings_set_alarm_auto_dismiss_sec(int sec);
 
 /** Display base-orientation trim in degrees, 0..359, clockwise, default 0
  * (the settings hub's rotate entry). ADDED on top of the board's Kconfig

@@ -109,8 +109,9 @@ EXPECT_ASKS = {
         # time-screen asks + the display screen's angle roller.
         "ui_font_montserrat_regular_48_numbers": 6,
         # 16 since the multi-body seam: the sky page's BODY roller is one
-        # more ask on the only letter-covering face.
-        "ui_font_montserrat_regular_32_ssid": 16,
+        # more ask on the only letter-covering face. +2 for the
+        # auto-dismiss screen (caption + duration roller, 2026-12-25).
+        "ui_font_montserrat_regular_32_ssid": 18,
         # 3 since the same wave: the display screen's angle readout left the
         # SSID face with the roller's digits.
         "ui_font_montserrat_regular_48_ssid": 3,
@@ -219,7 +220,7 @@ def parse_glyph_defines(screens_raw: str) -> dict:
     want = {"GLYPH_XMARK": 0xF057, "GLYPH_MOON": 0xF186, "GLYPH_WIFI": 0xF1EB,
             "GLYPH_STOPWATCH": 0xF2F2, "GLYPH_ALARM": 0xF34E, "GLYPH_CLOCK": CLOCK,
             "GLYPH_GLOBE": 0xF0AC, "GLYPH_SPEAKER": 0xF028, "GLYPH_ROTATE": 0xF2F1,
-            "GLYPH_POWER_OFF": 0xF011, "GLYPH_BELL": 0xF0F3}
+            "GLYPH_POWER_OFF": 0xF011, "GLYPH_BELL": 0xF0F3, "GLYPH_HOURGLASS": 0xF250}
     if set(want) - set(out):
         die(f"missing GLYPH defines: {sorted(set(want) - set(out))}")
     for k, v in want.items():
@@ -298,10 +299,11 @@ def main() -> None:
     glyphs = parse_glyph_defines(screens_raw)
     solid_expect = {glyphs["GLYPH_XMARK"], glyphs["GLYPH_MOON"], glyphs["GLYPH_WIFI"],
                     glyphs["GLYPH_STOPWATCH"], glyphs["GLYPH_GLOBE"], glyphs["GLYPH_SPEAKER"],
-                    glyphs["GLYPH_ROTATE"], glyphs["GLYPH_POWER_OFF"], glyphs["GLYPH_BELL"]}
+                    glyphs["GLYPH_ROTATE"], glyphs["GLYPH_POWER_OFF"], glyphs["GLYPH_BELL"],
+                    glyphs["GLYPH_HOURGLASS"]}
     for tk in TIERS:
         if data[tk]["ui_font_fontawesome7_solid_96_icons"]["cps"] != solid_expect:
-            die(f"solid icons {tk}: carried set != the nine asked icon codepoints")
+            die(f"solid icons {tk}: carried set != the ten asked icon codepoints")
     for tk in TIERS:
         want = REGULAR_BASE | {CLOCK}  # every tier carries the ring clock
         if data[tk]["ui_font_fontawesome7_regular_96_icons"]["cps"] != want:
@@ -336,8 +338,10 @@ def main() -> None:
         for stem, want in table.items():
             if per_file[fbase][stem] != want:
                 die(f"{fbase} asks {stem} {per_file[fbase][stem]} times, expected {want}")
-    if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 51:
-        die("total ask references drifted from 51")
+    # 53 since the auto-dismiss screen (caption + roller on the SSID face,
+    # 2026-12-25); 51 before it.
+    if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 53:
+        die("total ask references drifted from 53")
 
     # ---- hub ring: 8 unconditional entries on every board; asked ⊆ carried -------
     mring = re.search(r"struct hub_icon ring\[\]\s*=\s*\{(.*?)\};", strip_comments(screens_raw), re.S)

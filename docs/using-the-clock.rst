@@ -144,7 +144,7 @@ designs.
 Setting an alarm
 ----------------
 
-Tap the **alarm clock** icon in the settings. The alarm screen has four
+Tap the **alarm clock** icon in the settings. The alarm screen has five
 round buttons:
 
 - the **large one in the middle** switches all alarms on or off. White
@@ -158,7 +158,11 @@ round buttons:
 - the **bell at the top left** is the church bell: one tap arms it and
   it rings at every full hour (the tap again turns it off). It has no
   screen of its own -- there is nothing to set -- and when it rings it
-  plays the church-bell sound whatever sound you picked above.
+  plays the church-bell sound whatever sound you picked above;
+- the **hourglass at the top right** sets how long the alarm rings before
+  it hands the screen back by itself: pick a duration (10 s to 30 min)
+  and, if nobody touches the glass, the alarm stops and the clock returns
+  to its normal screen on its own.
 
 You can use the daily alarm, the interval timer or the church bell, but
 not two at once: turning one on replaces the others.

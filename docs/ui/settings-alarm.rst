@@ -7,7 +7,7 @@ Alarm rules
    After this page they can: say what each alarm-rules glyph does and how a deactivation reaches the home screen.
    Page type: reference.
 
-The alarm rules screen turns alarms off and leads to the three kinds of alarm: a repeating pomodoro interval, the church bell that rings at every full hour, and a real alarm at a fixed time.
+The alarm rules screen turns alarms off, leads to the three kinds of alarm (a repeating pomodoro interval, the church bell that rings at every full hour, a real alarm at a fixed time) and opens the auto-dismiss duration picker.
 The hub's alarm icon opens it.
 
 How it behaves
@@ -42,7 +42,7 @@ panel.
    .. board-tab:: S3
 
       .. figure:: ../img/screens/annot/settings-alarm_s3.png
-         :alt: The alarm rules screen on the S3 panel, with numbered callouts on the four glyphs and the exit.
+         :alt: The alarm rules screen on the S3 panel, with numbered callouts on the five glyphs and the exit.
          :align: center
 
          S3, 466×466. The numbered badges match the Elements table.
@@ -50,7 +50,7 @@ panel.
    .. board-tab:: P4
 
       .. figure:: ../img/screens/annot/settings-alarm_p4.png
-         :alt: The alarm rules screen on the P4 panel, with numbered callouts on the four glyphs and the exit.
+         :alt: The alarm rules screen on the P4 panel, with numbered callouts on the five glyphs and the exit.
          :align: center
 
          P4, 720×720. The same ``UI_PX`` layout, scaled.
@@ -96,6 +96,11 @@ Elements
      - ``event_handler_cb_settings_alarm_bell``, ``clock_alarm_set_hourly_bell``
 
    * - 5
+     - Auto-dismiss (hourglass, solid)
+     - The duration picker's entry -- a setting, not a rule kind, so the glyph stays white whatever the rules do.
+     - :doc:`settings-alarm-auto <settings-alarm-auto>` via ``event_handler_cb_settings_alarm_entry``
+
+   * - 6
      - Exit → hub
      - The shared bottom-centre exit (the 96 px circle-xmark), back to the calling level: the hub here.
      - ``settings_sub_screen_prepare``
@@ -108,7 +113,7 @@ The tick must not set styles every frame, because each style set invalidates the
 
 The triangle layout is one of the computed menu figures.
 The middle row of :ref:`menu-geometry` (``docs/tools/gen_menu_geom.py``) draws this screen per panel.
-The master sits at (0, −``UI_PX(30)``), the pomodoro and real-alarm entries at (±``UI_PX(130)``, +``UI_PX(130)``), the church bell above the pomodoro at (−``UI_PX(130)``, −``UI_PX(130)``), and the disks take the size of the tier's FA icon face (96/148/74 px).
+The master sits at (0, −``UI_PX(30)``), the pomodoro and real-alarm entries at (±``UI_PX(130)``, +``UI_PX(130)``), the church bell above the pomodoro at (−``UI_PX(130)``, −``UI_PX(130)``) and the hourglass above the alarm clock at (+``UI_PX(130)``, −``UI_PX(130)``); the disks take the size of the tier's FA icon face (96/148/74 px).
 
 Where to go next
 ----------------
@@ -116,4 +121,5 @@ Where to go next
 - :doc:`The pomodoro interval <settings-pomodoro>`: the stopwatch entry and the rule arithmetic behind the entries.
 - :doc:`The real alarm <settings-alarm-time>`: the fixed-time entry.
 - :doc:`The alarm sound <settings-alarm-sound>`: the five loops, the church bell among them.
+- :doc:`Alarm auto-dismiss <settings-alarm-auto>`: how long a fired alarm rings before it hands the screen back.
 - :doc:`The alarm screen <alarm>`: what happens when a rule fires.

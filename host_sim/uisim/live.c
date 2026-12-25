@@ -417,6 +417,13 @@ static void indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data) {
     data->timestamp = mono_ms();
 }
 
+/* The last fire's start stamp (0 = none pending): the auto-dismiss
+   (the device's ui_tick cap branch, at the user's STORED duration)
+   hands the fired alarm screen over to the home screen once the
+   duration elapsed, without a press. Unsigned ms, elapsed-compared
+   like the scan hold so the wrap is safe. */
+static uint32_t s_alarm_fire_ms = 0;
+
 static void pump_input(void) { lv_indev_read(s_indev); }
 
 static void drain_events(void) {
@@ -431,6 +438,20 @@ static void drain_events(void) {
                        and returns home (the device dismisses on touch too).
                        The tap does not reach the UI underneath. */
                     sim_audio_ring_stop();
+                    s_alarm_fire_ms = 0;
+                    loadScreen(SCREEN_ID_MODEM_SLEEP);
+                    ui_tick();
+                    break;
+                }
+                /* The alarm screen is a one-way door ONLY while a ring is
+                   live (above). Once the ring ended on its own (the WAV ran
+                   out) -- or never sounded -- a tap must dismiss the fired
+                   alarm screen back home like the device's touch-dismiss
+                   does; without it the glass stays on the alarm screen
+                   forever (the "crashed" glass of 2026-12-25: taps landed
+                   on a screen with no handler). */
+                if (ui_current_screen() == SCREEN_ID_ALARM) {
+                    s_alarm_fire_ms = 0;
                     loadScreen(SCREEN_ID_MODEM_SLEEP);
                     ui_tick();
                     break;
@@ -776,6 +797,7 @@ static void clock_update(void) {
         if (key != s_ring_fired_key && tmv.tm_hour == ah && tmv.tm_min == am && (mask & (1 << tmv.tm_wday))) {
             s_ring_fired_key = key;
             printf("[audio] alarm fire %02d:%02d\n", ah, am);
+            s_alarm_fire_ms = mono_ms(); /* the auto-dismiss clock starts here */
             sim_audio_ring_start();
             loadScreen(SCREEN_ID_ALARM);
             ui_tick();
@@ -796,6 +818,7 @@ static void clock_update(void) {
         if (key != s_pomo_last_key && key % pomo == 0) {
             s_pomo_last_key = key;
             printf("[audio] pomodoro fire (every %d min)\n", pomo);
+            s_alarm_fire_ms = mono_ms(); /* the auto-dismiss clock starts here */
             sim_audio_ring_start();
             loadScreen(SCREEN_ID_ALARM);
             ui_tick();
@@ -812,8 +835,22 @@ static void clock_update(void) {
         if (key != s_bell_last_key) {
             s_bell_last_key = key;
             printf("[audio] church bell fire (%02d:00)\n", tmv.tm_hour);
+            s_alarm_fire_ms = mono_ms(); /* the auto-dismiss clock starts here */
             sim_audio_ring_start_for(ALARM_SOUND_CHURCH_BELL);
             loadScreen(SCREEN_ID_ALARM);
+            ui_tick();
+        }
+    }
+    /* The auto-dismiss at the user's stored duration (the device's
+       ui_tick cap branch reads the same store key): once the fired
+       alarm screen has been up this long without a press, it hands
+       over to the home screen -- ring stop included (idempotent). */
+    if (s_alarm_fire_ms != 0 && mono_ms() - s_alarm_fire_ms >= (uint32_t)settings_alarm_auto_dismiss_sec() * 1000u) {
+        s_alarm_fire_ms = 0;
+        if (ui_current_screen() == SCREEN_ID_ALARM) {
+            printf("[alarm] auto-dismiss after %d s (no press)\n", settings_alarm_auto_dismiss_sec());
+            sim_audio_ring_stop();
+            loadScreen(SCREEN_ID_MODEM_SLEEP);
             ui_tick();
         }
     }

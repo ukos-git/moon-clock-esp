@@ -7,9 +7,9 @@ The user interface
    After this page they can: find every screen's page and know which board reaches it.
    Page type: reference (section index + reachability matrix).
 
-The UI has seventeen screens, and each one has its own page. Five are
+The UI has eighteen screens, and each one has its own page. Five are
 moon screens: the clock and the moon in the product's sleep and wake
-states. Twelve are settings screens: the hub and its eleven
+states. Thirteen are settings screens: the hub and its twelve
 sub-screens. ``enum ScreensEnum`` in :csrc:`components/ui/screens.h`
 lists them all.
 
@@ -37,7 +37,7 @@ Which screens each variant reaches
 ----------------------------------
 
 Every board ships the full ``ScreensEnum``, and every board reaches
-all 17/17. The reachability is computed from the code that loads
+all 18/18. The reachability is computed from the code that loads
 screens; no screen is compiled out on any board.
 
 The hub's manual-time clock entry is on every board. A board whose
@@ -59,7 +59,7 @@ The performance page prices the same graph in taps, as :ref:`the tap
 ladder <taps-ladder-perf>` in :doc:`the performance page
 <../verification/performance>`. It gives the BFS depth from the awake
 home per board, the four machine-only rows with their drivers, and the
-price per character on the wheel. Its figure script asserts 17/17/17
+price per character on the wheel. Its figure script asserts 18/18/18
 against this matrix when it draws the bars.
 
 .. list-table::
@@ -156,6 +156,11 @@ against this matrix when it draws the bars.
      - ✓
      - ✓
      - Hub rotate icon (the ring's 8th entry on every board). The wall-mount base-angle trim: drag the rim handle, the angle saves on release (settings.txt ``display_rotation_deg``).
+   * - :doc:`settings-alarm-auto <settings-alarm-auto>`
+     - ✓
+     - ✓
+     - ✓
+     - From the alarm-rules screen (the hourglass). The fired alarm screen hands over to home once the stored duration elapsed without a press.
 
 Menu navigation
 ---------------
@@ -221,11 +226,11 @@ The rules the graph encodes:
 The population in one picture (built once, visited free)
 --------------------------------------------------------
 
-All seventeen screens are built once at boot and stay alive, so a
+All eighteen screens are built once at boot and stay alive, so a
 visit creates nothing. The navigation graph above says which screens
 exist and which may open which. The figures below show what is alive
 while those edges are walked. ``ui_init`` (``ui.c``) runs
-``create_screens()``, which calls all seventeen ``create_screen_*``
+``create_screens()``, which calls all eighteen ``create_screen_*``
 functions in enum order. Each one roots its screen at exactly one
 detached ``lv_obj_create(0)``.
 
@@ -992,3 +997,4 @@ FA icon face 96/148/74.
    settings-tz
    settings-alarm-sound
    settings-display
+   settings-alarm-auto

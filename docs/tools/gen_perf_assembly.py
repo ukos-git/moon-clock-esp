@@ -16,7 +16,7 @@ parsers double as docs-side twins of the UI's structural rules — the
 figure refuses to draw when a screen, a ticker, or a registry entry
 appears or vanishes:
 
-  ScreensEnum (screens.h)      the 17 ids, in enum order — the census rows
+  ScreensEnum (screens.h)      the 18 ids, in enum order — the census rows
   create_screen_* bodies       exactly one per id, each rooted at exactly
       ONE detached ``lv_obj_create(0)`` (layout contract 1); bodies are
       brace-matched, not regex-sliced
@@ -34,11 +34,11 @@ appears or vanishes:
       exactly once from the modem-sleep creator); an object inside a loop
       whose bound cannot be parsed is a SystemExit — a loop nobody
       modelled cannot ship a bar
-  tick registry                17 ``tick_screen_*`` definitions + the
+  tick registry                18 ``tick_screen_*`` definitions + the
       ``tick_screen_funcs[]`` table in enum order (ui.c ui_tick dispatches
       ONLY the current screen — the sixteen off-screen roots tick zero
       times)
-  create_screens()             calls exactly the 17 creators, in enum order
+  create_screens()             calls exactly the 18 creators, in enum order
   ui.c                         ui_init: create_screens() THEN
       loadScreen(SCREEN_ID_MODEM_SLEEP) — every object exists before the
       first frame; loadScreen contains NO creator call (the build-once
@@ -139,8 +139,8 @@ enum_ids: list[str] = []
 for e in re.findall(r"\bSCREEN_ID_\w+\b", h_code.split("enum ScreensEnum", 1)[1].split("}", 1)[0]):
     if e not in enum_ids:
         enum_ids.append(e)
-if len(enum_ids) != 17:
-    die(f"screens.h enum has {len(enum_ids)} ids, expected 17")
+if len(enum_ids) != 18:
+    die(f"screens.h enum has {len(enum_ids)} ids, expected 18")
 
 c_code = strip_comments(open(SCREENS_C).read())
 slug = lambda e: e.removeprefix("SCREEN_ID_").lower()  # noqa: E731
@@ -163,12 +163,12 @@ for e, fname in CREATORS.items():
 
 cs = FUNCS.get("create_screens", (None, None, ""))[2]
 if re.findall(r"\bcreate_screen_\w+\(\)", cs) != [f"{f}()" for f in CREATORS.values()]:
-    die("create_screens() does not call the 17 creators in enum order")
+    die("create_screens() does not call the 18 creators in enum order")
 
 tick_defs = sorted(n for n in FUNCS if n.startswith("tick_screen_")
                    and n not in ("tick_screen_by_id",))
-if len(tick_defs) != 17:
-    die(f"{len(tick_defs)} tick_screen_* definitions, expected 17 "
+if len(tick_defs) != 18:
+    die(f"{len(tick_defs)} tick_screen_* definitions, expected 18 "
         f"(the dispatcher tick_screen/tick_screen_by_id are excluded): {tick_defs}")
 tbl = re.search(r"tick_screen_func_t tick_screen_funcs\[\]\s*=\s*\{", c_code)
 if not tbl:
@@ -176,7 +176,7 @@ if not tbl:
 tbl_end = brace_end(c_code, tbl.end() - 1)
 tbl_entries = re.findall(r"\btick_screen_\w+\b", c_code[tbl.end() : tbl_end])
 if tbl_entries != [f"tick_screen_{slug(e)}" for e in enum_ids]:
-    die("tick_screen_funcs[] is not the 17 tickers in enum order")
+    die("tick_screen_funcs[] is not the 18 tickers in enum order")
 
 ui_code = strip_comments(open(UI_C).read())
 # ui.c carries a never-shipped EEZ-generated twin of ui_init/ui_tick behind
@@ -345,9 +345,10 @@ expected_exit = {
     "SCREEN_ID_SETTINGS_TZ": "SCREEN_ID_SETTINGS_HUB",
     "SCREEN_ID_SETTINGS_ALARM_SOUND": "SCREEN_ID_SETTINGS_HUB",
     "SCREEN_ID_SETTINGS_DISPLAY": "SCREEN_ID_SETTINGS_HUB",
+    "SCREEN_ID_SETTINGS_ALARM_AUTO": "SCREEN_ID_SETTINGS_ALARM",
 }
-if len(ssp) != 10 or owner_exit != expected_exit:
-    die(f"bottom-exit table drifted (10 expected): found {len(ssp)} — {owner_exit}")
+if len(ssp) != 11 or owner_exit != expected_exit:
+    die(f"bottom-exit table drifted (11 expected): found {len(ssp)} — {owner_exit}")
 rf = FUNCS["settings_screen_refresh_for"][2]
 rf_cases = sorted(set(re.findall(r"case (SCREEN_ID_\w+):", rf)))
 rf_expected = sorted(e for e in enum_ids if e.startswith("SCREEN_ID_SETTINGS_")
@@ -407,7 +408,7 @@ ax_l.set_yticklabels([e.removeprefix("SCREEN_ID_").replace("_", "-").lower() for
 ax_l.set_xlabel("object instances assembled at boot (create_screen_* + resolved helpers)",
                 fontsize=9)
 ax_l.set_xlim(0, max(totals.values()) * 1.30)
-ax_l.set_title("THE BILL — 17 SCREENS, BUILT ONCE AT BOOT", fontsize=10, color=INK, pad=8)
+ax_l.set_title("THE BILL — 18 SCREENS, BUILT ONCE AT BOOT", fontsize=10, color=INK, pad=8)
 ax_l.legend(loc="lower right", fontsize=7.2, framealpha=0.95)
 ax_l.grid(axis="y", visible=False)
 

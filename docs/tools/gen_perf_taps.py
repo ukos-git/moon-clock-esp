@@ -52,7 +52,7 @@ the house pattern), nothing hand-placed:
     ladder's italic "no such leg" precedent.
 
   the matrix cross-check (docs/ui/index.rst): the same list-table the
-    drift gate parses — per-panel reachability, asserted at 17/17 on
+    drift gate parses — per-panel reachability, asserted at 18/18 on
     ALL three panels (the manual-time entry is on every board's ring;
     the knob's S3-only absence is gone). The knob's two sleep views
     are machine-loaded last-lit frames (power.c), reached like
@@ -194,6 +194,7 @@ EXPECT_EXIT = {
     "create_screen_settings_tz": "SETTINGS_HUB",
     "create_screen_settings_alarm_sound": "SETTINGS_HUB",
     "create_screen_settings_display": "SETTINGS_HUB",
+    "create_screen_settings_alarm_auto": "SETTINGS_ALARM",
 }
 if exits != EXPECT_EXIT:
     raise SystemExit(f"tap ladder: sub-screen exits drifted: {exits}")
@@ -241,7 +242,7 @@ want_slugs = {e.removeprefix("SCREEN_ID_").lower().replace("_", "-")
 if set(matrix) != want_slugs:
     raise SystemExit(f"tap ladder: matrix slugs vs screens.h drifted: "
                      f"{set(matrix) ^ want_slugs}")
-for panel, col, want_reach in (("P4", 1, 17), ("S3", 0, 17), ("knob", 2, 17)):
+for panel, col, want_reach in (("P4", 1, 18), ("S3", 0, 18), ("knob", 2, 18)):
     reach = sum(1 for v in matrix.values() if v[col] == "✓")
     if reach != want_reach:
         raise SystemExit(f"tap ladder: matrix {panel} reach {reach} != "
@@ -432,7 +433,7 @@ fig.text(0.5, 0.022,
          "left: BFS over the code-parsed graph (the ring[] table in "
          "screens.c — 8 icons on every board — alarm entries, roller, "
          "home tap); bars cross-checked vs the drift-gated ui/index.rst "
-         "matrix (17/17/17). knob 'tap' = a dial-click.",
+         "matrix (18/18/18). knob 'tap' = a dial-click.",
          ha="center", fontsize=7.2, color=MUTED)
 fig.text(0.5, 0.005,
          "right: derived sum — press-and-release per char + register key + "

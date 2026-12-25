@@ -14,6 +14,7 @@
  *               settings_deep_sleep settings_wifi
  *               settings_wifi_password settings_time settings_tz
  *               settings_alarm_sound settings_display
+ *               settings_alarm_auto
  *
  * Special modes:
  *   --rolltest  verify the HH:MM digit ROLL (odometer): loads home, changes
@@ -713,6 +714,7 @@ static const struct screen_entry s_entries[] = {
     {SCREEN_ID_SETTINGS_TZ, "settings_tz"},
     {SCREEN_ID_SETTINGS_ALARM_SOUND, "settings_alarm_sound"},
     {SCREEN_ID_SETTINGS_DISPLAY, "settings_display"},
+    {SCREEN_ID_SETTINGS_ALARM_AUTO, "settings_alarm_auto"},
 };
 
 static int snapshot_one(lv_display_t *disp, enum ScreensEnum id) {

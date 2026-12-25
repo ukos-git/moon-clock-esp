@@ -424,6 +424,13 @@ static const char *STUB_ALARM_NAMES[STUB_ALARM_SOUNDS] = {"Two-Tone", "Beep", "B
 static int s_alarm_sound = 0; /* the device default (two-tone) */
 
 int settings_alarm_sound_id(void) { return s_alarm_sound; }
+
+/* The alarm auto-dismiss duration (the device's store key of the same
+ * name): the fired alarm screen hands over to the home screen after this
+ * many seconds without a press; the live tick reads it. */
+static int s_alarm_auto_sec = 1800;
+
+int settings_alarm_auto_dismiss_sec(void) { return s_alarm_auto_sec; }
 void settings_set_alarm_sound_id(int id) {
     if (id < 0 || id >= STUB_ALARM_SOUNDS)
         return;
@@ -437,6 +444,14 @@ const char *alarm_audio_name(int id) {
     if (id < 0 || id >= STUB_ALARM_SOUNDS)
         return NULL;
     return STUB_ALARM_NAMES[id];
+}
+
+void settings_set_alarm_auto_dismiss_sec(int sec) {
+    if (sec < 10 || sec > 1800)
+        return;
+    s_alarm_auto_sec = sec;
+    printf("[stub] set_alarm_auto_dismiss_sec %d\n", sec);
+    sim_settings_save();
 }
 
 void alarm_audio_select(int id) { settings_set_alarm_sound_id(id); }
@@ -485,6 +500,7 @@ static void sim_settings_save(void) {
     fprintf(f, "alarm_mask=0x%02x\n", s_alarm_mask);
     fprintf(f, "pomo_minutes=%d\n", s_pomo_minutes);
     fprintf(f, "bell=%d\n", s_bell);
+    fprintf(f, "alarm_auto_dismiss_sec=%d\n", s_alarm_auto_sec);
     fprintf(f, "alarm_sound=%d\n", s_alarm_sound);
     fprintf(f, "display_rot_deg=%d\n", s_display_rot_deg);
     fclose(f);
@@ -533,6 +549,8 @@ __attribute__((constructor)) static void sim_settings_load(void) {
             s_pomo_minutes = atoi(val);
         else if (!strcmp(line, "bell"))
             s_bell = atoi(val) != 0;
+        else if (!strcmp(line, "alarm_auto_dismiss_sec"))
+            s_alarm_auto_sec = atoi(val);
         else if (!strcmp(line, "alarm_sound"))
             s_alarm_sound = atoi(val);
         else if (!strcmp(line, "display_rot_deg"))
