@@ -8,8 +8,8 @@ Binary size chronology
    Page type: reference, with a chronology log.
 
 Every board's app binary must fit its ``factory`` partition, and the S3 is the board where that is tight.
-Today the S3 binary is 1,770,144 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
-The P4 binary is 1,958,096 B against 9216 K (79 % free), and the knob's is 1,510,160 B against 4096 K (64 % free).
+Today the S3 binary is 1,771,056 B against a 2,097,152 B (2048 K) ceiling, which leaves 16 % headroom.
+The P4 binary is 1,959,008 B against 9216 K (79 % free), and the knob's is 1,510,992 B against 4096 K (64 % free).
 This page is the flash budget log: the current sizes, the partition tables that set the ceilings, the S3's size history, and the policy for when the S3 runs short.
 
 The current binaries
@@ -41,19 +41,19 @@ Its binary is therefore ``build/knob/moon-phase.bin``.
      - Headroom
    * - Waveshare ESP32-S3-Touch-AMOLED-1.75 (466)
      - ``build/moon-phase.bin``
-     - 1,770,144 B (0x1b02a0)
+     - 1,771,056 B (0x1b0630)
      - 2,097,152 B (2048 K)
-     - 327,360 B (16 %)
+     - 326,096 B (16 %)
    * - Waveshare ESP32-P4-WIFI6-Touch-LCD-XC (720)
      - ``build/p4/moon-phase.bin``
-     - 1,958,096 B (0x1de0d0)
+     - 1,959,008 B (0x1de460)
      - 9,437,184 B (9216 K)
-     - 7,479,600 B (79 %)
+     - 7,478,176 B (79 %)
    * - Waveshare ESP32-S3-Knob-Touch-LCD-1.8 (360)
      - ``build/knob/moon-phase.bin``
-     - 1,510,160 B (0x170b10)
+     - 1,510,992 B (0x170e50)
      - 4,194,304 B (4096 K)
-     - 2,684,528 B (64 %)
+     - 2,683,312 B (64 %)
 
 The S3's 16 % is the number that matters.
 The S3 is the board the app grew into (see `The S3 ceiling's chronology`_).
@@ -367,7 +367,7 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               fixes; +4,368 B net over the
                                               church-bell take; 16% under
                                               the ceiling
-   binary    1,770,144 B  (0x1b02a0)  current (measured 2026-12-25) — the
+   binary    1,770,144 B  (0x1b02a0)  (measured 2026-12-25) — the
                                               app-sync pass: the alarm-loop
                                               synthesis and the alarm-display
                                               maths moved into SHARED units
@@ -381,6 +381,15 @@ Each line is a measured binary or a ceiling change, oldest first:
                                               (+352 B net over the
                                               auto-dismiss take); 16% under
                                               the ceiling
+   binary    1,771,056 B  (0x1b0630)  current (measured 2026-12-25) — the
+                                              church-bell strike pass: the
+                                              period roller + arm flag +
+                                              strike-count ring passes
+                                              (the 19th screen), the hourly
+                                              rule kind retired for the
+                                              grid+flag model; +912 B net
+                                              over the app-sync take; 16%
+                                              under the ceiling
 
 The widening is the lesson of this log.
 The production build at 1,451,472 B exceeded the 1,425,408 B ceiling by about 26 KB.

@@ -106,12 +106,14 @@ EXPECT_ASKS = {
     "screens.c": {
         "ui_font_montserrat_bold_96_numbers": 11,
         # 6 since the wall-mount trim's 0..359 roller (89afd8d): the five
-        # time-screen asks + the display screen's angle roller.
-        "ui_font_montserrat_regular_48_numbers": 6,
+        # time-screen asks + the display screen's angle roller; +1 for the
+        # church-bell screen's period roller (2026-12-25).
+        "ui_font_montserrat_regular_48_numbers": 7,
         # 16 since the multi-body seam: the sky page's BODY roller is one
         # more ask on the only letter-covering face. +2 for the
-        # auto-dismiss screen (caption + duration roller, 2026-12-25).
-        "ui_font_montserrat_regular_32_ssid": 18,
+        # auto-dismiss screen (caption + duration roller, 2026-12-25) and
+        # +1 for the church-bell screen's caption.
+        "ui_font_montserrat_regular_32_ssid": 19,
         # 3 since the same wave: the display screen's angle readout left the
         # SSID face with the roller's digits.
         "ui_font_montserrat_regular_48_ssid": 3,
@@ -342,8 +344,10 @@ def main() -> None:
                 die(f"{fbase} asks {stem} {per_file[fbase][stem]} times, expected {want}")
     # 53 since the auto-dismiss screen (caption + roller on the SSID face,
     # 2026-12-25); 51 before it.
-    if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 53:
-        die("total ask references drifted from 53")
+    # 55 since the church-bell screen (caption on the SSID face + the period
+    # roller on the 48-numbers face, 2026-12-25); 53 before it.
+    if sum(sum(v.values()) for v in (per_file[b] for b in ("screens.c", "styles.c"))) != 55:
+        die("total ask references drifted from 55")
 
     # ---- hub ring: 8 unconditional entries on every board; asked ⊆ carried -------
     mring = re.search(r"struct hub_icon ring\[\]\s*=\s*\{(.*?)\};", strip_comments(screens_raw), re.S)

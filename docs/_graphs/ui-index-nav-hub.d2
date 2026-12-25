@@ -47,6 +47,9 @@ tm: "manual time" {
 pom: "pomodoro" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
+cb: "church bell\nperiod roller" {
+  style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
+}
 aa: "auto-dismiss\nroller" {
   style: {fill: "#f2f2ef"; stroke: "#525252"; stroke-width: 1}
 }
@@ -71,6 +74,7 @@ hub <-> tm { style: {stroke: "#2b5fb0"; stroke-width: 1} }
 alr <-> pom { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 alr <-> at { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 alr <-> aa { style: {stroke: "#8a8a8a"; stroke-width: 1} }
+alr <-> cb { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 ws -> pw: "tap an AP row" { style: {stroke: "#8a8a8a"; stroke-width: 1} }
 pw -> ws: "long press /\ndiscard on empty" { style: {stroke: "#8a8a8a"; stroke-width: 1; stroke-dash: 5} }
 pw -> wifi: "commit: write\ncredentials, sync" { style: {stroke: "#b07d10"; font-color: "#6b4e08"; stroke-width: 1} }

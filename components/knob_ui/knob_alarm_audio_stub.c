@@ -21,7 +21,12 @@ void alarm_audio_init(void) {}
 
 void alarm_audio_ring_start(void) {}
 
-void alarm_audio_ring_start_for(int id) { (void)id; /* silent board: the hourly bell's named loop is a no-op too */ }
+void alarm_audio_ring_start_for(int id) { (void)id; /* silent board: the bell's named loop is a no-op */ }
+
+void alarm_audio_ring_strikes(int id, int strikes) {
+    (void)id;
+    (void)strikes; /* silent board: the strike count has nothing to stop */
+}
 
 void alarm_audio_ring_stop(void) {}
 

@@ -117,6 +117,7 @@ static void event_handler_cb_home_tap(lv_event_t *e) {
 static void settings_alarm_screen_refresh(void);
 static void settings_pomodoro_screen_refresh(void);
 static void settings_alarm_auto_screen_refresh(void);
+static void settings_church_bell_screen_refresh(void);
 static void settings_alarm_time_screen_refresh(void);
 static void settings_sleep_screen_refresh(int screen);
 static void settings_wifi_screen_refresh(void);
@@ -862,14 +863,15 @@ static lv_obj_t *settings_sub_screen_prepare(lv_obj_t *obj, enum ScreensEnum exi
  * rule is loaded (clock_alarm_rule_types() != 0), the moon grey when
  * everything is off. A tap deactivates all rules (and disarms the RTC
  * alarm via the scheduler reload). The left stopwatch (pomodoro), the
- * top-left bell (church bell: ring at every full hour) and the right
- * alarm-clock (real alarm) are the mutually-exclusive entries:
- * activating one replaces the others' rule, so exactly one kind of rule
- * ever exists. The bell entry is a DIRECT toggle (its rule has no
- * parameters, so it gets no sub-screen): a tap arms "0 * * * *", a tap
- * on the armed bell deactivates. The hourglass (top-right diagonal)
- * opens the auto-dismiss duration picker -- a setting, not a rule kind,
- * so it keeps its white glyph whatever the rules do. */
+ * top-left bell (church bell) and the right alarm-clock (real alarm)
+ * are the mutually-exclusive entries: activating one replaces the
+ * others' rule, so exactly one kind of rule ever exists. The bell opens
+ * its screen (the period roller; releasing it arms the bell at that
+ * period) and stays white while the store's church_bell flag is set --
+ * the pomodoro glyph yields to it while the flag owns the interval
+ * grid. The hourglass (top-right diagonal) opens the auto-dismiss
+ * duration picker -- a setting, not a rule kind, so it keeps its white
+ * glyph whatever the rules do. */
 
 /* Re-read the scheduler and recolor the four glyphs. */
 static void settings_alarm_screen_refresh(void) {
@@ -880,10 +882,10 @@ static void settings_alarm_screen_refresh(void) {
     lv_obj_set_style_text_color(objects.settings_alarm_master, types ? SETTINGS_WHITE : SETTINGS_GREY,
                                 LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(objects.settings_alarm_pomodoro,
-                                types & ALARM_RULE_KIND_INTERVAL ? SETTINGS_WHITE : SETTINGS_GREY,
+                                (types & ALARM_RULE_KIND_INTERVAL) && !settings_church_bell() ? SETTINGS_WHITE
+                                                                                              : SETTINGS_GREY,
                                 LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_color(objects.settings_alarm_bell,
-                                types & ALARM_RULE_KIND_HOURLY ? SETTINGS_WHITE : SETTINGS_GREY,
+    lv_obj_set_style_text_color(objects.settings_alarm_bell, settings_church_bell() ? SETTINGS_WHITE : SETTINGS_GREY,
                                 LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(objects.settings_alarm_clock,
                                 types & ALARM_RULE_KIND_FIXED ? SETTINGS_WHITE : SETTINGS_GREY,
@@ -899,25 +901,6 @@ static void event_handler_cb_settings_alarm_master(lv_event_t *e) {
     }
     esp_err_t r = clock_alarm_deactivate_all();
     ESP_LOGW("settings_alarm", "deactivate all -> %s", esp_err_to_name(r));
-    settings_alarm_screen_refresh();
-}
-
-/* The church-bell entry: a DIRECT toggle (no sub-screen -- the hourly
- * rule has no parameters). A tap arms "0 * * * *" (replacing whatever
- * rule is loaded, like the two entries below); a tap on the armed bell
- * deactivates. The fire rings the church-bell loop regardless of the
- * selected alarm sound (the bell option IS the sound). */
-static void event_handler_cb_settings_alarm_bell(lv_event_t *e) {
-    if (lv_event_get_code(e) != LV_EVENT_CLICKED) {
-        return;
-    }
-    esp_err_t r;
-    if (clock_alarm_rule_types() & ALARM_RULE_KIND_HOURLY) {
-        r = clock_alarm_deactivate_all(); /* the bell goes off */
-    } else {
-        r = clock_alarm_set_hourly_bell();
-    }
-    ESP_LOGW("settings_alarm", "church bell toggle -> %s", esp_err_to_name(r));
     settings_alarm_screen_refresh();
 }
 
@@ -964,6 +947,9 @@ void settings_screen_refresh_for(enum ScreensEnum target) {
         break;
     case SCREEN_ID_SETTINGS_ALARM_AUTO:
         settings_alarm_auto_screen_refresh();
+        break;
+    case SCREEN_ID_SETTINGS_CHURCH_BELL:
+        settings_church_bell_screen_refresh();
         break;
     default:
         break;
@@ -1026,7 +1012,8 @@ void create_screen_settings_alarm() {
     lv_obj_set_size(objects.settings_alarm_bell, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_obj_align(objects.settings_alarm_bell, LV_ALIGN_CENTER, -R, -R);
     lv_obj_add_flag(objects.settings_alarm_bell, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(objects.settings_alarm_bell, event_handler_cb_settings_alarm_bell, LV_EVENT_CLICKED, 0);
+    lv_obj_add_event_cb(objects.settings_alarm_bell, event_handler_cb_settings_alarm_entry, LV_EVENT_CLICKED,
+                        (void *)(intptr_t)SCREEN_ID_SETTINGS_CHURCH_BELL);
 
     objects.settings_alarm_clock = lv_label_create(obj);
     add_style_label_icon_regular(objects.settings_alarm_clock);
@@ -3641,6 +3628,83 @@ void create_screen_settings_alarm_auto() {
 
 void tick_screen_settings_alarm_auto() {}
 
+/* --- church bell: the period roller ------------------------------------
+ *
+ * One roller over the divisor-of-60 periods (1, 2, 3, 4, 5, 6, 10, 12,
+ * 15, 20, 30, 60 minutes), seeded from settings_church_bell_min.
+ * Releasing it ARMS the bell at that period (the pomodoro pattern: the
+ * commit is the arm): clock_alarm_set_church_bell writes the
+ * star-slash-N grid rule, sets the store's church_bell flag and reloads
+ * the scheduler; the bell glyph on the alarm-rules screen stays white
+ * while the flag is set. The fire rings the church-bell loop with a
+ * strike count from the fire time (NN:00 -> the 12-hour clock number,
+ * NN:MM -> MM/N) and the auto-dismiss rides the same count. Disarm goes
+ * through the master toggle. No preview -- the period is not a sound. */
+
+static const int s_church_bell_periods[12] = {1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60};
+
+static void settings_church_bell_screen_refresh(void) {
+    if (!objects.settings_church_bell_roller) {
+        return;
+    }
+    int min = settings_church_bell_min();
+    int sel = 11; /* 60 -- the store's default */
+    for (int i = 0; i < 12; i++) {
+        if (s_church_bell_periods[i] == min) {
+            sel = i;
+            break;
+        }
+    }
+    lv_roller_set_selected(objects.settings_church_bell_roller, sel, LV_ANIM_OFF);
+}
+
+/* Commit on RELEASED: the roller index IS the period; releasing arms the
+ * bell at it (the store's flag + min and the grid rule all land in one
+ * scheduler call, then the store persists). */
+static void event_handler_cb_settings_church_bell_commit(lv_event_t *e) {
+    if (lv_event_get_code(e) != LV_EVENT_RELEASED) {
+        return;
+    }
+    int32_t sel = lv_roller_get_selected(objects.settings_church_bell_roller);
+    if (sel < 0 || sel >= (int32_t)(sizeof s_church_bell_periods / sizeof s_church_bell_periods[0])) {
+        return;
+    }
+    esp_err_t r = clock_alarm_set_church_bell(s_church_bell_periods[sel]);
+    settings_store_save();
+    ESP_LOGW("settings_church_bell", "church bell armed at %d min -> %s", s_church_bell_periods[sel],
+             esp_err_to_name(r));
+    settings_alarm_screen_refresh();
+}
+
+void create_screen_settings_church_bell() {
+    lv_obj_t *obj = lv_obj_create(0);
+    objects.settings_church_bell = obj;
+    settings_sub_screen_prepare(obj, SCREEN_ID_SETTINGS_ALARM);
+    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+
+    /* The caption. */
+    lv_obj_t *caption = lv_label_create(obj);
+    lv_obj_set_style_text_font(caption, &ui_font_montserrat_regular_32_ssid, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_label_set_text(caption, "CHURCH BELL");
+    lv_obj_set_size(caption, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_align(caption, LV_ALIGN_CENTER, 0, -UI_PX(110));
+    lv_obj_set_style_text_color(caption, SETTINGS_GREY, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_clear_flag(caption, LV_OBJ_FLAG_CLICKABLE);
+
+    /* The period roller (the 48 px numbers font -- the periods are
+     * digits), centred like the auto-dismiss roller. */
+    objects.settings_church_bell_roller =
+        settings_create_roller(obj, "1\n2\n3\n4\n5\n6\n10\n12\n15\n20\n30\n60\n",
+                               &ui_font_montserrat_regular_48_numbers, UI_PX(70), 0, UI_PX(140));
+    lv_obj_align(objects.settings_church_bell_roller, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_event_cb(objects.settings_church_bell_roller, event_handler_cb_settings_church_bell_commit,
+                        LV_EVENT_RELEASED, 0);
+
+    settings_church_bell_screen_refresh();
+}
+
+void tick_screen_settings_church_bell() {}
+
 /* --- display base orientation (all three boards): the wall-mount trim
  * roller --------------------------------------------------------------
  *
@@ -4467,6 +4531,7 @@ tick_screen_func_t tick_screen_funcs[] = {
     tick_screen_settings_alarm_sound,
     tick_screen_settings_display,
     tick_screen_settings_alarm_auto,
+    tick_screen_settings_church_bell,
 };
 void tick_screen(int screen_index) { tick_screen_funcs[screen_index](); }
 void tick_screen_by_id(enum ScreensEnum screenId) { tick_screen_funcs[screenId - 1](); }
@@ -4495,6 +4560,7 @@ void create_screens() {
     create_screen_settings_alarm_sound();
     create_screen_settings_display();
     create_screen_settings_alarm_auto();
+    create_screen_settings_church_bell();
 }
 
 #ifdef CONFIG_BOARD_KNOB
@@ -4612,6 +4678,9 @@ static void dial_roller_pair(enum ScreensEnum id, lv_obj_t **a, lv_obj_t **b) {
         break;
     case SCREEN_ID_SETTINGS_ALARM_AUTO:
         *a = objects.settings_alarm_auto_roller;
+        break;
+    case SCREEN_ID_SETTINGS_CHURCH_BELL:
+        *a = objects.settings_church_bell_roller;
         break;
     case SCREEN_ID_SETTINGS_DISPLAY:
         *a = s_display_roller;
@@ -4765,7 +4834,8 @@ void screens_dial_step(int dir) {
     case SCREEN_ID_SETTINGS_POMODORO:
     case SCREEN_ID_SETTINGS_TZ:
     case SCREEN_ID_SETTINGS_ALARM_SOUND:
-    case SCREEN_ID_SETTINGS_ALARM_AUTO: {
+    case SCREEN_ID_SETTINGS_ALARM_AUTO:
+    case SCREEN_ID_SETTINGS_CHURCH_BELL: {
         /* A sleep roller whose kill switch is off is LOCKED: the touch
          * path is refused by LV_STATE_DISABLED, but the dial steps
          * lv_roller_set_selected directly (which the disabled state
@@ -4885,7 +4955,8 @@ void screens_dial_commit(void) {
     case SCREEN_ID_SETTINGS_POMODORO:
     case SCREEN_ID_SETTINGS_TZ:
     case SCREEN_ID_SETTINGS_ALARM_SOUND:
-    case SCREEN_ID_SETTINGS_ALARM_AUTO: {
+    case SCREEN_ID_SETTINGS_ALARM_AUTO:
+    case SCREEN_ID_SETTINGS_CHURCH_BELL: {
         lv_obj_t *a = NULL, *b = NULL;
         dial_roller_pair(id, &a, &b);
         lv_obj_t *r = (s_dial_roller_focus == 1) ? b : a;

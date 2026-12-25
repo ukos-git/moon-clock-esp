@@ -84,7 +84,7 @@
 extern void sim_audio_set_live(bool on);
 extern void sim_audio_preview(int id);
 extern void sim_audio_ring_start(void);
-extern void sim_audio_ring_start_for(int id);
+extern void sim_audio_ring_start_for(int id, int passes);
 extern void sim_audio_ring_stop(void);
 extern bool sim_audio_ring_active(void);
 extern void sim_audio_poll(void);
@@ -423,6 +423,22 @@ static void indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data) {
    duration elapsed, without a press. Unsigned ms, elapsed-compared
    like the scan hold so the wrap is safe. */
 static uint32_t s_alarm_fire_ms = 0;
+static uint32_t s_alarm_dismiss_ms = 0; /* the fire's dismiss duration: the
+                                         * configured seconds, or the strike
+                                         * count for a church-bell fire */
+
+/* The church bell's strike count for a fire at hour:minute with the
+   bell's period N (minutes): the top of every hour strikes the 12-hour
+   clock number (12 at noon and midnight), a sub-hour fire at NN:MM
+   strikes MM/N. Mirrored in components/ui/actions.c -- keep in sync. */
+static int church_bell_strikes(int hour, int minute, int period_min) {
+    if (minute <= 0) {
+        int h = hour % 12;
+        return h == 0 ? 12 : h;
+    }
+    int k = minute / (period_min > 0 ? period_min : 60);
+    return k < 1 ? 1 : k;
+}
 
 static void pump_input(void) { lv_indev_read(s_indev); }
 
@@ -439,6 +455,7 @@ static void drain_events(void) {
                        The tap does not reach the UI underneath. */
                     sim_audio_ring_stop();
                     s_alarm_fire_ms = 0;
+                    s_alarm_dismiss_ms = 0;
                     loadScreen(SCREEN_ID_MODEM_SLEEP);
                     ui_tick();
                     break;
@@ -452,6 +469,7 @@ static void drain_events(void) {
                    on a screen with no handler). */
                 if (ui_current_screen() == SCREEN_ID_ALARM) {
                     s_alarm_fire_ms = 0;
+                    s_alarm_dismiss_ms = 0;
                     loadScreen(SCREEN_ID_MODEM_SLEEP);
                     ui_tick();
                     break;
@@ -798,6 +816,7 @@ static void clock_update(void) {
             s_ring_fired_key = key;
             printf("[audio] alarm fire %02d:%02d\n", ah, am);
             s_alarm_fire_ms = mono_ms(); /* the auto-dismiss clock starts here */
+            s_alarm_dismiss_ms = (uint32_t)settings_alarm_auto_dismiss_sec() * 1000u;
             sim_audio_ring_start();
             loadScreen(SCREEN_ID_ALARM);
             ui_tick();
@@ -805,50 +824,48 @@ static void clock_update(void) {
     } else {
         s_ring_fired_key = -1; /* no rule: nothing to fire, re-arm */
     }
-    /* The pomodoro (the device's every-N-minutes interval rule): fire on
-       every minute that is a multiple of N -- the device's grid restarts
-       at 00:00, so the tick needs no per-arm state and a runtime change
-       of N takes effect at the next multiple. Same ring + alarm screen as
-       the fixed rule; a tap dismisses the ring, the next multiple still
-       fires. */
+    /* The interval rule (the device's every-N-minutes grid): fire on
+       every minute that is a multiple of N -- the grid restarts at 00:00,
+       so the tick needs no per-arm state and a runtime change of N takes
+       effect at the next multiple. While the store's church_bell flag is
+       set the same grid IS the church bell: the strike count from the
+       fire time rides the ring (K passes of the bell loop) and the
+       dismiss too; otherwise it is the pomodoro (the selected sound, the
+       configured dismiss). A tap dismisses either; the next multiple
+       still fires. */
     int pomo = clock_alarm_get_interval_rule();
     if (pomo > 0 && pomo <= 1440) {
         const int key = tmv.tm_hour * 60 + tmv.tm_min;
         static int s_pomo_last_key = -1;
         if (key != s_pomo_last_key && key % pomo == 0) {
             s_pomo_last_key = key;
-            printf("[audio] pomodoro fire (every %d min)\n", pomo);
             s_alarm_fire_ms = mono_ms(); /* the auto-dismiss clock starts here */
-            sim_audio_ring_start();
+            if (settings_church_bell()) {
+                const int strikes = church_bell_strikes(tmv.tm_hour, tmv.tm_min, pomo);
+                printf("[audio] church bell fire (%02d:%02d, %d strike%s)\n", tmv.tm_hour, tmv.tm_min, strikes,
+                       strikes == 1 ? "" : "s");
+                s_alarm_dismiss_ms = (uint32_t)strikes * 1000u;
+                sim_audio_ring_start_for(ALARM_SOUND_CHURCH_BELL, strikes);
+            } else {
+                printf("[audio] pomodoro fire (every %d min)\n", pomo);
+                s_alarm_dismiss_ms = (uint32_t)settings_alarm_auto_dismiss_sec() * 1000u;
+                sim_audio_ring_start();
+            }
             loadScreen(SCREEN_ID_ALARM);
             ui_tick();
         }
     }
-    /* The hourly church bell (the device's "0 * * * *" rule): fire at the
-       top of every hour -- the church-bell loop rings, NOT the selected
-       sound (the bell option IS the sound; the device's fire path does
-       the same via clock_alarm_next_rule_kind). One fire per hour (the
-       key is the hour), a tap dismisses the ring. */
-    if ((clock_alarm_rule_types() & ALARM_RULE_KIND_HOURLY) && tmv.tm_min == 0) {
-        const int key = tmv.tm_hour;
-        static int s_bell_last_key = -1;
-        if (key != s_bell_last_key) {
-            s_bell_last_key = key;
-            printf("[audio] church bell fire (%02d:00)\n", tmv.tm_hour);
-            s_alarm_fire_ms = mono_ms(); /* the auto-dismiss clock starts here */
-            sim_audio_ring_start_for(ALARM_SOUND_CHURCH_BELL);
-            loadScreen(SCREEN_ID_ALARM);
-            ui_tick();
-        }
-    }
-    /* The auto-dismiss at the user's stored duration (the device's
-       ui_tick cap branch reads the same store key): once the fired
-       alarm screen has been up this long without a press, it hands
-       over to the home screen -- ring stop included (idempotent). */
-    if (s_alarm_fire_ms != 0 && mono_ms() - s_alarm_fire_ms >= (uint32_t)settings_alarm_auto_dismiss_sec() * 1000u) {
+    /* The auto-dismiss at the fire's duration (the stored seconds, or the
+       strike count for a church-bell fire -- the device's ui_tick reads
+       the same per-fire value): once the fired alarm screen has been up
+       this long without a press, it hands over to the home screen -- ring
+       stop included (idempotent). */
+    if (s_alarm_fire_ms != 0 && mono_ms() - s_alarm_fire_ms >= s_alarm_dismiss_ms) {
+        const uint32_t dur_s = s_alarm_dismiss_ms / 1000u;
         s_alarm_fire_ms = 0;
+        s_alarm_dismiss_ms = 0;
         if (ui_current_screen() == SCREEN_ID_ALARM) {
-            printf("[alarm] auto-dismiss after %d s (no press)\n", settings_alarm_auto_dismiss_sec());
+            printf("[alarm] auto-dismiss after %u s (no press)\n", dur_s);
             sim_audio_ring_stop();
             loadScreen(SCREEN_ID_MODEM_SLEEP);
             ui_tick();
@@ -857,13 +874,13 @@ static void clock_update(void) {
     /* The home's alarm line (prefix + next fire) recomputes when the
        minute turns or a rule changes -- the device's minute-tick path
        (refresh_alarm_display reads the scheduler's next fire, and the
-       pomodoro's next grid minute and the bell's next full hour belong
+       interval grid's next minute -- pomodoro or church bell -- belongs
        to it). */
     static int s_disp_key = -1, s_disp_pomo = -2, s_disp_fh = -1, s_disp_fm = -1, s_disp_mask = -1, s_disp_bell = -1;
     int fh = 0, fm = 0;
     uint8_t fmask = 0;
     const int has_fixed = (clock_alarm_get_fixed_rule(&fh, &fm, &fmask) == ESP_OK);
-    const int bell_on = (clock_alarm_rule_types() & ALARM_RULE_KIND_HOURLY) ? 1 : 0;
+    const int bell_on = settings_church_bell() ? 1 : 0;
     const int dkey = tmv.tm_hour * 60 + tmv.tm_min;
     if (dkey != s_disp_key || pomo != s_disp_pomo || bell_on != s_disp_bell || (has_fixed ? fh : -1) != s_disp_fh ||
         (has_fixed ? fm : -1) != s_disp_fm || (has_fixed ? fmask : 0) != s_disp_mask) {

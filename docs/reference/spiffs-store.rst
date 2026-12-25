@@ -148,6 +148,12 @@ A bad or missing value falls back to the Kconfig-seeded default, through an ``#i
    * - ``alarm_auto_dismiss_sec``
      - 10..1800
      - ``SETTINGS_ALARM_AUTO_DISMISS_DEFAULT`` (1800, the ring cap's own duration)
+   * - ``church_bell``
+     - ``0``/``1``
+     - ``0`` (the bell starts disarmed; the church-bell screen's release arms it)
+   * - ``church_bell_min``
+     - divisor of 60 (1..60)
+     - ``SETTINGS_CHURCH_BELL_MIN_DEFAULT`` (60, the hourly bell)
    * - ``display_rotation_deg``
      - 0–359
      - ``SETTINGS_DISPLAY_ROT_DEFAULT`` (0)

@@ -277,6 +277,8 @@ def main() -> None:
         r'"timezone = %s\n"',
         r'"alarm_sound_id = %d\n"',
         r'"alarm_auto_dismiss_sec = %d\n"',
+        r'"church_bell = %d\n"',
+        r'"church_bell_min = %d\n"',
         r'"display_rotation_deg = %d\n"',
         r'"body = %s\n"',
     ]
@@ -293,14 +295,16 @@ def main() -> None:
         "timezone = %s\n",
         "alarm_sound_id = %d\n",
         "alarm_auto_dismiss_sec = %d\n",
+        "church_bell = %d\n",
+        "church_bell_min = %d\n",
         "display_rotation_deg = %d\n",
         "body = %s\n",
     ]
     settings_bytes = len("".join(settings_tpl).replace("%u", "300")
                          .replace("%d", "1").replace("%s", "Europe/Berlin"))
     count(st, r"settings_store_save\(void\)", 1, "one definition", SETTINGS)
-    if scr.count("settings_store_save();") != 7:
-        raise SystemExit(f"screens.c settings writers: expected 7, found "
+    if scr.count("settings_store_save();") != 8:
+        raise SystemExit(f"screens.c settings writers: expected 8, found "
                          f"{scr.count('settings_store_save();')}")
     if mn.count("settings_store_save();") != 1:
         raise SystemExit("main.cpp settings writer must be exactly the TEST demo")

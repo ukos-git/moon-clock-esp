@@ -50,14 +50,26 @@ void alarm_audio_init(void);
 void alarm_audio_ring_start(void);
 
 /**
- * @brief Start the ring with a NAMED loop (the hourly church-bell rule)
+ * @brief Start the ring with a NAMED loop (the church bell)
  *
  * Same shape as alarm_audio_ring_start; the named loop rings instead of
  * the selected one (out-of-range ids fall back to the selection). The
- * hourly bell fires this with ALARM_SOUND_CHURCH_BELL: the bell option
+ * church bell fires this with ALARM_SOUND_CHURCH_BELL: the bell option
  * IS the sound, independent of the picker's standing choice.
  */
 void alarm_audio_ring_start_for(int id);
+
+/**
+ * @brief Start the ring with a NAMED loop and a STRIKE COUNT
+ *
+ * The church bell's fire path: the named loop passes exactly `strikes`
+ * times (one pass = one strike, LOOP_MS apart) and the player fades and
+ * closes by itself -- no touch needed, the strike count IS the ring's
+ * length. `strikes <= 0` loops like alarm_audio_ring_start_for. The
+ * fire's auto-dismiss rides the same count (actions.c sets it from the
+ * strike count; the Kconfig cap still bounds it from above).
+ */
+void alarm_audio_ring_strikes(int id, int strikes);
 
 /**
  * @brief Stop the ring — the touch snooze/dismiss

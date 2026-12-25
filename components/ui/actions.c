@@ -70,6 +70,25 @@ void action_boot_clock_fresh(void) { g_boot_clock_fresh = true; }
 #define CONFIG_UI_ALARM_RING_MAX_MIN 30
 #endif
 #define ALARM_RING_CAP_US ((int64_t)CONFIG_UI_ALARM_RING_MAX_MIN * 60000000LL)
+
+/* The church bell's strike count for a fire at hour:minute with the
+   bell's period N (minutes): the top of every hour strikes the 12-hour
+   clock number (12 at noon and midnight), a sub-hour fire at NN:MM
+   strikes MM/N. Mirrored in app/live.c -- keep in sync. */
+static int church_bell_strikes(int hour, int minute, int period_min) {
+    if (minute <= 0) {
+        int h = hour % 12;
+        return h == 0 ? 12 : h;
+    }
+    int k = minute / (period_min > 0 ? period_min : 60);
+    return k < 1 ? 1 : k;
+}
+
+/* The fire's auto-dismiss duration (set at every fire: the strike count
+   for a church-bell fire, the configured seconds otherwise, both clamped
+   by the Kconfig cap); 0 while no alarm is active. The ui tick compares
+   against it. */
+static int64_t s_alarm_auto_us = 0;
 static int64_t s_alarm_ring_started_us;
 
 /* The WiFi + NTP sync runs on a dedicated task, never on the LVGL task:
@@ -817,13 +836,9 @@ static void ui_tick_timer_cb(lv_timer_t *timer) {
      * hands over to the home screen once that long has elapsed without a
      * press. Before the setting existed this branch only fired at the
      * cap's own duration. */
-    int64_t dismiss_us = (int64_t)settings_alarm_auto_dismiss_sec() * 1000000LL;
-    if (dismiss_us > ALARM_RING_CAP_US) {
-        dismiss_us = ALARM_RING_CAP_US;
-    }
-    if (g_alarm_active && s_alarm_ring_started_us != 0 &&
-        esp_timer_get_time() - s_alarm_ring_started_us >= dismiss_us) {
-        ESP_LOGW(TAG, "Alarm ring auto-dismissed after %lld s (idle %d)", (long long)(dismiss_us / 1000000LL),
+    if (g_alarm_active && s_alarm_ring_started_us != 0 && s_alarm_auto_us != 0 &&
+        esp_timer_get_time() - s_alarm_ring_started_us >= s_alarm_auto_us) {
+        ESP_LOGW(TAG, "Alarm ring auto-dismissed after %lld s (idle %d)", (long long)(s_alarm_auto_us / 1000000LL),
                  (int)clock_is_idle());
         alarm_audio_ring_stop();
         g_alarm_active = false;
@@ -1241,15 +1256,26 @@ void action_alarm_triggered(lv_event_t *e) {
     // volume ramp -- the S3 rings too, bench-verified with the Two-Tone
     // loop; only the knob is the codec-less silent board behind the stub).
     // The touch dismiss stops it in action_wake_screen (every dismiss path
-    // runs through there). The hourly church-bell rule rings the
-    // church-bell loop instead of the selected sound -- the bell option IS
-    // the sound. The trigger callback runs BEFORE the scheduler's
-    // reschedule on both boards' fire paths, so the kind read here is the
-    // kind that just fired.
-    if (clock_alarm_next_rule_kind() & ALARM_RULE_KIND_HOURLY) {
-        alarm_audio_ring_start_for(ALARM_SOUND_CHURCH_BELL);
+    // runs through there). While the store's church_bell flag is set, an
+    // interval fire is the CHURCH BELL: the strike count from the fire
+    // time rings the church-bell loop that many passes and the fire's
+    // auto-dismiss rides the same count (the other kinds keep the
+    // configured duration).
+    if (settings_church_bell() && (clock_alarm_rule_types() & ALARM_RULE_KIND_INTERVAL)) {
+        clock_time_t now;
+        int strikes = 1;
+        if (clock_get_time(&now) == ESP_OK) {
+            strikes = church_bell_strikes(now.hour, now.minute, clock_alarm_get_interval_rule());
+            ESP_LOGI(TAG, "Church bell: %d strike(s) at %02d:%02d", strikes, now.hour, now.minute);
+        }
+        alarm_audio_ring_strikes(ALARM_SOUND_CHURCH_BELL, strikes);
+        s_alarm_auto_us = (int64_t)strikes * 1000000LL;
     } else {
         alarm_audio_ring_start();
+        s_alarm_auto_us = (int64_t)settings_alarm_auto_dismiss_sec() * 1000000LL;
+    }
+    if (s_alarm_auto_us > ALARM_RING_CAP_US) {
+        s_alarm_auto_us = ALARM_RING_CAP_US;
     }
 
     // Mark the alarm screen as a wake-worthy state (like the sleep

@@ -1,0 +1,26 @@
+{
+  "screen": "settings-church-bell",
+  "labels": [
+    {
+      "id": 1,
+      "text": "Caption",
+      "x": 233,
+      "y": 123,
+      "dir": "n"
+    },
+    {
+      "id": 2,
+      "text": "Period roller (1..60 min)",
+      "x": 233,
+      "y": 233,
+      "dir": "w"
+    },
+    {
+      "id": 3,
+      "text": "Exit → alarm rules",
+      "x": 233,
+      "y": 387,
+      "dir": "s"
+    }
+  ]
+}

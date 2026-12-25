@@ -84,8 +84,10 @@ Elements
 Implementation notes
 --------------------
 
-The duration is enforced in two places, one per platform, both reading the
-same store key: on the boards the UI tick's auto-dismiss branch
+The church bell is the exception: its fires' dismiss rides the strike
+count (``alarm_audio_ring_strikes``), not this key -- see
+:doc:`the church bell <settings-church-bell>`. The configured duration is
+enforced in two places, one per platform, both reading the same store key: on the boards the UI tick's auto-dismiss branch
 (``components/ui/actions.c``, the branch that used to fire only at the
 Kconfig cap's own duration), and on the Linux port the live tick
 (``app/live.c``). Both stop the ring and load the home screen;
