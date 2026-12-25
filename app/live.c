@@ -23,8 +23,8 @@
  *     than the panel) and XPutImage'd on every flush: one present per
  *     rendered frame, the host shape of the flush invariant.
  *
- * Build:  host_sim/uisim/build.sh live [--panel N]  ->  build[-N]/uisim-live
- * Run:    uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars]
+ * Build:  app/build.sh live [--panel N]  ->  build[-N]/moon-clock-live
+ * Run:    moon-clock-live [--fill] [--scale K] [--tz NAME] [--body moon|mars]
  *           --fill    the kiosk posture: a fullscreen window, the panel
  *                     bilinearly scaled to fit (letterboxed on black);
  *           --scale K force the panel->window scale factor (default:
@@ -42,8 +42,8 @@
  *
  * The moon bake: stubs.c bakes the current phase ONCE at screen-create
  * (the snapshot determinism pin); live overrides the epoch with the
- * boot time via UISIM_EPOCH so the glass shows TODAY's phase, and
- * silences the per-second stub log via UISIM_QUIET. The hourly re-bake
+ * boot time via MOON_CLOCK_EPOCH so the glass shows TODAY's phase, and
+ * silences the per-second stub log via MOON_CLOCK_QUIET. The hourly re-bake
  * (the device's TF hour cache) lands in the tick loop: every hour
  * boundary re-bakes at the new epoch.
  */
@@ -898,8 +898,9 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--scan")) {
             do_scan = 1; /* bench/test: run one real wifi scan at boot */
         } else {
-            fprintf(stderr,
-                    "usage: uisim-live [--fill] [--scale K] [--tz NAME] [--body moon|mars] [--sound N] [--scan]\n");
+            fprintf(
+                stderr,
+                "usage: moon-clock-live [--fill] [--scale K] [--tz NAME] [--body moon|mars] [--sound N] [--scan]\n");
             return 2;
         }
     }
@@ -915,8 +916,8 @@ int main(int argc, char **argv) {
        pin the stub's default), the stub's per-second chatter is off. */
     char ep[24];
     snprintf(ep, sizeof ep, "%lld", (long long)time(NULL));
-    setenv("UISIM_EPOCH", ep, 1);
-    setenv("UISIM_QUIET", "1", 1);
+    setenv("MOON_CLOCK_EPOCH", ep, 1);
+    setenv("MOON_CLOCK_QUIET", "1", 1);
     /* The timezone, before the bake (the bake leg applies the zone):
        --tz is the explicit override; with no --tz the app follows the
        box's SYSTEM zone (system_tz_name) so the glass shows the

@@ -61,7 +61,7 @@ Events and the daily cadence
 Mars has oppositions, not new moons.
 ``core/mars_event.c`` classifies one sky event per instant, reusing the Moon's event struct and the super/micro tint LUTs: the opposition is the cycle's "full" (the same 18-hour moment test around the argmax of the sun-direction dot the earth-direction), and the opposition's distance decides the tint -- perihelic oppositions fire the ``super_moon`` bit, apohelic ones the ``micro_moon`` bit.
 The thresholds come from the Moon's 60-year census method, run against the Python twin: 28 oppositions 2000-2060 envelope 55 779 991 km (2003-08-28) to 101 416 917 km (2027-02-19), and the bounds sit about 1 % inside that envelope -- 56 300 000 and 100 400 000 km -- firing super on 2003 and 2050 and micro on 2012, 2027, 2042 and 2059.
-``host_sim/mars_event_test.c`` pins all 28 census epochs and the bound flags as a ctest.
+``verify/mars_event_test.c`` pins all 28 census epochs and the bound flags as a ctest.
 
 Two traps are recorded because both burned once.
 Mars has *two* illumination maxima per synodic period: the opposition and the superior conjunction, where Earth sees the fully sunlit face 2.4-2.7 AU away.
@@ -114,7 +114,7 @@ Verification
 The Mars gate (:doc:`the image gate <../verification/image-gate>`, ``check_mars_gate.py``) grades the geometry against two references -- the Python twin (port fidelity, tight tolerances) and the committed JPL DE440 truth (accuracy, ``eraPlan94``'s theory residual with a wide margin) -- and ``--image`` adds the per-target pixel leg: the C bake against the Python twin at the 24 committed epochs, per-frame MAE within 3.0 (measured 1.33 on the S3, 1.34 on the P4, 1.28 on the knob).
 Mars has no rendered NASA-style series, so the pixel leg is C-vs-Python by necessity; the soft visual pass (real opposition imagery) was done 2026-12-14 on the annotated Hubble 2016 opposition disk (heic1609b) and the 2016/2018 opposition pair (heic1814g): the near-full phase, the north-up polar placement and the dark/bright albedo assemblage agree with our bakes at the inferred epochs, but the photos stay a sanity check, not a gate -- the 2016 apparition was a cloudy day and the releases publish no observation instant (and no east/west handedness), so a placement registration is not attempted, and the 2018 dust storm is likewise outside a static clear-air albedo.
 The Moon's gate numbers are unchanged by all of this except the limb sliver the bake sampler's atan2 quadrant fix corrects -- a pre-existing mirrored-longitude sampling of the body hemisphere beyond lon 90, invisible on the Moon's few-pixel limb sliver and fatal for Mars's wide crescent.
-``uisim --body mars`` bakes the selected body for the captures, and the settings round-trip and validation tests pin the store key.
+``app --body mars`` bakes the selected body for the captures, and the settings round-trip and validation tests pin the store key.
 
 What is not here
 ----------------

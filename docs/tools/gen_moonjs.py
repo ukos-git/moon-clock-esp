@@ -17,7 +17,7 @@ Writes docs/_static/moonjs/moonlab_data.js with:
     calibrated IAU_Moon body frame), so the sim's geometry is the
     validated geometry.
 
-Run:  host_sim/.venv/bin/python docs/tools/gen_moonjs.py
+Run:  verify/.venv/bin/python docs/tools/gen_moonjs.py
 (only needs numpy + astropy -- the gate venv).
 """
 from __future__ import annotations

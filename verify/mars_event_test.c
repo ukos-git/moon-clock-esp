@@ -7,7 +7,7 @@
  * (assets/images/moon/moon/mars_astro.py, the same eraPlan94 model);
  * the envelope + the fire sets are documented in core/mars_event.c.
  *
- * Built by host_sim/CMakeLists.txt (ctest: mars_opposition_census).
+ * Built by verify/CMakeLists.txt (ctest: mars_opposition_census).
  */
 #include "mars_event.h"
 #include <stdio.h>

@@ -29,9 +29,9 @@ Each board is compared against its own texture.
    .. code-block:: bash
       :caption: Running the gate (one command per board; it renders the C frames itself)
 
-      host_sim/.venv/bin/python host_sim/check_gate.py --target s3
-      host_sim/.venv/bin/python host_sim/check_gate.py --target p4
-      host_sim/.venv/bin/python host_sim/check_gate.py --target knob
+      verify/.venv/bin/python verify/check_gate.py --target s3
+      verify/.venv/bin/python verify/check_gate.py --target p4
+      verify/.venv/bin/python verify/check_gate.py --target knob
 
 3. Read the exit code.
    ``0`` means pass, ``1`` means a frame broke a limit, and ``2`` means the simulator failed or is stale.
@@ -53,7 +53,7 @@ The project has three implementations of the same model, and the gate uses that 
 
 1. **The C core** (``components/moon/core``) is the device path.
    It uses the cheap ERFA ephemeris, float32 arithmetic, the relief gradient cache, the Q15.15 rotation and the tone lookup table (LUT).
-   ``host_sim/build/moon_sim`` renders it on the host.
+   ``verify/build/moon_sim`` renders it on the host.
    This is the exact runtime path compiled for x86, because the core contains no device-specific code.
 2. **The Python prototype** (``moon.astro`` + ``moon.renderer``) is the validated model.
    It uses the PyERFA ephemeris (the ``builtin`` backend's own low-order models), float64, vectorized code, and the full-resolution relief gradient per pixel (no cache).
@@ -147,12 +147,12 @@ The first is the MAE; the second is a content-windowed SSIM (structural similari
 It then prints the table below.
 
 The Python leg makes the gate the prototype's heaviest user in the repo.
-:csrc:`host_sim/check_gate.py` imports six of the package's twelve modules: it is the blue hub of :ref:`the package in one picture <python-surface>`.
+:csrc:`verify/check_gate.py` imports six of the package's twelve modules: it is the blue hub of :ref:`the package in one picture <python-surface>`.
 
 This is the current output, from a run on 2026-12-14, after the bake sampler's atan2 quadrant fix:
 
 .. code-block:: text
-   :caption: Host image gate, 32-frame set (2026-12-14). The check_gate imports are at host_sim/check_gate.py.
+   :caption: Host image gate, 32-frame set (2026-12-14). The check_gate imports are at verify/check_gate.py.
 
    == C-simulator gate (32-frame set) ==
      frame  phase    C-NASA   SSIM   C-Python
@@ -253,7 +253,7 @@ A shift of the terminator position drops the SSIM far more than the MAE, because
 The Mars gate
 -------------
 
-Mars has no rendered NASA-style series, so its gate grades geometry and port fidelity instead of radiometric accuracy against photographs: :csrc:`host_sim/check_mars_gate.py` runs two geometry legs and, with ``--image``, a per-target pixel leg.
+Mars has no rendered NASA-style series, so its gate grades geometry and port fidelity instead of radiometric accuracy against photographs: :csrc:`verify/check_mars_gate.py` runs two geometry legs and, with ``--image``, a per-target pixel leg.
 
 Leg A compares the C ``mars_geometry`` against the Python twin (:doc:`the geometry <../science/geometry>`, the same ``eraPlan94`` model the C core vendors) at the 24 committed epochs: tight tolerances, because the residual is only the float32 body-frame port.
 Leg B compares the same rows against the committed JPL DE440 truth (``marsinfo.json``, fetched once by ``get_marsinfo.py``; the Horizons REST API is retired), with ``eraPlan94``'s ~0.0025° theory residual inside the margin.
@@ -266,7 +266,7 @@ Mars's steeper relief and the DEM's quantization sit under that tolerance with r
 The soft third leg -- real opposition imagery (Hubble/MAST) as a "looks like Mars at opposition" sanity check -- stays a manual pass, not a gate: there is no committed rendered series to grade against, and the pixel leg already pins the port.
 :doc:`Multi-body <../implementation/multi-body>` covers what the gate guards: the ephemeris, the assets, the census bounds and the switch.
 
-Run it: ``host_sim/.venv/bin/python host_sim/check_mars_gate.py [--target s3|p4|knob] [--image]``.
+Run it: ``verify/.venv/bin/python verify/check_mars_gate.py [--target s3|p4|knob] [--image]``.
 
 What the gate catches, and what it cannot
 -----------------------------------------

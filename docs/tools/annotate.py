@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Annotate a uisim screen shot: numbered callout badges + a legend strip.
+"""Annotate a app screen shot: numbered callout badges + a legend strip.
 
 The spec JSON is authored ONCE in 466-design px (the S3's native size;
 the whole UI is UI_PX(x) = x*panel/466), so the tool scales every
@@ -125,7 +125,7 @@ def l_out_size(img):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("base", help="the raw uisim panel PNG")
+    ap.add_argument("base", help="the raw app panel PNG")
     ap.add_argument("--spec", required=True, help="the label spec JSON (466-design px)")
     ap.add_argument("--panel", type=int, required=True, choices=(466, 720))
     ap.add_argument("-o", required=True, help="output path")

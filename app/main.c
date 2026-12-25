@@ -4,10 +4,10 @@
  * screen. The moon screens get the REAL current-phase moon baked by the
  * portable core (stubs.c).
  *
- * Build:  host_sim/uisim/build.sh
- * Output: host_sim/uisim/out/<screen>.png
+ * Build:  app/build.sh
+ * Output: app/out/<screen>.png
  *
- * Usage: uisim [screen ...] -- without args, snapshot all 17 screens.
+ * Usage: moon-clock [screen ...] -- without args, snapshot all 17 screens.
  * Screen names: modem_sleep wifi light_sleep deep_sleep alarm
  *               settings_hub settings_alarm settings_pomodoro
  *               settings_alarm_time settings_light_sleep
@@ -290,7 +290,7 @@ static void wheel_hub_wifi_icon(int32_t *x, int32_t *y) {
             return;
         }
     }
-    fprintf(stderr, "uisim: no WiFi icon on the hub ring\n");
+    fprintf(stderr, "moon-clock: no WiFi icon on the hub ring\n");
 }
 
 static void wheel_enter(lv_display_t *disp, lv_indev_t *indev) {
@@ -911,8 +911,8 @@ int main(int argc, char **argv) {
     /* --clockprobe: dump the REAL LVGL geometry of the HH:MM pair cells
      * (the full-screen container, the slot row, its three clipping
      * cells and the fixed-width labels inside them) at the current
-     * UISIM_TIME -- authoritative numbers for the cell sizing work.
-     * Usage:  UISIM_TIME=21:26 uisim --clockprobe */
+     * MOON_CLOCK_TIME -- authoritative numbers for the cell sizing work.
+     * Usage:  MOON_CLOCK_TIME=21:26 moon-clock --clockprobe */
     if (argc > 1 && !strcmp(argv[1], "--clockprobe")) {
         loadScreen(SCREEN_ID_MODEM_SLEEP);
         ui_tick();

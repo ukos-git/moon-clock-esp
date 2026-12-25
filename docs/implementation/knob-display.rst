@@ -80,7 +80,7 @@ Its CMakeLists selects ``generated/knob`` under a ``CONFIG_BOARD_KNOB`` branch.
 That branch comes first-match ahead of the P4/s3 branches, and the clock projects never define the symbol, so their TUs compile exactly as before.
 The knob-side code adds no physics: the ``bake_frame`` core in ``knob_ui.c`` and the ``knob_moon_render.c`` seam are glue only, calling the shared core's ``moon_bake_rows`` / ``moon_rotate_rows``.
 
-Because of that, ``host_sim/.venv/bin/python host_sim/check_gate.py --target knob`` describes exactly the physics the panel shows.
+Because of that, ``verify/.venv/bin/python verify/check_gate.py --target knob`` describes exactly the physics the panel shows.
 The knob gate reads mean MAE 6.45 / SSIM 0.907 (s3 6.68/0.908, p4 6.73/0.907).
 The stale-binary guard ties the sim to the knob's own baked textures (albedo 864×432 and DEM 1024×512, :doc:`the moon constants <../reference/moon-consts>`).
 The DEM is the knob's only reduced asset.

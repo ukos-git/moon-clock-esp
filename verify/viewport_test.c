@@ -5,7 +5,7 @@
  * transform chain with the builtin ephemeris).
  *
  * The reference table below was generated ONCE by (astropy 8 in
- * host_sim/.venv; astropy removed AltAz.parallactic_angle, but
+ * verify/.venv; astropy removed AltAz.parallactic_angle, but
  * PA-of-zenith-from-Moon is the identical quantity by definition):
  *   moon   = get_body("moon", t)                  # geocentric apparent
  *   era    = math.degrees(erfa.era00(t.jd1, t.jd2))
@@ -68,22 +68,22 @@ typedef struct {
  * altitude at that instant (negative = below the horizon — the angle is
  * still the frame's, the UI just never shows it then). */
 static const sample_t TABLE[] = {
-    {"Berlin", 52.52f, 13.40f, "2026-11-17 22:00", +34.4789f},  /* moon alt   +3.23 deg */
-    {"Berlin", 52.52f, 13.40f, "2026-11-24 01:30", +38.8657f},  /* moon alt  +42.57 deg */
-    {"Berlin", 52.52f, 13.40f, "2026-12-09 18:15", +42.5563f},  /* moon alt  -28.62 deg */
-    {"Tokyo", 35.68f, 139.69f, "2026-12-05 12:00", +349.6984f}, /* moon alt  -71.51 deg */
-    {"Sydney", -33.87f, 151.21f, "2027-01-15 10:00", +142.0226f}, /* moon alt  +30.06 deg */
-    {"Nairobi", -1.29f, 36.82f, "2026-11-18 21:00", +88.9344f},   /* moon alt  +22.51 deg */
-    {"Quito", -0.18f, -78.47f, "2026-06-21 23:30", +57.4524f},    /* moon alt  +85.17 deg */
-    {"Reykjavik", 64.15f, -21.94f, "2026-12-21 12:00", +352.0932f}, /* moon alt   -2.08 deg */
-    {"Santiago", -33.45f, -70.67f, "2026-07-04 02:00", +237.4181f}, /* moon alt   +7.17 deg */
-    {"Honolulu", 21.31f, -157.86f, "2026-10-31 05:00", +326.7483f}, /* moon alt  -36.16 deg */
-    {"NewYork", 40.71f, -74.01f, "2027-03-02 03:45", +301.5288f}, /* moon alt  -48.36 deg */
-    {"Singapore", 1.35f, 103.82f, "2026-09-23 14:20", +344.3847f}, /* moon alt  +73.43 deg */
-    {"CapeTown", -33.92f, 18.42f, "2026-08-08 20:10", +243.2379f}, /* moon alt  -75.16 deg */
-    {"Moscow", 55.76f, 37.62f, "2027-02-14 21:55", +36.9665f},  /* moon alt  +19.86 deg */
+    {"Berlin", 52.52f, 13.40f, "2026-11-17 22:00", +34.4789f},       /* moon alt   +3.23 deg */
+    {"Berlin", 52.52f, 13.40f, "2026-11-24 01:30", +38.8657f},       /* moon alt  +42.57 deg */
+    {"Berlin", 52.52f, 13.40f, "2026-12-09 18:15", +42.5563f},       /* moon alt  -28.62 deg */
+    {"Tokyo", 35.68f, 139.69f, "2026-12-05 12:00", +349.6984f},      /* moon alt  -71.51 deg */
+    {"Sydney", -33.87f, 151.21f, "2027-01-15 10:00", +142.0226f},    /* moon alt  +30.06 deg */
+    {"Nairobi", -1.29f, 36.82f, "2026-11-18 21:00", +88.9344f},      /* moon alt  +22.51 deg */
+    {"Quito", -0.18f, -78.47f, "2026-06-21 23:30", +57.4524f},       /* moon alt  +85.17 deg */
+    {"Reykjavik", 64.15f, -21.94f, "2026-12-21 12:00", +352.0932f},  /* moon alt   -2.08 deg */
+    {"Santiago", -33.45f, -70.67f, "2026-07-04 02:00", +237.4181f},  /* moon alt   +7.17 deg */
+    {"Honolulu", 21.31f, -157.86f, "2026-10-31 05:00", +326.7483f},  /* moon alt  -36.16 deg */
+    {"NewYork", 40.71f, -74.01f, "2027-03-02 03:45", +301.5288f},    /* moon alt  -48.36 deg */
+    {"Singapore", 1.35f, 103.82f, "2026-09-23 14:20", +344.3847f},   /* moon alt  +73.43 deg */
+    {"CapeTown", -33.92f, 18.42f, "2026-08-08 20:10", +243.2379f},   /* moon alt  -75.16 deg */
+    {"Moscow", 55.76f, 37.62f, "2027-02-14 21:55", +36.9665f},       /* moon alt  +19.86 deg */
     {"Kiritimati", 1.87f, -157.40f, "2026-12-31 11:05", +272.6005f}, /* moon alt   +2.67 deg */
-    {"Delhi", 28.61f, 77.21f, "2026-05-01 17:40", +342.1021f},  /* moon alt  +38.75 deg */
+    {"Delhi", 28.61f, 77.21f, "2026-05-01 17:40", +342.1021f},       /* moon alt  +38.75 deg */
 };
 
 #define TOL_DEG 1.0f

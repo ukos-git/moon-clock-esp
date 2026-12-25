@@ -16,7 +16,7 @@ reports their worst-case disagreement and only fails if a single
 disagreement run exceeds APPROX_MAX_GAP_DAYS (a badly wrong rule still
 fails).
 
-Usage: host_sim/.venv/bin/python host_sim/tz_check.py
+Usage: verify/.venv/bin/python verify/tz_check.py
 """
 
 import os

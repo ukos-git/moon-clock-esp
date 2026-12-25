@@ -659,7 +659,7 @@ static bool knob_observer_theta(int64_t epoch, int32_t *cos15, int32_t *sin15) {
 }
 
 /* ---- the moon bake core (the former components/knob_moon) -------------
- * The bake call sequence mirrors host_sim/main.c render_one() (the gate's
+ * The bake call sequence mirrors verify/main.c render_one() (the gate's
  * own path) 1:1 -- moon_geometry, then row-by-row moon_bake_rows (the
  * yield variant, same per-pixel math) with the relief gradient cache,
  * then the OBSERVER GATHER: the north-up gray frame is rotated in-plane

@@ -6,11 +6,11 @@ docs/science/interactive.rst ("Isomorphic figures"):
 
   # 1. The geometry table + textures (needs the gate venv; run when a
   #    constant in the C core changed — moonlab_data.js is tracked)
-  host_sim/.venv/bin/python docs/tools/gen_moonjs.py
+  verify/.venv/bin/python docs/tools/gen_moonjs.py
   # 2. The A/B frames (needs node; writes PPM to a scratch dir)
   node docs/tools/gen_figures.js /tmp/bookfigs
   # 3. The montages (this script, gate venv has PIL)
-  host_sim/.venv/bin/python docs/tools/assemble_figures.py /tmp/bookfigs
+  verify/.venv/bin/python docs/tools/assemble_figures.py /tmp/bookfigs
 
 It composes the four figures the pages embed (docs/_static/figs/):
 k_ab.png, art_ab.png, tint_ab.png, phase_strip.png — labeled grids on

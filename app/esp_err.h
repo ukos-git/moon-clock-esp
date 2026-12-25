@@ -1,7 +1,7 @@
 /* Host stand-in for esp_err.h (UI simulator only -- the firmware
  * build uses the real ESP-IDF header). */
-#ifndef UISIM_ESP_ERR_H
-#define UISIM_ESP_ERR_H
+#ifndef MOON_CLOCK_ESP_ERR_H
+#define MOON_CLOCK_ESP_ERR_H
 
 #include <stdint.h>
 
@@ -25,4 +25,4 @@ const char *esp_err_to_name(esp_err_t code);
 }
 #endif
 
-#endif /* UISIM_ESP_ERR_H */
+#endif /* MOON_CLOCK_ESP_ERR_H */

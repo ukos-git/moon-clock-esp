@@ -7,7 +7,7 @@
 # Two local extensions in docs/extensions/ are loaded by bare name
 # (the extensions directory is on sys.path below):
 #
-#   moonmedia — registers the ``media`` builder (regenerates the uisim
+#   moonmedia — registers the ``media`` builder (regenerates the app
 #               screenshots, the annotated shots, and the device
 #               composites) and warns during html builds when a
 #               referenced screenshot is older than the UI sources it

@@ -64,7 +64,7 @@ struct body_model_t {
 /** UTC epoch seconds -> Martian body-frame geometry (core/mars_astro.c;
  * the planetary ephemeris eraEpv00 + eraPlan94, the same moon_geom_t as
  * the Moon). The shadow fields stay 0 -- Mars has no eclipse events and
- * always bakes with bev = NULL. Gated by host_sim/check_mars_gate.py
+ * always bakes with bev = NULL. Gated by verify/check_mars_gate.py
  * against the committed JPL DE ground truth (marsinfo.json). */
 void mars_geometry(int64_t utc_epoch, moon_geom_t *g);
 

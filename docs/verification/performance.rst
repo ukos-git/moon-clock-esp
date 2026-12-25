@@ -38,7 +38,7 @@ the Python prototype, and the JS port under Node.
 The benchmark harness
 ---------------------
 
-The host numbers come from ``host_sim/bench.c``. This tracked harness
+The host numbers come from ``verify/bench.c``. This tracked harness
 links the exact core the device compiles (``moon_astro.c``,
 ``moon_bake.c``, ``moon_render.c``, ``moon_fixp.c`` and the vendored
 ERFA), built at ``-O2``.
@@ -46,7 +46,7 @@ ERFA), built at ``-O2``.
 .. code-block:: bash
    :caption: Building and running the bench by hand
 
-   cd host_sim
+   cd verify
    cmake -B build -S . && cmake --build build --target moon_bench -j
    ./build/moon_bench --utc 2026-04-15T12:00 --iters 5 \
        --sizes 200 240 320 400 466 618 650
@@ -1658,7 +1658,7 @@ This ladder turns the census around and asks how many of the family's
 twelve link images compile each source. The census counts the parts
 each image assembles from. The twelve images are the three device
 firmwares plus the host tools built per target: ``moon_sim`` ×3,
-``moon_bench`` ×3 and the uisim ×3. The gate and the bench are one
+``moon_bench`` ×3 and the app ×3. The gate and the bench are one
 ``add_executable`` pair, configured once per target dir, so the host
 alone compiles every moon source three times.
 
@@ -1666,17 +1666,17 @@ alone compiles every moon source three times.
   portable-core translation units (six maths files and eleven vendored
   ERFA files) are the only repo-owned files that reach the dotted
   "every image" line at 12/12. The vendored LVGL's 412 translation
-  units (cited, hatched) stop at 6, because the firmwares and uisims
+  units (cited, hatched) stop at 6, because the firmware and app builds
   link it and the sim and bench do not. The four ``UI_BOARD_SRCS`` top
   out at **2**.
 - **Right:** the same model read per image. The generator recomputes
   the repo-owned translation units per link image from the rows and
   asserts them: S3 **50**, P4 **50**, knob **58**, each sim **20**,
-  each bench **20**, each uisim **32** (+412 vendored).
+  each bench **20**, each app **32** (+412 vendored).
 
 Every count is parsed at figure time from
-``components/moon/CMakeLists.txt``, ``host_sim/CMakeLists.txt``,
-``host_sim/uisim/build.sh``, the four shared component ``CMakeLists``
+``components/moon/CMakeLists.txt``, ``verify/CMakeLists.txt``,
+``app/build.sh``, the four shared component ``CMakeLists``
 and the knob's component listing. The parser asserts three things:
 
 - The three core source lists must be **name-for-name equal**. This
@@ -1698,7 +1698,7 @@ source:
   the eleven knob_* translation units);
 - teal: the host tools' own files;
 - grey: the cited 412-unit LVGL walk (``drivers/`` excluded, counted
-  from the uisim's own find);
+  from the app's own find);
 - a dashed ghost at zero: the throwaway probes.
 
 The right chart sums the same rows per link image, never by hand:
@@ -1713,7 +1713,7 @@ three firmwares, three gates, three benches, three screenshot rigs.
    **Left:** images per source (0–12), coloured by owner (legend
    below); the dotted line marks "every image". **Right:**
    repo-owned translation units per link image, vendored LVGL noted
-   beside the uisim bars.
+   beside the app bars.
 
 The ladder shows three facts that the census's part view cannot.
 
@@ -1722,8 +1722,8 @@ The ladder shows three facts that the census's part view cannot.
   belong to ``components/moon/core``. They are six maths files and
   eleven public-domain ERFA files. They are the only repo-owned files compiled
   into all twelve images. The parser reads the core list from three
-  places: the component's ``SRCS``, ``host_sim/CMakeLists.txt``'s
-  ``MOON_CORE_SRCS`` and the uisim's ``build.sh``. It fails unless the
+  places: the component's ``SRCS``, ``verify/CMakeLists.txt``'s
+  ``MOON_CORE_SRCS`` and the app's ``build.sh``. It fails unless the
   three are name-for-name equal. The "shared verbatim" promise of the
   project instructions is therefore also checked whenever the figure
   is drawn.
@@ -1737,7 +1737,7 @@ The ladder shows three facts that the census's part view cannot.
   mirrors the configuration ladder's finding: the smallest screen
   carries the biggest menu and the biggest single-use image.
 - **Screenshots are the most expensive host artefact, and dead code
-  costs exactly zero.** Each uisim panel compiles 32 repo-owned
+  costs exactly zero.** Each app panel compiles 32 repo-owned
   translation units plus the 412-unit vendored LVGL (cited). The docs'
   three panel sets therefore cost 1,236 vendored compiles. ``moon_sim`` and
   ``moon_bench``, which produce the image gate's numbers, link no LVGL

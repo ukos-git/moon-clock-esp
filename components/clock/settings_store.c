@@ -12,7 +12,7 @@
 #include "settings_store.h"
 
 static const char *TAG = "settings_store";
-#ifndef SETTINGS_PATH /* the host round-trip test (host_sim/settings_test.c) points it at a temp file */
+#ifndef SETTINGS_PATH /* the host round-trip test (verify/settings_test.c) points it at a temp file */
 #define SETTINGS_PATH "/spiffs/settings.txt"
 #endif
 

@@ -5,7 +5,7 @@
  * The table below is the selectable list: 67 curated named IANA zones
  * (one entry per typical major city/region), ordered west to east by
  * standard offset. Each POSIX TZ string is hand-verified against the
- * system zoneinfo over 2026-01-01..2031-01-01 by host_sim/tz_check.py
+ * system zoneinfo over 2026-01-01..2031-01-01 by verify/tz_check.py
  * (run it after touching any rule; zones listed in that script's
  * APPROXIMATE set are documented rule approximations and report their
  * worst-case difference instead of failing).
@@ -43,7 +43,7 @@ static const char *TAG = "clock_tz";
 /* The curated selectable zones (see clock_tz.h). Field order: IANA name,
  * roller label, POSIX TZ string, city lat x10, city lon x10.
  *
- * DST rule notes (all verified 2026-11-17 by host_sim/tz_check.py):
+ * DST rule notes (all verified 2026-11-17 by verify/tz_check.py):
  *   US/Canada (NY..Chicago, Denver, Anchorage, Toronto, Halifax):
  *   2nd Sun Mar 02:00 -> 1st Sun Nov 02:00. Vancouver has been on
  *   year-round UTC-7 (permanent DST) per the current tzdata. Mexico
@@ -62,107 +62,107 @@ static const char *TAG = "clock_tz";
  *   Sydney/Adelaide (AEDT/ACDT: 1st Sun Oct 02:00 -> 1st Sun Apr 03:00
  *   AEST/ACST local) and Auckland (last Sun Sep 02:00 -> 1st Sun Apr
  *   03:00 NZST local). Fiji has no DST per the current tzdata.
- * Re-run host_sim/tz_check.py after ANY rule touch (and after a tzdata
+ * Re-run verify/tz_check.py after ANY rule touch (and after a tzdata
  * bump on the build host -- a civil-calendar change shows up there).
  */
 static const clock_tz_zone_t s_zones[] = {
     /* UTC-11 */
-    { "Pacific/Pago_Pago", "Pago Pago", "UTC11", -143, -1707 },
+    {"Pacific/Pago_Pago", "Pago Pago", "UTC11", -143, -1707},
     /* UTC-10 */
-    { "Pacific/Honolulu", "Honolulu", "UTC10", 213, -1579 },
+    {"Pacific/Honolulu", "Honolulu", "UTC10", 213, -1579},
     /* UTC-9 */
-    { "America/Anchorage", "Anchorage", "AKST9AKDT,M3.2.0,M11.1.0", 612, -1499 },
+    {"America/Anchorage", "Anchorage", "AKST9AKDT,M3.2.0,M11.1.0", 612, -1499},
     /* UTC-8 */
-    { "America/Vancouver", "Vancouver", "UTC7", 493, -1231 },
-    { "America/Los_Angeles", "Los Angeles", "PST8PDT,M3.2.0,M11.1.0", 340, -1182 },
+    {"America/Vancouver", "Vancouver", "UTC7", 493, -1231},
+    {"America/Los_Angeles", "Los Angeles", "PST8PDT,M3.2.0,M11.1.0", 340, -1182},
     /* UTC-7 */
-    { "America/Denver", "Denver", "MST7MDT,M3.2.0,M11.1.0", 397, -1050 },
-    { "America/Phoenix", "Phoenix", "MST7", 334, -1121 },
+    {"America/Denver", "Denver", "MST7MDT,M3.2.0,M11.1.0", 397, -1050},
+    {"America/Phoenix", "Phoenix", "MST7", 334, -1121},
     /* UTC-6 */
-    { "America/Chicago", "Chicago", "CST6CDT,M3.2.0,M11.1.0", 419, -876 },
-    { "America/Mexico_City", "Mexico City", "CST6", 194, -991 },
+    {"America/Chicago", "Chicago", "CST6CDT,M3.2.0,M11.1.0", 419, -876},
+    {"America/Mexico_City", "Mexico City", "CST6", 194, -991},
     /* UTC-5 */
-    { "America/New_York", "New York", "EST5EDT,M3.2.0,M11.1.0", 407, -740 },
-    { "America/Toronto", "Toronto", "EST5EDT,M3.2.0,M11.1.0", 437, -794 },
-    { "America/Bogota", "Bogota", "UTC5", 46, -741 },
-    { "America/Lima", "Lima", "UTC5", -120, -770 },
+    {"America/New_York", "New York", "EST5EDT,M3.2.0,M11.1.0", 407, -740},
+    {"America/Toronto", "Toronto", "EST5EDT,M3.2.0,M11.1.0", 437, -794},
+    {"America/Bogota", "Bogota", "UTC5", 46, -741},
+    {"America/Lima", "Lima", "UTC5", -120, -770},
     /* UTC-4 */
-    { "America/Caracas", "Caracas", "UTC4", 105, -669 },
+    {"America/Caracas", "Caracas", "UTC4", 105, -669},
     /* UTC-4 (Santiago: Chile DST, 1st Sun Sep 00:00 -> 1st Sat Apr
      * 24:00 local) */
-    { "America/Santiago", "Santiago", "UTC4CHST,M9.1.0/0,M4.1.6/24", -346, -707 },
-    { "America/Halifax", "Halifax", "AST4ADT,M3.2.0,M11.1.0", 446, -636 },
+    {"America/Santiago", "Santiago", "UTC4CHST,M9.1.0/0,M4.1.6/24", -346, -707},
+    {"America/Halifax", "Halifax", "AST4ADT,M3.2.0,M11.1.0", 446, -636},
     /* UTC-3 */
-    { "America/Argentina/Buenos_Aires", "Buenos Aires", "UTC3", -346, -584 },
-    { "America/Sao_Paulo", "Sao Paulo", "UTC3", -235, -466 },
+    {"America/Argentina/Buenos_Aires", "Buenos Aires", "UTC3", -346, -584},
+    {"America/Sao_Paulo", "Sao Paulo", "UTC3", -235, -466},
     /* UTC+0 */
-    { "Atlantic/Reykjavik", "Reykjavik", "UTC0", 641, -219 },
-    { "Europe/London", "London", "GMT0BST,M3.5.0/1,M10.5.0/2", 515, -1 },
-    { "Europe/Lisbon", "Lisbon", "WET0WEST,M3.5.0/1,M10.5.0/2", 387, -91 },
+    {"Atlantic/Reykjavik", "Reykjavik", "UTC0", 641, -219},
+    {"Europe/London", "London", "GMT0BST,M3.5.0/1,M10.5.0/2", 515, -1},
+    {"Europe/Lisbon", "Lisbon", "WET0WEST,M3.5.0/1,M10.5.0/2", 387, -91},
     /* UTC+1 (EU rule: last Sun Mar 02:00 local -> last Sun Oct 03:00
      * local, spelled per zone) */
-    { "Europe/Madrid", "Madrid", "CET-1CEST,M3.5.0/2,M10.5.0/3", 404, -37 },
-    { "Europe/Paris", "Paris", "CET-1CEST,M3.5.0/2,M10.5.0/3", 489, 23 },
-    { "Europe/Berlin", "Berlin", "CET-1CEST,M3.5.0/2,M10.5.0/3", 525, 134 },
-    { "Europe/Rome", "Rome", "CET-1CEST,M3.5.0/2,M10.5.0/3", 419, 125 },
-    { "Europe/Warsaw", "Warsaw", "CET-1CEST,M3.5.0/2,M10.5.0/3", 522, 210 },
-    { "Africa/Algiers", "Algiers", "CET-1", 368, 31 },
-    { "Africa/Lagos", "Lagos", "WAT-1", 65, 34 },
-    { "Africa/Johannesburg", "Johannesburg", "SAST-2", -262, 280 },
+    {"Europe/Madrid", "Madrid", "CET-1CEST,M3.5.0/2,M10.5.0/3", 404, -37},
+    {"Europe/Paris", "Paris", "CET-1CEST,M3.5.0/2,M10.5.0/3", 489, 23},
+    {"Europe/Berlin", "Berlin", "CET-1CEST,M3.5.0/2,M10.5.0/3", 525, 134},
+    {"Europe/Rome", "Rome", "CET-1CEST,M3.5.0/2,M10.5.0/3", 419, 125},
+    {"Europe/Warsaw", "Warsaw", "CET-1CEST,M3.5.0/2,M10.5.0/3", 522, 210},
+    {"Africa/Algiers", "Algiers", "CET-1", 368, 31},
+    {"Africa/Lagos", "Lagos", "WAT-1", 65, 34},
+    {"Africa/Johannesburg", "Johannesburg", "SAST-2", -262, 280},
     /* UTC+2 */
-    { "Europe/Athens", "Athens", "EET-2EEST,M3.5.0/3,M10.5.0/4", 380, 237 },
-    { "Europe/Helsinki", "Helsinki", "EET-2EEST,M3.5.0/3,M10.5.0/4", 602, 249 },
-    { "Europe/Bucharest", "Bucharest", "EET-2EEST,M3.5.0/3,M10.5.0/4", 444, 261 },
-    { "Europe/Kyiv", "Kyiv", "EET-2EEST,M3.5.0/3,M10.5.0/4", 505, 305 },
-    { "Africa/Cairo", "Cairo", "EET-2EEST,M4.5.5/0,M10.5.4/24", 300, 312 },
-    { "Asia/Jerusalem", "Jerusalem", "IST-2IDT,M3.2.5/2,M10.1.0/2", 318, 352 },
+    {"Europe/Athens", "Athens", "EET-2EEST,M3.5.0/3,M10.5.0/4", 380, 237},
+    {"Europe/Helsinki", "Helsinki", "EET-2EEST,M3.5.0/3,M10.5.0/4", 602, 249},
+    {"Europe/Bucharest", "Bucharest", "EET-2EEST,M3.5.0/3,M10.5.0/4", 444, 261},
+    {"Europe/Kyiv", "Kyiv", "EET-2EEST,M3.5.0/3,M10.5.0/4", 505, 305},
+    {"Africa/Cairo", "Cairo", "EET-2EEST,M4.5.5/0,M10.5.4/24", 300, 312},
+    {"Asia/Jerusalem", "Jerusalem", "IST-2IDT,M3.2.5/2,M10.1.0/2", 318, 352},
     /* UTC+3 */
-    { "Europe/Istanbul", "Istanbul", "UTC-3", 410, 290 },
-    { "Europe/Moscow", "Moscow", "MSK-3", 558, 376 },
-    { "Africa/Nairobi", "Nairobi", "EAT-3", -13, 368 },
+    {"Europe/Istanbul", "Istanbul", "UTC-3", 410, 290},
+    {"Europe/Moscow", "Moscow", "MSK-3", 558, 376},
+    {"Africa/Nairobi", "Nairobi", "EAT-3", -13, 368},
     /* UTC+3:30 */
-    { "Asia/Tehran", "Tehran", "UTC-3:30", 357, 514 },
+    {"Asia/Tehran", "Tehran", "UTC-3:30", 357, 514},
     /* UTC+4 */
-    { "Asia/Dubai", "Dubai", "GST-4", 252, 553 },
+    {"Asia/Dubai", "Dubai", "GST-4", 252, 553},
     /* UTC+4:30 */
-    { "Asia/Kabul", "Kabul", "UTC-4:30", 346, 692 },
+    {"Asia/Kabul", "Kabul", "UTC-4:30", 346, 692},
     /* UTC+5 */
-    { "Asia/Karachi", "Karachi", "PKT-5", 249, 670 },
-    { "Asia/Almaty", "Almaty", "UTC-5", 432, 769 },
+    {"Asia/Karachi", "Karachi", "PKT-5", 249, 670},
+    {"Asia/Almaty", "Almaty", "UTC-5", 432, 769},
     /* UTC+5:30 / +5:45 */
-    { "Asia/Kolkata", "Kolkata", "IST-5:30", 286, 772 },
-    { "Asia/Kathmandu", "Kathmandu", "NPT-5:45", 277, 853 },
+    {"Asia/Kolkata", "Kolkata", "IST-5:30", 286, 772},
+    {"Asia/Kathmandu", "Kathmandu", "NPT-5:45", 277, 853},
     /* UTC+6 / +6:30 */
-    { "Asia/Dhaka", "Dhaka", "BST-6", 238, 904 },
-    { "Asia/Yangon", "Yangon", "UTC-6:30", 169, 962 },
+    {"Asia/Dhaka", "Dhaka", "BST-6", 238, 904},
+    {"Asia/Yangon", "Yangon", "UTC-6:30", 169, 962},
     /* UTC+7 */
-    { "Asia/Bangkok", "Bangkok", "ICT-7", 138, 1005 },
-    { "Asia/Jakarta", "Jakarta", "WIB-7", -62, 1069 },
+    {"Asia/Bangkok", "Bangkok", "ICT-7", 138, 1005},
+    {"Asia/Jakarta", "Jakarta", "WIB-7", -62, 1069},
     /* UTC+8 */
-    { "Asia/Singapore", "Singapore", "SGT-8", 14, 1038 },
-    { "Asia/Kuala_Lumpur", "Kuala Lumpur", "MYT-8", 31, 1017 },
-    { "Asia/Hong_Kong", "Hong Kong", "HKT-8", 223, 1142 },
-    { "Asia/Shanghai", "Shanghai", "CST-8", 312, 1215 },
-    { "Asia/Taipei", "Taipei", "CST-8", 250, 1216 },
-    { "Asia/Manila", "Manila", "PHT-8", 146, 1210 },
-    { "Australia/Perth", "Perth", "AWST-8", -320, 1159 },
+    {"Asia/Singapore", "Singapore", "SGT-8", 14, 1038},
+    {"Asia/Kuala_Lumpur", "Kuala Lumpur", "MYT-8", 31, 1017},
+    {"Asia/Hong_Kong", "Hong Kong", "HKT-8", 223, 1142},
+    {"Asia/Shanghai", "Shanghai", "CST-8", 312, 1215},
+    {"Asia/Taipei", "Taipei", "CST-8", 250, 1216},
+    {"Asia/Manila", "Manila", "PHT-8", 146, 1210},
+    {"Australia/Perth", "Perth", "AWST-8", -320, 1159},
     /* UTC+9 */
-    { "Asia/Seoul", "Seoul", "KST-9", 376, 1270 },
-    { "Asia/Tokyo", "Tokyo", "JST-9", 357, 1397 },
+    {"Asia/Seoul", "Seoul", "KST-9", 376, 1270},
+    {"Asia/Tokyo", "Tokyo", "JST-9", 357, 1397},
     /* UTC+9:30 */
-    { "Australia/Darwin", "Darwin", "ACST-9:30", -125, 1308 },
-    { "Australia/Adelaide", "Adelaide", "ACST-9:30ACDT,M10.1.0,M4.1.0/3", -349, 1386 },
+    {"Australia/Darwin", "Darwin", "ACST-9:30", -125, 1308},
+    {"Australia/Adelaide", "Adelaide", "ACST-9:30ACDT,M10.1.0,M4.1.0/3", -349, 1386},
     /* UTC+10 */
-    { "Australia/Brisbane", "Brisbane", "AEST-10", -275, 1530 },
-    { "Australia/Sydney", "Sydney", "AEST-10AEDT,M10.1.0,M4.1.0/3", -339, 1512 },
-    { "Pacific/Guam", "Guam", "ChST-10", 134, 1448 },
+    {"Australia/Brisbane", "Brisbane", "AEST-10", -275, 1530},
+    {"Australia/Sydney", "Sydney", "AEST-10AEDT,M10.1.0,M4.1.0/3", -339, 1512},
+    {"Pacific/Guam", "Guam", "ChST-10", 134, 1448},
     /* UTC+12 */
-    { "Pacific/Auckland", "Auckland", "NZST-12NZDT,M9.5.0,M4.1.0/3", -368, 1748 },
-    { "Pacific/Fiji", "Fiji", "UTC-12", -181, 1784 },
+    {"Pacific/Auckland", "Auckland", "NZST-12NZDT,M9.5.0,M4.1.0/3", -368, 1748},
+    {"Pacific/Fiji", "Fiji", "UTC-12", -181, 1784},
     /* UTC+13 */
-    { "Pacific/Tongatapu", "Nukualofa", "UTC-13", -211, -1752 },
+    {"Pacific/Tongatapu", "Nukualofa", "UTC-13", -211, -1752},
     /* UTC+14 */
-    { "Pacific/Kiritimati", "Kiritimati", "UTC-14", 19, -1574 },
+    {"Pacific/Kiritimati", "Kiritimati", "UTC-14", 19, -1574},
 };
 
 #define CLOCK_TZ_NZONES ((int)(sizeof(s_zones) / sizeof(s_zones[0])))

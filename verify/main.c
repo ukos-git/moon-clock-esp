@@ -23,7 +23,7 @@
  * (mars_geometry: eraEpv00 + eraPlan94) AND the bake (the Mars albedo/DEM
  * host assets through the same moon_bake kernel with the Mars body model,
  * es = 0 and the identity tone LUT). --geom prints one JSON line per
- * instant (the Mars gate's C side, host_sim/check_mars_gate.py) and skips
+ * instant (the Mars gate's C side, verify/check_mars_gate.py) and skips
  * the bake; --body mars with a list/utc BAKES (the Mars IMAGE gate, per
  * target like the Moon's).
  */
@@ -113,7 +113,7 @@ static int g_body_mars = 0; /* --body mars: the Martian geometry path
 static int g_geom = 0;      /* --geom: print the geometry as one JSON line
                              * per input instant and SKIP the bake (no
                              * assets touched) -- the Mars gate's C side
-                             * (host_sim/check_mars_gate.py). */
+                             * (verify/check_mars_gate.py). */
 
 /* Camera basis rotation about the body pole (+z): each basis vector's
  * x/y components are rotated (right -> up for +phi), z invariant. */

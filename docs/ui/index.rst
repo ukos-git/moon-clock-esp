@@ -23,7 +23,7 @@ Each screen page carries three things:
 - a per-element table that links each element to its code and its
   Kconfig or SPIFFS option.
 
-The knob column shows the raw uisim panel. It is the same shared
+The knob column shows the raw app panel. It is the same shared
 ``screens.c`` compiled under ``CONFIG_BOARD_KNOB``, including the P2
 dial surface. Callout enclosures exist only for the two clock
 housings. The knob's own overlays, such as the battery gauge, live in
@@ -389,7 +389,7 @@ The 21 files carry identical ``lv_font_t`` symbol names, so choosing a
 tier means choosing a directory. The ``FONT_DIR`` ladder in
 ``components/ui/CMakeLists.txt`` picks one tier per board
 (``KNOB_BOARD`` / ``CONFIG_BOARD_P4`` / default), and
-``host_sim/uisim/build.sh --panel`` mirrors that choice for the
+``app/build.sh --panel`` mirrors that choice for the
 screenshots. ``fonts.h`` and every consumer stay unchanged.
 
 A repo-wide grep for ``&ui_font_`` hits exactly two files:
@@ -473,7 +473,7 @@ the two choosers that pick one directory per build.
 
    Read left to right. The amber boxes are the choosers: solid arrows
    from the device chooser (CMake), dashed arrows from the host
-   chooser (uisim), each labelled with its branch. Dashed arrows
+   chooser (app), each labelled with its branch. Dashed arrows
    between the tiers mark Opts inheritance.
 
 The three tiers (``components/ui/CMakeLists.txt``):
@@ -494,7 +494,7 @@ The device chooser is the ``FONT_DIR`` ladder (``if(KNOB_BOARD)`` /
 variables on purpose. The early requirements pass reads neither
 project variables nor ``CONFIG_`` symbols. That is harmless here,
 because only the target pass consumes SRCS. The host chooser is
-``host_sim/uisim/build.sh``: ``--panel 466`` selects ``fonts/``,
+``app/build.sh``: ``--panel 466`` selects ``fonts/``,
 ``720`` selects ``fonts_p4/`` (with ``-DCONFIG_BOARD_P4=1``) and
 ``360`` selects ``fonts_knob/`` (with ``-DCONFIG_BOARD_KNOB=1``). In
 the script's words, "the symbol names are identical, screens.c is

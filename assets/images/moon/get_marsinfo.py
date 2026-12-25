@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate assets/images/moon/marsinfo.json -- the Martian geometry
-ground truth for host_sim/check_mars_gate.py (Leg B).
+ground truth for verify/check_mars_gate.py (Leg B).
 
 The Moon's ground truth is NASA's rendered frames (SVS 5415) + the
 dialamoon API; no rendered Mars phase series exists, so the Mars truth

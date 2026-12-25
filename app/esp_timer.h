@@ -2,8 +2,8 @@
  * blocks in the shared sources (moon_event.c's scan-yield budget) time
  * on esp_timer_get_time(); the sim answers with the process monotonic
  * clock. */
-#ifndef UISIM_ESP_TIMER_H
-#define UISIM_ESP_TIMER_H
+#ifndef MOON_CLOCK_ESP_TIMER_H
+#define MOON_CLOCK_ESP_TIMER_H
 
 #include <stdint.h>
 #include <time.h>
@@ -14,4 +14,4 @@ static inline int64_t esp_timer_get_time(void) {
     return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
-#endif /* UISIM_ESP_TIMER_H */
+#endif /* MOON_CLOCK_ESP_TIMER_H */

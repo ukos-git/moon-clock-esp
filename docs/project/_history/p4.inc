@@ -3,8 +3,8 @@ P4 port milestones (M0–M4)
    M0, board bring-up: rev v1.3 read; PSRAM 200 MHz; JD9365 + GT911 + 32 MB OK.
    M1, board plumbing: the shim, the Kconfig, the 3-file sdkconfig split, ``partitions_p4.csv``, ``EXCLUDE_COMPONENTS`` and the per-target lock.
    M2, app Wi-Fi: the C6 over SDIO (``esp_hosted``): association, SNTP and scan.
-   M3, the moon at 720: ``MOON_PX``/``MOON_R`` board-conditional (no new Kconfig); the spin's direct-write strips at 103 rows (the DPI-FIFO underrun at 206, X16 + XIP PSRAM); identity byte-swap; ``uisim --panel 720``.
-   M4, the UI upscale: ``ui_px.h`` ``UI_PX`` panel-scales ``screens.c`` (~70 literals, the S3 byte-identical at 466, checked against a stash control); ``fonts_p4/`` 148/74/50 with identical ``lv_font_t`` symbols; keep-mask 315/357 finalized on the upscaled arc; ``uisim --wheel`` panel-scaled.
+   M3, the moon at 720: ``MOON_PX``/``MOON_R`` board-conditional (no new Kconfig); the spin's direct-write strips at 103 rows (the DPI-FIFO underrun at 206, X16 + XIP PSRAM); identity byte-swap; ``app --panel 720``.
+   M4, the UI upscale: ``ui_px.h`` ``UI_PX`` panel-scales ``screens.c`` (~70 literals, the S3 byte-identical at 466, checked against a stash control); ``fonts_p4/`` 148/74/50 with identical ``lv_font_t`` symbols; keep-mask 315/357 finalized on the upscaled arc; ``app --wheel`` panel-scaled.
    The disk grew from 618 to 650 px after M3/M4.
    These were recorded with the migration of the P4 chapters to this site, :commit:`47c4e41d`.
    See :doc:`/implementation/p4-port`.

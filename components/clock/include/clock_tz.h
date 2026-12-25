@@ -16,7 +16,7 @@
  *
  * Each entry carries: the IANA name (persisted in settings.txt), the
  * roller label, the hand-verified POSIX TZ string (newlib has no
- * /usr/share/zoneinfo — host_sim/tz_check.py compares every string
+ * /usr/share/zoneinfo — verify/tz_check.py compares every string
  * against the system zoneinfo over a multi-year window), and the
  * reference-city lat/lon (x10 int16) for the observer view.
  *

@@ -2,20 +2,20 @@
 
 ### Feat
 
-- **host_sim**: hourly moon re-bake + settings persistence in the live app
-- **host_sim**: track the host wifi connection in the live app
-- **host_sim**: the X11 live-app port + the bench kiosk session
+- **verify**: hourly moon re-bake + settings persistence in the live app
+- **verify**: track the host wifi connection in the live app
+- **verify**: the X11 live-app port + the bench kiosk session
 
 ### Fix
 
-- **host_sim**: seed the kiosk timezone on first boot only
+- **verify**: seed the kiosk timezone on first boot only
 - **docs**: let gen_perf_share model relief_strip_test as an off-ladder test
 
 ## 0.4.0 (2026-12-16)
 
 ### Feat
 
-- **uisim**: Mars render path (--body mars) for the captures
+- **app**: Mars render path (--body mars) for the captures
 - **host**: Mars bake path in the sim + the per-target IMAGE gate
 - **ui**: body selector roller on the sky page (multi-body Phase 4)
 - **moon**: Mars TF day cache (day keys beside the frozen hour files)
@@ -59,7 +59,7 @@
 - **knob**: manual time entry and the family sleep screens
 - commit the static NASA ground truth instead of re-fetching it
 - rework the promo tour — moon-first, in the product case, pressed highlights
-- scripted uisim tour + promo film for the docs
+- scripted app tour + promo film for the docs
 - **settings**: power-off kill switch for the sleep timers
 - the knob's boot movie — the moon_movie row, calcver, producer loop
 - the P4 takes its real 32 MB chip — moon_movie row, header bump
@@ -81,7 +81,7 @@
 - **ui**: show the stored hour before the boot cache policy runs
 - **ui**: let TEST_CPU_STATS_SEC turn on the FreeRTOS run-time stats
 - **wifi**: re-arm the DHCP client on every manager init
-- **uisim**: find the hub Wi-Fi icon by target, not mirrored ring geometry
+- **app**: find the hub Wi-Fi icon by target, not mirrored ring geometry
 - **clock**: write settings.txt keys in the order of their arguments
 - **ci**: create the Doxygen output dir the workflow step cannot
 - **ui**: gate tilt-settling on pose velocity, not stale departure
@@ -256,7 +256,7 @@
 ### Fix
 
 - ride out storm-pressure no-mem strip bounces instead of restarting
-- restore the truncated --utc tail of host_sim/main.c
+- restore the truncated --utc tail of verify/main.c
 - **knob**: route knob_moon stack to internal RAM (tick-ISR crash family)
 - **ui**: settings display roller layout clears the exit; P4 hub ring R
   140->162
@@ -320,7 +320,7 @@
 - **ui**: per-board mount offset — the S3 AMOLED needs a further quarter turn
 - **knob**: count the rising A edge only — one detent no longer cancels itself
 - **knob**: the K4 bench bugs — encoder detent cancellation + RGB565 byte order
-- **uisim**: the wheel hub-tap mirrors the current hub ring (R 140, n 6/7)
+- **app**: the wheel hub-tap mirrors the current hub ring (R 140, n 6/7)
 - **wifi**: retry the AP scan while it returns 0 APs
 - **ui**: the clock pair cells -- zero the theme's 20 px pad, anchor the pairs
   colon-side

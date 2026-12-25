@@ -4,7 +4,7 @@
 Ephemeris: pyerfa's ``erfa.epv00`` (Earth) + ``erfa.plan94`` (Mars, the
 IERS 1994 planetary elements, Simon et al. 1994) -- the SAME models the
 C core vendors (``core/erfa/{epv00,plan94}.c``), so the C-vs-Python diff
-(host_sim/check_mars_gate.py Leg A) measures only the float32
+(verify/check_mars_gate.py Leg A) measures only the float32
 body-frame port, not the ephemeris. Leg B of that gate compares the C
 against the committed JPL DE440 truth (``marsinfo.json``), which is
 where the ephemeris accuracy (~0.0025 deg theory vs arcsecond DE) is

@@ -29,7 +29,7 @@
  * direction, which carries the lunar parallax into q — the physical
  * "as seen standing in that city" term the geocentric reference lacks.
  *
- * host_sim/viewport_test.c diffs this against astropy 8's machinery
+ * verify/viewport_test.c diffs this against astropy 8's machinery
  * (position angle of the physical zenith as seen from the Moon's
  * geocentric apparent position) over a golden table.
  *

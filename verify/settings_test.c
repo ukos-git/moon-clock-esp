@@ -6,7 +6,7 @@
  * The store is compiled into this TU (with SETTINGS_PATH pointed at a temp
  * file) so the test can scramble the static fields between save and load.
  *
- * Build + run: host_sim/CMakeLists.txt target settings_test (ctest). */
+ * Build + run: verify/CMakeLists.txt target settings_test (ctest). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -31,7 +31,7 @@ below reports it missing, regenerate it with the assets package
 (assets/images/moon/moon/, see docs/reference/sources.rst).
 
 Run (needs numpy/PIL + the moon package):
-    host_sim/.venv/bin/python docs/tools/gen_nasa_quarters.py
+    verify/.venv/bin/python docs/tools/gen_nasa_quarters.py
 """
 from __future__ import annotations
 

@@ -10,7 +10,7 @@
  * UI_PANEL_PX directly.
  *
  * The host simulator compiles the device screens unmodified with
- * -DPANEL_SIZE=N (uisim build.sh), so the panel size comes from there;
+ * -DPANEL_SIZE=N (app build.sh), so the panel size comes from there;
  * the device gets it from the BSP (BSP_LCD_H_RES).
  */
 #if defined(PANEL_SIZE)

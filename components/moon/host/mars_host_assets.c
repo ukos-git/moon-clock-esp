@@ -1,6 +1,6 @@
 /* Host asset backend: the generated Mars C arrays (mars_assets_gen.c).
  * Identical bytes to the device's mars_assets.bin (albedo ++ dem); the
- * host tools that render Mars (the uisim captures, a future Mars image
+ * host tools that render Mars (the app captures, a future Mars image
  * gate) must agree with the device, so the two backends share the bake's
  * arrays. The relief cache is built lazily on the first mars_relief()
  * call into the packed array -- same bytes as the device's PSRAM cache,

@@ -128,9 +128,9 @@ After touching the pipeline, prove the renders against NASA's answer key — all
 three boards:
 
 ```bash
-host_sim/.venv/bin/python host_sim/check_gate.py --target s3
-host_sim/.venv/bin/python host_sim/check_gate.py --target p4
-host_sim/.venv/bin/python host_sim/check_gate.py --target knob
+verify/.venv/bin/python verify/check_gate.py --target s3
+verify/.venv/bin/python verify/check_gate.py --target p4
+verify/.venv/bin/python verify/check_gate.py --target knob
 ```
 
 The research scripts (`alpha_mask.py`, `term_*.py`) and `moon/calibrate.py`

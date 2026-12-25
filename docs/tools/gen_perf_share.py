@@ -6,7 +6,7 @@ counts IMAGES per part — how many of the twelve link images compile each
 repo-owned source, and how many sources each image compiles. Twelve
 images: three device firmwares, three per-target gate simulators, one
 moon_bench in each of those same three target build dirs (one
-add_executable pair, three configure targets), and three uisim panel
+add_executable pair, three configure targets), and three app panel
 builds.
 
 Nothing is recalled. Every number is parsed at figure time with
@@ -15,8 +15,8 @@ family's founding invariant — the figure REFUSES to draw the moment the core
 stops being shared verbatim between the device component and the host tools:
 
   core set-equality (the founding invariant)
-      components/moon/CMakeLists.txt SRCS == host_sim/CMakeLists.txt
-      MOON_CORE_SRCS == host_sim/uisim/build.sh's explicit core list — the
+      components/moon/CMakeLists.txt SRCS == verify/CMakeLists.txt
+      MOON_CORE_SRCS == app/build.sh's explicit core list — the
       nine math TUs and the thirteen ERFA TUs, name-for-name on all three
       sides. "shared verbatim" (CLAUDE.md) becomes a machine-checked set
       equality: the day someone forks the core for the host, the figure dies.
@@ -28,7 +28,7 @@ stops being shared verbatim between the device component and the host tools:
       host side carries host/moon_host_assets.c + the generated
       per-target asset table
   the images                           exactly two ladder core-linking
-      add_executable targets in host_sim/CMakeLists.txt (moon_sim,
+      add_executable targets in verify/CMakeLists.txt (moon_sim,
       moon_bench; the four tests stay off the ladder: settings_test is
       asserted to link no core TU, scan_test to link the core minus
       moon_event.c, mars_event_test the full core for the opposition
@@ -39,10 +39,10 @@ stops being shared verbatim between the device component and the host tools:
       from the build file: throwaway probes, drawn at zero, each rides its
       own wave's commit — viewport_test the tz wave's — and the zero row
       must stay tracked in git), configured once per
-      target build dir so each executable exists three times; host_sim/
+      target build dir so each executable exists three times; verify/
       pole_test is asserted to be a stale gitignored ELF with no source
       behind it
-  uisim/build.sh                         the explicit TU list is parsed and the
+  app/build.sh                         the explicit TU list is parsed and the
       ABSENCES asserted with it: screens.c/styles.c/images.c yes, ui.c /
       actions.c / vars.c / the four board TUs / moon_esp_assets.c / clock /
       wifi NO; the three-panel case map picks the font tier + asset target;
@@ -142,10 +142,10 @@ if sorted(glue_dev) != ["esp/mars_esp_assets.c", "esp/moon_esp_assets.c"]:
                      f"reader, esp/moon_esp_movie.c, retired 2026-11-28; the "
                      f"Mars albedo+DEM reader joined it in Phase 2)")
 
-host_cm = _read(os.path.join("host_sim", "CMakeLists.txt"))
+host_cm = _read(os.path.join("verify", "CMakeLists.txt"))
 m = re.search(r'set\(MOON_CORE_SRCS(.*?)\)\s*\n', host_cm, re.S)
 if not m:
-    raise SystemExit("host_sim: MOON_CORE_SRCS gone — the verbatim-sharing claim "
+    raise SystemExit("verify: MOON_CORE_SRCS gone — the verbatim-sharing claim "
                      "has nothing to be checked against")
 host_srcs = re.findall(r'"?\$?\{?MOON_CORE\}?/?([A-Za-z_0-9/.]+\.c)"?', m.group(1))
 core_host = [os.path.basename(s) for s in host_srcs
@@ -158,7 +158,7 @@ if sorted(core_host) != sorted(CORE_MATH) or sorted(erfa_host) != sorted(ERFA):
 exes = re.findall(r'add_executable\((\w+)', host_cm)
 if sorted(exes) != ["mars_event_test", "moon_bench", "moon_sim",
                    "relief_strip_test", "scan_test", "settings_test"]:
-    raise SystemExit(f"host_sim links {exes} — the figure models exactly two "
+    raise SystemExit(f"verify links {exes} — the figure models exactly two "
                      f"core-linking executables (moon_sim, moon_bench) plus "
                      f"the four tests (settings_test, scan_test, "
                      f"mars_event_test, relief_strip_test)")
@@ -183,55 +183,55 @@ for probe in ("dark_test", "newmoon_test", "viewport_test"):
     if probe in host_cm:
         raise SystemExit(f"{probe} is now linked by CMakeLists — it is no longer "
                          f"a throwaway probe; move it off the zero row")
-    if not os.path.exists(os.path.join(ROOT, "host_sim", probe + ".c")):
-        raise SystemExit(f"host_sim/{probe}.c is gone — the dashed zero row "
+    if not os.path.exists(os.path.join(ROOT, "verify", probe + ".c")):
+        raise SystemExit(f"verify/{probe}.c is gone — the dashed zero row "
                          f"documents a file that no longer exists")
-tracked = subprocess.run(["git", "-C", ROOT, "ls-files", "host_sim"],
+tracked = subprocess.run(["git", "-C", ROOT, "ls-files", "verify"],
                          capture_output=True, text=True).stdout.splitlines()
 # dark/newmoon are the proven probes; viewport_test joined the zero row
 # with the 2026-11-17 tz wave (each rides its own wave's commit; their
 # existence and absence from CMakeLists are asserted above either way)
-for probe in ("host_sim/dark_test.c", "host_sim/newmoon_test.c",
-              "host_sim/viewport_test.c"):
+for probe in ("verify/dark_test.c", "verify/newmoon_test.c",
+              "verify/viewport_test.c"):
     if probe not in tracked:
         raise SystemExit(f"{probe} is untracked — 'tracked, never linked' would "
                          f"be wrong; the row's claim is git ls-files")
 # the stale probe residue: an ELF with no source behind it, gitignored
-if os.path.exists(os.path.join(ROOT, "host_sim", "pole_test")):
-    if os.path.exists(os.path.join(ROOT, "host_sim", "pole_test.c")):
+if os.path.exists(os.path.join(ROOT, "verify", "pole_test")):
+    if os.path.exists(os.path.join(ROOT, "verify", "pole_test.c")):
         raise SystemExit("pole_test.c exists — the stale-ELF note is now wrong")
-    ci = subprocess.run(["git", "-C", ROOT, "check-ignore", "host_sim/pole_test"],
+    ci = subprocess.run(["git", "-C", ROOT, "check-ignore", "verify/pole_test"],
                         capture_output=True, text=True)
     if ci.returncode != 0:
-        raise SystemExit("host_sim/pole_test is not gitignored — an untracked "
+        raise SystemExit("verify/pole_test is not gitignored — an untracked "
                          "binary would show up in git status, and the note "
                          "documents an ignored residue")
     STALE_ELF = True
 else:
     STALE_ELF = False
 
-# --------------------------------------------------------------- uisim build
-uisim_sh = _read(os.path.join("host_sim", "uisim", "build.sh"))
+# --------------------------------------------------------------- app build
+app_sh = _read(os.path.join("app", "build.sh"))
 for must in ("$UI/screens.c", "$UI/styles.c", "$UI/images.c",
              "moon_astro.c", "moon_viewport.c", "moon_bake.c", "moon_render.c",
              "moon_fixp.c", "moon_event.c", "moon_host_assets.c", "$MOON_GEN_C",
              "$PWD/stubs.c", "$PWD/main.c", "$PWD/stb_impl.c"):
-    if must not in uisim_sh:
-        raise SystemExit(f"uisim/build.sh no longer compiles {must} — the 32-TU "
+    if must not in app_sh:
+        raise SystemExit(f"app/build.sh no longer compiles {must} — the 32-TU "
                          f"bar was parsed from this list")
 for never in ("$UI/ui.c", "$UI/actions.c", "$UI/vars.c", "$UI/moon_ui.c",
               "$UI/demo.c", "$UI/moon_tfcache.c", "$UI/alarm_audio.c",
               "moon_esp_assets.c", "clock.c", "wifi.c"):
-    if never in uisim_sh:
-        raise SystemExit(f"uisim/build.sh now compiles {never} — the sim has "
+    if never in app_sh:
+        raise SystemExit(f"app/build.sh now compiles {never} — the sim has "
                          f"grown a leg the ladder does not model")
-if "! -path '*/drivers/*'" not in uisim_sh:
-    raise SystemExit("uisim/build.sh: the LVGL find's drivers exclusion is gone — "
+if "! -path '*/drivers/*'" not in app_sh:
+    raise SystemExit("app/build.sh: the LVGL find's drivers exclusion is gone — "
                      "the vendored row's count changes meaning")
 lv_src = os.path.join(ROOT, "managed_components", "lvgl__lvgl", "src")
 if not os.path.isdir(lv_src):
     raise SystemExit("managed_components/lvgl__lvgl/src: missing — the vendored "
-                     "row counts the uisim's own find on disk")
+                     "row counts the app's own find on disk")
 LV_TUS = 0
 for dirpath, dirs, files in os.walk(lv_src):
     if "drivers" in dirpath[len(lv_src):].split(os.sep):
@@ -239,7 +239,7 @@ for dirpath, dirs, files in os.walk(lv_src):
     LV_TUS += sum(1 for f in files if f.endswith(".c"))
 if LV_TUS < 300:
     raise SystemExit(f"LVGL TU count {LV_TUS} is implausibly small — the vendored "
-                     f"bar cites the uisim find; check the walk")
+                     f"bar cites the app find; check the walk")
 
 # ------------------------------------------------------------- shared UI
 ui_cm = _read(os.path.join("components", "ui", "CMakeLists.txt"))
@@ -268,7 +268,7 @@ for tier in ("fonts", "fonts_p4", "fonts_knob"):
     tier_names.append(frozenset(f for f in os.listdir(p) if f.endswith(".c")))
 if len(tier_names[0]) != 7 or tier_names[0] != tier_names[1] or tier_names[1] != tier_names[2]:
     raise SystemExit("font tiers drifted apart — each tier compiles into TWO "
-                     "images (device + its uisim panel); the row counts 21 files")
+                     "images (device + its app panel); the row counts 21 files")
 
 # --------------------------------------------------- clock side + knob side
 clock_cm = _read(os.path.join("components", "clock", "CMakeLists.txt"))
@@ -343,14 +343,14 @@ for t in ("s3", "p4", "knob"):
 
 # ------------------------------------------------------------- the model
 # image ids: device firmwares, the three per-target gate sims, the bench,
-# the three uisim panel builds. membership derived from the parsed facts.
+# the three app panel builds. membership derived from the parsed facts.
 S3, P4, KN = "s3", "p4", "knob"
 SIM = ("sim_s3", "sim_p4", "sim_knob")
 BENCHES = ("bench_s3", "bench_p4", "bench_knob")  # one per target build dir
-UIS = ("uisim466", "uisim720", "uisim360")
+UIS = ("app466", "app720", "app360")
 DEV = (S3, P4, KN)
 ALL = DEV + SIM + BENCHES + UIS
-UISIM_OF = {"s3": "uisim466", "p4": "uisim720", "knob": "uisim360"}
+MOON_CLOCK_OF = {"s3": "app466", "p4": "app720", "knob": "app360"}
 SIM_OF = {"s3": "sim_s3", "p4": "sim_p4", "knob": "sim_knob"}
 BENCH_OF = {"s3": "bench_s3", "p4": "bench_p4", "knob": "bench_knob"}
 
@@ -364,14 +364,14 @@ add("core math (moon_astro/viewport/bake/render/fixp/event)", 6, ALL, BLUE,
     "the only repo-owned TUs in EVERY image")
 add("vendored ERFA (moon98, epv00, ...)", 11, ALL, BLUE)
 add("vendored LVGL — 412 TUs, cited", LV_TUS, DEV + UIS, GREY,
-    "sim/bench never link LVGL; count = the uisim find (drivers/ excluded)",
+    "sim/bench never link LVGL; count = the app find (drivers/ excluded)",
     hatch=True)
 add("screens.c + styles.c + images.c", 3, DEV + UIS, STEEL,
     "the shared home crosses to the host too")
 add("moon_host_assets.c", 1, SIM + BENCHES + UIS, TEAL,
     "the host backend of the seam")
 for t in ("s3", "p4", "knob"):
-    add(f"moon_assets_gen.c — {t}", 1, [SIM_OF[t], BENCH_OF[t], UISIM_OF[t]], TEAL,
+    add(f"moon_assets_gen.c — {t}", 1, [SIM_OF[t], BENCH_OF[t], MOON_CLOCK_OF[t]], TEAL,
         "generated asset table, 3 images per target")
 add("clock (11 TUs) — re-used whole by the knob", 11, DEV, SLATE)
 add("wifi.c", 1, DEV, SLATE)
@@ -382,12 +382,12 @@ add("imu_stub.c — the knob's no-IMU answer", 1, (KN,), VIOLET,
     "the shared imu component's KNOB_BOARD row")
 add("ui.c + actions.c + vars.c", 3, DEV, STEEL)
 add("esp/moon_esp_assets.c — device backend", 1, DEV, SLATE)
-add("uisim stubs.c + main.c + stb_impl.c", 3, UIS, TEAL)
+add("app stubs.c + main.c + stb_impl.c", 3, UIS, TEAL)
 add("sim main.c (one source, three sim builds)", 1, SIM, TEAL)
 add("UI_BOARD_SRCS — the four the knob drops", 4, (S3, P4), AMBER,
     "compiled for two boards, never the knob")
-for tier, dev, panel in (("fonts", S3, "uisim466"), ("fonts_p4", P4, "uisim720"),
-                         ("fonts_knob", KN, "uisim360")):
+for tier, dev, panel in (("fonts", S3, "app466"), ("fonts_p4", P4, "app720"),
+                         ("fonts_knob", KN, "app360")):
     add(f"{tier}/ — one tier of 7", 7, (dev, panel), STEEL,
         "device + its matching panel, never the other tiers")
 add("main.cpp (one source, both clocks)", 1, (S3, P4), SLATE)
@@ -410,7 +410,7 @@ for r in rows:
         per_image[i] += r["n"]
 EXPECTED = {S3: 50, P4: 50, KN: 56, "sim_s3": 20, "sim_p4": 20, "sim_knob": 20,
             "bench_s3": 20, "bench_p4": 20, "bench_knob": 20,
-            "uisim466": 32, "uisim720": 32, "uisim360": 32}
+            "app466": 32, "app720": 32, "app360": 32}
 for i, want in EXPECTED.items():
     if per_image[i] != want:
         raise SystemExit(f"{i} compiles {per_image[i]} repo-owned TUs, not {want} "
@@ -456,7 +456,7 @@ nice = {S3: "S3 app", P4: "P4 app", KN: "knob app", "sim_s3": "moon_sim s3",
         "sim_p4": "moon_sim p4", "sim_knob": "moon_sim knob",
         "bench_s3": "moon_bench s3", "bench_p4": "moon_bench p4",
         "bench_knob": "moon_bench knob",
-        "uisim466": "uisim 466", "uisim720": "uisim 720", "uisim360": "uisim 360"}
+        "app466": "app 466", "app720": "app 720", "app360": "app 360"}
 colours = {S3: BLUE, P4: VERM, KN: VIOLET}
 ys = list(range(len(img_order)))[::-1]
 for yi, i in zip(ys, img_order):
@@ -464,7 +464,7 @@ for yi, i in zip(ys, img_order):
     axR.barh(yi, per_image[i], height=0.66, color=c, edgecolor="white",
              linewidth=0.6)
     extra = ""
-    if i.startswith("uisim"):
+    if i.startswith("app"):
         extra = f"  + {LV_TUS} vendored LVGL"
     axR.text(per_image[i] + 1.2, yi, f"{per_image[i]}{extra}", va="center",
              fontsize=8, color=MUTED)
@@ -488,7 +488,7 @@ handles = [
     Patch(facecolor=SLATE, label="clock-side device TUs"),
     Patch(facecolor=AMBER, label="board-only UI (the knob drops these)"),
     Patch(facecolor=VIOLET, label="knob-native (main + 10)"),
-    Patch(facecolor=TEAL, label="host tools (gate, bench, uisim)"),
+    Patch(facecolor=TEAL, label="host tools (gate, bench, app)"),
     Patch(facecolor=GREY, hatch="///", label="vendored (cited)"),
     Patch(facecolor="none", edgecolor=GHOST, linestyle="--",
           label="tracked, never linked"),
@@ -501,7 +501,7 @@ fig.suptitle(
     fontsize=12.5, color=INK, weight="bold", y=0.985)
 fig.text(0.5, 0.935,
          "parsed live: core set-equality across the three build systems, the two "
-         "linked host executables, the uisim's 32+412 list, the four dropped UI "
+         "linked host executables, the app's 32+412 list, the four dropped UI "
          "TUs, the knob's 12+1",
          ha="center", fontsize=8.6, color=MUTED)
 fig.tight_layout(rect=(0, 0.055, 1, 0.925))

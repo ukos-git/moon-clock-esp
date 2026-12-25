@@ -12,7 +12,7 @@ fighting it.
 Regenerates docs/_static/photos/sim_{home,light_sleep,alarm,
 keyboard,deep_sleep}.png. Run (from the repo root):
 
-    host_sim/uisim/build.sh run          # the uisim frames (gitignored)
+    app/build.sh run          # the app frames (gitignored)
     python3 docs/tools/composite_dark.py
 
 The hero photo + fit are vendored next to this script

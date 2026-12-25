@@ -145,10 +145,10 @@ on the board.
   change re-bake with
   `assets/images/moon/.venv/bin/python -m moon.assets --target s3 p4 knob`,
   then prove it against NASA's renders with
-  `host_sim/.venv/bin/python host_sim/check_gate.py --target s3` (and `p4`,
+  `verify/.venv/bin/python verify/check_gate.py --target s3` (and `p4`,
   `knob`).
-- **Moon rendering, host:** `host_sim/moon_sim` builds the exact device core on
-  the host and writes PNGs at the real panel size; `host_sim/check_gate.py`
+- **Moon rendering, host:** `verify/moon_sim` builds the exact device core on
+  the host and writes PNGs at the real panel size; `verify/check_gate.py`
   image-diffs it against NASA reference frames.
 
 ## Development

@@ -135,7 +135,7 @@ hard test, :math:`lns \le 0`, is used only by the gate.
    it, the header's "one dead load". The lit side is
    ``TONE_LUT[idx] + es(d)``. The flag contract is the
    ``moon_bake`` signature in ``moon.h``. The gate runs ``dark_zero = 0, dk_sup = 0``
-   (``host_sim/main.c``; ``--darkzero`` opts into the display model).
+   (``verify/main.c``; ``--darkzero`` opts into the display model).
 
    .. figure:: ../_graphs/dark-side-night.svg
       :align: center

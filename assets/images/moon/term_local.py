@@ -26,7 +26,7 @@ from term_tune import render, q565
 REF_DIR = os.path.join(HERE, "final_400x400")
 JSON = "/tmp/moon-research/mooninfo_2025.json"
 SIMBIN = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))),
-                      "host_sim", "build", "moon_sim")
+                      "verify", "build", "moon_sim")
 FRAMES = [3000, 2258, 1993]  # 64%, quarter, 25%
 HALF = 50
 MAG = 3

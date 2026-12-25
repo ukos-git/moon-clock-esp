@@ -119,18 +119,18 @@ bool clock_sntp_time_trusted(void) { return true; }
    reports trusted already). */
 static clock_time_t s_sim_time = {2026, 11, 1, 12, 35, 7};
 
-/* UISIM_TIME="HH:MM" (host-only test hook, the UISIM_BLACK_MOON pattern):
+/* MOON_CLOCK_TIME="HH:MM" (host-only test hook, the MOON_CLOCK_BLACK_MOON pattern):
    override the seed wall clock so a snapshot can reproduce an on-device
    capture (e.g. the 16:16 cheese photo). */
 __attribute__((constructor)) static void sim_time_env(void) {
-    const char *e = getenv("UISIM_TIME");
+    const char *e = getenv("MOON_CLOCK_TIME");
     int h = -1, m = -1;
     if (e && sscanf(e, "%d:%d", &h, &m) == 2) {
         if (h >= 0 && h <= 23)
             s_sim_time.hour = h;
         if (m >= 0 && m <= 59)
             s_sim_time.minute = m;
-        printf("[stub] UISIM_TIME %s -> %02d:%02d\n", e, s_sim_time.hour, s_sim_time.minute);
+        printf("[stub] MOON_CLOCK_TIME %s -> %02d:%02d\n", e, s_sim_time.hour, s_sim_time.minute);
     }
 }
 
@@ -141,10 +141,10 @@ esp_err_t clock_sntp_get_system_time(clock_time_t *t) {
 esp_err_t clock_set_time(const clock_time_t *t) {
     if (t)
         s_sim_time = *t;
-    /* UISIM_QUIET (the live app sets it): its per-second tick would
+    /* MOON_CLOCK_QUIET (the live app sets it): its per-second tick would
        otherwise log a line every second into the kiosk journal. The
        snapshots keep the line (it documents the manual-entry commits). */
-    if (!getenv("UISIM_QUIET"))
+    if (!getenv("MOON_CLOCK_QUIET"))
         printf("[stub] set_time %04d-%02d-%02d %02d:%02d:%02d\n", t ? t->year : 0, t ? t->month : 0, t ? t->day : 0,
                t ? t->hour : 0, t ? t->minute : 0, t ? t->second : 0);
     return ESP_OK;
@@ -641,18 +641,18 @@ void wifi_scan_begin(void) {
             sim_wifi_scan_cb();
     }
 }
-/* Snapshot hooks (like --clockprobe): UISIM_WIFI_SCANNING pins the scan
+/* Snapshot hooks (like --clockprobe): MOON_CLOCK_WIFI_SCANNING pins the scan
  * "in progress" so the tick renders the centred SCANNING placeholder;
- * UISIM_WIFI_NOAPS reports a COMPLETED scan with zero APs for the "NO
+ * MOON_CLOCK_WIFI_NOAPS reports a COMPLETED scan with zero APs for the "NO
  * APS FOUND" placeholder. Unset (every docs render) = the usual
  * immediately-complete 5-AP scan. */
 bool wifi_scan_in_progress(void) {
-    if (getenv("UISIM_WIFI_SCANNING") != NULL)
+    if (getenv("MOON_CLOCK_WIFI_SCANNING") != NULL)
         return true;
     return s_scan_active;
 }
 int wifi_scan_get_results(wifi_ap_info_t *out, int max) {
-    if (getenv("UISIM_WIFI_NOAPS") != NULL) {
+    if (getenv("MOON_CLOCK_WIFI_NOAPS") != NULL) {
         return 0;
     }
     if (s_wifi_live) {
@@ -835,7 +835,7 @@ static void sim_bake_moon(int64_t utc_epoch) {
 }
 
 lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
-    if (getenv("UISIM_BLACK_MOON")) {
+    if (getenv("MOON_CLOCK_BLACK_MOON")) {
         /* black background -- the wobble A/B needs the digit ink isolated
          * from the lunar surface (temp toggle, driven by env) */
         s_dsc = (lv_image_dsc_t){.header = {.magic = LV_IMAGE_HEADER_MAGIC,
@@ -849,11 +849,11 @@ lv_obj_t *moon_ui_create_image(lv_obj_t *parent) {
     } else if (!s_dsc.data) {
         /* The bake epoch. The snapshots PIN it (2026-10-28 12:00:00 UTC
            -- the deterministic docs media); the live app (live.c) sets
-           UISIM_EPOCH to its boot time so the glass shows TODAY's
+           MOON_CLOCK_EPOCH to its boot time so the glass shows TODAY's
            phase, and re-bakes on every hour boundary through
            moon_ui_bake_now (the host shape of the device's TF hour
            cache). */
-        const char *epoch_env = getenv("UISIM_EPOCH");
+        const char *epoch_env = getenv("MOON_CLOCK_EPOCH");
         sim_bake_moon(epoch_env ? (int64_t)strtoll(epoch_env, NULL, 10) : 1798500000);
     }
     lv_obj_t *img = lv_image_create(parent);
@@ -872,7 +872,7 @@ void moon_ui_init(void) {}
    snapshots never call it -- the baked frame they render is the one
    moon_ui_create_image made. */
 void moon_ui_bake_now(int64_t utc_epoch) {
-    if (getenv("UISIM_BLACK_MOON") || !s_moon_img)
+    if (getenv("MOON_CLOCK_BLACK_MOON") || !s_moon_img)
         return;
     sim_bake_moon(utc_epoch);
     lv_image_set_src(s_moon_img, &s_dsc);

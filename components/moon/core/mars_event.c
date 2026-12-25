@@ -57,7 +57,7 @@
 #include <math.h>
 #include <string.h>
 
-#if defined(ESP_PLATFORM) || defined(CONFIG_BOARD_KNOB) /* the uisim knob build stubs these */
+#if defined(ESP_PLATFORM) || defined(CONFIG_BOARD_KNOB) /* the app knob build stubs these */
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"

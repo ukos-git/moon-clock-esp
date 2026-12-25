@@ -66,7 +66,7 @@ The overview below shows who calls the contract and what stands behind it.
    :align: center
    :alt: Five sealed boxes: the device callers and the host tools above the contract (three headers, 25 entries), which hangs over the definitions and the asset seam.
 
-   Black boxes with no internals. Blue edges are calls a shipped frame makes, teal edges belong to a host tool, and the dashed amber edge is the asset seam behind the definitions. The device callers are ``moon_ui.c`` and ``knob_ui.c``. The host tools are ``main.c`` (the gate), ``bench.c`` and ``uisim/stubs.c``, plus three probes that nothing links. The definitions are pure C, with no ``esp_`` or ``lv_`` call in the math path.
+   Black boxes with no internals. Blue edges are calls a shipped frame makes, teal edges belong to a host tool, and the dashed amber edge is the asset seam behind the definitions. The device callers are ``moon_ui.c`` and ``knob_ui.c``. The host tools are ``main.c`` (the gate), ``bench.c`` and ``app/stubs.c``, plus three probes that nothing links. The definitions are pure C, with no ``esp_`` or ``lv_`` call in the math path.
 
 The contract box opens into the census: the three headers, their 25 entries, and where each definition lives.
 
@@ -132,7 +132,7 @@ The gate and the bench link exactly the core source list, and the sharing ladder
 - ``main.c`` drives the gate's posture: ``bake`` with ``dark_zero`` 0 and ``dk_sup`` 0.0, and ``set_warm(0)`` (the ``--neutral`` stance).
   It also calls classify and reads the seam.
 - ``bench.c`` runs the A/B timing (``set_warm(0)``, ``bake``, ``rotate``) and is the only caller of the dusk pair.
-- ``uisim/stubs.c`` is the sim's whole home moon: geometry, then bake with the seam inline.
+- ``app/stubs.c`` is the sim's whole home moon: geometry, then bake with the seam inline.
   It mirrors the observer gather from the device leg: ``moon_viewport_rot_deg`` behind ``clock_tz_observer``, then ``moon_rotate``, else the plain LUT ``gray565``.
   Boot applies the stored zone first.
   The file header says it "bakes the REAL current-phase moon … ``dark_zero`` = 1 like the device static/wake frame".
@@ -140,7 +140,7 @@ The gate and the bench link exactly the core source list, and the sharing ladder
 
 .. figure:: ../_graphs/api-surface-host.svg
    :align: center
-   :alt: Four host boxes (main.c, bench.c, uisim/stubs.c and the never-linked probes) fanning out to geometry, bake, the rotation, the viewport, the tone trio, classify, the dusk pair and the host backend.
+   :alt: Four host boxes (main.c, bench.c, app/stubs.c and the never-linked probes) fanning out to geometry, bake, the rotation, the viewport, the tone trio, classify, the dusk pair and the host backend.
 
    The host files are on the left. A teal edge is a call from a built host tool; a dashed edge is the bench-only dusk pair or a probe that nothing links.
 
@@ -205,7 +205,7 @@ All five stay exported because the host tools' build census links the exact core
 The throwaway probes hang dashed off the sketch too: ``dark_test.c``, ``newmoon_test.c`` and the tz wave's ``viewport_test.c``.
 Their headers say "Throwaway ... Not part of the gate".
 They are tracked in git, with hand-typed ``cc`` lines in their headers, and nothing links them.
-``host_sim/CMakeLists.txt`` builds two tools, ``moon_sim`` and ``moon_bench``, and two ``ctest`` tests.
+``verify/CMakeLists.txt`` builds two tools, ``moon_sim`` and ``moon_bench``, and two ``ctest`` tests.
 ``settings_test`` links no core file.
 ``scan_test`` (ctest ``lunation_searches``) compiles ``moon_event.c`` into its own file to reach the searches' statics.
 It links the rest of the core.
@@ -285,7 +285,7 @@ Each output pixel costs three things:
 - the :c:func:`moon_gray565` LUT fused into the gather, with no separate gray->565 pass.
 
 ``cx/cy`` are the output centre and ``f_cx/f_cy`` the frame centre.
-The caller converts the tilt angle (the parallactic q) through the sin/cos pair, and ``host_sim`` uses the same shape.
+The caller converts the tilt angle (the parallactic q) through the sin/cos pair, and ``verify`` uses the same shape.
 
 The observer viewport (the parallactic tilt)
 --------------------------------------------
@@ -297,7 +297,7 @@ The sidereal reference is the IAU-2000 Earth Rotation Angle.
 ``eraMoon98`` answers in ICRF, so GMST would silently add ~0.34° of precession.
 The Moon direction is topocentric.
 The function subtracts the observer's geocentric vector (spherical Earth, R = 6371 km), so the lunar parallax is included.
-``host_sim/viewport_test.c`` golden-tests the function against astropy 8 (16/16, max \|Δ\| 0.29°).
+``verify/viewport_test.c`` golden-tests the function against astropy 8 (16/16, max \|Δ\| 0.29°).
 The core does not decide the image's rotation direction; the UI owns that sign.
 
 The tone LUT
@@ -361,7 +361,7 @@ The host build links exactly the device's translation units.
 The ``moon_bench`` build is the canonical example:
 
 .. code-block:: bash
-   :caption: host_sim/CMakeLists.txt (the core as a source list)
+   :caption: verify/CMakeLists.txt (the core as a source list)
 
    set(MOON_CORE_SRCS
        ../components/moon/core/moon_astro.c

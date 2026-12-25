@@ -6,16 +6,16 @@
 # the whole stack.
 #
 # Overridable for the bench:
-#   MOON_CLOCK_APP  the uisim-live binary (default: the deploy checkout)
+#   MOON_CLOCK_APP  the moon-clock-live binary (default: the deploy checkout)
 #   MOON_CLOCK_TZ   explicit timezone override, passed as --tz (default:
 #                   none -- the app follows the box's SYSTEM timezone,
 #                   resolved by live.c from $TZ / /etc/localtime)
-#   MOON_CLOCK_ARGS extra uisim-live args (default: --fill -- the panel
+#   MOON_CLOCK_ARGS extra moon-clock-live args (default: --fill -- the panel
 #                   bilinearly scaled to the screen height, letterboxed;
 #                   drop --fill for the 1:1 panel-size window)
 set -u
 
-APP="${MOON_CLOCK_APP:-/home/matthias/moon-phase/host_sim/uisim/build/uisim-live}"
+APP="${MOON_CLOCK_APP:-/home/matthias/moon-phase/app/build/moon-clock-live}"
 ARGS="${MOON_CLOCK_ARGS:---fill}"
 
 # The kiosk keeps the user's settings across restarts (the stubs.c

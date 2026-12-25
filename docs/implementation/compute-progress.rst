@@ -37,7 +37,7 @@ The owner flag (``s_compute_owner``: ``COMPUTE_HOURLY`` or ``COMPUTE_REPLAY_FINA
 Nothing on the display side converts the watermark; the screens read it through the seam:
 
 .. code-block:: c
-   :caption: components/ui/moon_ui.h: the seam (the knob's seam answers the same pair; the uisim stubs it)
+   :caption: components/ui/moon_ui.h: the seam (the knob's seam answers the same pair; the app stubs it)
 
    bool    moon_ui_compute_active(void);   /* a compute bake is in flight */
    int32_t moon_ui_compute_progress(void); /* 0..100 (pub*100/MOON_PX) */

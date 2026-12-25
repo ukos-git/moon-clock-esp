@@ -15,8 +15,8 @@ it.
 
 | File                              | What it is                                                                                                                             |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `host_sim/uisim/live.c`           | the app: X11 window + touch indev + system-clock tick + present loop                                                                   |
-| `host_sim/uisim/build.sh live`    | builds it -> `build/uisim-live` (the snapshot binary is never clobbered; the object cache is shared)                                   |
+| `app/live.c`                      | the app: X11 window + touch indev + system-clock tick + present loop                                                                   |
+| `app/build.sh live`               | builds it -> `build/moon-clock-live` (the snapshot binary is never clobbered; the object cache is shared)                              |
 | `linux/session.sh`                | the kiosk session: `xset` anti-blank + openbox + the app, nothing else                                                                 |
 | `linux/getty-tty1-autologin.conf` | the console hand-over: getty@tty1 autologs the kiosk user; the shell profile starts the X session (the pattern that works — see below) |
 
@@ -100,19 +100,19 @@ How `live.c` maps the device's behaviour onto the host:
   on every flush: one present per rendered frame. The window carries a blank
   cursor and `_NET_WM_STATE_FULLSCREEN` under `--fill` (openbox honors it).
 - **Moon bake**: `stubs.c` bakes the current phase once at screen-create;
-  `live.c` overrides the epoch with the boot time via `UISIM_EPOCH` (the
+  `live.c` overrides the epoch with the boot time via `MOON_CLOCK_EPOCH` (the
   snapshots keep their pinned 2026-10-28 epoch) and silences the per-second
-  stub log via `UISIM_QUIET`. The hourly re-bake lands in the tick loop (the
-  bullet above).
+  stub log via `MOON_CLOCK_QUIET`. The hourly re-bake lands in the tick loop
+  (the bullet above).
 
 Run it by hand (any X display):
 
 ```bash
-host_sim/uisim/build.sh live            # 466 panel (the family default)
-host_sim/uisim/build.sh live --panel 720   # the P4 variant (needs the p4 bake)
-./host_sim/uisim/build/uisim-live                    # 1:1 panel window, the system zone
-./host_sim/uisim/build/uisim-live --fill             # kiosk: fit + letterbox
-./host_sim/uisim/build/uisim-live --tz Europe/London # override the system zone
+app/build.sh live            # 466 panel (the family default)
+app/build.sh live --panel 720   # the P4 variant (needs the p4 bake)
+./app/build/moon-clock-live                    # 1:1 panel window, the system zone
+./app/build/moon-clock-live --fill             # kiosk: fit + letterbox
+./app/build/moon-clock-live --tz Europe/London # override the system zone
 ```
 
 `--scale K` forces the panel->window scale factor; `--body moon|mars` seeds the
@@ -163,7 +163,7 @@ non-USB ALSA card, the bench's analog out.)
 
 ### Build inputs on a fresh checkout
 
-The uisim compile set needs three gitignored inputs (the component manager's
+The app compile set needs three gitignored inputs (the component manager's
 LVGL + the baked asset C arrays). From the dev machine:
 
 ```bash
@@ -190,8 +190,8 @@ is the reference.)
 
 ```bash
 ssh bench-box
-cd /home/matthias/moon-phase/host_sim/uisim
-./build.sh live                          # -> build/uisim-live (4-core Atom: minutes)
+cd /home/matthias/moon-phase/app
+./build.sh live                          # -> build/moon-clock-live (4-core Atom: minutes)
 cd linux && chmod +x session.sh
 
 # 1. getty@tty1 autologs the kiosk user (the console login prompt yields
@@ -206,7 +206,7 @@ cat >> ~/.bash_profile <<'EOF'
 
 # The moon-clock kiosk (experimental Linux port): tty1 is the glass.
 if [ -z "${DISPLAY:-}" ] && [ "${XDG_VTNR:-}" = "1" ]; then
-    exec startx /home/matthias/moon-phase/host_sim/uisim/linux/session.sh -- -nolisten tcp
+    exec startx /home/matthias/moon-phase/app/linux/session.sh -- -nolisten tcp
 fi
 EOF
 ```
