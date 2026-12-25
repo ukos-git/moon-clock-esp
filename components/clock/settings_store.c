@@ -39,6 +39,14 @@ static const char *TAG = "settings_store";
 #define SETTINGS_ALARM_SOUND_MAX 5
 #define SETTINGS_ALARM_SOUND_DEFAULT 0
 
+/* Alarm auto-dismiss duration, seconds: the fired alarm screen hands over
+ * to the home screen after this long without a press (the ring stops with
+ * it). The UI_ALARM_RING_MAX_MIN Kconfig cap bounds it from above; 10..1800
+ * s, default 1800 (the cap's own duration -- the pre-setting behaviour). */
+#define SETTINGS_ALARM_AUTO_DISMISS_MIN 10
+#define SETTINGS_ALARM_AUTO_DISMISS_MAX 1800
+#define SETTINGS_ALARM_AUTO_DISMISS_DEFAULT 1800
+
 /* Display base-orientation trim (the hub's rotate screen): whole degrees
  * CW, stored 0..359, default 0 = exactly the board's Kconfig mount
  * offset. The store owns the range; the ui reads it at orientation init
@@ -61,6 +69,7 @@ static bool s_deep_sleep_countdown_enable = true;
  * needs a named zone with a reference city. */
 static char s_timezone[40] = CONFIG_CLOCK_DEFAULT_TIMEZONE;
 static int s_alarm_sound_id = SETTINGS_ALARM_SOUND_DEFAULT;
+static int s_alarm_auto_dismiss_sec = SETTINGS_ALARM_AUTO_DISMISS_DEFAULT;
 static int s_display_rotation_deg = SETTINGS_DISPLAY_ROT_DEFAULT;
 /* The displayed body (multi-body, Phase 3): "moon" or "mars". The store
  * keeps the NAME (the clock component does not depend on the moon
@@ -133,10 +142,10 @@ esp_err_t settings_store_load(void) {
         ESP_LOGI(TAG,
                  "no %s (or missing SPIFFS entry); using Kconfig defaults "
                  "(idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
-                 "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d, body=%s)",
+                 "timezone=%s, alarm_sound_id=%d, alarm_auto_dismiss_sec=%d, display_rotation_deg=%d, body=%s)",
                  SETTINGS_PATH, (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec,
                  s_idle_timeout_enable, s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id,
-                 s_display_rotation_deg, s_body);
+                 s_alarm_auto_dismiss_sec, s_display_rotation_deg, s_body);
         return ESP_ERR_NOT_FOUND;
     }
     char line[128];
@@ -170,6 +179,9 @@ esp_err_t settings_store_load(void) {
             legacy_tz_idx = v; /* applied after the loop (never beats a timezone= line) */
         else if (parse_kv(line, "alarm_sound_id", &v) && v >= 0 && v < SETTINGS_ALARM_SOUND_MAX)
             s_alarm_sound_id = (int)v;
+        else if (parse_kv(line, "alarm_auto_dismiss_sec", &v) && v >= SETTINGS_ALARM_AUTO_DISMISS_MIN &&
+                 v <= SETTINGS_ALARM_AUTO_DISMISS_MAX)
+            s_alarm_auto_dismiss_sec = (int)v;
         else if (parse_kv(line, "display_rotation_deg", &v) && v >= 0 && v <= 359)
             s_display_rotation_deg = (int)v;
         else if (lines < 10)
@@ -186,9 +198,10 @@ esp_err_t settings_store_load(void) {
     }
     ESP_LOGI(TAG,
              "settings loaded (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
-             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d, body=%s)",
+             "timezone=%s, alarm_sound_id=%d, alarm_auto_dismiss_sec=%d, display_rotation_deg=%d, body=%s)",
              (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg, s_body);
+             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_alarm_auto_dismiss_sec,
+             s_display_rotation_deg, s_body);
     return ESP_OK;
 }
 
@@ -207,10 +220,12 @@ esp_err_t settings_store_save(void) {
                     "deep_sleep_countdown_enable = %d\n"
                     "timezone = %s\n"
                     "alarm_sound_id = %d\n"
+                    "alarm_auto_dismiss_sec = %d\n"
                     "display_rotation_deg = %d\n"
                     "body = %s\n",
                     (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-                    s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg, s_body);
+                    s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_alarm_auto_dismiss_sec,
+                    s_display_rotation_deg, s_body);
     fclose(f);
     if (n < 0) {
         ESP_LOGE(TAG, "settings write failed");
@@ -218,9 +233,10 @@ esp_err_t settings_store_save(void) {
     }
     ESP_LOGI(TAG,
              "settings saved (idle=%u s, countdown=%u s, idle_enable=%d, countdown_enable=%d, "
-             "timezone=%s, alarm_sound_id=%d, display_rotation_deg=%d, body=%s)",
+             "timezone=%s, alarm_sound_id=%d, alarm_auto_dismiss_sec=%d, display_rotation_deg=%d, body=%s)",
              (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec, s_idle_timeout_enable,
-             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_display_rotation_deg, s_body);
+             s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id, s_alarm_auto_dismiss_sec,
+             s_display_rotation_deg, s_body);
     return ESP_OK;
 }
 
@@ -266,6 +282,14 @@ void settings_set_alarm_sound_id(int id) {
     if (id < 0 || id >= SETTINGS_ALARM_SOUND_MAX)
         return;
     s_alarm_sound_id = id;
+}
+
+int settings_alarm_auto_dismiss_sec(void) { return s_alarm_auto_dismiss_sec; }
+
+void settings_set_alarm_auto_dismiss_sec(int sec) {
+    if (sec < SETTINGS_ALARM_AUTO_DISMISS_MIN || sec > SETTINGS_ALARM_AUTO_DISMISS_MAX)
+        return;
+    s_alarm_auto_dismiss_sec = sec;
 }
 
 int settings_display_rotation_deg(void) { return s_display_rotation_deg; }

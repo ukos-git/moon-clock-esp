@@ -2110,9 +2110,9 @@ view; you tap your way out of it (touch stops the ring and returns
 home).
 
 The per-panel bars are cross-checked against the **drift-gated
-reachability matrix** of :doc:`the UI index <../ui/index>` (17/17/17).
+reachability matrix** of :doc:`the UI index <../ui/index>` (18/18/18).
 The exact set of absent screens is asserted, and it is empty: every
-board reaches all 17 screens. The knob's two sleep views are machine
+board reaches all 18 screens. The knob's two sleep views are machine
 rows too. The ladder loads the family screens as its last-lit frames
 (``power.c``). It then dims the real backlight or runs the real
 ``esp_deep_sleep_start`` after them. On the knob a "tap" is a

@@ -109,10 +109,11 @@ void knob_dial_start(void) {
      * Moon screens are deliberately absent: their tap opens the hub
      * (native home-tap handler), the dial only un-dims there. A plain
      * local array: objects.* are runtime globals, no static initializer. */
-    lv_obj_t *const roots[] = {objects.settings_hub,        objects.settings_alarm,         objects.settings_pomodoro,
-                               objects.settings_alarm_time, objects.settings_light_sleep,   objects.settings_deep_sleep,
-                               objects.settings_wifi,       objects.settings_wifi_password, objects.settings_time,
-                               objects.settings_tz,         objects.settings_alarm_sound};
+    lv_obj_t *const roots[] = {
+        objects.settings_hub,        objects.settings_alarm,         objects.settings_pomodoro,
+        objects.settings_alarm_time, objects.settings_light_sleep,   objects.settings_deep_sleep,
+        objects.settings_wifi,       objects.settings_wifi_password, objects.settings_time,
+        objects.settings_tz,         objects.settings_alarm_sound,   objects.settings_alarm_auto};
     int armed = 0;
     for (size_t i = 0; i < sizeof(roots) / sizeof(roots[0]); i++) {
         if (roots[i]) {

@@ -85,13 +85,14 @@ HOSTPY = ROOT / "host_sim" / ".venv" / "bin" / "python"  # the gate venv
 VIDEOS = ["fade.mp4", "promo.mp4"]
 
 
-# The 17 base screen shots uisim names them (the ScreensEnum, underscored).
+# The 18 base screen shots uisim names them (the ScreensEnum, underscored).
 BASE_SCREENS = [
     "modem_sleep", "wifi", "light_sleep", "deep_sleep", "alarm",
     "settings_hub", "settings_alarm", "settings_pomodoro",
     "settings_alarm_time", "settings_light_sleep", "settings_deep_sleep",
     "settings_wifi", "settings_wifi_password", "settings_time",
     "settings_tz", "settings_alarm_sound", "settings_display",
+    "settings_alarm_auto",
 ]
 # The --wheel capture flow's wheel_<name>.png -> the committed docs name.
 WHEEL_MAP = {
@@ -102,9 +103,9 @@ WHEEL_MAP = {
     "sym": "settings_wifi_password_sym",
 }
 
-# The knob's raw uisim set (docs/img/screens/knob/): all 17 base
+# The knob's raw uisim set (docs/img/screens/knob/): all 18 base
 # screens — the knob REACHES every one (ui/index.rst reachability
-# matrix, 17/17): the two sleep views are the ladder's last-lit frames
+# matrix, 18/18): the two sleep views are the ladder's last-lit frames
 # (power.c loads the family screens, then dims the real backlight
 # / deep-sleeps for real) and the manual-time screen rides the ring's
 # guarded clock entry. The transient WiFi screen is reachable too: the
@@ -292,7 +293,7 @@ def _copy_panel(panel_dir: Path) -> None:
     """Copy one panel's uisim shots from out/ into the docs tree.
 
     ``panel_dir`` is docs/img/screens (S3) or docs/img/screens/p4 (P4).
-    The 17 base screens are copied by name (out/ also carries
+    The 18 base screens are copied by name (out/ also carries
     verification shots that must NOT land in the docs); the password
     keyboard's base shot is the ``--wheel rest`` capture (the prefilled
     SSID), not the plain bare screen."""

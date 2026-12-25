@@ -5,7 +5,7 @@ alarm-time band).
 
 The six roller-based settings screens — settings-time, pomodoro, the
 near-identical single-roller family (light-sleep timeout, deep-sleep
-countdown, timezone, alarm sound), and the Wi-Fi scan list — drawn on
+countdown, timezone, alarm sound, auto-dismiss), and the Wi-Fi scan list — drawn on
 all three family panels from the code's OWN arithmetic, the way
 gen_menu_geom.py does for the wheel: every box is ``UI_PX(x) = (x *
 panel) // 466`` of the screens.c constant, every offset the code's own
@@ -68,6 +68,7 @@ OUT = os.path.join(HERE, "..", "_static", "figs", "roller_screens.png")
 BLUE = "#2b5fb0"
 AMBER = "#b07d10"
 GRAY = "#8a8a8a"
+VIOLET = "#7c3aed"            # the auto-dismiss roller (the family's fourth ink)
 LIGHT = "#c9c9c4"
 
 PANELS = (("S3 — 466 px (UI_PX 1:1)", 466), ("P4 — 720 px", 720),
@@ -209,6 +210,8 @@ def draw_roller_family(ax, panel, annotate):
     box(ax, panel, 0, 0, TZ_W, ROLL_H, AMBER, 0.0, lw=1.4, outline=True)
     box(ax, panel, SOUND_X, 0, SOUND_W, ROLL_H, GRAY, 0.0, lw=1.4,
         outline=True)
+    box(ax, panel, 0, 0, SOUND_W, ROLL_H, VIOLET, 0.0, lw=1.4,
+        outline=True)
     box(ax, panel, PREVIEW_X, 0, PREVIEW_D, PREVIEW_D, AMBER, 0.12,
         "speaker", fontsize=5.5, lw=1.0, outline=True)
     exit_button(ax, panel, False)
@@ -223,6 +226,9 @@ def draw_roller_family(ax, panel, annotate):
         ax.text(0, uipx(134, panel),
                 "sound 260 @ −70  ·  preview 100 @ +150", fontsize=5.2,
                 color=AMBER, ha="center", va="center", zorder=5)
+        ax.text(0, uipx(118, panel),
+                "auto-dismiss 260 @ 0", fontsize=5.2,
+                color=VIOLET, ha="center", va="center", zorder=5)
 
 
 def draw_wifi(ax, panel, annotate):

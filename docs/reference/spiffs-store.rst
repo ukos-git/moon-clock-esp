@@ -145,6 +145,9 @@ A bad or missing value falls back to the Kconfig-seeded default, through an ``#i
    * - ``alarm_sound_id``
      - 0..4
      - ``SETTINGS_ALARM_SOUND_DEFAULT`` (0, the two-tone)
+   * - ``alarm_auto_dismiss_sec``
+     - 10..1800
+     - ``SETTINGS_ALARM_AUTO_DISMISS_DEFAULT`` (1800, the ring cap's own duration)
    * - ``display_rotation_deg``
      - 0–359
      - ``SETTINGS_DISPLAY_ROT_DEFAULT`` (0)

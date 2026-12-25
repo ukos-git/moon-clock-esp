@@ -31,6 +31,13 @@
     },
     {
       "id": 5,
+      "text": "Auto-dismiss (hourglass)",
+      "x": 363,
+      "y": 103,
+      "dir": "e"
+    },
+    {
+      "id": 6,
       "text": "Exit → hub",
       "x": 233,
       "y": 387,

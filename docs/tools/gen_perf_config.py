@@ -449,7 +449,7 @@ parse_keys = set(re.findall(r'parse_kv(?:_str)?\(line,\s*"([a-z_]+)"', store))
 save_keys = set(re.findall(r'"([a-z_]+) = %', store))
 KEYS = ["idle_timeout_sec", "idle_timeout_enable", "deep_sleep_countdown_sec",
         "deep_sleep_countdown_enable", "timezone", "alarm_sound_id",
-        "display_rotation_deg", "body"]
+        "alarm_auto_dismiss_sec", "display_rotation_deg", "body"]
 # the parser additionally accepts the RETIRED numeric timezone_idx (the
 # pre-2026-11-17 key, migrated once at load and never re-saved)
 if parse_keys != set(KEYS) | {"timezone_idx"} or save_keys != set(KEYS):
@@ -492,6 +492,7 @@ WRITERS = {
     "deep_sleep_countdown_enable": "settings_set_deep_sleep_countdown_enable(en)",
     "timezone": "settings_set_timezone(z->name)",
     "alarm_sound_id": "settings_set_alarm_sound_id((int)sel)",
+    "alarm_auto_dismiss_sec": "settings_set_alarm_auto_dismiss_sec(s_auto_dismiss_secs[sel])",
     "display_rotation_deg": "settings_set_display_rotation_deg(s_display_deg)",
     "body": "settings_set_body(name)",
 }
@@ -501,7 +502,7 @@ for key, tok in WRITERS.items():
                          f"matrix's screen column states it")
 for live in ("settings_idle_timeout_sec", "settings_deep_sleep_countdown_sec",
              "settings_timezone", "settings_alarm_sound_id",
-             "settings_display_rotation_deg"):
+             "settings_alarm_auto_dismiss_sec", "settings_display_rotation_deg"):
     rs = {rel for rel, txt in C_SRC
           if re.search(rf"\b{live}\(\)", txt) and "settings_store" not in rel}
     if not rs:
@@ -627,6 +628,9 @@ KEY_ROWS = [
     ("alarm_sound_id", "settings-alarm-sound", "const", True, True,
      f"screens.c:{line_of(WRITERS['alarm_sound_id'], 'alarm-sound commit')} "
      "· < ALARM_SOUND_COUNT 5"),
+    ("alarm_auto_dismiss_sec", "settings-alarm-auto", "const", True, True,
+     f"screens.c:{line_of(WRITERS['alarm_auto_dismiss_sec'], 'auto-dismiss commit')} "
+     "· clamp 10..1800 s"),
     ("display_rotation_deg", "settings-display", "const", True, True,
      f"screens.c:{line_of(WRITERS['display_rotation_deg'], 'display-trim commit')} "
      "· clamp 0..359°"),

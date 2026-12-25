@@ -810,9 +810,19 @@ static void ui_tick_timer_cb(lv_timer_t *timer) {
     // wake's dismiss lands on the home screen through action_wake_screen
     // like any other alarm dismiss). The ring stop is idempotent --
     // usually the audio deadline got here first.
+    /* The auto-dismiss's UI half, at the user's STORED duration
+     * (settings-alarm-auto's roller, 10..1800 s), clamped from above by
+     * the Kconfig cap (user decision 2026-11-16): the fired alarm screen
+     * hands over to the home screen once that long has elapsed without a
+     * press. Before the setting existed this branch only fired at the
+     * cap's own duration. */
+    int64_t dismiss_us = (int64_t)settings_alarm_auto_dismiss_sec() * 1000000LL;
+    if (dismiss_us > ALARM_RING_CAP_US) {
+        dismiss_us = ALARM_RING_CAP_US;
+    }
     if (g_alarm_active && s_alarm_ring_started_us != 0 &&
-        esp_timer_get_time() - s_alarm_ring_started_us >= ALARM_RING_CAP_US) {
-        ESP_LOGW(TAG, "Alarm ring hit the %d min cap: auto-dismissing (idle %d)", CONFIG_UI_ALARM_RING_MAX_MIN,
+        esp_timer_get_time() - s_alarm_ring_started_us >= dismiss_us) {
+        ESP_LOGW(TAG, "Alarm ring auto-dismissed after %lld s (idle %d)", (long long)(dismiss_us / 1000000LL),
                  (int)clock_is_idle());
         alarm_audio_ring_stop();
         g_alarm_active = false;

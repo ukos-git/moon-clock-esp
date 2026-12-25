@@ -40,7 +40,9 @@ deactivate-all alarm glyph (regular FA, 96 px tier) centred at
 at (−UI_PX(130), +UI_PX(130)) opens the pomodoro screen, alarm-clock
 (regular FA) at (+UI_PX(130), +UI_PX(130)) opens the alarm-time screen,
 and the church bell (solid FA) at (−UI_PX(130), −UI_PX(130)) above the
-stopwatch toggles the hourly "0 * * * *" rule in place (no sub-screen);
+stopwatch toggles the hourly "0 * * * *" rule in place (no sub-screen),
+the hourglass (solid FA) at (+UI_PX(130), −UI_PX(130)) above the alarm
+clock opens the auto-dismiss duration roller;
 glyphs are LV_SIZE_CONTENT labels, the ink is the tier's
 96/148/74 icon face (fonts{,_p4,_knob}, as in gen_hub_ring.py).
 
@@ -289,6 +291,8 @@ def draw_alarm_rules(ax, panel, ink, annotate):
                 linewidth=0.8, zorder=1)
     ax.plot([0, -R(RULES_R)], [0, R(RULES_R)], ":", color=LIGHT,
             linewidth=0.8, zorder=1)  # the bell's diagonal (top-left)
+    ax.plot([0, R(RULES_R)], [0, R(RULES_R)], ":", color=LIGHT,
+            linewidth=0.8, zorder=1)  # the hourglass's diagonal (top-right)
 
     def disk(cx, cy, color, edge, label, ldy=-0.78):
         x, y = smp(cx, panel), -smp(cy, panel)
@@ -306,6 +310,11 @@ def draw_alarm_rules(ax, panel, ink, annotate):
     # toggle (label above the disk -- below would collide with the master)
     disk(-RULES_R, -RULES_R, BLUE, "#1e3f70", "bell → hourly church bell",
          ldy=0.85)
+    # the auto-dismiss entry above the alarm clock at (+130, -130): the
+    # hourglass opens the duration roller (label above the disk, as the
+    # bell's)
+    disk(+RULES_R, -RULES_R, BLUE, "#1e3f70", "hourglass → auto-dismiss",
+         ldy=0.85)
 
     if annotate:
         ax.text(0, R(RULES_MASTER_Y) + ink * 0.85, "master (0, −30)",
@@ -316,6 +325,9 @@ def draw_alarm_rules(ax, panel, ink, annotate):
         ax.text(-R(RULES_R) - ink * 0.2, R(RULES_R) + ink * 1.5,
                 "bell (−130, −130)\nsolid, hourly toggle",
                 fontsize=5.2, color=GRAY, ha="left", va="center", zorder=5)
+        ax.text(R(RULES_R) - ink * 0.9, R(RULES_R) + ink * 2.3,
+                "hourglass (+130, −130)\nsolid, duration picker",
+                fontsize=5.2, color=GRAY, ha="right", va="center", zorder=5)
 
 
 def main() -> None:

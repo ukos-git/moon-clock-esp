@@ -76,6 +76,7 @@ static void event_handler_cb_modem_sleep_arc_clock_seconds_modem(lv_event_t *e) 
 #define GLYPH_STOPWATCH "\xEF\x8B\xB2" /* U+F2F2 (was \xEF\xA7\xB2 = U+F9F2, absent -> a box) */
 #define GLYPH_ALARM "\xEF\x8D\x8E"     /* U+F34E */
 #define GLYPH_BELL "\xEF\x83\xB3"      /* U+F0F3 (the church-bell entry; the solid set -- all three boards) */
+#define GLYPH_HOURGLASS "\xEF\x89\x90" /* U+F250 (the auto-dismiss entry; the solid set -- all three boards) */
 #define GLYPH_CLOCK "\xEF\x80\x97"     /* U+F017 (manual time entry; the regular set -- all three boards) */
 #define GLYPH_GLOBE "\xEF\x82\xAC"     /* U+F0AC (timezone entry; the solid set -- both boards) */
 #define GLYPH_SPEAKER "\xEF\x80\xA8"   /* U+F028 (alarm-sound entry; the solid set -- both boards) */
@@ -115,6 +116,7 @@ static void event_handler_cb_home_tap(lv_event_t *e) {
  * the stored values. */
 static void settings_alarm_screen_refresh(void);
 static void settings_pomodoro_screen_refresh(void);
+static void settings_alarm_auto_screen_refresh(void);
 static void settings_alarm_time_screen_refresh(void);
 static void settings_sleep_screen_refresh(int screen);
 static void settings_wifi_screen_refresh(void);
@@ -248,11 +250,13 @@ void create_screen_modem_sleep() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            /* 18 = objects.modem_sleep_clock__clock (the widget
-             * container) -- objects_t shifted +1 when settings_alarm_sound
-             * joined the screen roots and +1 again when settings_display
-             * joined; 17 is the <screen>_clock parent. */
-            create_user_widget_clock(obj, 18);
+            /* The base is DERIVED (OBJECTS_CLOCK_WIDGET_SLOT = the
+             * offsetof of the widget container) -- never hand-pinned:
+             * objects_t has shifted +1 three times as screen roots joined
+             * (settings_alarm_sound, settings_display, settings_alarm_auto)
+             * and a hand-pinned call site silently mis-writes the widget
+             * slots on every one of them. */
+            create_user_widget_clock(obj, OBJECTS_CLOCK_WIDGET_SLOT);
         }
         {
             // arc-clock-seconds-modem
@@ -863,7 +867,9 @@ static lv_obj_t *settings_sub_screen_prepare(lv_obj_t *obj, enum ScreensEnum exi
  * activating one replaces the others' rule, so exactly one kind of rule
  * ever exists. The bell entry is a DIRECT toggle (its rule has no
  * parameters, so it gets no sub-screen): a tap arms "0 * * * *", a tap
- * on the armed bell deactivates. */
+ * on the armed bell deactivates. The hourglass (top-right diagonal)
+ * opens the auto-dismiss duration picker -- a setting, not a rule kind,
+ * so it keeps its white glyph whatever the rules do. */
 
 /* Re-read the scheduler and recolor the four glyphs. */
 static void settings_alarm_screen_refresh(void) {
@@ -956,6 +962,9 @@ void settings_screen_refresh_for(enum ScreensEnum target) {
     case SCREEN_ID_SETTINGS_DISPLAY:
         settings_display_screen_refresh();
         break;
+    case SCREEN_ID_SETTINGS_ALARM_AUTO:
+        settings_alarm_auto_screen_refresh();
+        break;
     default:
         break;
     }
@@ -998,6 +1007,18 @@ void create_screen_settings_alarm() {
     lv_obj_add_flag(objects.settings_alarm_pomodoro, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(objects.settings_alarm_pomodoro, event_handler_cb_settings_alarm_entry, LV_EVENT_CLICKED,
                         (void *)(intptr_t)SCREEN_ID_SETTINGS_POMODORO);
+
+    /* The auto-dismiss entry (hourglass, top-right diagonal): the duration
+     * is always in effect (it is not a rule kind), so the glyph stays
+     * white like an armed one and the refresh never recolours it. */
+    objects.settings_alarm_auto_entry = lv_label_create(obj);
+    add_style_label_icon_solid(objects.settings_alarm_auto_entry);
+    lv_label_set_text(objects.settings_alarm_auto_entry, GLYPH_HOURGLASS);
+    lv_obj_set_size(objects.settings_alarm_auto_entry, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_align(objects.settings_alarm_auto_entry, LV_ALIGN_CENTER, R, -R);
+    lv_obj_add_flag(objects.settings_alarm_auto_entry, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(objects.settings_alarm_auto_entry, event_handler_cb_settings_alarm_entry, LV_EVENT_CLICKED,
+                        (void *)(intptr_t)SCREEN_ID_SETTINGS_ALARM_AUTO);
 
     objects.settings_alarm_bell = lv_label_create(obj);
     add_style_label_icon_solid(objects.settings_alarm_bell);
@@ -3547,6 +3568,79 @@ void create_screen_settings_alarm_sound() {
 
 void tick_screen_settings_alarm_sound() {}
 
+/* --- alarm auto-dismiss: the ring-duration roller ----------------------
+ *
+ * One roller over the preset durations (10 s .. 30 min), seeded from
+ * settings_alarm_auto_dismiss_sec; releasing the roller applies +
+ * persists it -- the store key the boards' ui tick and the live app's
+ * tick both read: the fired alarm screen hands over to the home screen
+ * once the duration elapsed without a press, the ring stopping with it
+ * (the UI_ALARM_RING_MAX_MIN Kconfig cap bounds it from above). No
+ * preview -- the duration is not a sound. Reached by the alarm-rules
+ * screen's hourglass glyph on all three boards. */
+
+static const int s_auto_dismiss_secs[7] = {10, 30, 60, 120, 300, 600, 1800};
+
+static void settings_alarm_auto_screen_refresh(void) {
+    if (!objects.settings_alarm_auto_roller) {
+        return;
+    }
+    int sec = settings_alarm_auto_dismiss_sec();
+    int sel = 6; /* 30 min -- the store's default and the cap's duration */
+    for (int i = 0; i < 7; i++) {
+        if (s_auto_dismiss_secs[i] == sec) {
+            sel = i;
+            break;
+        }
+    }
+    lv_roller_set_selected(objects.settings_alarm_auto_roller, sel, LV_ANIM_OFF);
+}
+
+/* Commit on RELEASED (the persist stays off the drag path): the roller
+ * index IS the preset; the store validates the range like every other
+ * key. */
+static void event_handler_cb_settings_alarm_auto_commit(lv_event_t *e) {
+    if (lv_event_get_code(e) != LV_EVENT_RELEASED) {
+        return;
+    }
+    int32_t sel = lv_roller_get_selected(objects.settings_alarm_auto_roller);
+    if (sel < 0 || sel >= (int32_t)(sizeof s_auto_dismiss_secs / sizeof s_auto_dismiss_secs[0])) {
+        return;
+    }
+    settings_set_alarm_auto_dismiss_sec(s_auto_dismiss_secs[sel]);
+    esp_err_t r = settings_store_save();
+    ESP_LOGW("settings_alarm_auto", "alarm auto-dismiss %d s -> %s", s_auto_dismiss_secs[sel], esp_err_to_name(r));
+}
+
+void create_screen_settings_alarm_auto() {
+    lv_obj_t *obj = lv_obj_create(0);
+    objects.settings_alarm_auto = obj;
+    settings_sub_screen_prepare(obj, SCREEN_ID_SETTINGS_ALARM);
+    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+
+    /* The caption. */
+    lv_obj_t *caption = lv_label_create(obj);
+    lv_obj_set_style_text_font(caption, &ui_font_montserrat_regular_32_ssid, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_label_set_text(caption, "AUTO-DISMISS");
+    lv_obj_set_size(caption, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_align(caption, LV_ALIGN_CENTER, 0, -UI_PX(110));
+    lv_obj_set_style_text_color(caption, SETTINGS_GREY, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_clear_flag(caption, LV_OBJ_FLAG_CLICKABLE);
+
+    /* The duration roller (the 32 px SSID font -- the preset labels carry
+     * letters), centred like the tz/sound rollers. */
+    objects.settings_alarm_auto_roller =
+        settings_create_roller(obj, "10 s\n30 s\n1 min\n2 min\n5 min\n10 min\n30 min\n",
+                               &ui_font_montserrat_regular_32_ssid, UI_PX(110), 0, UI_PX(260));
+    lv_obj_align(objects.settings_alarm_auto_roller, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_event_cb(objects.settings_alarm_auto_roller, event_handler_cb_settings_alarm_auto_commit,
+                        LV_EVENT_RELEASED, 0);
+
+    settings_alarm_auto_screen_refresh();
+}
+
+void tick_screen_settings_alarm_auto() {}
+
 /* --- display base orientation (all three boards): the wall-mount trim
  * roller --------------------------------------------------------------
  *
@@ -3995,11 +4089,16 @@ void create_user_widget_clock(lv_obj_t *parent_obj, int startWidgetIndex) {
      * (the attach targets + the unclickable_recursive targets). */
     lv_obj_t *w[3] = {objects.modem_sleep_clock__clock, objects.modem_sleep_clock__label_clock_time,
                       objects.modem_sleep_clock__label_clock_alarm};
-    /* __clock slots: +1 each when settings_alarm_sound joined the screen
-     * roots and +1 again when settings_display joined (the flex is now at
-     * objects[18], the slot row [19], the alarm [20]); the four screens
-     * alias the shared widget at their __clock. */
-    int bases[4] = {23, 28, 32, 37};
+    /* The four screens' __clock alias slots, DERIVED from objects_t by
+     * offsetof (a hand-pinned {23, 28, 32, 37} went off-by-one when
+     * settings_alarm_auto joined the screen roots -- and had already been
+     * off by one for the three non-wifi screens before that: the bases
+     * pointed at their __label_clock_time slots). Derived bases follow
+     * any struct shift automatically. */
+    int bases[4] = {(int)(offsetof(objects_t, wifi_clock__clock) / sizeof(lv_obj_t *)),
+                    (int)(offsetof(objects_t, light_sleep_clock__clock) / sizeof(lv_obj_t *)),
+                    (int)(offsetof(objects_t, deep_sleep_clock__clock) / sizeof(lv_obj_t *)),
+                    (int)(offsetof(objects_t, alarm_clock__clock) / sizeof(lv_obj_t *))};
     for (int b = 0; b < 4; b++) {
         for (int i = 0; i < 3; i++) {
             ((lv_obj_t **)&objects)[bases[b] + i] = w[i];
@@ -4367,6 +4466,7 @@ tick_screen_func_t tick_screen_funcs[] = {
     tick_screen_settings_tz,
     tick_screen_settings_alarm_sound,
     tick_screen_settings_display,
+    tick_screen_settings_alarm_auto,
 };
 void tick_screen(int screen_index) { tick_screen_funcs[screen_index](); }
 void tick_screen_by_id(enum ScreensEnum screenId) { tick_screen_funcs[screenId - 1](); }
@@ -4394,6 +4494,7 @@ void create_screens() {
     create_screen_settings_tz();
     create_screen_settings_alarm_sound();
     create_screen_settings_display();
+    create_screen_settings_alarm_auto();
 }
 
 #ifdef CONFIG_BOARD_KNOB
@@ -4508,6 +4609,9 @@ static void dial_roller_pair(enum ScreensEnum id, lv_obj_t **a, lv_obj_t **b) {
         break;
     case SCREEN_ID_SETTINGS_ALARM_SOUND:
         *a = objects.settings_alarm_sound_roller;
+        break;
+    case SCREEN_ID_SETTINGS_ALARM_AUTO:
+        *a = objects.settings_alarm_auto_roller;
         break;
     case SCREEN_ID_SETTINGS_DISPLAY:
         *a = s_display_roller;
@@ -4660,7 +4764,8 @@ void screens_dial_step(int dir) {
     case SCREEN_ID_SETTINGS_DEEP_SLEEP:
     case SCREEN_ID_SETTINGS_POMODORO:
     case SCREEN_ID_SETTINGS_TZ:
-    case SCREEN_ID_SETTINGS_ALARM_SOUND: {
+    case SCREEN_ID_SETTINGS_ALARM_SOUND:
+    case SCREEN_ID_SETTINGS_ALARM_AUTO: {
         /* A sleep roller whose kill switch is off is LOCKED: the touch
          * path is refused by LV_STATE_DISABLED, but the dial steps
          * lv_roller_set_selected directly (which the disabled state
@@ -4779,7 +4884,8 @@ void screens_dial_commit(void) {
     case SCREEN_ID_SETTINGS_DEEP_SLEEP:
     case SCREEN_ID_SETTINGS_POMODORO:
     case SCREEN_ID_SETTINGS_TZ:
-    case SCREEN_ID_SETTINGS_ALARM_SOUND: {
+    case SCREEN_ID_SETTINGS_ALARM_SOUND:
+    case SCREEN_ID_SETTINGS_ALARM_AUTO: {
         lv_obj_t *a = NULL, *b = NULL;
         dial_roller_pair(id, &a, &b);
         lv_obj_t *r = (s_dial_roller_focus == 1) ? b : a;
