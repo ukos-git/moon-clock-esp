@@ -37,6 +37,12 @@ set(UI_BOARD_SRCS "alarm_audio.c" "demo.c" "moon_ui.c" "moon_tfcache.c")
 if(KNOB_BOARD)
   set(UI_BOARD_SRCS "")
 endif()
+if(NOT KNOB_BOARD)
+  # The SHARED synthesis unit: only the audio-carrying board
+  # branch consumes it (the knob is a silent board -- the census keeps it out of
+  # the compiled set, and the native app compiles it directly).
+  list(APPEND UI_BOARD_SRCS "alarm_audio_loops.c")
+endif()
 
 # REQUIRES/PRIV_REQUIRES are spelled out UNCONDITIONALLY on purpose (the
 # same early-pass rule as above): every name they carry must resolve in all

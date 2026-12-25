@@ -52,6 +52,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 AUDIO_C = os.path.join(ROOT, "components", "ui", "alarm_audio.c")
 AUDIO_H = os.path.join(ROOT, "components", "ui", "alarm_audio.h")
+# The SHARED synthesis unit (the loops + the name table live there; the
+# codec file only streams them -- see components/ui/alarm_audio_loops.h).
+LOOPS_H = os.path.join(ROOT, "components", "ui", "alarm_audio_loops.h")
+LOOPS_C = os.path.join(ROOT, "components", "ui", "alarm_audio_loops.c")
 OUT = os.path.join(HERE, "..", "_static", "figs", "perf_audio.png")
 
 INK = "#1c2128"
@@ -92,8 +96,8 @@ plt.rcParams.update({
 
 
 def main() -> None:
-    rate = c_define(AUDIO_C, "RING_SAMPLE_RATE")
-    loop_ms = c_define(AUDIO_C, "LOOP_MS")
+    rate = c_define(LOOPS_H, "ALARM_LOOP_SAMPLE_RATE")
+    loop_ms = c_define(LOOPS_H, "ALARM_LOOP_MS")
     chunk = c_define(AUDIO_C, "CHUNK_SAMPLES")
     ring_full = c_define(AUDIO_C, "RING_VOL_FULL")
     ring_ramp = c_define(AUDIO_C, "RING_RAMP_MS")
@@ -107,8 +111,8 @@ def main() -> None:
         raise SystemExit("fade-loop step not found in alarm_audio.c")
     fade_step = int(m.group(1))
     names = re.findall(r'"([^"]+)"', re.search(
-        r"ALARM_NAMES\[ALARM_SOUND_COUNT\] = \{([^}]+)\}",
-        _read(AUDIO_C)).group(1))
+        r"alarm_audio_names\[ALARM_SOUND_COUNT\] = \{([^}]+)\}",
+        _read(LOOPS_C)).group(1))
     if len(names) != count or count != 5:
         raise SystemExit(f"expected the five loops: ALARM_NAMES has {len(names)}, "
                          f"ALARM_SOUND_COUNT is {count}")
@@ -203,21 +207,21 @@ def main() -> None:
     ax.spines["right"].set_visible(False)
 
     # ---- (b) the five loops, parsed from loop_gen_all -------------------
-    two = c_floats(AUDIO_C, r"const double freqs\[2\] = \{([^}]+)\}")
-    beep_hz = float(re.search(r"2\.0 \* M_PI \* ([\d.]+) / \(double\)RING_SAMPLE_RATE",
-                              _read(AUDIO_C)).group(1))
-    burst_ms = int(re.search(r"const int burst = RING_SAMPLE_RATE \* (\d+) / 10",
-                             _read(AUDIO_C)).group(1)) * 100
-    bell_f = c_floats(AUDIO_C, r"const double f\[4\] = \{([^}]+)\}")
-    bell_a = c_floats(AUDIO_C, r"const double a\[4\] = \{([^}]+)\}")
-    bell_tau = float(re.search(r"const double tau = ([\d.]+)", _read(AUDIO_C)).group(1))
-    arp = c_floats(AUDIO_C, r"const double freqs\[4\] = \{([^}]+)\}")
+    two = c_floats(LOOPS_C, r"const double freqs\[2\] = \{([^}]+)\}")
+    beep_hz = float(re.search(r"2\.0 \* M_PI \* ([\d.]+) / \(double\)ALARM_LOOP_SAMPLE_RATE",
+                              _read(LOOPS_C)).group(1))
+    burst_ms = int(re.search(r"const int burst = ALARM_LOOP_SAMPLE_RATE \* (\d+) / 10",
+                             _read(LOOPS_C)).group(1)) * 100
+    bell_f = c_floats(LOOPS_C, r"const double f\[4\] = \{([^}]+)\}")
+    bell_a = c_floats(LOOPS_C, r"const double a\[4\] = \{([^}]+)\}")
+    bell_tau = float(re.search(r"const double tau = ([\d.]+)", _read(LOOPS_C)).group(1))
+    arp = c_floats(LOOPS_C, r"const double freqs\[4\] = \{([^}]+)\}")
     # the church bell's inharmonic ladder: strike tone + ratio/amplitude/
     # decay per partial, straight out of the fifth loop_gen_all block
-    church_f0 = float(re.search(r"const double f0 = ([\d.]+)", _read(AUDIO_C)).group(1))
-    church_r = c_floats(AUDIO_C, r"const double ratio\[7\] = \{([^}]+)\}")
-    church_a = c_floats(AUDIO_C, r"const double a\[7\] = \{([^}]+)\}")
-    church_t = c_floats(AUDIO_C, r"const double tau\[7\] = \{([^}]+)\}")
+    church_f0 = float(re.search(r"const double f0 = ([\d.]+)", _read(LOOPS_C)).group(1))
+    church_r = c_floats(LOOPS_C, r"const double ratio\[7\] = \{([^}]+)\}")
+    church_a = c_floats(LOOPS_C, r"const double a\[7\] = \{([^}]+)\}")
+    church_t = c_floats(LOOPS_C, r"const double tau\[7\] = \{([^}]+)\}")
 
     def hz(v):
         return f"{v:g}" if v == int(v) else f"{v:.1f}"
