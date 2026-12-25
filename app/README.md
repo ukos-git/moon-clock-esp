@@ -13,12 +13,12 @@ it.
 
 ## The pieces
 
-| File                              | What it is                                                                                                                             |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/live.c`                      | the app: X11 window + touch indev + system-clock tick + present loop                                                                   |
-| `app/build.sh live`               | builds it -> `build/moon-clock-live` (the snapshot binary is never clobbered; the object cache is shared)                              |
-| `linux/session.sh`                | the kiosk session: `xset` anti-blank + openbox + the app, nothing else                                                                 |
-| `linux/getty-tty1-autologin.conf` | the console hand-over: getty@tty1 autologs the kiosk user; the shell profile starts the X session (the pattern that works — see below) |
+| File                        | What it is                                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/live.c`                | the app: X11 window + touch indev + system-clock tick + present loop                                                                   |
+| `app/build.sh live`         | builds it -> `build/moon-clock-live` (the snapshot binary is never clobbered; the object cache is shared)                              |
+| `session.sh`                | the kiosk session: `xset` anti-blank + openbox + the app, nothing else                                                                 |
+| `getty-tty1-autologin.conf` | the console hand-over: getty@tty1 autologs the kiosk user; the shell profile starts the X session (the pattern that works — see below) |
 
 How `live.c` maps the device's behaviour onto the host:
 
@@ -192,7 +192,7 @@ is the reference.)
 ssh bench-box
 cd /home/matthias/moon-phase/app
 ./build.sh live                          # -> build/moon-clock-live (4-core Atom: minutes)
-cd linux && chmod +x session.sh
+chmod +x session.sh
 
 # 1. getty@tty1 autologs the kiosk user (the console login prompt yields
 #    to the clock)
@@ -206,7 +206,7 @@ cat >> ~/.bash_profile <<'EOF'
 
 # The moon-clock kiosk (experimental Linux port): tty1 is the glass.
 if [ -z "${DISPLAY:-}" ] && [ "${XDG_VTNR:-}" = "1" ]; then
-    exec startx /home/matthias/moon-phase/app/linux/session.sh -- -nolisten tcp
+    exec startx /home/matthias/moon-phase/app/session.sh -- -nolisten tcp
 fi
 EOF
 ```
