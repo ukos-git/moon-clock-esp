@@ -159,13 +159,13 @@ failure for pages about validation.
       :caption: Regenerating the site's moon figures
 
       # 1. The geometry table + textures (needs the gate venv: numpy, astropy)
-      host_sim/.venv/bin/python docs/tools/gen_moonjs.py
+      verify/.venv/bin/python docs/tools/gen_moonjs.py
 
       # 2. The A/B frames (needs node; writes PPM to a scratch dir)
       node docs/tools/gen_figures.js /tmp/bookfigs
 
       # 3. The montages (PIL, from the same gate venv)
-      host_sim/.venv/bin/python docs/tools/assemble_figures.py /tmp/bookfigs
+      verify/.venv/bin/python docs/tools/assemble_figures.py /tmp/bookfigs
 
    ``gen_figures.js`` calls ``MoonLab.bake`` with explicit parameter sets
    (K, soft, relief, backlit, warm) and writes PPM frames;

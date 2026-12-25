@@ -27,7 +27,7 @@ from moon.validate import _iso  # noqa: E402
 REF_DIR = os.path.join(MOON_PKG, "final_400x400")
 JSON = "/tmp/moon-research/mooninfo_2025.json"
 SIM = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(MOON_PKG))),
-                   "host_sim", "build", "moon_sim")
+                   "verify", "build", "moon_sim")
 OUT = "/tmp/term"
 MAG = 3
 HALF = 50  # crop half-width in px

@@ -1,7 +1,7 @@
 /* Host stand-in for esp_log.h (UI simulator only): the log macros
  * print to stderr so the scripted actions are visible in the run. */
-#ifndef UISIM_ESP_LOG_H
-#define UISIM_ESP_LOG_H
+#ifndef MOON_CLOCK_ESP_LOG_H
+#define MOON_CLOCK_ESP_LOG_H
 
 #include <stdio.h>
 
@@ -11,4 +11,4 @@
 #define ESP_LOGD(tag, fmt, ...)
 #define ESP_LOGV(tag, fmt, ...)
 
-#endif /* UISIM_ESP_LOG_H */
+#endif /* MOON_CLOCK_ESP_LOG_H */

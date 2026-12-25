@@ -6,8 +6,8 @@ PCF85063A RTC behind a TCA9554, 16 MB flash + octal PSRAM) and the Waveshare
 ESP32-P4-WIFI6-Touch-LCD-XC "4C" (720x720 round IPS, JD9365 MIPI-DSI, GT911
 touch, remote C6 Wi-Fi over SDIO, 32 MB flash + PSRAM — the full sibling port;
 `docs/devices/p4`). ESP-IDF 5.5.1, LVGL 9.6. The portable moon core
-(`components/moon/core`) is shared verbatim with the host simulator
-(`host_sim/`) and with the third board of the moon-clock family — the
+(`components/moon/core`) is shared verbatim with the Linux app (`app/`) and the
+host gates (`verify/`), and with the third board of the moon-clock family — the
 ESP32-S3-Knob-Touch-LCD-1.8 "knob": a **third build of the same tree** on the
 esp32s3 target, selected by `-D KNOB_BOARD=ON` (own build dir,
 `dependencies.lock.knob` and gitignored `sdkconfig.knob`, its third asset
@@ -73,13 +73,12 @@ system, build steps) **update the site** — do not let it drift:
    `docs/_graphs/{,c4}/*.svg` (the hand-authored figures + the C4 views the
    architecture and build-system pages embed; `D2_CLI` env points at the
    binary, default the bench `~/.local/share/d2/d2-v0.10.1/bin/d2`) — then
-   `host_sim/uisim/build.sh run` + `--panel 720` + `--panel 360` + the
-   `--wheel`/`--dial` captures, `docs/tools/enclose.py` (numbered callouts
-   inside the round product housing, alpha outside) over every
-   `docs/ui/labels/*.json` spec, the device composites; `MEDIA_VIDEOS=1` adds
-   the film, `MEDIA_NASA=1` the NASA answer-key art (gate run +
-   `nasa_figs.py` + `gen_nasa_quarters.py`, needs the gitignored
-   `assets/images/moon/final_400x400`). ALL docs media
+   `app/build.sh run` + `--panel 720` + `--panel 360` + the `--wheel`/`--dial`
+   captures, `docs/tools/enclose.py` (numbered callouts inside the round
+   product housing, alpha outside) over every `docs/ui/labels/*.json` spec, the
+   device composites; `MEDIA_VIDEOS=1` adds the film, `MEDIA_NASA=1` the NASA
+   answer-key art (gate run + `nasa_figs.py` + `gen_nasa_quarters.py`, needs
+   the gitignored `assets/images/moon/final_400x400`). ALL docs media
    (`docs/img/screens{,/p4,/knob,/annot}`, `docs/_static/photos`,
    `docs/_static/figs`, `docs/img/nasa`, `docs/img/fade.mp4`,
    `docs/img/promo.mp4`, `docs/_graphs/*.svg`, `docs/_graphs/c4/`) is
@@ -102,14 +101,14 @@ system, build steps) **update the site** — do not let it drift:
    single-screen iterations. If the change only touches the moon bake path, the
    host image gate must pass before the doc's numbers are trustworthy — ALL
    THREE board textures (the knob build included):
-   `host_sim/.venv/bin/python host_sim/check_gate.py --target s3` and
-   `--target p4` and `--target knob` (the gate exits 2 on a stale sim binary
-   built against the other target's texture).
+   `verify/.venv/bin/python verify/check_gate.py --target s3` and `--target p4`
+   and `--target knob` (the gate exits 2 on a stale sim binary built against
+   the other target's texture).
 3. If the change alters an animation, regenerate the videos:
-   `python3 docs/gen_media.py` (needs `host_sim/.venv`, PIL, ffmpeg; the fade
-   film is pinned to the S3 466 uisim set — run `host_sim/uisim/build.sh run`
-   first, or run the `media` builder with `MEDIA_VIDEOS=1`, which does exactly
-   that in the right pipeline slot).
+   `python3 docs/gen_media.py` (needs `verify/.venv`, PIL, ffmpeg; the fade
+   film is pinned to the S3 466 app set — run `app/build.sh run` first, or run
+   the `media` builder with `MEDIA_VIDEOS=1`, which does exactly that in the
+   right pipeline slot).
 4. Verify clean: run `doxygen Doxyfile` first (the Breathe input —
    `make -C docs html/media` already depends on it; the raw `sphinx-build`
    commands do not, so a stale or missing `docs/_build/doxygen` is a warning).
@@ -249,14 +248,14 @@ idf.py -D KNOB_BOARD=ON -D SDKCONFIG=sdkconfig.knob \
 idf.py -D KNOB_BOARD=ON -D SDKCONFIG=sdkconfig.knob \
   -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.knob" \
   -B build/knob app-flash -p <port>
-host_sim/.venv/bin/python host_sim/check_gate.py --target s3   # moon image gate (NASA refs)
-host_sim/.venv/bin/python host_sim/check_gate.py --target p4   # all three board
-host_sim/.venv/bin/python host_sim/check_gate.py --target knob # textures must pass
-host_sim/uisim/build.sh run                    # real screens -> PNG snapshots (466)
-host_sim/uisim/build.sh run --tour              # the promo film's frames (out/tour_*.png, S3 466 only; moon
+verify/.venv/bin/python verify/check_gate.py --target s3   # moon image gate (NASA refs)
+verify/.venv/bin/python verify/check_gate.py --target p4   # all three board
+verify/.venv/bin/python verify/check_gate.py --target knob # textures must pass
+app/build.sh run                    # real screens -> PNG snapshots (466)
+app/build.sh run --tour              # the promo film's frames (out/tour_*.png, S3 466 only; moon
                                                        # screens first, the settings ring walk last)
-host_sim/uisim/build.sh run --panel 720        # the P4 set (720, the 2048 texture)
-host_sim/uisim/build.sh run --panel 360        # the knob set (360, CONFIG_BOARD_KNOB, fonts_knob tier)
+app/build.sh run --panel 720        # the P4 set (720, the 2048 texture)
+app/build.sh run --panel 360        # the knob set (360, CONFIG_BOARD_KNOB, fonts_knob tier)
 python3 docs/gen_media.py                      # docs films: fade.mp4 + promo.mp4 (from the S3 466 out/ set; the
                                                    # promo frames go in the round product case)
 ~/.local/share/d2/d2-v0.10.1/bin/d2            # D2 (d2lang) v0.10.1 — the docs figure renderer. The bench keeps

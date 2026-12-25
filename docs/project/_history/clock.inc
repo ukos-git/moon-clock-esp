@@ -20,7 +20,7 @@ Wake syncs failed on a stopped DHCP client
 
 settings.txt saved two keys under each other's names
    The save format listed ``idle_timeout_enable`` before ``deep_sleep_countdown_sec`` while the arguments passed the countdown first, so a reboot read the countdown back as its default and the idle kill switch as always on.
-   :commit:`28e256c8` matched the format to the arguments, and :commit:`8b3c4996` added the host round trip (``host_sim/settings_test.c``) that catches it.
+   :commit:`28e256c8` matched the format to the arguments, and :commit:`8b3c4996` added the host round trip (``verify/settings_test.c``) that catches it.
    See :doc:`/reference/spiffs-store`.
 
 The legacy animation keys left settings.txt

@@ -2,7 +2,7 @@
 """Render the README animation demos: three montages of exact panel frames
 rendered by moon_sim (the device's own core, at --size 466).
 
-Deps: the moon_sim binary (cmake --build host_sim/build) + PIL.
+Deps: the moon_sim binary (cmake --build verify/build) + PIL.
 
 Montages (docs/img/, committed):
   boot_sweep.png   one synodic month, new moon -> now (12 frames)
@@ -23,7 +23,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-SIM = REPO / "host_sim" / "build" / "moon_sim"
+SIM = REPO / "verify" / "build" / "moon_sim"
 OUT = REPO / "docs" / "img"
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",

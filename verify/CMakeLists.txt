@@ -89,6 +89,9 @@ set(MOON_CORE_INCS
     ${MOON_CORE}/core/erfa
     ${MOON_HOST}
     ${MOON_CORE}/../..
+    # The app stb capture writer: the gate main.c writes PNGs with it,
+    # and app/ is the native side that owns that writer.
+    ${CMAKE_CURRENT_SOURCE_DIR}/../app
 )
 
 add_executable(moon_sim main.c ${MOON_CORE_SRCS})
@@ -107,7 +110,7 @@ target_link_libraries(moon_bench PRIVATE m)
 enable_testing()
 add_executable(settings_test settings_test.c)
 target_include_directories(settings_test PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/uisim
+    ${CMAKE_CURRENT_SOURCE_DIR}/../app
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/clock/include)
 add_test(NAME settings_round_trip COMMAND settings_test)
 

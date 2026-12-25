@@ -1,8 +1,8 @@
 # The portable core's data flow — black-box view: one int64 UTC epoch
 # in, one whole-panel frame out. components/moon/core is board-blind,
-# allocation-free and shared VERBATIM (device = host_sim = knob): the
+# allocation-free and shared VERBATIM (device = verify = knob): the
 # same .c files run in the bench (C), in check_gate (NASA refs) and in
-# uisim (real screens, three PANEL_SIZEs). Inside the core box:
+# app (real screens, three PANEL_SIZEs). Inside the core box:
 # moon_geometry (moon_astro.c + vendored ERFA, O(1), < 0.05 ms host,
 # once per bake) -> moon_bake_rows (per-pixel Lambert + relief + art,
 # publishes ROWS as they finish) -> moon_render/moon_fixp (moon_rotate
@@ -41,7 +41,7 @@ show: "ONE atomic whole-panel\nlv_refr_now under\ns_rgb_mtx + witness" {
 producers: "core-1 producers —\nNEVER concurrent" {
   style: {fill: "#efece4"; stroke: "#525252"; stroke-width: 1}
 }
-host: "host_sim — the same\n.c files: bench,\ncheck_gate, uisim" {
+host: "verify — the same\n.c files: bench,\ncheck_gate, app" {
   style: {fill: "#f2f2f2"; stroke: "#6b7280"; font-color: "#3f3f3f"; stroke-width: 1; stroke-dash: 5}
 }
 detail: "detail: -core and\n-panel" {

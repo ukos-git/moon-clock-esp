@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Enclose a uisim screen in the round product housing, alpha outside.
+"""Enclose a app screen in the round product housing, alpha outside.
 
 The UI pages' annotated screenshots (docs/img/screens/annot/*_{s3,p4}.png)
-are the uisim frame pasted into a flat rectangle with a legend strip on
+are the app frame pasted into a flat rectangle with a legend strip on
 the side — on the docs' black theme the black UI background is
 indistinguishable from the page background (the settings screens read as
 a floating blob). This tool renders the same annotated shot as the
-DEVICE: the uisim frame at true panel geometry inside the real Waveshare
+DEVICE: the app frame at true panel geometry inside the real Waveshare
 product photo's glass (the same make_glass finish and hero photo the
 start page's figure uses — composite_panel.py), the numbered callout
 badges + leaders from annotate.py on top, the legend strip dropped (every
@@ -73,7 +73,7 @@ def enclose(base_path, spec_path, panel, out_path):
     r = np.hypot(xx - cx, yy - cy)
     hero_np[r < r_content + 3] = 0.0
 
-    # --- the glass content: uisim frame at true panel geometry
+    # --- the glass content: app frame at true panel geometry
     d, alpha, shade, spec = cp.make_glass(r_content)
     img = Image.open(base_path).convert("RGB")
     if img.size != (panel, panel):
@@ -164,7 +164,7 @@ def enclose(base_path, spec_path, panel, out_path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("base", help="the raw uisim panel PNG")
+    ap.add_argument("base", help="the raw app panel PNG")
     ap.add_argument("--spec", required=True, help="the label spec JSON (466-design px)")
     ap.add_argument("--panel", type=int, required=True, choices=(466, 720))
     ap.add_argument("-o", required=True, help="output path")

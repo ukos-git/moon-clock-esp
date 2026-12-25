@@ -15,7 +15,7 @@
 #include <math.h>
 #include <string.h>
 
-#if defined(ESP_PLATFORM) || defined(CONFIG_BOARD_KNOB) /* the uisim knob build stubs these */
+#if defined(ESP_PLATFORM) || defined(CONFIG_BOARD_KNOB) /* the app knob build stubs these */
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -68,7 +68,7 @@ static int s_scan_evals; /* ephemeris evaluations of the running search */
  * by at most ~0.6 d (the Moon's and the Sun's equations of centre), so a
  * +-1.5 d bracket around the mean always holds the true extremum, and
  * inside it S . E (full) and the illuminated fraction (new) are
- * unimodal. scan_test (host_sim) checks the bracket and the picks
+ * unimodal. scan_test (verify) checks the bracket and the picks
  * against the old exhaustive grid scans. */
 #define MEAN_NEW_MOON_EPOCH 947182440LL /* 2000-01-06T18:14:00Z */
 #define SYNODIC_S (29.530588853 * 86400.0)

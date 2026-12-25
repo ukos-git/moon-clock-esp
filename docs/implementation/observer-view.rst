@@ -53,7 +53,7 @@ The sign follows the astronomical convention (east of north, −180..180).
 Whether the *image* rotates by +q or −q is a question of display handedness.
 The core stays display-agnostic; the UI-side option ``UI_MOON_OBSERVER_SIGN`` (below) owns the answer.
 
-The golden test :csrc:`host_sim/viewport_test.c` compares the core with astropy 8.
+The golden test :csrc:`verify/viewport_test.c` compares the core with astropy 8.
 The reference is the position angle of the physical zenith as seen from the Moon's geocentric apparent position.
 Its 16-entry golden table spans both hemispheres, both seasons and high declinations.
 The result is **PASS 16/16, max \|Δ\| 0.29°**, inside the tolerance of astropy's own analytical-zenith reference.

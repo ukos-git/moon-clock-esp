@@ -32,7 +32,7 @@ opposition imagery, Hubble/MAST) stays a manual sanity check on the
 gate page, not a gate.
 
 Run:
-    host_sim/.venv/bin/python host_sim/check_mars_gate.py [--target s3] [--image]
+    verify/.venv/bin/python verify/check_mars_gate.py [--target s3] [--image]
 """
 from __future__ import annotations
 
@@ -243,8 +243,8 @@ def main() -> int:
 
     sim = args.sim or os.path.join(HERE, SIM_BUILD_DIRS[args.target], "moon_sim")
     if not os.path.exists(sim):
-        raise SystemExit(f"no sim at {sim} -- build host_sim first "
-                         "(cmake --build host_sim/build)")
+        raise SystemExit(f"no sim at {sim} -- build verify first "
+                         "(cmake --build verify/build)")
 
     c_rows = run_sim(isos, sim)
     py_rows = [{

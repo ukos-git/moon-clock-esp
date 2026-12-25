@@ -1,5 +1,5 @@
 """C-simulator gate (Phase 3, step 3 of the approved plan):
-"host_sim PNGs vs final_400x400 with the same metrics, within ~2 MAE of the
+"verify PNGs vs final_400x400 with the same metrics, within ~2 MAE of the
 Python full model."
 
 This runs two diffs over the 32-frame set, both at 5-bit panel fidelity
@@ -64,7 +64,7 @@ REF_DIR = os.path.join(MOON_PKG, "final_400x400")
 MAE_C_VS_PY = 2.0
 
 # Simulator build dir per board target (built with -DMOON_ASSETS_TARGET=t,
-# see host_sim/CMakeLists.txt).
+# see verify/CMakeLists.txt).
 SIM_BUILD_DIRS = {"s3": "build", "p4": "build-p4", "knob": "build-knob"}
 
 

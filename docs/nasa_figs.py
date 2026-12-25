@@ -11,9 +11,9 @@ not a raw-pixel one.
 Run it with the host venv (numpy/PIL + the moon package) AFTER a fresh
 gate run, whose 32-frame output is still on disk:
 
-    host_sim/.venv/bin/python host_sim/check_gate.py \
-        --sim host_sim/build/moon_sim --out /tmp/moon-sim-gate
-    host_sim/.venv/bin/python docs/nasa_figs.py
+    verify/.venv/bin/python verify/check_gate.py \
+        --sim verify/build/moon_sim --out /tmp/moon-sim-gate
+    verify/.venv/bin/python docs/nasa_figs.py
 
 Inputs (all 400x400 grayscale):
   /tmp/moon-sim-gate/sim.000K.png        C runtime frame, gate-set position K

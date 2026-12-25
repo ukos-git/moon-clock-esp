@@ -5,7 +5,7 @@ Two jobs:
 * a ``media`` Sphinx builder — ``sphinx-build -b media`` regenerates the
   site's ENTIRE binary media set, all of it gitignored build output
   (2026-11-16: untracked from git + purged from history — the generators
-  and the uisim are the sources of truth, never the pixels). It runs the
+  and the app are the sources of truth, never the pixels). It runs the
   scripted figures (every ``docs/tools/gen_*.py`` + the node isomorphic
   pipeline: ``gen_figures.js`` → ``assemble_figures.py``,
   ``gen_bake_intermediates.js`` → ``gen_bake_strip.py``; with
@@ -14,9 +14,9 @@ Two jobs:
   the D2 figure render (the d2 binary over the tracked
   ``docs/_graphs/*.d2`` + ``docs/model/c4/*.d2`` — the hand-authored
   figures and the four C4 views the architecture and build-system pages
-  embed, rendered to the same-named ``.svg`` files), the uisim
+  embed, rendered to the same-named ``.svg`` files), the app
   screenshots for ALL THREE boards
-  (``host_sim/uisim/build.sh run``
+  (``app/build.sh run``
   + ``--panel 720`` + ``--panel 360``, the ``--wheel`` capture flow for
   the password keyboard on every panel, the S3's ``--tour`` promo
   frames — encoded into promo.mp4 by ``docs/gen_media.py``, which
@@ -37,13 +37,13 @@ Two jobs:
   generated screenshot (``docs/img/screens{,/p4,/knob}/*.png``), annotated
   callout (``docs/img/screens/annot/*.png``), device composite
   (``docs/_static/photos/sim_*.png``), film (``docs/img/*.mp4``,
-  vs ``docs/gen_media.py`` + the uisim inputs) and the D2 figure SVGs
+  vs ``docs/gen_media.py`` + the app inputs) and the D2 figure SVGs
   (``docs/_graphs/*.svg`` + ``docs/_graphs/c4/*.svg``, vs the tracked
   ``docs/_graphs/*.d2`` + ``docs/model/c4/*.d2`` sources)
   must EXIST and must not
   be OLDER
   than the tracked sources it was rendered from (the UI sources, the
-  font dirs, the uisim build inputs, the per-board moon texture). The
+  font dirs, the app build inputs, the per-board moon texture). The
   docs must not silently show a stale UI — a drifted source trips a
   warning at build time.
 
@@ -70,10 +70,10 @@ logger = logging.getLogger(__name__)
 # --- paths (the extension lives in docs/extensions/; repo root is one up) ---
 _DOCS = Path(__file__).resolve().parent.parent      # docs/
 ROOT = _DOCS.parent                                 # repo root
-UISIM = ROOT / "host_sim" / "uisim"
-OUT = UISIM / "out"
+APP = ROOT / "app"
+OUT = APP / "out"
 PY = sys.executable                                  # the docs venv python
-HOSTPY = ROOT / "host_sim" / ".venv" / "bin" / "python"  # the gate venv
+HOSTPY = ROOT / "verify" / ".venv" / "bin" / "python"  # the gate venv
 
 # The films, referenced by the pages via ``.. raw:: html`` ``<video>``
 # (the fade by implementation/animations.rst, the promo tour by
@@ -85,7 +85,7 @@ HOSTPY = ROOT / "host_sim" / ".venv" / "bin" / "python"  # the gate venv
 VIDEOS = ["fade.mp4", "promo.mp4"]
 
 
-# The 18 base screen shots uisim names them (the ScreensEnum, underscored).
+# The 18 base screen shots app names them (the ScreensEnum, underscored).
 BASE_SCREENS = [
     "modem_sleep", "wifi", "light_sleep", "deep_sleep", "alarm",
     "settings_hub", "settings_alarm", "settings_pomodoro",
@@ -103,7 +103,7 @@ WHEEL_MAP = {
     "sym": "settings_wifi_password_sym",
 }
 
-# The knob's raw uisim set (docs/img/screens/knob/): all 18 base
+# The knob's raw app set (docs/img/screens/knob/): all 18 base
 # screens — the knob REACHES every one (ui/index.rst reachability
 # matrix, 18/18): the two sleep views are the ladder's last-lit frames
 # (power.c loads the family screens, then dims the real backlight
@@ -125,28 +125,28 @@ KNOB_EXTRA = ["settings_hub_dial"]
 # --------------------------------------------------------------------------
 
 def _inputs() -> list[Path]:
-    """The tracked sources a uisim screenshot or composite is rendered
+    """The tracked sources a app screenshot or composite is rendered
     from. Any of these newer than a committed output = a stale output."""
     p: list[Path] = []
     for f in ("screens.c", "styles.c", "images.c", "ui_px.h"):
         fp = ROOT / "components" / "ui" / f
         if fp.exists():
             p.append(fp)
-    # the font sets (all three boards; uisim compiles them in software)
+    # the font sets (all three boards; app compiles them in software)
     for fdir in ("components/ui/fonts", "components/ui/fonts_p4", "components/ui/fonts_knob"):
         d = ROOT / fdir
         if d.is_dir():
             p.extend(sorted(d.glob("*.c")))
-    # the uisim build inputs (the scripted indev + the build driver)
+    # the app build inputs (the scripted indev + the build driver)
     for f in ("main.c", "stubs.c", "stb_impl.c", "build.sh"):
-        fp = UISIM / f
+        fp = APP / f
         if fp.exists():
             p.append(fp)
-    # the uisim stub headers (the knob board blocks in the shared sources
+    # the app stub headers (the knob board blocks in the shared sources
     # compile against the host stand-ins: esp_log, esp_timer, FreeRTOS)
-    p.extend(sorted((UISIM / "freertos").glob("*.h")))
+    p.extend(sorted((APP / "freertos").glob("*.h")))
     for f in ("esp_err.h", "esp_log.h", "esp_timer.h"):
-        fp = UISIM / f
+        fp = APP / f
         if fp.exists():
             p.append(fp)
     # the moon core + host assets (the bake path the shots show)
@@ -217,12 +217,12 @@ def _stale_check(app):
             p4spec = labels_dir / (stem + "-p4.json")
             spec_deps = [p for p in (spec, p4spec) if p.exists()]
             jobs.append((png, inputs + spec_deps + enclose_deps))
-    # device composites (the uisim-in-photo frames)
+    # device composites (the app-in-photo frames)
     if photos_dir.is_dir():
         for png in sorted(photos_dir.glob("sim_*.png")):
             jobs.append((png, inputs))
     # the committed films (docs/img/*.mp4): rendered by docs/gen_media.py
-    # from the uisim frames — the same staleness rule the screenshots
+    # from the app frames — the same staleness rule the screenshots
     # live under. Regression: ISSUE-002 — found by /qa on 2026-11-15:
     # fade.mp4 predated the orientation-pipeline retirement and shipped
     # one end baked in sideways, with no gate noticing (its mtime sat
@@ -248,7 +248,7 @@ def _stale_check(app):
     # the D2 figure SVGs (docs/_graphs/*.svg + docs/_graphs/c4/*.svg):
     # the render input is the tracked .d2 source that the figure rendered
     # from ALONE — the d2 binary is the tool, like dot was for the
-    # hand-authored _graphs dots — so the uisim input set must NOT count
+    # hand-authored _graphs dots — so the app input set must NOT count
     # (a UI-source move is not a stale figure). The same missing/stale
     # rule as the rest of the media: a .d2 edit without a media run is a
     # stale figure.
@@ -284,13 +284,13 @@ def _run(cmd: list[str], note: str) -> None:
 
 def _copy(src: Path, dst: Path) -> None:
     if not src.exists():
-        raise FileNotFoundError(f"uisim did not produce {src}")
+        raise FileNotFoundError(f"app did not produce {src}")
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(src.read_bytes())
 
 
 def _copy_panel(panel_dir: Path) -> None:
-    """Copy one panel's uisim shots from out/ into the docs tree.
+    """Copy one panel's app shots from out/ into the docs tree.
 
     ``panel_dir`` is docs/img/screens (S3) or docs/img/screens/p4 (P4).
     The 18 base screens are copied by name (out/ also carries
@@ -304,7 +304,7 @@ def _copy_panel(panel_dir: Path) -> None:
 
 
 def _copy_mars_home(panel_dir: Path, name: str) -> None:
-    """The Mars home capture (the body seam's figure): the uisim
+    """The Mars home capture (the body seam's figure): the app
     ``--body mars`` run of the home screen, copied aside before the
     next panel's run overwrites out/. The knob has no Mars path (its
     defaults pin ``UI_MARS_ENABLE=n``), so only the two clock panels
@@ -376,7 +376,7 @@ FIGS_SKIP = {"gen_moonjs.py", "gen_nasa_quarters.py", "gen_bake_strip.py"}
 
 def _regen_figs() -> None:
     """Regenerate every scripted figure the pages embed under
-    docs/_static/figs — independent of the uisim frames, so it runs FIRST
+    docs/_static/figs — independent of the app frames, so it runs FIRST
     in the pipeline. Fail-loud: a broken generator must not silently leave
     yesterday's figure in place (the f8d8506 film lesson, applied to figs)."""
     # The isomorphic moon figures (art_ab/k_ab/tint_ab/phase_strip): the
@@ -479,7 +479,7 @@ def _regen_nasa() -> None:
     Needs the gate venv (numpy/PIL + the moon package) AND the gitignored
     answer key under assets/images/moon/final_400x400/ — hence the opt-in
     MEDIA_NASA=1 slot rather than the default path."""
-    _run([HOSTPY, "host_sim/check_gate.py", "--target", "s3"],
+    _run([HOSTPY, "verify/check_gate.py", "--target", "s3"],
          "check_gate.py --target s3")
     _run([HOSTPY, "docs/nasa_figs.py"], "nasa_figs.py")
     _run([HOSTPY, "docs/tools/gen_nasa_quarters.py"], "gen_nasa_quarters.py")
@@ -488,11 +488,11 @@ def _regen_nasa() -> None:
 def _media_pipeline(app) -> None:
     """Run the full regeneration: the scripted figures, the D2 figure
     render (the d2 binary over the tracked .d2 sources →
-    docs/_graphs/{,c4}/*.svg), the NASA art if MEDIA_NASA=1, uisim all
+    docs/_graphs/{,c4}/*.svg), the NASA art if MEDIA_NASA=1, app all
     three panels (S3 466 + --wheel/--tour, P4 720 + --wheel, knob 360 +
     --wheel/--dial), the device composites and the mp4 set (if
     MEDIA_VIDEOS=1, from the S3 466 frames), and the annotations.
-    Sequential — the uisim builds share out/."""
+    Sequential — the app builds share out/."""
     s3_dir = _DOCS / "img" / "screens"
     p4_dir = s3_dir / "p4"
 
@@ -509,15 +509,15 @@ def _media_pipeline(app) -> None:
         print("moonmedia: skipping the NASA art (set MEDIA_NASA=1; needs "
               "the gitignored final_400x400 answer key)")
 
-    print("moonmedia: uisim S3 (466) — base screens")
-    _run(["bash", "host_sim/uisim/build.sh", "run"], "build.sh run")
-    print("moonmedia: uisim S3 (466) — --wheel capture")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--wheel"], "build.sh run --wheel")
-    print("moonmedia: uisim S3 (466) — --tour promo frames")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--tour"], "build.sh run --tour")
+    print("moonmedia: app S3 (466) — base screens")
+    _run(["bash", "app/build.sh", "run"], "build.sh run")
+    print("moonmedia: app S3 (466) — --wheel capture")
+    _run(["bash", "app/build.sh", "run", "--wheel"], "build.sh run --wheel")
+    print("moonmedia: app S3 (466) — --tour promo frames")
+    _run(["bash", "app/build.sh", "run", "--tour"], "build.sh run --tour")
     _copy_panel(s3_dir)
 
-    # The device composites read the uisim frames from out/ directly and
+    # The device composites read the app frames from out/ directly and
     # composite the 466 S3 set into the product photo — so they must run
     # while out/ still holds the S3 frames, BEFORE the P4 run overwrites
     # the shared out/.
@@ -538,27 +538,27 @@ def _media_pipeline(app) -> None:
     # The Mars home capture runs AFTER the composites and the film: it
     # overwrites out/modem_sleep.png, and those two read the S3 frames
     # from out/ directly.
-    print("moonmedia: uisim S3 (466) — Mars home (the body seam)")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--body", "mars", "modem_sleep"],
+    print("moonmedia: app S3 (466) — Mars home (the body seam)")
+    _run(["bash", "app/build.sh", "run", "--body", "mars", "modem_sleep"],
          "build.sh run --body mars modem_sleep")
     _copy_mars_home(s3_dir, "home_s3.png")
 
-    print("moonmedia: uisim P4 (720) — base screens")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "720"], "build.sh run --panel 720")
-    print("moonmedia: uisim P4 (720) — --wheel capture")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "720", "--wheel"], "build.sh run --panel 720 --wheel")
+    print("moonmedia: app P4 (720) — base screens")
+    _run(["bash", "app/build.sh", "run", "--panel", "720"], "build.sh run --panel 720")
+    print("moonmedia: app P4 (720) — --wheel capture")
+    _run(["bash", "app/build.sh", "run", "--panel", "720", "--wheel"], "build.sh run --panel 720 --wheel")
     _copy_panel(p4_dir)
 
-    print("moonmedia: uisim P4 (720) — Mars home (the body seam)")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "720", "--body", "mars", "modem_sleep"],
+    print("moonmedia: app P4 (720) — Mars home (the body seam)")
+    _run(["bash", "app/build.sh", "run", "--panel", "720", "--body", "mars", "modem_sleep"],
          "build.sh run --panel 720 --body mars modem_sleep")
     _copy_mars_home(p4_dir, "home_p4.png")
 
-    print("moonmedia: uisim knob (360) — base screens")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "360"], "build.sh run --panel 360")
-    print("moonmedia: uisim knob (360) — --wheel + --dial captures")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "360", "--wheel"], "build.sh run --panel 360 --wheel")
-    _run(["bash", "host_sim/uisim/build.sh", "run", "--panel", "360", "--dial", "settings_hub"],
+    print("moonmedia: app knob (360) — base screens")
+    _run(["bash", "app/build.sh", "run", "--panel", "360"], "build.sh run --panel 360")
+    print("moonmedia: app knob (360) — --wheel + --dial captures")
+    _run(["bash", "app/build.sh", "run", "--panel", "360", "--wheel"], "build.sh run --panel 360 --wheel")
+    _run(["bash", "app/build.sh", "run", "--panel", "360", "--dial", "settings_hub"],
          "build.sh run --panel 360 --dial settings_hub")
     _copy_knob_panel(s3_dir / "knob")
 

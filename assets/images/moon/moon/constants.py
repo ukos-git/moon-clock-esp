@@ -154,7 +154,7 @@ GEO_SUBSOLAR_TOL_DEG = 0.6
 GEO_SUBEARTH_TOL_DEG = 0.6
 GEO_POSANGLE_TOL_DEG = 2.0
 
-# Mars geometry gate (host_sim/check_mars_gate.py), two legs:
+# Mars geometry gate (verify/check_mars_gate.py), two legs:
 #   Leg A (port): C mars_geometry vs the Python twin (moon/mars_astro.py,
 #   erfa.plan94 -- the SAME model the C vendors), so the residual is only
 #   the float32 body-frame port: tight.

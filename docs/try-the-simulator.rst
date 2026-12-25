@@ -52,11 +52,11 @@ environment and takes a few minutes.
 
 .. code-block:: bash
 
-   cmake -S host_sim -B host_sim/build
-   cmake --build host_sim/build
+   cmake -S verify -B verify/build
+   cmake --build verify/build
 
 This builds the simulator for the main board's map size. When it
-finishes, ``host_sim/build/moon_sim`` exists.
+finishes, ``verify/build/moon_sim`` exists.
 
 4. Draw tonight's Moon
 ----------------------
@@ -64,7 +64,7 @@ finishes, ``host_sim/build/moon_sim`` exists.
 .. code-block:: bash
 
    mkdir -p ~/moon
-   host_sim/build/moon_sim --utc "$(date -u +%Y-%m-%dT%H:%M)" --darkzero --out ~/moon
+   verify/build/moon_sim --utc "$(date -u +%Y-%m-%dT%H:%M)" --darkzero --out ~/moon
 
 The program prints one line, for example::
 
@@ -97,7 +97,7 @@ moon of 9 December 2026 to the next one:
 .. code-block:: bash
 
    mkdir -p ~/moon/month
-   host_sim/build/moon_sim --frames 8 --start 2026-12-09T12:00 \
+   verify/build/moon_sim --frames 8 --start 2026-12-09T12:00 \
        --end 2027-01-07T12:00 --darkzero --out ~/moon/month
 
 The folder now holds ``sim.0000.png`` to ``sim.0007.png``. Flip

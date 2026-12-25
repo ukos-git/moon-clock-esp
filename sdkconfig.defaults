@@ -110,7 +110,7 @@ CONFIG_LV_USE_WIN=n
 # pure flash weight. Snapshot is off: its only device user was the burn-in
 # spin's UI keep-mask (lv_snapshot_take of the active screen), gone with
 # the spin 2026-11-13 -- the home is plain LVGL now, nothing captures the
-# screen. (host_sim/uisim keeps its own LVGL config for its snapshot
+# screen. (app keeps its own LVGL config for its snapshot
 # probes; it does not read this file.)
 CONFIG_LV_USE_SYSMON=n
 CONFIG_LV_USE_PERF_MONITOR=n

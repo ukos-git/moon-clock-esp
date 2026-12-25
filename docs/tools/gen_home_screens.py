@@ -15,7 +15,7 @@ screenshots):
 * light-sleep: moon + clock only — NO arc, NO glyph. The runtime dims
   the clock container to UI_CLOCK_ALPHA_PCT (20 %) and the 0x51 ramp
   dims the panel to UI_LIGHT_SLEEP_DIM_PCT (25 %) (actions.c); the
-  uisim mirrors both (host_sim/uisim/main.c) and the committed
+  app mirrors both (app/main.c) and the committed
   light_sleep PNGs carry the 20 %-alpha digits (zero pixels >= 245 in
   the time row vs 7335 on modem-sleep).
 * deep-sleep: moon + sleep glyph (solid FA face); the clock container
@@ -44,8 +44,8 @@ Every radius/box is the code's arithmetic or the probed truth:
 * clock widget (layout contract 2): ONE widget reparented by
   ui_clock_attach_to onto all five moon screens — identical absolute
   geometry everywhere (probed pixel counts are identical across the
-  committed shots). Boxes from one host_sim/uisim --clockprobe run
-  (UISIM_TIME=21:26): time row S3 (72,175,322x71) cells 136+30+136 at
+  committed shots). Boxes from one app --clockprobe run
+  (MOON_CLOCK_TIME=21:26): time row S3 (72,175,322x71) cells 136+30+136 at
   72/218/258, alarm row (72,256,322x34); P4 (116,274,488x108) cells
   210+46+210 at 116/337/394, alarm row (116,393,488x52); knob
   (53,134,253x55) cells 105+23+105 at 53/168/201, alarm row

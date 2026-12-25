@@ -504,9 +504,9 @@ build (``build/``, ``build-p4/``, ``build-knob/``), each configured with
 .. code-block:: bash
 
    python3 assets/images/moon/get_assets.py --refs    # the reference crops, once
-   host_sim/.venv/bin/python host_sim/check_gate.py --target s3
-   host_sim/.venv/bin/python host_sim/check_gate.py --target p4
-   host_sim/.venv/bin/python host_sim/check_gate.py --target knob
+   verify/.venv/bin/python verify/check_gate.py --target s3
+   verify/.venv/bin/python verify/check_gate.py --target p4
+   verify/.venv/bin/python verify/check_gate.py --target knob
 
 The whole asset branch (sources, per-board blobs, the three
 configure-time checks, the missing-blob warning and the gate) is drawn
@@ -764,19 +764,19 @@ Three ledgers count the seam.
 The host-side tooling
 ---------------------
 
-The non-IDF build lives in ``host_sim/`` (CMake, the same core).
+The non-IDF build lives in ``verify/`` (CMake, the same core).
 The tools run in two Python venvs, bootstrapped from the tracked pin files.
 ``docs/.venv`` comes from ``docs/requirements.txt``.
-``host_sim/.venv`` (for the gate and the NASA legs) comes from the moon pipeline's ``assets/images/moon/requirements.txt``::
+``verify/.venv`` (for the gate and the NASA legs) comes from the moon pipeline's ``assets/images/moon/requirements.txt``::
 
    python3 -m venv docs/.venv && docs/.venv/bin/pip install -r docs/requirements.txt
-   uv venv host_sim/.venv && uv pip install --python host_sim/.venv/bin/python \
+   uv venv verify/.venv && uv pip install --python verify/.venv/bin/python \
        -r assets/images/moon/requirements.txt
 
 .. code-block:: bash
    :caption: The host tools (all in the project venv where Python is involved)
 
-   cd host_sim && cmake -B build -S . && cmake --build build -j
+   cd verify && cmake -B build -S . && cmake --build build -j
    # build/moon_sim     the C-sim (the gate's C frames; --neutral for the
    #                    gate's physics config)
    # build/moon_bench   the performance bench (:doc:`performance <../verification/performance>`)
@@ -788,12 +788,12 @@ The tools run in two Python venvs, bootstrapped from the tracked pin files.
    #  (assets/fonts/: Montserrat Regular/Bold from the designer's repo at a
    #  pinned commit + Font Awesome 7 Free from the 7.3.1 release zip — all
    #  sha256-pinned; gen_perf_glyphs.py refuses to run without them)
-   host_sim/.venv/bin/python host_sim/check_gate.py --target s3    # the image
-   host_sim/.venv/bin/python host_sim/check_gate.py --target p4    # gate — all
-   host_sim/.venv/bin/python host_sim/check_gate.py --target knob  # three boards
+   verify/.venv/bin/python verify/check_gate.py --target s3    # the image
+   verify/.venv/bin/python verify/check_gate.py --target p4    # gate — all
+   verify/.venv/bin/python verify/check_gate.py --target knob  # three boards
    # (the gate exits 2 on a stale sim binary built against the other
    #  target's texture — the --target must match the build it checks)
-   host_sim/uisim/build.sh run                          # the UI simulator
+   app/build.sh run                          # the UI simulator
    # (renders the real screens to PNG; --wheel for the keyboard,
    #  --dial <screen> for the knob's dial-cursor shot, --tour for
    #  the S3 promo film's frames (out/tour_*.png, 15 fps — moon
@@ -805,7 +805,7 @@ The tools run in two Python venvs, bootstrapped from the tracked pin files.
    #  the scripted figures (every docs/tools/gen_*.py + the node
    #  isomorphic pipeline gen_figures.js -> assemble_figures.py and
    #  gen_bake_intermediates.js -> gen_bake_strip.py), all three boards'
-   #  uisim screenshots + the --wheel/--dial/--tour captures, the annotated
+   #  app screenshots + the --wheel/--dial/--tour captures, the annotated
    #  callouts (enclose.py over docs/ui/labels/*.json), the device
    #  composites; MEDIA_VIDEOS=1 adds the films (fade.mp4 + the
    #  promo tour, docs/gen_media.py) and
@@ -830,23 +830,23 @@ The tools run in two Python venvs, bootstrapped from the tracked pin files.
    #  file:// Firefox partitions storage per document, see the section
    #  below)
 
-The ``uisim`` is the one host tool that runs the device's UI code, not only the core.
+The ``app`` is the one host tool that runs the device's UI code, not only the core.
 It links the real ``screens.c`` / ``moon_ui.c`` against an LVGL build and re-drives the indev with simulated timestamps.
 That is how the wheel's long-press state machine (:doc:`the round keyboard <../keyboard>`) and every screen's layout are verified without the panel.
 
 The live X11 app (experimental)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``build.sh live`` builds the same compile set as a windowed application instead of a snapshot tool: ``live.c`` takes ``main.c``'s place, the link adds ``-lX11``, and the binary lands in ``build/uisim-live`` — the snapshot binary (the media pipeline's input) is never clobbered, and the object cache is shared between the two modes.
+``build.sh live`` builds the same compile set as a windowed application instead of a snapshot tool: ``live.c`` takes ``main.c``'s place, the link adds ``-lX11``, and the binary lands in ``build/moon-clock-live`` — the snapshot binary (the media pipeline's input) is never clobbered, and the object cache is shared between the two modes.
 The app drives the device's own tick path from the system clock: ``action_clock_widget_label`` (the HH:MM var), ``set_var_clock_seconds`` (the arc), ``tick_user_widget_clock`` via ``OBJECTS_CLOCK_WIDGET_SLOT`` (the real odometer roll — never a hand-pinned index) and ``ui_tick``, once a second.
 Input is the X core pointer — a libinput touchscreen's taps arrive as ButtonPress/Motion/ButtonRelease — through one LVGL pointer indev read with the ``--wheel`` manual-``lv_indev_read`` pattern and the real monotonic stamp, so a long press ages like the device's.
 Presentation is LVGL's FULL-render front buffer converted to the visual's packing (bilinearly scaled when the window outgrows the panel, ``--fill``/``--scale``) and ``XPutImage``'d on every flush: one whole panel per rendered frame, the host shape of the atomic-frame rule.
-The moon bakes once at the boot epoch (``UISIM_EPOCH`` in ``stubs.c``; the snapshots keep their pinned epoch, and ``UISIM_QUIET`` silences the per-second stub log).
+The moon bakes once at the boot epoch (``MOON_CLOCK_EPOCH`` in ``stubs.c``; the snapshots keep their pinned epoch, and ``MOON_CLOCK_QUIET`` silences the per-second stub log).
 The app also tracks the host's real wifi connection: a ten-second probe seam (``MOON_CLOCK_WIFI_CMD`` overrides the probe for the bench) feeds ``wifi_manager_is_connected()`` — the wifi screen's indicator — and leads the real SSID through the settings list, logging every transition; on the live port the scan list is the box's real one (``sudo -n wpa_cli scan_results`` under the bench's passwordless sudo — the canned five stay snapshot-only, and a scan that cannot run shows the NO APS FOUND placeholder rather than dummies).
 The glass re-bakes the moon on every hour boundary (``moon_ui_bake_now`` into the stubs' bake leg — the host shape of the device's TF hour cache), and with ``MOON_CLOCK_SETTINGS_FILE`` set by the session the settings setters persist across restarts; both seams are env-gated so the snapshots stay byte-identical.
 The clock's timezone follows the box's own default zone: ``live.c`` resolves it at every startup (``$TZ``, then the ``/etc/localtime`` symlink) and applies it over anything a previous session persisted — an in-table zone through the settings store (the device's curated ``clock_tz`` POSIX rule + the observer city the moon viewport tilts with), an out-of-table zone (``Etc/UTC``, a raw POSIX string) through a raw seam in the stubs' bake leg (the correct time, the north-up viewport); ``--tz`` / ``MOON_CLOCK_TZ`` overrides it, and the on-glass timezone picker is a per-sitting choice on the Linux app.
 
-Its kiosk deployment lives under ``host_sim/uisim/linux/`` — the runbook is that directory's ``README.md``.
+Its kiosk deployment lives under ``app/linux/`` — the runbook is that directory's ``README.md``.
 ``session.sh`` is the whole session (anti-blank ``xset`` + openbox + the app, nothing else), started by ``startx`` from the tty1 login: getty@tty1 autologs the kiosk user (``linux/getty-tty1-autologin.conf``) and the shell profile starts the session — the pattern that makes a USER X server work on Ubuntu, because a bare ``xinit`` unit dies with ``parse_vt_settings: Cannot open /dev/tty0`` (``/dev/tty0`` is 0620 root:tty) while ``startx`` inside a real login session passes Xorg ``vt1 -keeptty`` + an xauth cookie.
 The bench target is a private-network box: a 12.1" 800x600 IRTOUCH panel whose EDID the kernel mislabels but X reads fine; the box's Wi-Fi (its only uplink) and Docker containers are untouched by the install.
 The alarm audio is ported too: ``audio_host.c`` mirrors the device's four-loop synthesis into a WAV and plays it through the first non-USB ALSA card (the bench's analog out), the ring firing on the stub's stored rule minute and the pomodoro's ``*/N`` interval grid firing on the same path, a tap on the glass dismissing; the snapshots never set the live flag and stay silent.
@@ -944,7 +944,7 @@ The committed copies re-verify against their sha256/size pins, and the Internet 
 
 The perf figs also parse the live sources (``BOOT_CLOCK_WAIT_MS``, the Kconfig wait constants, the partition tables), so no second bake is needed.
 The asset step's ``moon.assets`` bake of all three boards drives the gate and the per-board host sim.
-So the job builds all three sims first (``host_sim/build``, ``host_sim/build-p4``, ``host_sim/build-knob``).
+So the job builds all three sims first (``verify/build``, ``verify/build-p4``, ``verify/build-knob``).
 Each is configured with its board's ``MOON_ASSETS_TARGET``.
 
 The repo needs one first-time setting: Pages → Source → **GitHub Actions**.

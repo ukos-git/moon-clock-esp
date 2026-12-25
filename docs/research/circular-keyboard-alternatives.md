@@ -70,7 +70,7 @@ wheel's value is certainty and low error, not raw speed_ — which is exactly
 what a password entry wants.
 
 For this exact board, the cost model is decisive: the wheel is already shipped
-and uisim-verified; a 12-sector multi-tap mode and a hold-to-commit dwell are
+and app-verified; a 12-sector multi-tap mode and a hold-to-commit dwell are
 each a few hundred lines reusing the wheel's geometry, hit-testing and font;
 every "fancier" alternative either needs a sensor the board lacks (mic, camera,
 NFC), a second device (phone companion app over BLE — high cost for a rare
@@ -328,7 +328,7 @@ database.**
 
 | Alt.                       | Best published speed                | Accuracy evidence                               | On this board                  | Impl. cost               | Verdict                      |
 | -------------------------- | ----------------------------------- | ----------------------------------------------- | ------------------------------ | ------------------------ | ---------------------------- |
-| A. Sweep wheel (baseline)  | n/a (0.7–1.5 s/char est.)           | release-only commit; 27° target; live preview   | ✔ shipped, uisim-verified     | done                     | **keep**                     |
+| A. Sweep wheel (baseline)  | n/a (0.7–1.5 s/char est.)           | release-only commit; 27° target; live preview   | ✔ shipped, app-verified       | done                     | **keep**                     |
 | B. 12-sector multi-tap     | T9-class (finding 13)               | 30° target, timeout absorbs jitter              | ✔ pure firmware               | ~few hundred LOC, 2–4 KB | **ship (123/#$ first)**      |
 | C. 9×4 swipe sectors       | tap 18–20 / trace 29–33 WPM (watch) | better than QWERTY on small watches (finding 6) | ✔ firmware                    | medium                   | hold                         |
 | D. Fitted QWERTY grid      | watch QWERTY 18–20 WPM              | 14–15 % WER at _watch_ key sizes                | ✘ 0.75 mm keys < fingertip     | high                     | **rejected**                 |
@@ -371,7 +371,7 @@ database.**
    clean gesture-disambiguation story.
 7. **Do not re-order the ring to QWERTY order on C-QWERTY's authority yet** —
    the effect size is behind the bot-blocked full text (Open Question 1); the
-   grouped alphabetical ring is uisim-verified and matches the alphabetical
+   grouped alphabetical ring is app-verified and matches the alphabetical
    layouts used by WrisText, Crownboard and RingByte.
 
 ## Contrarian Views And Risks
@@ -417,7 +417,7 @@ database.**
 2. What does the sweep _actually_ feel like on the CST9217 (the pending user
    device check)? The whole primary/fallback split depends on it.
 3. Multi-tap timeout tuning: 500 vs 700 vs 900 ms between presses on a 266-PPI
-   panel with the 90° roll in play — needs a real-glass micro-study (uisim can
+   panel with the 90° roll in play — needs a real-glass micro-study (app can
    prototype the state machine, not the feel).
 4. Is DTMF ordering actually familiar to this user population, or is it
    20th-century nostalgia? A 30-second user test with the 12-sector frame would

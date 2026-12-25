@@ -52,10 +52,10 @@ points cover the rest of the page.
 
 The three figures below show the data flow from one UTC epoch to one
 frame. The first draws it as a sealed box: the core is board-blind and
-allocation-free, and the device, ``host_sim`` and the knob compile the
+allocation-free, and the device, ``verify`` and the knob compile the
 same ``.c`` files. That shared source is what makes the
 :doc:`image gate <../verification/image-gate>` proof portable, and the
-host tools (bench, ``check_gate``, uisim) start from the same epoch.
+host tools (bench, ``check_gate``, app) start from the same epoch.
 
 .. figure:: ../_graphs/moon-core-flow.svg
    :alt: The portable core as a black box: UTC epoch in, one atomic whole-panel flush out, the same .c files on host and device.
@@ -288,7 +288,7 @@ The step is astronomy, not rendering, and has three parts:
 
 It runs once per publish, takes microseconds, and is stateless like the
 rest of the core. Its golden test against astropy 8 (16 entries, max
-\|Δ\| 0.29°) lives in :csrc:`host_sim/viewport_test.c`
+\|Δ\| 0.29°) lives in :csrc:`verify/viewport_test.c`
 (:doc:`the observer view <observer-view>`).
 
 The lookup tables

@@ -88,7 +88,7 @@ The duration is enforced in two places, one per platform, both reading the
 same store key: on the boards the UI tick's auto-dismiss branch
 (``components/ui/actions.c``, the branch that used to fire only at the
 Kconfig cap's own duration), and on the Linux port the live tick
-(``host_sim/uisim/live.c``). Both stop the ring and load the home screen;
+(``app/live.c``). Both stop the ring and load the home screen;
 the audio deadline inside the player task stays at the Kconfig cap as the
 hard upper bound.
 

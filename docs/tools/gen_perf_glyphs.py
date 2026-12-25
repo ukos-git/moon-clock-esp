@@ -45,7 +45,7 @@ favour with the askers, or when an ask escapes a face's charset:
       register char is a SystemExit
   choosers               FONT_DIR ladder tokens in
       components/ui/CMakeLists.txt; --panel map tokens in
-      host_sim/uisim/build.sh
+      app/build.sh
   foundry                the four source faces exist under assets/fonts/
 
 Identity colors per gen_perf_figs.py: S3 blue, P4 vermillion, knob
@@ -315,7 +315,7 @@ def main() -> None:
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames
                        if d not in ("docs", "build", ".git", ".venv", "managed_components",
-                                    "host_sim", "assets")]
+                                    "verify", "assets")]
         for fn in filenames:
             if not fn.endswith((".c", ".cpp")):
                 continue
@@ -409,13 +409,13 @@ def main() -> None:
                 'set(FONT_DIR "fonts_p4")', 'set(FONT_DIR "fonts")'):
         if tok not in cmake:
             die(f"CMakeLists.txt lost the FONT_DIR token {tok!r}")
-    build = read(os.path.join(ROOT, "host_sim", "uisim", "build.sh"))
+    build = read(os.path.join(ROOT, "app", "build.sh"))
     for tok in ("fonts", "fonts_p4", "fonts_knob", "466", "720", "360"):
         if tok not in build:
-            die(f"uisim build.sh lost the panel-map token {tok!r}")
+            die(f"app build.sh lost the panel-map token {tok!r}")
     for tk, (tdir, _, _) in TIERS.items():
         if f'$UI/{tdir}' not in build:
-            die(f"uisim build.sh must map a panel to {tdir}")
+            die(f"app build.sh must map a panel to {tdir}")
     fonts_h = read(os.path.join(UI, "fonts.h"))
     externs = re.findall(r"extern const lv_font_t (ui_font_\w+);", fonts_h)
     if sorted(externs) != sorted(FACE_NAMES):

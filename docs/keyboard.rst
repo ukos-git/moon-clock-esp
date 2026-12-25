@@ -245,10 +245,10 @@ They are recorded so the next radial LVGL screen does not hit them again.
 How the simulator verifies it
 -----------------------------
 
-The UI simulator (``host_sim/uisim``) verifies the wheel the same way as every other screen.
+The UI simulator (``app``) verifies the wheel the same way as every other screen.
 It re-drives the input-device read with simulated timestamps, so the long-press state machine ages.
 
-The ``--wheel`` flow taps the hub's Wi-Fi icon at the ring position that ``wheel_hub_wifi_icon`` (``host_sim/uisim/main.c``) computes, then the network list's centre row.
+The ``--wheel`` flow taps the hub's Wi-Fi icon at the ring position that ``wheel_hub_wifi_icon`` (``app/main.c``) computes, then the network list's centre row.
 The flow then drives touch-down, sweep and release commit.
 The ``wheel_hold`` variant drives the 400 ms centre long press back to the Wi-Fi list.
 The flow captures a 5-shot wheel set for all three panels, in ``docs/img/screens/``, ``docs/img/screens/p4/`` and ``docs/img/screens/knob/``.

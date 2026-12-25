@@ -200,8 +200,8 @@ These words appear on the level-3 pages. You do not need them to use or understa
   After every change, fix the affected RST pages, regenerate the screenshots when screens changed, and commit the docs with the code (:doc:`the build system <reference/build-system>`).
 - **The clean-tree gate**: the stop-hook that commits an in-flight working tree.
   The ``wip:`` commits in the project's history are its records (:doc:`the binary-size chronology <verification/binary>`).
-- **uisim**: the UI simulator that runs the real screens on a PC and saves them as PNG pictures.
-  It re-drives the input device with simulated timestamps (``host_sim/uisim``).
+- **app**: the UI simulator that runs the real screens on a PC and saves them as PNG pictures.
+  It re-drives the input device with simulated timestamps (``app``).
 - **moon_sim / moon_bench**: two PC programs built from the device's Moon code.
   ``moon_sim`` is the host C simulator that produces the gate's C frames; ``moon_bench`` is the host performance bench running the exact device core (:doc:`performance <verification/performance>`).
 - **A/B**: a comparison of the bake with relief on and off, which measures the floor set by PSRAM load latency (:doc:`performance <verification/performance>`).

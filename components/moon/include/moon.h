@@ -2,7 +2,7 @@
  *
  * The portable core (core/) is pure C + vendored public-domain ERFA
  * ephemeris code -- no ESP- or LVGL-dependency, so the exact same
- * translation units build into the host simulator (host_sim/) and the
+ * translation units build into the host simulator (verify/) and the
  * device. The math ports the validated Python prototype 1:1
  * (assets/images/moon/moon/):
  *
@@ -77,7 +77,7 @@ void moon_geometry(int64_t utc_epoch, moon_geom_t *g);
  * gate-identical. Cheap: one eraMoon98 call + trig. The clock feeds it
  * the ACTIVE timezone's reference city (clock_tz_observer).
  * Validated against astropy 8 (PA of the zenith from the Moon) in
- * host_sim/viewport_test.c. */
+ * verify/viewport_test.c. */
 float moon_viewport_rot_deg(int64_t utc_epoch, float lat_deg, float lon_deg);
 
 /** The per-cell relief gradient cache (see moon_relief_build): ONE

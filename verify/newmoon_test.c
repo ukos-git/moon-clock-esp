@@ -2,7 +2,7 @@
  * knob use (moon_new_moon_before, components/moon/core/moon_event.c)
  * against the cheap ephemeris at one instant: it must return the
  * darkest epoch of the last ~29.53 d, with illumination near 0 and a
- * sane span. host_sim/scan_test is the systematic check (60 years of
+ * sane span. verify/scan_test is the systematic check (60 years of
  * instants against the old grid scan).
  *
  * Build:

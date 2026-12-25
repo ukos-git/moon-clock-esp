@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Composite uisim 466x466 screens into the Waveshare product photo.
+"""Composite app 466x466 screens into the Waveshare product photo.
 
 The book's device composites (docs/_static/photos/sim_*.png) are a
-uisim frame at true panel geometry over the Waveshare S3-Touch-AMOLED
+app frame at true panel geometry over the Waveshare S3-Touch-AMOLED
 product photo (waveshare-hero.webp, vendored here). This module is the
 white-backdrop compositing core; composite_dark.py is the regeneration
 entry point for the tracked assets (it replaces the photo's white studio
@@ -22,8 +22,8 @@ Pipeline per frame (the device path):
 Inputs (both must exist):
   waveshare-hero.webp, fit.json   vendored here (fit_device.py derives
                                    fit.json from the photo)
-  host_sim/uisim/out/<screen>.png the uisim frames — gitignored, so run
-                                   `host_sim/uisim/build.sh run` first.
+  app/out/<screen>.png the app frames — gitignored, so run
+                                   `app/build.sh run` first.
 """
 import argparse
 import json
@@ -43,9 +43,9 @@ R_A = FIT["R_content"]
 R_RIM = FIT["R_rim_outer"]
 HERO = HERE / "waveshare-hero.webp"
 # HERE is docs/tools/, so the repo root is parents[1].
-UISIM = HERE.parents[1] / "host_sim" / "uisim" / "out"
+APP = HERE.parents[1] / "app" / "out"
 
-# The five book figures: uisim screen name -> composite filename.
+# The five book figures: app screen name -> composite filename.
 # light_sleep is the panel's hardware 0x51 brightness at 25% (dim).
 JOBS = [
     ("modem_sleep", "sim_home.png", None),
@@ -113,10 +113,10 @@ def glass(img, dim=None):
     d, alpha, shade, spec = make_glass(R_A)
     if img.size != (466, 466):
         raise SystemExit(
-            f"uisim frame is {img.size[0]}x{img.size[1]}, not 466 — "
-            "host_sim/uisim/out/ holds another panel's captures (the knob 360 or "
+            f"app frame is {img.size[0]}x{img.size[1]}, not 466 — "
+            "app/out/ holds another panel's captures (the knob 360 or "
             "P4 720 set; out/ is one dir, last run wins) but the sim_* device "
-            "composites are the S3 one. Run host_sim/uisim/build.sh run first "
+            "composites are the S3 one. Run app/build.sh run first "
             "(the moonmedia pipeline orders this right automatically).")
     rgb = quant565(np.asarray(img.convert("RGB"), dtype=np.uint8))
     if dim:
@@ -135,7 +135,7 @@ def glass(img, dim=None):
 
 def composite(screen_name, out_path, dim=None):
     hero = Image.open(HERO).convert("RGB")
-    layer, mask, px, py = glass(Image.open(UISIM / f"{screen_name}.png"), dim)
+    layer, mask, px, py = glass(Image.open(APP / f"{screen_name}.png"), dim)
     d = layer.size[0]
     hero.paste(layer, (px, py), mask)
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)

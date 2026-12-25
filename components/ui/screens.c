@@ -1969,7 +1969,7 @@ void create_screen_settings_wifi() {
     /* Font BEFORE row count -- lv_roller_set_visible_row_count sizes the
      * roller's height from the CURRENT MAIN font's line height
      * (lv_roller.c:241); with the fonts set after, the height froze at
-     * the default font's and the window clipped to ~1.5 rows (uisim
+     * the default font's and the window clipped to ~1.5 rows (app
      * render 2026-11-11). All other styles ride here too for the same
      * reason; border width feeds the row-count height. */
     lv_obj_set_style_text_font(s_wifi_roller, &ui_font_montserrat_regular_48_ssid, LV_PART_MAIN | LV_STATE_DEFAULT);

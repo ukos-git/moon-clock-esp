@@ -195,7 +195,7 @@ FA_MEMBERS = {           # member basename -> (rel assets/fonts/, sha256, B)
 MOONINFO = os.path.join(HERE, "mooninfo_2025.json")
 LINE_DIR = os.path.join(HERE, ".mooninfo")
 HOURS = 8760                          # 2025 is not a leap year: 365 * 24
-GATE_FRAMES = 32                      # host_sim/check_gate.py default set
+GATE_FRAMES = 32                      # verify/check_gate.py default set
 QUARTER_IDX = (0, 2190, 4380, 6570, 8759)   # docs/tools/gen_nasa_quarters.py
 
 

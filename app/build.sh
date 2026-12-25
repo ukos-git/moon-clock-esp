@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# UI simulator build: the REAL device screens.c + styles.c + fonts + the
+# Linux app build: the REAL device screens.c + styles.c + fonts + the
 # vendored LVGL 9.6 (SW, RGB565, 466x466) + the portable moon core +
 # generated host assets, compiled for the host.
 #
-# Output:  host_sim/uisim/build/uisim
-# Objects: host_sim/uisim/build/obj/<repo-relative path>.o (incremental)
+# Output:  app/build/moon-clock
+# Objects: app/build/obj/<repo-relative path>.o (incremental)
 #
 # Usage:  ./build.sh                build only
 #         ./build.sh run [screen ..]  build, then snapshot PNGs into out/
-#         ./build.sh live           build the X11 live app -> build/uisim-live
+#         ./build.sh live           build the X11 live app -> build/moon-clock-live
 #                                   (live.c takes main.c's place, the link
 #                                   adds -lX11; the kiosk entry point --
 #                                   see linux/README.md). The object cache
@@ -21,7 +21,7 @@
 #                    Each non-466 panel builds into its own build-<N>/
 #                    dir so the object cache never mixes variants.
 set -euo pipefail
-cd "$(dirname "$0")"   # host_sim/uisim
+cd "$(dirname "$0")"   # app
 
 # Parse --panel out of the arguments (any position; "run" stays in ARGS).
 PANEL=466
@@ -41,14 +41,14 @@ done
 set -- "${ARGS[@]}"
 
 # "live" as the first positional argument: the X11 kiosk app. The output
-# is uisim-live so the snapshot binary (the docs media pipeline's input)
+# is moon-clock-live so the snapshot binary (the docs media pipeline's input)
 # is never clobbered; the shared object cache makes switching modes free.
 LIVE=0
 if [ "${1:-}" = "live" ]; then
     LIVE=1
 fi
 
-ROOT="$(cd ../.. && pwd)"
+ROOT="$(cd .. && pwd)"
 LV="$ROOT/managed_components/lvgl__lvgl"
 MOON="$ROOT/components/moon"
 UI="$ROOT/components/ui"
@@ -182,14 +182,14 @@ xargs -P "$JOBS" -I{} bash -c '
 echo "== linking =="
 while IFS= read -r src; do echo "$(obj_for "$src")"; done < "$SRC_LIST" > "$OBJ_LIST"
 if [ "$LIVE" = "1" ]; then
-    $CC $CFLAGS @"$OBJ_LIST" -o "$BUILD/uisim-live" -lm -lX11
-    echo "== done: $BUILD/uisim-live (the X11 live app) =="
+    $CC $CFLAGS @"$OBJ_LIST" -o "$BUILD/moon-clock-live" -lm -lX11
+    echo "== done: $BUILD/moon-clock-live (the X11 live app) =="
 else
-    $CC $CFLAGS @"$OBJ_LIST" -o "$BUILD/uisim" -lm
-    echo "== done: $BUILD/uisim =="
+    $CC $CFLAGS @"$OBJ_LIST" -o "$BUILD/moon-clock" -lm
+    echo "== done: $BUILD/moon-clock =="
 fi
 
 if [ "${1:-}" = "run" ]; then
     shift
-    "$BUILD/uisim" "$@"
+    "$BUILD/moon-clock" "$@"
 fi

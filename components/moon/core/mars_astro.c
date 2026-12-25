@@ -5,7 +5,7 @@
  * planetary ephemeris swapped in: eraEpv00 (Earth) + eraPlan94 (Mars,
  * IERS 1994 planetary elements, Simon et al. 1994, ~0.0025 deg). The
  * Python twin is assets/images/moon/moon/mars_astro.py (erfa.plan94 --
- * the same model), and the accuracy gate is host_sim/check_mars_gate.py
+ * the same model), and the accuracy gate is verify/check_mars_gate.py
  * against the committed JPL DE ground truth (marsinfo.json).
  *
  * eraPlan94 returns HELIOCENTRIC J2000.0 positions in AU (np is 1-based:

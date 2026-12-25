@@ -17,7 +17,7 @@ screen, the product photo, the fit):
 
 Fresh-tree case (CI's first media run on a clean clone): the composite
 does not exist yet — the figs sweep the media builder runs FIRST
-predates the uisim + composite steps that produce it. That is not an
+predates the app + composite steps that produce it. That is not an
 error: the committed LFS webp (pulled by the checkout) is what ships,
 and a by-hand run after the media run refreshes it.
 """

@@ -12,8 +12,8 @@ the page quotes them, it does not re-measure them).
 Engines measured live, per disk size (median of ``--iters`` runs, one fixed
 epoch, so every number is comparable across engines):
 
-* **C host** — ``host_sim/build/moon_bench`` (the S3-asset build) and
-  ``host_sim/build-p4/moon_bench`` (the P4-asset build), each at the three
+* **C host** — ``verify/build/moon_bench`` (the S3-asset build) and
+  ``verify/build-p4/moon_bench`` (the P4-asset build), each at the three
   Kconfig-sized settings the A/B question asks: default (relief on, gate
   path), ``--no-relief``, ``--darkzero --neutral`` (the display path).
 * **Python (numpy)** — the validated prototype's ``moon.animation.render_frame``
@@ -93,15 +93,15 @@ def run(cmd, cwd=None, env=None):
 
 
 def ensure_bench(build_dir: Path, target: str) -> Path:
-    exe = ROOT / "host_sim" / build_dir / "moon_bench"
+    exe = ROOT / "verify" / build_dir / "moon_bench"
     if not exe.exists():
         print(f"building moon_bench for {target} ({build_dir}) ...")
         cfg = ["cmake", "-B", build_dir, "-S", "."]
         if target == "p4":
             cfg += ["-DMOON_ASSETS_TARGET=p4"]
-        run(cfg, cwd=ROOT / "host_sim")
+        run(cfg, cwd=ROOT / "verify")
         run(["cmake", "--build", build_dir, "--target", "moon_bench", "-j"],
-            cwd=ROOT / "host_sim")
+            cwd=ROOT / "verify")
     return exe
 
 
@@ -112,7 +112,7 @@ LINE_RE = re.compile(
 
 def bench(bench_dir: str, sizes, iters, extra=()) -> dict:
     """One moon_bench invocation -> {size: {step: ms}, '_relief': ms}."""
-    out = run([str(ROOT / "host_sim" / bench_dir / "moon_bench"),
+    out = run([str(ROOT / "verify" / bench_dir / "moon_bench"),
                "--utc", UTC, "--iters", str(iters), "--sizes", *map(str, sizes),
                *extra])
     data = {"_relief": None, "_geo": None}

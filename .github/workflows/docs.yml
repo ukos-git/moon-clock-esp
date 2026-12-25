@@ -6,7 +6,7 @@
 # CANONICAL media pipeline (make -C docs media with both opt-in legs):
 # the scripted figs, the D2 figure render (the d2 binary over the tracked
 # docs/_graphs/*.d2 + docs/model/c4/*.d2 sources, docs/_graphs/{,c4}/*.svg),
-# the NASA answer-key art (MEDIA_NASA=1), the uisim screenshots for all
+# the NASA answer-key art (MEDIA_NASA=1), the app screenshots for all
 # three panels, the annotations, the device composites and the films
 # (MEDIA_VIDEOS=1). The perf figs parse the
 # live build trees (build/config, build/esp-idf/, build/moon-phase.bin,
@@ -59,7 +59,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq doxygen imagemagick ffmpeg
-      # 3.14: the local venvs (docs, host_sim, the moon pipeline) are
+      # 3.14: the local venvs (docs, verify, the moon pipeline) are
       # 3.14, so the pinned requirements are proven to install on it.
       - uses: actions/setup-python@v5
         with:
@@ -70,8 +70,8 @@ jobs:
           docs/.venv/bin/pip install -q -r docs/requirements.txt
       - name: Host-sim venv (the gate + NASA legs run in it)
         run: |
-          python3 -m venv host_sim/.venv
-          host_sim/.venv/bin/pip install -q -r assets/images/moon/requirements.txt
+          python3 -m venv verify/.venv
+          verify/.venv/bin/pip install -q -r assets/images/moon/requirements.txt
       - name: Moon assets (the committed NASA ground truth + the gate refs + the docs foundry faces, then the Mars inputs + the bake of all three boards)
         # The SVS 4720 kit (LFS) + the 36 SVS 5415 gate/quarter frames
         # + mooninfo_2025.json ship with the repo (static, sha256-pinned,
@@ -79,11 +79,11 @@ jobs:
         # and crops the MEDIA_NASA leg's answer key (final_400x400/);
         # --fonts the four foundry faces gen_perf_glyphs.py refuses to
         # run without; --mars the sha256-pinned MOLA DEM + Viking tiles
-        # (~300 MB, fetched) and their bake -- the uisim 466/720 screens
+        # (~300 MB, fetched) and their bake -- the app 466/720 screens
         # link out/mars/<t>/mars_assets_gen.c. Bootstraps its own
         # assets/images/moon/.venv.
         run: python3 assets/images/moon/get_assets.py --refs --fonts --mars
-      - name: Mars bake (out/mars/<t>/mars_assets_gen.c the uisim 466/720 screens link)
+      - name: Mars bake (out/mars/<t>/mars_assets_gen.c the app 466/720 screens link)
         # get_assets.py --mars only FETCHES the pinned inputs into mars-kit/;
         # the bake is its own script (no args: all three boards).
         run: assets/images/moon/.venv/bin/python assets/images/moon/moon/bake_mars.py
@@ -218,18 +218,18 @@ jobs:
         env:
           CACHE_HIT: ${{ steps.devbuilds.outputs.cache-hit }}
       - name: "Host simulators (one moon_sim per board: the gate's C-runtime frames)"
-        # host_sim is a standalone CMake project (no ESP-IDF) that reads the
-        # get_assets bake outputs; SIM_BUILD_DIRS maps s3 -> host_sim/build,
-        # p4 -> host_sim/build-p4, knob -> host_sim/build-knob, and
+        # verify is a standalone CMake project (no ESP-IDF) that reads the
+        # get_assets bake outputs; SIM_BUILD_DIRS maps s3 -> verify/build,
+        # p4 -> verify/build-p4, knob -> verify/build-knob, and
         # check_gate refuses to run without the per-target binary (each is
         # configured with its board's MOON_ASSETS_TARGET).
         run: |
-          cmake -DMOON_ASSETS_TARGET=s3    -B host_sim/build      -S host_sim
-          cmake --build host_sim/build      -j"$(nproc)"
-          cmake -DMOON_ASSETS_TARGET=p4    -B host_sim/build-p4   -S host_sim
-          cmake --build host_sim/build-p4   -j"$(nproc)"
-          cmake -DMOON_ASSETS_TARGET=knob  -B host_sim/build-knob -S host_sim
-          cmake --build host_sim/build-knob -j"$(nproc)"
+          cmake -DMOON_ASSETS_TARGET=s3    -B verify/build      -S verify
+          cmake --build verify/build      -j"$(nproc)"
+          cmake -DMOON_ASSETS_TARGET=p4    -B verify/build-p4   -S verify
+          cmake --build verify/build-p4   -j"$(nproc)"
+          cmake -DMOON_ASSETS_TARGET=knob  -B verify/build-knob -S verify
+          cmake --build verify/build-knob -j"$(nproc)"
       - name: Cache the d2 binary (the D2 figure renderer)
         id: cache-d2
         uses: actions/cache@v4
@@ -261,7 +261,7 @@ jobs:
         run: |
           mkdir -p docs/_build/doxygen
           doxygen Doxyfile
-      - name: "Media (the canonical regen: figs + D2 figures + NASA art + uisim x3 + annotations + composites + films)"
+      - name: "Media (the canonical regen: figs + D2 figures + NASA art + app x3 + annotations + composites + films)"
         env:
           MEDIA_NASA: "1" # docs/img/nasa/: five .. figure:: refs
           MEDIA_VIDEOS: "1" # the index + animations raw <video> embeds

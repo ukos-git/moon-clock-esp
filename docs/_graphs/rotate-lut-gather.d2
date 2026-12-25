@@ -20,10 +20,10 @@
 # row[x0+k] = g565[gval]; incremental update fx += c15,
 # fy -= s15 — "exact integer math", no multiply
 # returns, no drift along the row. ~8 ms for 400×400.
-# The customers: host_sim/main.c (the gate's bake_to_png:
+# The customers: verify/main.c (the gate's bake_to_png:
 # moon_rotate(frame, ..., moon_cos15(th), moon_sin15(th)), the
 # whole 400 px square per rendered PNG, angle from rot_deg) and
-# host_sim/bench.c (the same call in the timing loop), and on
+# verify/bench.c (the same call in the timing loop), and on
 # the device BOTH clocks' components/ui/moon_ui.c
 # (moon_fill_rgb_from_frame, the observer tilt; its cos/sin pair
 # comes from lroundf(cosf/sinf * 32768), not from moon_fixp) AND

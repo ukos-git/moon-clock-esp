@@ -2283,7 +2283,7 @@ static void moon_switch_service(void) {
  * (restored 2026-11-14; the original died with the boot sweep in
  * c0034b4). The search lives in the core (moon_new_moon_before,
  * moon_event.c: a bracketed golden-section search around the mean
- * lunation, ~18 ephemeris evaluations; host_sim/scan_test pins it to
+ * lunation, ~18 ephemeris evaluations; verify/scan_test pins it to
  * the old 29.5-day grid scan, which took ~155 -- ~8 s on the S3). The
  * knob's cache policy calls the same function. Never on the LVGL task:
  * ~1 s of ephemeris on the S3. A failed search (never seen) falls back

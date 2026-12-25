@@ -25,7 +25,7 @@ Releasing any one roller commits the whole value. The exit button's
 click commits it too (``event_handler_cb_settings_time_exit``).
 
 The screen compiles unconditionally and the ring entry is unconditional
-too, so every board's uisim set shows the shared layout at its panel's
+too, so every board's app set shows the shared layout at its panel's
 scale.
 
 The tabs below show the manual time entry screen on each

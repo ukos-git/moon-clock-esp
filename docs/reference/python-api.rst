@@ -61,7 +61,7 @@ The overview makes three claims:
 - ``EPHEMERIS "builtin"`` is the same ``eraEpv00`` + ``eraMoon98`` pair that the C core vendors.
 - The 21× speed-up on the performance page (2.25 ms against 47.6 ms at 400 px) compares this package's render path with the C core's.
 
-``render_demo.py`` runs the ``moon_sim`` binary, and ``gen_media.py`` stitches uisim PNGs with ffmpeg.
+``render_demo.py`` runs the ``moon_sim`` binary, and ``gen_media.py`` stitches app PNGs with ffmpeg.
 The C half of the same interface is :ref:`the surface in one picture <c-api-surface>`.
 The gate's dataflow is in ``image-gate.d2``, the pipeline flow in the C4 model's ``build-verification`` view (:doc:`the build system <build-system>`), and the compile-and-flash story in ``build-seam.d2``.
 
@@ -112,7 +112,7 @@ The full pin list is the package's ``requirements.txt`` (see `Dependencies`_).
 - ``ffmpeg`` is a tool, not a dependency: ``make_mp4`` runs it as a subprocess (libx264, yuv420p, crf 20).
 - ``imageio`` is in the pin list, but the package never imports it; it is scikit-image's transitive pin.
 
-The package's own venv is ``assets/images/moon/.venv``; ``host_sim/.venv`` runs the gate against the same tree.
+The package's own venv is ``assets/images/moon/.venv``; ``verify/.venv`` runs the gate against the same tree.
 
 What the package writes
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -150,11 +150,11 @@ A repository-wide search for ``from moon.`` / ``import moon`` finds exactly thes
 
 The figure's line numbers, file by file:
 
-- ``host_sim/check_gate.py`` imports six modules: assets, constants, astro, metrics (``to_gray`` + ``disk_metrics``), register (``register_shift``) and validate (``_iso`` + ``select_frames``).
+- ``verify/check_gate.py`` imports six modules: assets, constants, astro, metrics (``to_gray`` + ``disk_metrics``), register (``register_shift``) and validate (``_iso`` + ``select_frames``).
   It drives the C side through the ``moon_sim`` binary (``--list frames.txt --size 400 --neutral``), bakes per-target textures from ``constants.TARGETS`` (and renders the Python side with ``assets.render_from_assets``).
 - ``docs/tools/perf_measure.py`` imports astro, animation (``render_frame``, the 47.6 ms at 400 px on the performance page), textures and constants.
 - The three figure tools take one module each: ``docs/nasa_figs.py`` (``register_shift``), ``docs/tools/gen_nasa_quarters.py`` (``astro.geometry``) and ``docs/tools/gen_moonjs.py`` (``constants``).
-- ``render_demo.py`` runs ``host_sim/build/moon_sim``, and ``gen_media.py`` stitches ``host_sim/uisim/out`` PNGs with ffmpeg; neither imports the package.
+- ``render_demo.py`` runs ``verify/build/moon_sim``, and ``gen_media.py`` stitches ``app/out`` PNGs with ffmpeg; neither imports the package.
 
 Dependencies
 ------------
@@ -172,7 +172,7 @@ The package imports six packages directly:
 ``scikit-image`` pulls ``imageio`` into the pin list, but no module of the package imports it.
 The package does not use ``matplotlib``; PIL and ffmpeg make the mp4.
 The full pin list is the package's ``requirements.txt``.
-The package's own venv is ``assets/images/moon/.venv``; ``host_sim/.venv`` runs the gate, which imports the same tree.
+The package's own venv is ``assets/images/moon/.venv``; ``verify/.venv`` runs the gate, which imports the same tree.
 
 constants: the single source of truth
 -------------------------------------
@@ -265,7 +265,7 @@ The public functions:
    def body_basis(P, W_deg):        # the ICRF -> body-frame basis
    def body_lonlat(v, P, W_deg)     # body vector -> (lon, lat) deg
 
-A verified example, run with ``host_sim/.venv/bin/python`` at the benchmark's epoch:
+A verified example, run with ``verify/.venv/bin/python`` at the benchmark's epoch:
 
 .. code-block:: python
    :caption: One frame's geometry, run 2026-11-15
@@ -368,7 +368,7 @@ Neither ``calibrate`` nor ``validate`` rewrites its own source; ``validate``'s L
 The gate's pixel-aligned convention makes it a no-op in the normal path.
 In the tree it has two consumers besides its two callers inside the package (``validate`` and ``assets``):
 
-- ``host_sim/check_gate.py`` calls ``register_shift`` before the C-vs-Python image diff;
+- ``verify/check_gate.py`` calls ``register_shift`` before the C-vs-Python image diff;
 - ``docs/nasa_figs.py``, the NASA-comparison figure maker, registers the simulator's crop onto NASA's before it draws the strip.
 
 assets: the device derivation
@@ -459,15 +459,15 @@ The site's own tools on this API
 
 Five tracked files import the package; two more docs tools never touch it.
 
-- ``host_sim/check_gate.py`` (the C-vs-Python-vs-NASA gate, :doc:`the image gate <../verification/image-gate>`) imports the most: six modules.
+- ``verify/check_gate.py`` (the C-vs-Python-vs-NASA gate, :doc:`the image gate <../verification/image-gate>`) imports the most: six modules.
   It uses ``moon.assets``, ``moon.constants`` and ``moon.astro`` the way this page's examples do, plus ``moon.metrics`` (``to_gray``, ``disk_metrics``), ``moon.register`` (``register_shift``) and ``moon.validate`` (``_iso``, ``select_frames``).
   It reuses the Python reference's whole validation path instead of re-deriving it (``check_gate.py``).
 - ``docs/tools/perf_measure.py`` compares six engines.
   It times the Python engine itself through ``moon.animation.render_frame`` (the 47.6 ms at 400 px on the performance page is that call), on ``moon.astro`` geometry over ``moon.textures`` loads, at the benchmark's fixed epoch (``perf_measure.py``).
 - ``docs/nasa_figs.py`` registers crops with ``moon.register``; ``docs/tools/gen_nasa_quarters.py`` places them with ``moon.astro.geometry``; and ``docs/tools/gen_moonjs.py`` embeds the ``moon.constants`` numbers in the browser simulator.
-- ``host_sim/render_demo.py`` and ``docs/gen_media.py`` run binaries instead.
+- ``verify/render_demo.py`` and ``docs/gen_media.py`` run binaries instead.
   The demo-film driver runs the ``moon_sim`` binary; it does not import ``moon.animation``, whose ``make_frames`` / ``make_mp4`` remain the host-side sweep API behind ``python -m moon.animation``.
-  The docs films stitch uisim screenshots with ffmpeg (:doc:`the animation pipelines <../implementation/animations>`).
+  The docs films stitch app screenshots with ffmpeg (:doc:`the animation pipelines <../implementation/animations>`).
 
 To reproduce a measured number, run the same package; that is why the reference stays in the tree.
 

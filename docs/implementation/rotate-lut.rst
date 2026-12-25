@@ -171,8 +171,8 @@ under one pixel at the disk edge.
 The device's observer gather does not use this table.
 ``moon_fill_rgb_from_frame`` computes its pair once per publish with
 ``lroundf(cosf(rad) * 32768.0f)`` and the matching ``sinf``. The table's
-callers are the host tools (``host_sim/main.c``,
-``host_sim/bench.c``).
+callers are the host tools (``verify/main.c``,
+``verify/bench.c``).
 
 The gather
 ----------
@@ -289,7 +289,7 @@ of a bake. The orbit does not gather. It bakes on a basis pre-rotated
 by ``moon_orbit_geometry`` and publishes converted rows through
 ``moon_bake_rows`` (:doc:`the animation pipelines <animations>`).
 On the knob, ``moon_rotate_rows`` is the bake's own gather leg (see
-below). On the host, ``host_sim`` and the bench drive ``moon_rotate``.
+below). On the host, ``verify`` and the bench drive ``moon_rotate``.
 
 The gray→RGB565 LUT
 -------------------
@@ -413,7 +413,7 @@ rotation's guarantees are tested.
   (``moon_ui.c``) when the observer tilt is active. The knob's tz
   re-gather (``moon_regather`` in ``knob_ui.c``) also calls it, to
   re-rotate the resting gray frame at the new city's angle. The host
-  tools (``host_sim/main.c``, ``host_sim/bench.c``) drive the
+  tools (``verify/main.c``, ``verify/bench.c``) drive the
   whole-frame variant verbatim.
 - ``moon_rotate_rows``: the knob's bake gather leg (``bake_frame`` in
   ``knob_ui.c``). It sweeps the north-up gray frame 8 rows at a time at
@@ -471,7 +471,7 @@ the gather is not latency-bound". That is the relief cache's lesson at
 4 M cells. The inverse map's comment bounds the arithmetic:
 ``|dx|, |dy| < 234, max |fx| ~ 1.6e9 fits int32``.
 
-The teal callers are the host tools: ``host_sim/main.c`` (the gate's
+The teal callers are the host tools: ``verify/main.c`` (the gate's
 ``bake_to_png``, the whole square per PNG, angle from ``rot_deg``) and
 ``bench.c`` (the timing loop). The blue callers are the device's. The
 observer view in ``moon_ui.c`` computes its own pair with
@@ -518,7 +518,7 @@ The picture makes three claims.
 1. The gather has few customers. ``moon_rotate`` runs on the device
    for the observer view (``moon_ui.c`` on the clocks, the knob's
    re-gather). ``moon_rotate_rows`` runs for the knob's bake. The host
-   calls the whole-frame variant from ``host_sim`` (``main.c``,
+   calls the whole-frame variant from ``verify`` (``main.c``,
    ``bench.c``). Every blue node is a path a shipped frame takes
    through ``g565``.
 2. The LUT has three builds, and the third is display-only by

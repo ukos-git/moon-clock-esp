@@ -3,7 +3,7 @@ build/
 # to the main tree; a trailing-slash pattern matches directories only, so
 # the symlinked names need file-or-dir patterns):
 /build
-/host_sim/build
+/verify/build
 .cmake_build
 managed_components
 sdkconfig.old
@@ -50,22 +50,22 @@ assets/images/moon/**/__pycache__/
 warnings.txt
 spiffs/*
 !spiffs/wifi_credentials.example.txt
-host_sim/pole_test
+verify/pole_test
 docs/img/frames/
-host_sim/uisim/out/
-# uisim --panel N builds (build-720/ for the P4; the default build/ is
+app/out/
+# app --panel N builds (build-720/ for the P4; the default build/ is
 # covered above)
-host_sim/uisim/build-*/
-# the P4 host-sim build dir (host_sim/CMakeLists -DMOON_ASSETS_TARGET=p4,
+app/build-*/
+# the P4 host-sim build dir (verify/CMakeLists -DMOON_ASSETS_TARGET=p4,
 # its own build/ under build-p4/ — the pattern 'build/' alone does not
 # match)
-host_sim/build-p4
+verify/build-p4
 # ... and the knob one (K7, -DMOON_ASSETS_TARGET=knob)
-host_sim/build-knob
+verify/build-knob
 # the venvs (dirs in the main tree, symlinks here — no trailing slash so
 # both forms match)
 docs/.venv
-host_sim/.venv
+verify/.venv
 docs/_build/
 # composite_dark.py intermediate frames (vendored output is
 # _static/photos/sim_*.png; the scratch dir is a byproduct)
@@ -80,7 +80,7 @@ bench/recordings/
 
 # docs media: regenerated build outputs (docs/.venv/bin/sphinx-build -b
 # media + the docs/tools gen scripts + MEDIA_NASA/MEDIA_VIDEOS slots).
-# Sources of truth are the generators + uisim + the vendored hero photos
+# Sources of truth are the generators + app + the vendored hero photos
 # (docs/tools/*.webp) + the hand-authored docs/_graphs/*.d2 sources — the
 # media itself is rebuilt, never committed. LFS now only serves the hero
 # photos.

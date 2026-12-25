@@ -3,7 +3,7 @@
  * build, re-project) on the host. The numbers in the book's Part IV
  * (chapter 19) come from this file + the Python/JS comparators:
  *
- *   host_sim/build/moon_bench --utc 2026-04-15T12:00 --sizes 200 240 320 400 466 618 650
+ *   verify/build/moon_bench --utc 2026-04-15T12:00 --sizes 200 240 320 400 466 618 650
  *
  * Build: the moon_sim target's source set + bench.c (see bench CMake or
  * the book's commands). All times are wall clock, average of --iters

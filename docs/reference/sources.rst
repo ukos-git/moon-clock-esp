@@ -55,12 +55,12 @@ The full source list (37 entries, with URLs) is at the end of ``docs/research/ci
 The tools the numbers came from
 -------------------------------
 
-- ``host_sim/check_gate.py``: the image gate, which produces the 32-frame table (:doc:`the image gate <../verification/image-gate>`).
-- ``host_sim/check_mars_gate.py``: the Mars gate -- geometry against the Python twin and against DE440, plus the per-target image leg (:doc:`the image gate <../verification/image-gate>`).
+- ``verify/check_gate.py``: the image gate, which produces the 32-frame table (:doc:`the image gate <../verification/image-gate>`).
+- ``verify/check_mars_gate.py``: the Mars gate -- geometry against the Python twin and against DE440, plus the per-target image leg (:doc:`the image gate <../verification/image-gate>`).
 - ``assets/images/moon/moon/bake_mars.py``: the Mars bake -- stitch, grayscale, resize, int8 DEM quantization, per-board blobs and consts (:doc:`multi-body <../implementation/multi-body>`).
 - ``assets/images/moon/get_marsinfo.py``: the one-shot DE440 ground-truth fetch behind ``marsinfo.json`` (:doc:`the image gate <../verification/image-gate>`).
-- ``host_sim/bench.c`` (``moon_bench``): the performance bench, the source of the C timings (:doc:`performance <../verification/performance>`).
-- ``host_sim/uisim``: the UI simulator, the source of the screenshots (:doc:`the interactive simulator <../science/interactive>` and :doc:`the round keyboard <../keyboard>`).
+- ``verify/bench.c`` (``moon_bench``): the performance bench, the source of the C timings (:doc:`performance <../verification/performance>`).
+- ``app``: the UI simulator, the source of the screenshots (:doc:`the interactive simulator <../science/interactive>` and :doc:`the round keyboard <../keyboard>`).
 - ``docs/gen_media.py``: the docs video builder. It makes the fade-to-black switch film and the ``--tour`` promo film, with every promo frame composited into the round product case (:doc:`the build system <build-system>`).
 - The serial console (115200 baud) and the ROM reset reason: the device verification surface (:doc:`on-device verification <../verification/device-verify>`).
 - ``bench/record_demo.py``: the bench recording harness.
