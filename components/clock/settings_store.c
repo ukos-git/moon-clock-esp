@@ -165,7 +165,7 @@ esp_err_t settings_store_load(void) {
                  "display_rotation_deg=%d, body=%s)",
                  SETTINGS_PATH, (unsigned)s_idle_timeout_sec, (unsigned)s_deep_sleep_countdown_sec,
                  s_idle_timeout_enable, s_deep_sleep_countdown_enable, s_timezone, s_alarm_sound_id,
-                 s_alarm_auto_dismiss_sec, s_display_rotation_deg, s_body);
+                 s_alarm_auto_dismiss_sec, s_church_bell, s_church_bell_min, s_display_rotation_deg, s_body);
         return ESP_ERR_NOT_FOUND;
     }
     char line[128];
