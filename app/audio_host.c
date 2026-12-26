@@ -244,7 +244,10 @@ void sim_audio_ring_start_for(int id, int passes) {
         id = alarm_audio_selected();
     const int loops = passes > 0 ? passes : AH_RING_LOOPS;
     const char *wav = "/tmp/moon-clock-sound-ring.wav";
-    ah_write_wav(wav, id, loops, 2500, 75);
+    /* A strike-count ring skips the ramp (the mirror of the device's
+       play_task: the bell's own attack is the envelope; a 2-strike ring
+       inside the 2.5 s ramp made the first strikes inaudible). */
+    ah_write_wav(wav, id, loops, passes > 0 ? 0 : 2500, 75);
     s_ring_pid = ah_spawn(wav);
     if (s_ring_pid > 0)
         printf("[audio] ring started (sound %d: %s, %d s%s)\n", id, alarm_audio_name(id), loops,

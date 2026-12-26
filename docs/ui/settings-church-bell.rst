@@ -100,6 +100,12 @@ Elements
 Implementation notes
 --------------------
 
+A strike-count ring skips the ring's global volume ramp: the bell loop's
+own 4 ms attack is the envelope, and a ramped short ring plays its first
+strikes at a fraction of the level (a 2-strike ring lived inside the
+2.5 s ramp and sounded like one dong -- the bench heard it on
+2026-12-26). The looping ring and the preview keep the ramp.
+
 The strike count is a pure function of the fire time and the period,
 mirrored in the two places that fire: ``components/ui/actions.c`` on the
 boards (which also sets the fire's dismiss to the strike count) and
