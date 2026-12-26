@@ -130,16 +130,27 @@ static void play_task(void *arg) {
     }
 
     const TickType_t start = xTaskGetTickCount();
-    int last_vol = 0;
+    /* A strike-count ring (the church bell) skips the gradual ramp: its
+       finite sequence IS the envelope -- the bell loop's own 4 ms attack
+       is what keeps the first strike click-free -- and a 2-strike ring
+       lived entirely inside the 2.5 s ramp, so its first strikes played
+       at a fraction of the level (one audible dong for two strikes, the
+       bench heard it on 2026-12-26). The looping ring and the preview
+       keep the ramp (their opening at full level is the click risk). */
+    const bool ramped = s_play.passes == 0;
+    int last_vol = ramped ? 0 : s_play.vol_full;
     int off = 0;
     for (;;) {
         // The gradual ramp (the blocking writes keep the stream real-time,
         // so task ticks advance with the audio that is actually sounding).
-        int vol =
-            (int)(((uint32_t)(xTaskGetTickCount() - start) * (uint32_t)portTICK_PERIOD_MS * (uint32_t)s_play.vol_full) /
-                  (uint32_t)s_play.ramp_ms);
-        if (vol > s_play.vol_full) {
-            vol = s_play.vol_full;
+        int vol = s_play.vol_full;
+        if (ramped) {
+            vol = (int)(((uint32_t)(xTaskGetTickCount() - start) * (uint32_t)portTICK_PERIOD_MS *
+                         (uint32_t)s_play.vol_full) /
+                        (uint32_t)s_play.ramp_ms);
+            if (vol > s_play.vol_full) {
+                vol = s_play.vol_full;
+            }
         }
         if (vol != last_vol) {
             esp_codec_dev_set_out_vol(s_codec_dev, vol);
