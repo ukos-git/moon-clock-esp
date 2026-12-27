@@ -93,6 +93,13 @@ How `live.c` maps the device's behaviour onto the host:
   (the store is the seam), the host shape of the device's commit-on-show
   switch. MOON ↔ MARS is a live choice on the kiosk, not a restart-time one;
   `--body` only seeds what the first bake shows.
+- **Idle ladder**: the device's `clock_idle.c` compiles verbatim into the app
+  and `idle_host.c` supplies the host legs — no touch for the stored idle
+  timeout (60–1800 s) enters the light-sleep screen (the dimmed clock), the
+  stored deep-sleep countdown (a software deadline for the device's RTC alarm)
+  then enters the deep-sleep screen and blanks the glass with
+  `xset dpms force off`; a tap wakes to the home screen and forces DPMS back
+  on. Tilt wake is N/A (no IMU on the box).
 - **Settings persistence**: with `MOON_CLOCK_SETTINGS_FILE` set (the session
   exports `~/.moon-clock-settings.ini`), every settings setter writes the set
   back and startup loads it, so a restarted kiosk keeps the user's choices;
@@ -263,7 +270,8 @@ sudo systemctl restart getty@tty1.service            # the console prompt comes 
 - **No real WiFi/NTP** — the WiFi screens are the stub's canned AP list; the
   time is the host's system clock (the box's own NTP keeps it right; the
   clock's SNTP sync machine is not ported).
-- **No sleep machine** — the light/deep-sleep screens are reachable only as
-  snapshots' states; the host never sleeps, and the idle timers are stubs.
+- **No real power states** — the idle ladder's deep-sleep rung blanks the glass
+  through X's DPMS; the box itself never suspends, and the backlight / PSRAM
+  legs of a device sleep entry have no host meaning.
 - **Single-pointer input** — multi-touch is not mapped (the UI is
   tap/drag-driven; one pointer indev covers it).

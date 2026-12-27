@@ -108,9 +108,12 @@ void set_var_alarm_prefix(const char *value) {
 
 /* ---- clock (clock.c / clock_idle.c / clock_sntp.c) ---- */
 
-bool clock_is_idle(void) { return false; } /* awake at rest */
-void clock_idle_reset_timer(void) {}
-void clock_idle_set_timeout_ms(uint64_t ms) { (void)ms; }
+/* clock_idle.c (the device's idle watcher) compiles VERBATIM into the app
+ * -- it is portable (esp_timer_get_time from app/esp_timer.h, the LVGL
+ * indev, the settings store) -- so clock_is_idle / clock_idle_reset_timer /
+ * clock_idle_set_timeout_ms are NOT stubbed here; live.c supplies the
+ * host-shaped legs (the trigger callbacks, the countdown, the DPMS blank). */
+
 /* The snapshots are the synced state (post-NTP): the clock label renders at
    full opacity. The M5.1 unsynced dim (screens.c) is reachable only on the
    P4 before its first sync / manual time entry. */
