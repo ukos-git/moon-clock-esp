@@ -1112,6 +1112,21 @@ The policy is conservative:
 - No interference: a settings session or a sync already in flight gates the trigger off.
 - Transient: the WiFi screen shows only while the sync runs; success and failure both drop back to airplane.
 
+The X11 port's ladder
+---------------------
+
+The Linux app runs the same ladder with host-shaped legs (:doc:`the build system <../reference/build-system>`).
+The device's watcher (:csrc:`components/clock/clock_idle.c`) compiles verbatim into the app: it is portable -- the host ``esp_timer`` stub answers ``esp_timer_get_time``, the activity callbacks ride the LVGL indev the app drives from X core pointer events, and the settings store is the stub's.
+What the app supplies (:csrc:`app/idle_host.c`) is the host shape of the three legs the device runs in ``actions.c``:
+
+- The idle timeout enters the light-sleep screen with the dimmed clock -- the same alpha the snapshot path mirrors.
+- The deep-sleep countdown is a software deadline armed at that entry and checked once a second, in place of the device's RTC alarm; invisible until it fires, as the alarm is.
+- Expiry enters the deep-sleep screen (the clock hidden) and blanks the glass with ``xset dpms force off`` -- the closest honest analogue of the device's panel-off.
+  A tap wakes to the home screen and forces DPMS back on.
+
+Two legs stay device-only: the backlight and PSRAM work of a real sleep entry, and the tilt wake (the box has no IMU -- touch is the only wake input on the glass).
+The stored timers finally act on the host too: the light-sleep screen's roller commits the timeout live through ``clock_idle_set_timeout_ms``, and the watcher reads the power-off toggle each check, exactly as on the device.
+
 Where to go next
 ----------------
 

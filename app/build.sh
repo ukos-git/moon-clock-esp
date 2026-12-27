@@ -155,7 +155,8 @@ mkdir -p "$BUILD/obj"
         "$MOON/core/moon_astro.c" "$MOON/core/moon_bake.c" \
         "$MOON/core/moon_render.c" "$MOON/core/moon_fixp.c" \
         "$MOON/core/moon_event.c" "$MOON/core/moon_viewport.c" \
-        "$ROOT/components/clock/clock_tz.c" "$ROOT/components/clock/clock_alarm_display.c"
+        "$ROOT/components/clock/clock_tz.c" "$ROOT/components/clock/clock_alarm_display.c" \
+        "$ROOT/components/clock/clock_idle.c"
     find "$MOON/core/erfa" -name '*.c'
     echo "$MOON/host/moon_host_assets.c"
     echo "$MOON_GEN_C"
@@ -165,7 +166,7 @@ mkdir -p "$BUILD/obj"
             "$MOON/host/mars_host_assets.c"
         echo "$MARS_GEN_C"
     fi
-    echo "$PWD/stubs.c"; echo "$PWD/stb_impl.c"; echo "$PWD/audio_host.c"; echo "$ROOT/components/ui/alarm_audio_loops.c"
+    echo "$PWD/stubs.c"; echo "$PWD/stb_impl.c"; echo "$PWD/audio_host.c"; echo "$PWD/idle_host.c"; echo "$ROOT/components/ui/alarm_audio_loops.c"
     if [ "$LIVE" = "1" ]; then echo "$PWD/live.c"; else echo "$PWD/main.c"; fi
 } | sort -u > "$SRC_LIST"
 

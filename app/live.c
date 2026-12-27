@@ -68,6 +68,7 @@
 #include "clock.h"
 #include "clock_types.h"
 #include "clock_tz.h"
+#include "idle_host.h"
 #include "lvgl.h"
 #include "moon_ui.h"
 #include "screens.h"
@@ -790,6 +791,11 @@ static void clock_update(void) {
     set_var_clock_seconds(t.second);                       /* -> the seconds arc */
     tick_user_widget_clock(OBJECTS_CLOCK_WIDGET_SLOT);     /* the real widget tick (the HH:MM roll) */
     ui_tick();                                             /* the real screen tick (the arc + the screen) */
+    /* The deep-sleep countdown (the host shape of the device's RTC
+       alarm): idle_host.c's deadline, armed at the light-sleep entry;
+       its expiry enters deep sleep. Invisible until it fires, as the
+       alarm is on the device. */
+    live_idle_tick();
     /* The hourly moon re-bake (the host shape of the device's TF hour
        cache): at each hour boundary re-bake the phase at the new epoch
        (stubs.c's sim_bake_moon behind moon_ui_bake_now) -- a 24/7 glass
@@ -991,6 +997,11 @@ int main(int argc, char **argv) {
     s_indev = lv_indev_create();
     lv_indev_set_type(s_indev, LV_INDEV_TYPE_POINTER);
     lv_indev_set_read_cb(s_indev, indev_read_cb);
+
+    /* The idle ladder's boot (idle_host.c): seed the timeout from the
+       store, register the indev activity callbacks; live_idle_tick runs
+       the countdown check from clock_update. */
+    live_idle_boot();
 
     create_screens(); /* real device code: theme + all 17 screens */
     /* The device's boot loads the home (airplane/modem-sleep) clock screen
