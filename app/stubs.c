@@ -738,11 +738,13 @@ static uint8_t s_gray[MOON_PX * MOON_PX];
 static uint16_t s_rgb[MOON_PX * MOON_PX];
 static lv_image_dsc_t s_dsc;
 static lv_obj_t *s_moon_img; /* the image object a re-bake repaints */
+static int64_t s_bake_epoch; /* the epoch the current frame was baked at */
 
 /* The bake leg, factored out so the live app can re-bake on an hour
    boundary (the host shape of the device's TF hour cache): same geometry,
    same observer tilt, same buffers -- only the epoch differs. */
 static void sim_bake_moon(int64_t utc_epoch) {
+    s_bake_epoch = utc_epoch; /* the body switch re-bakes the same instant */
     /* The live app's raw-zone seam: MOON_CLOCK_TZ_RAW (set by live.c for
        a zone OUTSIDE the curated table -- a system zone like Etc/UTC, or
        a raw POSIX --tz) applies it through clock_tz_apply_name's
@@ -860,10 +862,27 @@ void moon_ui_bake_now(int64_t utc_epoch) {
     lv_obj_invalidate(s_moon_img);
 }
 /* Body switch (device: moon_ui.c's core-1 switch pipeline -- old frame
- * up, exclusive asset load, commit-on-show). The sim bakes once at
- * screen-create, so a switch only shows on the next sim run -- accept
- * + log. */
-void moon_ui_set_body(body_id_t body) { printf("[stub] body switch -> %s\n", body == BODY_MARS ? "mars" : "moon"); }
+ * up, exclusive asset load, commit-on-show). The host has neither the
+ * exclusive asset load (both bodies' caches live for the process) nor a
+ * second producer, so the switch IS the re-bake leg: the same instant,
+ * the incoming body's geometry / albedo / relief model / observer angle,
+ * repainted into the one image object -- the frame on the glass never
+ * goes black, the host shape of the device's commit-on-show. The store
+ * is the seam (the sky page persists the roller's choice before it arms
+ * the switch, and the bake leg reads the body from it), so re-baking at
+ * the last epoch is the whole switch. The black-moon A/B and the
+ * pre-create case keep moon_ui_bake_now's guards. */
+void moon_ui_set_body(body_id_t body) {
+    const char *want = (body == BODY_MARS) ? "mars" : "moon";
+    printf("[stub] body switch -> %s\n", want);
+    if (getenv("MOON_CLOCK_BLACK_MOON") || !s_moon_img)
+        return;
+    if (strcmp(settings_body(), want) != 0)
+        printf("[stub] body switch: the store says %s (the bake reads the store)\n", settings_body());
+    sim_bake_moon(s_bake_epoch);
+    lv_image_set_src(s_moon_img, &s_dsc);
+    lv_obj_invalidate(s_moon_img);
+}
 /* Compute-progress seam (the home/wifi seconds arc doubles as the bake's
  * progress bar on the device). The sim bakes the real current-phase moon
  * ONCE at screen-create -- no in-flight strip loop, no rows-completed

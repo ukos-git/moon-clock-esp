@@ -88,6 +88,11 @@ How `live.c` maps the device's behaviour onto the host:
   (`moon_ui_bake_now` -> the stubs' bake leg), the host shape of the device's
   TF hour cache — a 24/7 glass no longer freezes on the boot-time phase. One
   bake costs a few hundred ms on the bench box, once an hour.
+- **Body switch**: the sky page's BODY roller repaints the glass on its commit
+  — `moon_ui_set_body` re-bakes at the boot epoch through the same bake leg
+  (the store is the seam), the host shape of the device's commit-on-show
+  switch. MOON ↔ MARS is a live choice on the kiosk, not a restart-time one;
+  `--body` only seeds what the first bake shows.
 - **Settings persistence**: with `MOON_CLOCK_SETTINGS_FILE` set (the session
   exports `~/.moon-clock-settings.ini`), every settings setter writes the set
   back and startup loads it, so a restarted kiosk keeps the user's choices;
