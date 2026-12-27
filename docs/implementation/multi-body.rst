@@ -91,6 +91,8 @@ The selector, and why it is not a hub icon
 
 The switch is reachable from the sky page (the hub's globe icon): a self-labelled one-row roller, "BODY: MOON / BODY: MARS", above the TIMEZONE caption (:doc:`the sky page <../ui/settings-tz>`).
 RELEASED persists the store key and arms the switch.
+The options list carries no trailing separator: LVGL counts one option per ``\n`` plus one, so a list ending in a newline hands the selector a blank third row -- a flick past MARS lands on it, the roller renders empty and the commit reads an index outside the two-option table.
+:csrc:`components/ui/screens.c` ``settings_create_roller`` drops one trailing separator for every settings roller, so no list can ship the phantom row.
 
 It is not a ninth hub icon because the hub's ring is full.
 The 8-icon ring at radius 162 (466 space) is at its measured chord clearance: adjacent icons sit 124 px apart and the widest glyph ink (the speaker and rotate icons, ~125 px) clears it; the 2026-11-16 overlap report pushed the ring out to 162 after a 140-radius ring made them touch at a 107 px chord.
@@ -114,7 +116,7 @@ Verification
 The Mars gate (:doc:`the image gate <../verification/image-gate>`, ``check_mars_gate.py``) grades the geometry against two references -- the Python twin (port fidelity, tight tolerances) and the committed JPL DE440 truth (accuracy, ``eraPlan94``'s theory residual with a wide margin) -- and ``--image`` adds the per-target pixel leg: the C bake against the Python twin at the 24 committed epochs, per-frame MAE within 3.0 (measured 1.33 on the S3, 1.34 on the P4, 1.28 on the knob).
 Mars has no rendered NASA-style series, so the pixel leg is C-vs-Python by necessity; the soft visual pass (real opposition imagery) was done 2026-12-14 on the annotated Hubble 2016 opposition disk (heic1609b) and the 2016/2018 opposition pair (heic1814g): the near-full phase, the north-up polar placement and the dark/bright albedo assemblage agree with our bakes at the inferred epochs, but the photos stay a sanity check, not a gate -- the 2016 apparition was a cloudy day and the releases publish no observation instant (and no east/west handedness), so a placement registration is not attempted, and the 2018 dust storm is likewise outside a static clear-air albedo.
 The Moon's gate numbers are unchanged by all of this except the limb sliver the bake sampler's atan2 quadrant fix corrects -- a pre-existing mirrored-longitude sampling of the body hemisphere beyond lon 90, invisible on the Moon's few-pixel limb sliver and fatal for Mars's wide crescent.
-``app --body mars`` bakes the selected body for the captures, and the settings round-trip and validation tests pin the store key.
+``app --body mars`` bakes the selected body for the captures, and the Linux app's roller commit re-bakes live through the same seam (:doc:`the build system <../reference/build-system>`), so the selector is exercisable off the board; the settings round-trip and validation tests pin the store key.
 
 What is not here
 ----------------

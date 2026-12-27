@@ -1093,11 +1093,29 @@ static void settings_pomodoro_screen_refresh(void) {
  * styling never applied). font + height are the caller's: the 96 px
  * numbers font at 110 px for the time/alarm values, the 48 px numbers
  * font at 70 px for the manual time-entry's date row. width sizes to
- * the value: 120 for the 2-digit fields, 90 for the 48 px ones. */
+ * the value: 120 for the 2-digit fields, 90 for the 48 px ones.
+ *
+ * The options string is newline-SEPARATED, and LVGL counts one option
+ * per '\n' PLUS one ("A\nB\n" is three options, the last one empty), so
+ * a trailing separator hands the roller a BLANK row past its last real
+ * option: a flick lands there, the roller renders an empty row and the
+ * screen's RELEASED commit reads an index outside its table (the body
+ * selector falls back to "moon", the value rollers atoi("") to 0).
+ * Every builder here ends its list with a separator, so the factory
+ * drops one -- no caller can ship the phantom row (the wifi roller's
+ * list builder already separates without trailing). */
 static lv_obj_t *settings_create_roller(lv_obj_t *parent, const char *options, const lv_font_t *font, int32_t height,
                                         int32_t x, int32_t width) {
     lv_obj_t *r = lv_roller_create(parent);
-    lv_roller_set_options(r, options, LV_ROLLER_MODE_NORMAL);
+    /* The largest options string is the zone table's (s_tz_options,
+     * 2048 B); the copy is creation-time only, on the LVGL task. */
+    static char opts[2048];
+    snprintf(opts, sizeof opts, "%s", options);
+    const size_t len = strlen(opts);
+    if (len && opts[len - 1] == '\n') {
+        opts[len - 1] = '\0';
+    }
+    lv_roller_set_options(r, opts, LV_ROLLER_MODE_NORMAL);
     lv_roller_set_visible_row_count(r, 1);
     lv_obj_set_width(r, width);
     lv_obj_set_height(r, height);
