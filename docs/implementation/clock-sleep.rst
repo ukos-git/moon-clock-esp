@@ -684,6 +684,10 @@ RC drift is the accepted cost (about 0.5 % worst case).
 It never compounds, because every wake re-corrects via SNTP and re-arms from the fresh instant.
 The full design, the ladder and the arbitration, is in :doc:`the knob display <knob-display>`.
 
+An alarm fire is an entry into an active state, not a wake.
+It clears a stale idle episode and parks idle monitoring for the ring's duration -- the alarm screen must not dim or sleep mid-ring -- and the dismiss paths (the auto-dismiss hand-over and the touch wake) re-arm the ladder.
+:doc:`The auto-dismiss screen <../ui/settings-alarm-auto>` carries the same note from the settings side.
+
 The RTC alarm disarm rule
 -------------------------
 

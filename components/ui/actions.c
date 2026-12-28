@@ -846,6 +846,9 @@ static void ui_tick_timer_cb(lv_timer_t *timer) {
         if (!clock_is_idle()) {
             action_switch_to_airplane_screen(NULL);
         }
+        /* The ring is over: the ladder owns the panel again. */
+        clock_idle_set_enabled(true);
+        clock_idle_reset_timer();
         return;
     }
 
@@ -1234,6 +1237,16 @@ void action_alarm_triggered(lv_event_t *e) {
     }
 #endif
 
+    /* The fire is an entry into an ACTIVE state, not a touch/tilt wake:
+     * clear a stale idle episode (an alarm firing from light/deep sleep
+     * stayed flagged idle for the whole ring, switching off every
+     * idle-gated leg -- the auto-dismiss's screen hand-over and the
+     * awake touch-dismiss) and park the ladder for the ring's duration:
+     * the alarm screen is an active state, so no sleep transition may
+     * land mid-ring. The dismiss paths re-arm monitoring. */
+    clock_idle_mark_awake();
+    clock_idle_set_enabled(false);
+
     // An alarm can fire from DEEP SLEEP (the panel backlight is off
     // there): light the panel before the alarm screen is shown.
     if (g_backlight_off) {
@@ -1304,9 +1317,9 @@ void action_alarm_triggered(lv_event_t *e) {
         ESP_LOGI(TAG, "RTC countdown timer disabled for alarm screen");
     }
 
-    // Keep idle monitoring enabled so touch can trigger wake callback to return to main
-    // But reset the timer so alarm screen won't auto-sleep
-    clock_idle_reset_timer();
+    /* Monitoring stays parked for the ring's duration (parked at the
+     * top): the alarm screen is an active state and the dismiss paths
+     * re-arm the ladder. */
     ESP_LOGI(TAG, "Alarm screen active (touch to dismiss)");
 
     // Switch to alarm screen
@@ -1534,6 +1547,12 @@ void action_wake_screen(lv_event_t *e) {
                  was_asleep ? ", stale-alarm wake" : "");
         g_alarm_active = false;
         s_alarm_ring_started_us = 0;
+        /* The ring is over: the ladder owns the panel again (the fire
+         * parked it; this path returns before the normal wake's re-arm). */
+        if (!moon_ui_replaying()) {
+            clock_idle_set_enabled(true);
+            clock_idle_reset_timer();
+        }
         action_switch_to_airplane_screen(e);
         return;
     }

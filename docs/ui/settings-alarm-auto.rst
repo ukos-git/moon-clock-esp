@@ -97,6 +97,15 @@ hard upper bound.
 The roller's release is the commit (the persist stays off the drag path),
 the house pattern every settings roller follows.
 
+The ring is an active state for the sleep ladder: the fire clears a stale
+idle episode and parks idle monitoring for the ring's duration
+(``clock_idle_mark_awake`` + ``clock_idle_set_enabled(false)`` in
+``action_alarm_triggered``), and both dismiss paths re-arm it.
+Without that, an alarm firing from light/deep sleep stayed flagged idle
+for the whole ring and the auto-dismiss's screen hand-over -- gated on
+``!clock_is_idle()`` -- never ran: the ring stopped and the alarm face
+stayed up until a touch (the P4 bench report, 2026-12-28).
+
 Where to go next
 ----------------
 

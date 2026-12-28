@@ -31,6 +31,13 @@ void clock_idle_set_timeout_ms(uint64_t timeout_ms) {
     ESP_LOGI(TAG, "Idle timeout set to %llu ms", (unsigned long long)timeout_ms);
 }
 
+void clock_idle_mark_awake(void) {
+    s_is_in_idle_mode = false;
+    s_idle_entered_ms = 0;
+    s_last_activity_time_ms = esp_timer_get_time() / 1000;
+    ESP_LOGI(TAG, "Idle flag cleared (active-state entry, no wake callback)");
+}
+
 /**
  * @brief Input device read callback to detect user activity
  */
