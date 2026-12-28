@@ -4,6 +4,7 @@
 extern "C" {
 #endif
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -106,6 +107,21 @@ void clock_idle_set_timeout_ms(uint64_t timeout_ms);
  * episode stamp and re-stamps the activity; the caller owns the screen.
  */
 void clock_idle_mark_awake(void);
+
+/**
+ * @brief Park or unpark the idle check (an intentional park)
+ *
+ * The alarm ring parks the ladder for the ring's duration: the alarm
+ * screen is an active state and no sleep transition may land mid-ring.
+ * Unlike clock_idle_set_enabled(false), a park survives a transient
+ * holder's re-enable -- the moon bake hold re-arms monitoring on its end
+ * leg, which on the bench landed 15 ms after the fire's own park. Only
+ * clock_idle_park(false) lifts it; the dismiss paths call it alongside
+ * the re-arm.
+ *
+ * @param park true to park the check, false to unpark
+ */
+void clock_idle_park(bool park);
 
 #ifdef __cplusplus
 }

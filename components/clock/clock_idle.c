@@ -13,6 +13,12 @@ static uint64_t s_last_activity_time_ms = 0;
 static uint64_t s_idle_entered_ms = 0; /* when the current idle episode started (0 = not idle) */
 static bool s_is_in_idle_mode = false;
 static bool s_idle_monitoring_enabled = true;
+/* An intentional park (the alarm ring parks the ladder for the ring's
+ * duration): a transient holder's clock_idle_set_enabled(true) -- the
+ * moon bake hold re-arms on its end leg, which landed 15 ms after the
+ * fire's own park on the bench -- must NOT lift it. Only clock_idle_park
+ * (false) unparks. */
+static bool s_idle_parked = false;
 
 // Configuration from Kconfig (the default; the runtime settings store
 // can override it via clock_idle_set_timeout_ms before/at boot and from
@@ -36,6 +42,13 @@ void clock_idle_mark_awake(void) {
     s_idle_entered_ms = 0;
     s_last_activity_time_ms = esp_timer_get_time() / 1000;
     ESP_LOGI(TAG, "Idle flag cleared (active-state entry, no wake callback)");
+}
+
+void clock_idle_park(bool park) {
+    s_idle_parked = park;
+    /* "%s" + argument, not a ternary as the format: the app's ESP_LOGI
+     * stub concatenates the format string. */
+    ESP_LOGI(TAG, "%s", park ? "Idle monitoring parked (active state)" : "Idle monitoring unparked");
 }
 
 /**
@@ -112,7 +125,8 @@ void clock_idle_notify_tilt_activity(void) {
 
 void clock_idle_check_cb(lv_timer_t *timer) {
     // Don't check if idle monitoring is disabled (e.g., on alarm screen)
-    if (!s_idle_monitoring_enabled) {
+    // or intentionally parked (an active state owns the panel)
+    if (!s_idle_monitoring_enabled || s_idle_parked) {
         return;
     }
 
