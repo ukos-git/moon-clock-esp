@@ -847,6 +847,7 @@ static void ui_tick_timer_cb(lv_timer_t *timer) {
             action_switch_to_airplane_screen(NULL);
         }
         /* The ring is over: the ladder owns the panel again. */
+        clock_idle_park(false);
         clock_idle_set_enabled(true);
         clock_idle_reset_timer();
         return;
@@ -1243,9 +1244,12 @@ void action_alarm_triggered(lv_event_t *e) {
      * idle-gated leg -- the auto-dismiss's screen hand-over and the
      * awake touch-dismiss) and park the ladder for the ring's duration:
      * the alarm screen is an active state, so no sleep transition may
-     * land mid-ring. The dismiss paths re-arm monitoring. */
+     * land mid-ring. The park (not a plain disable) survives a transient
+     * holder's re-enable -- the moon bake hold re-arms monitoring on its
+     * end leg, which on the bench landed 15 ms after this park. The
+     * dismiss paths unpark and re-arm. */
     clock_idle_mark_awake();
-    clock_idle_set_enabled(false);
+    clock_idle_park(true);
 
     // An alarm can fire from DEEP SLEEP (the panel backlight is off
     // there): light the panel before the alarm screen is shown.
@@ -1549,6 +1553,7 @@ void action_wake_screen(lv_event_t *e) {
         s_alarm_ring_started_us = 0;
         /* The ring is over: the ladder owns the panel again (the fire
          * parked it; this path returns before the normal wake's re-arm). */
+        clock_idle_park(false);
         if (!moon_ui_replaying()) {
             clock_idle_set_enabled(true);
             clock_idle_reset_timer();

@@ -99,8 +99,12 @@ the house pattern every settings roller follows.
 
 The ring is an active state for the sleep ladder: the fire clears a stale
 idle episode and parks idle monitoring for the ring's duration
-(``clock_idle_mark_awake`` + ``clock_idle_set_enabled(false)`` in
-``action_alarm_triggered``), and both dismiss paths re-arm it.
+(``clock_idle_mark_awake`` + ``clock_idle_park(true)`` in
+``action_alarm_triggered``), and both dismiss paths unpark and re-arm it.
+The park is deliberate rather than a plain ``clock_idle_set_enabled(false)``:
+the moon bake hold re-arms monitoring on its end leg, which on the bench
+landed 15 ms after the fire's own park and would have left a long ring
+swallowable by a sleep transition at +60 s.
 Without that, an alarm firing from light/deep sleep stayed flagged idle
 for the whole ring and the auto-dismiss's screen hand-over -- gated on
 ``!clock_is_idle()`` -- never ran: the ring stopped and the alarm face
