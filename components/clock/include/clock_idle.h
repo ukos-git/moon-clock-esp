@@ -93,6 +93,20 @@ void clock_idle_set_enabled(bool enabled);
  */
 void clock_idle_set_timeout_ms(uint64_t timeout_ms);
 
+/**
+ * @brief Clear the idle episode WITHOUT firing the wake callback
+ *
+ * For an entry into an active state that is not a touch/tilt wake -- the
+ * alarm fire is one: the panel lights and the alarm screen shows, so the
+ * device is awake whether or not a finger said so. The episode flag only
+ * ever cleared in the wake callbacks, so an alarm firing from light/deep
+ * sleep stayed flagged idle for the whole ring and every idle-gated leg
+ * of it (the auto-dismiss's screen hand-over, the awake touch-dismiss)
+ * stayed switched off until a touch woke it. Clears the flag and the
+ * episode stamp and re-stamps the activity; the caller owns the screen.
+ */
+void clock_idle_mark_awake(void);
+
 #ifdef __cplusplus
 }
 #endif
